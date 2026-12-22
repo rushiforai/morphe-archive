@@ -1,3 +1,9 @@
+## [1.9.1](https://github.com/RikoDEV/morphed-pl/compare/v1.9.0...v1.9.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* add Moja Biedronka 2.27.0 support ([08d2783](https://github.com/RikoDEV/morphed-pl/commit/08d2783f5b22ba75abf19f74011ecea8d9d2b2be))
+
 ## [1.9.0](https://github.com/RikoDEV/morphed-pl/compare/v1.8.9...v1.9.0) (2026-12-20)
 
 ### ✨ New Features

@@ -1,7 +1,8 @@
 package me.toidicakhia.patches.vtvgo
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
 import me.toidicakhia.patches.shared.gms.*
@@ -25,7 +26,7 @@ internal const val VTVGO_ORIGINAL_CERT_SHA1 = "4a659e758c7170c3a2252f21fac6362df
  * MicroG-RE support patch in this repository.
  */
 @Suppress("unused")
-val vtvgoMicroGSupportPatch = bytecodePatch(
+val vtvgoMicroGSupportPatch = patch(
     name = "MicroG-RE support",
     description = "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) " +
         "with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. " +

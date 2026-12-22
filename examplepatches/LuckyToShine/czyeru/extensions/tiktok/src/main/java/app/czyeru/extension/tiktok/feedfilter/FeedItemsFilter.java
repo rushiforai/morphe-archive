@@ -953,7 +953,8 @@ public final class FeedItemsFilter {
         String source, ContentListFilter.Outcome outcome, String status,
         int observerErrors, int effectiveRemoved
     ) {
-        int matched = outcome.reasonCounts.getOrDefault("AlternateForYouBatchFilter", 0);
+        Integer alternateCount = outcome.reasonCounts.get("AlternateForYouBatchFilter");
+        int matched = alternateCount == null ? 0 : alternateCount;
         if (!(SettingsStatus.hideFypSlopEnabled && Settings.HIDE_ALTERNATE_FOR_YOU_BATCHES.get()) && matched == 0
             && outcome.alternateReadErrors == 0) return;
         long now = SystemClock.elapsedRealtime();

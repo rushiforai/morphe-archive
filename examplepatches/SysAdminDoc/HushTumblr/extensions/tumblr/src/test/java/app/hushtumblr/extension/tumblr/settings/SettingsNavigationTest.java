@@ -203,6 +203,7 @@ public class SettingsNavigationTest {
                 {Settings.HIDE_COMMUNITY_TEXT_POSTS, "Feed"},
                 {Settings.UNFOLD_LONG_TEXT, "Posts"},
                 {Settings.HIDE_JOIN_BUTTONS, "Posts"},
+                {Settings.ONE_NOTES_COUNT, "Posts"},
                 {Settings.HIDE_SIDE_MENU, "Interface"},
                 {Settings.HIDE_BLOG_HEADER_IMAGES, "Interface"}};
         for (Object[] each : rows) {

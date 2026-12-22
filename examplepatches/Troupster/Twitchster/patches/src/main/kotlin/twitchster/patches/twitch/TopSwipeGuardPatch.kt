@@ -1,6 +1,7 @@
 package twitchster.patches.twitch
 
 import app.morphe.patcher.patch.patch
+import twitchster.patches.twitch.Constants.PURPLETV
 import twitchster.patches.twitch.Constants.TWITCH
 
 @Suppress("unused")
@@ -9,7 +10,7 @@ val topSwipeGuardPatch = patch(
     description = "In landscape, swiping down from the top edge to open the notifications no longer also " +
         "changes the volume or brightness when a swipe gesture patch is in use.",
 ) {
-    compatibleWith(TWITCH)
+    compatibleWith(TWITCH, PURPLETV)
 
     dependsOn(applicationHookPatch)
 

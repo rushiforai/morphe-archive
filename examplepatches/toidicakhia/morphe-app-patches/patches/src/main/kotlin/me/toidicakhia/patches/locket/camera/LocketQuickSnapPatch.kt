@@ -1,9 +1,10 @@
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
@@ -16,7 +17,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val QUICK_SNAP = "Lme/toidicakhia/extension/locket/camera/LocketQuickSnap;"
 
 @Suppress("unused")
-val locketQuickSnapPatch = bytecodePatch(
+val locketQuickSnapPatch = patch(
     name = "Quick snap",
     description = "Instagram-style instant capture: pressing the shutter immediately sends the Locket without stopping on the review screen. Toggleable in Locket Extra.",
     default = false,

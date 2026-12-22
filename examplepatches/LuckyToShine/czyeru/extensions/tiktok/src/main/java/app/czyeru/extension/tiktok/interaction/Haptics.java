@@ -6,6 +6,7 @@
  */
 package app.czyeru.extension.tiktok.interaction;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
@@ -113,6 +114,7 @@ public final class Haptics {
 
     /** Injection point, in place of each of TikTok's {@code Vibrator.vibrate(long)} calls. */
     @SuppressWarnings("deprecation")
+    @SuppressLint("MissingPermission") // TikTok declares VIBRATE; this stands in for its own call.
     public static void vibrate(Vibrator vibrator, long milliseconds) {
         if (holdsBack("timed vibration")) return;
         vibrator.vibrate(milliseconds);
@@ -120,6 +122,7 @@ public final class Haptics {
 
     /** Injection point, in place of each of TikTok's {@code Vibrator.vibrate(VibrationEffect)} calls. */
     @RequiresApi(26)
+    @SuppressLint("MissingPermission") // TikTok declares VIBRATE; this stands in for its own call.
     public static void vibrate(Vibrator vibrator, VibrationEffect effect) {
         if (holdsBack("vibration")) return;
         vibrator.vibrate(effect);
@@ -128,6 +131,7 @@ public final class Haptics {
     /** Injection point, in place of each {@code Vibrator.vibrate(VibrationEffect, AudioAttributes)} call. */
     @RequiresApi(26)
     @SuppressWarnings("deprecation")
+    @SuppressLint("MissingPermission") // TikTok declares VIBRATE; this stands in for its own call.
     public static void vibrate(Vibrator vibrator, VibrationEffect effect, AudioAttributes attributes) {
         if (holdsBack("vibration")) return;
         vibrator.vibrate(effect, attributes);

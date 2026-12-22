@@ -1,5 +1,7 @@
 package me.toidicakhia.patches.shared.gms
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable

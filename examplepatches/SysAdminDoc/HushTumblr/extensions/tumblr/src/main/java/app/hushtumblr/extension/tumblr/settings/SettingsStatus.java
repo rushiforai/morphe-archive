@@ -136,6 +136,7 @@ public final class SettingsStatus {
     public static boolean tumblrMartButtons() { return false; }
     public static boolean hideNoteCounts() { return false; }
     public static boolean noteCounts() { return false; }
+    public static boolean notesTotal() { return false; }
     public static boolean hideLikeButton() { return false; }
     public static boolean likeButton() { return false; }
     public static boolean hideReblogButton() { return false; }

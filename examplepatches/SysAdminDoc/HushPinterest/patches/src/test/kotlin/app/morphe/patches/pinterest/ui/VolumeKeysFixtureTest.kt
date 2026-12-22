@@ -11,6 +11,7 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode

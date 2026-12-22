@@ -299,16 +299,6 @@ function Invoke-ReleaseGradle {
     . (Join-Path (Split-Path -Parent $PSScriptRoot) 'build-advisories.ps1') -Root $Root
     Assert-ReviewedGradleWrapper -Root $Root | Out-Null
     if (-not $env:JAVA_HOME) { throw 'Set JAVA_HOME to a JDK 21 first. Gradle and the push gate both read it.' }
-    if (-not $env:GITHUB_ACTOR -or -not $env:GITHUB_TOKEN) {
-        # The Morphe settings plugin resolves from GitHub Packages, which needs a reader token.
-        $login = (Invoke-ReleaseQuiet { & gh api user --jq .login })
-        $token = (Invoke-ReleaseQuiet { & gh auth token })
-        if ([string]::IsNullOrWhiteSpace($login) -or [string]::IsNullOrWhiteSpace($token)) {
-            throw 'gh is not signed in, so the patches plugin cannot be resolved. Run gh auth login.'
-        }
-        $env:GITHUB_ACTOR = $login
-        $env:GITHUB_TOKEN = $token
-    }
     $wrapper = $env:HUSHTUMBLR_BUILD_WRAPPER
     if ($wrapper -and -not (Test-Path -LiteralPath $wrapper -PathType Leaf)) {
         throw "HUSHTUMBLR_BUILD_WRAPPER names $wrapper, which is not there."

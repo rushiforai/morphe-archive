@@ -297,7 +297,9 @@ public final class DarkBackground {
     public static void onComposeTheme(@Nullable Resources.Theme theme) {
         if (theme == null || !Utils.settingsReady()) return;
         try {
-            paint(theme, theme.getResources(), Utils.getContext().getPackageName());
+            Context context = Utils.getContext();
+            if (context == null) return;
+            paint(theme, theme.getResources(), context.getPackageName());
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.DARK_BACKGROUND, "Compose theme", failure);
         }
@@ -356,25 +358,51 @@ public final class DarkBackground {
      * palette's set is built or while the switch reads off (paused included). Never throws.
      */
     public static long designFooter(long tumblrs) {
-        long[] decided = designColors;
-        return decided != null && decided.length == 2 && tumblrs == decided[1] && Settings.DARK_BACKGROUND.get()
-                ? decided[0] : tumblrs;
+        try {
+            long[] decided = designColors;
+            return decided != null && decided.length == 2 && tumblrs == decided[1] && Settings.DARK_BACKGROUND.get()
+                    ? decided[0] : tumblrs;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.DARK_BACKGROUND, "design footer", failure);
+            return tumblrs;
+        }
     }
 
     private static long designColor(long tumblrs, int which) {
         try {
             long[] decided = designColors;
-            if (decided == null) {
-                // Kept before the answer is worked out, so a failure there leaves every gray Tumblr's.
-                designColors = TUMBLRS_OWN;
-                decided = decideDesignColors();
-                designColors = decided;
-            }
+            if (decided == null) decided = decideOnce();
             // Anything but a solid color packed the plain way isn't a gray this knows how to replace.
             return decided.length == 0 || !isSolidColor(tumblrs) ? tumblrs : decided[which];
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.DARK_BACKGROUND, "design colors", failure);
             return tumblrs;
+        }
+    }
+
+    private static final Object DESIGN_LOCK = new Object();
+    /** Set while this thread works the answer out. Guarded by DESIGN_LOCK. */
+    private static boolean deciding;
+
+    /**
+     * The one decision, worked out once. Tumblr can read its grays on two threads at startup, and a
+     * thread that comes second waits for the answer instead of taking Tumblr's gray for the run. A
+     * failure leaves every gray Tumblr's, and a gray asked for from inside the decision gets Tumblr's.
+     */
+    private static long[] decideOnce() {
+        synchronized (DESIGN_LOCK) {
+            long[] decided = designColors;
+            if (decided != null) return decided;
+            if (deciding) return TUMBLRS_OWN;
+            deciding = true;
+            decided = TUMBLRS_OWN;
+            try {
+                decided = decideDesignColors();
+            } finally {
+                deciding = false;
+                designColors = decided;
+            }
+            return decided;
         }
     }
 

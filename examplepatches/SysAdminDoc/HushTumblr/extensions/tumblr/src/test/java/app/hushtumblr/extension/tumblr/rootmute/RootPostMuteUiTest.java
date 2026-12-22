@@ -986,6 +986,90 @@ public class RootPostMuteUiTest {
         dialog.dismiss();
     }
 
+    @Test public void exportAndImportInsideManagerAreAccountScopedValidatedAndSupportUndo() throws Exception {
+        mute("11");
+        mute("reblogs:art-blog");
+        account("account-b");
+        mute("99");
+        account("account-a");
+
+        AlertDialog dialog = RootPostMuteUi.manage(controller.get());
+        assertNotNull(dialog);
+        ShadowLooper.idleMainLooper();
+        View decor = dialog.getWindow().getDecorView();
+        Button exportBtn = decor.findViewWithTag("root_mute_export");
+        Button importBtn = decor.findViewWithTag("root_mute_import");
+        assertNotNull(exportBtn);
+        assertNotNull(importBtn);
+        assertTrue(exportBtn.isEnabled());
+
+        // Export copies only account-a's entries as JSON, never account-b's or SettingsBackup.
+        exportBtn.performClick();
+        ShadowLooper.idleMainLooper();
+        android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
+                controller.get().getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+        assertNotNull(clipboard.getPrimaryClip());
+        String exported = clipboard.getPrimaryClip().getItemAt(0).getText().toString();
+        assertEquals(java.util.Set.of("11", "reblogs:art-blog"), RootPostMuteStore.decodeAccountBackup(exported));
+        assertFalse(exported.contains("99"));
+        assertFalse("SettingsBackup stays account-free",
+                app.hushtumblr.extension.tumblr.settings.SettingsBackup.create().contains("art-blog"));
+
+        // Import rejects malformed JSON inline without closing or mutating storage.
+        importBtn.performClick();
+        ShadowLooper.idleMainLooper();
+        AlertDialog importDialog = ShadowAlertDialog.getLatestAlertDialog();
+        assertNotSame(dialog, importDialog);
+        android.widget.EditText input = importDialog.getWindow().getDecorView().findViewWithTag("root_mute_import_input");
+        TextView error = importDialog.getWindow().getDecorView().findViewWithTag("root_mute_import_error");
+        input.setText("{\"format\":\"wrong\",\"schema\":1,\"entries\":[]}");
+        importDialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertTrue(importDialog.isShowing());
+        assertEquals(View.VISIBLE, error.getVisibility());
+        assertEquals(java.util.Set.of("11", "reblogs:art-blog"), RootPostMutes.capture().roots);
+
+        // Valid JSON merges new entries and offers one-step Undo.
+        String incoming = RootPostMuteStore.encodeAccountBackup(
+                new java.util.LinkedHashSet<>(java.util.List.of("11", "44", "originals:curator")));
+        input.setText(incoming);
+        importDialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertFalse(importDialog.isShowing());
+        assertEquals(java.util.Set.of("11", "reblogs:art-blog", "44", "originals:curator"), RootPostMutes.capture().roots);
+
+        Button undo = decor.findViewWithTag("root_mute_undo");
+        assertNotNull(undo);
+        assertEquals(View.VISIBLE, undo.getVisibility());
+        undo.performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals(java.util.Set.of("11", "reblogs:art-blog"), RootPostMutes.capture().roots);
+
+        // Non-mutating Export and no-op Import clear any previous Undo button instead of leaving it stale.
+        importBtn.performClick();
+        ShadowLooper.idleMainLooper();
+        AlertDialog mergeAgain = ShadowAlertDialog.getLatestAlertDialog();
+        ((android.widget.EditText) mergeAgain.getWindow().getDecorView().findViewWithTag("root_mute_import_input"))
+                .setText(incoming);
+        mergeAgain.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals(View.VISIBLE, undo.getVisibility());
+        exportBtn.performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals("Export must clear previous Undo", View.GONE, undo.getVisibility());
+
+        // Account switch while import dialog is open closes both dialogs and refuses writes.
+        importBtn.performClick();
+        ShadowLooper.idleMainLooper();
+        AlertDialog secondImport = ShadowAlertDialog.getLatestAlertDialog();
+        assertTrue(secondImport.isShowing());
+        account("account-b");
+        ShadowLooper.idleMainLooper();
+        assertFalse(secondImport.isShowing());
+        assertFalse(dialog.isShowing());
+        assertEquals(java.util.Set.of("99"), RootPostMutes.capture().roots);
+    }
+
     /** Restarts with [document] where account-a's list belongs, so its read fails. */
     private File unreadable(byte[] document) throws Exception {
         File saved = RootPostMutes.fileForTests;

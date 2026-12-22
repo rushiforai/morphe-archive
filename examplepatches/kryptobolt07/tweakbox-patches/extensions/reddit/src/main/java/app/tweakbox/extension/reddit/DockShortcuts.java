@@ -9,7 +9,7 @@ import java.lang.reflect.Constructor;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.UUID;
 
 /**
  * Metadata and native launch paths for navigation bar tabs, including shortcut tabs that push Reddit screens or open
@@ -19,9 +19,6 @@ public final class DockShortcuts {
     private static final String TAG = "Tweakbox";
 
     private static final Map<String, TabMeta> TABS = buildTabs();
-    private static final Map<Object, Boolean> STANDALONE_HISTORY =
-            Collections.synchronizedMap(new WeakHashMap<>());
-
     private DockShortcuts() {}
 
     /** Display metadata shared by the settings page and tab model builder. */
@@ -111,8 +108,21 @@ public final class DockShortcuts {
                 "icon_discover", "Discover",
                 new ScreenSpec("com.reddit.communitiestab.explore.ExploreFeedScreen",
                         Candidate.EXPLORE_ARGS, Candidate.EXPLORE_BUNDLE, Candidate.NO_ARG)));
+        map.put("Saved", screenTab("profile_details_page_saved_tab", "tweakbox_reddit_dock_saved_label",
+                "icon_save", "Save",
+                new ScreenSpec("com.reddit.profile.savedcontent.impl.ui.screen.SavedContentFeedScreen",
+                        Candidate.NO_ARG)));
         map.put("History", screenTab("history_app_bar_title", "tweakbox_reddit_dock_history_label",
                 "icon_clock", "Clock",
+                new ScreenSpec("com.reddit.feeds.history.impl.screen.HistoryFeedScreen", Candidate.NO_ARG)));
+        map.put("Hidden", screenTab("label_hidden", "tweakbox_reddit_dock_hidden_label",
+                "icon_hide", "Hide",
+                new ScreenSpec("com.reddit.feeds.history.impl.screen.HistoryFeedScreen", Candidate.NO_ARG)));
+        map.put("Upvoted", screenTab("label_sort_upvoted_corestack", "tweakbox_reddit_dock_upvoted_label",
+                "icon_upvote", "Upvote",
+                new ScreenSpec("com.reddit.feeds.history.impl.screen.HistoryFeedScreen", Candidate.NO_ARG)));
+        map.put("Downvoted", screenTab("label_sort_downvoted_corestack", "tweakbox_reddit_dock_downvoted_label",
+                "icon_downvote", "Downvote",
                 new ScreenSpec("com.reddit.feeds.history.impl.screen.HistoryFeedScreen", Candidate.NO_ARG)));
         map.put("CustomFeeds", screenTab(null, "tweakbox_reddit_dock_feeds_label",
                 "icon_custom_feed", "CustomFeed",
@@ -174,14 +184,37 @@ public final class DockShortcuts {
             openGlobalSearch(bottomNavScreen, activity);
             return;
         }
-        Object screen = createScreen(shortcut.screen);
-        if ("History".equals(name)) STANDALONE_HISTORY.put(screen, Boolean.TRUE);
+        final String pane = pinnedPane(name);
+        final Object screen;
+        if (pane != null) screen = OwnProfileLists.createStandalone(pane);
+        else if ("Saved".equals(name)) screen = savedScreen(shortcut.screen);
+        else screen = createScreen(shortcut.screen);
+        if (screen == null) {
+            Log.w(TAG, "Could not open navigation shortcut " + name);
+            return;
+        }
         pushScreen(activity, screen);
     }
 
-    /** True when this HistoryFeedScreen was pushed standalone from the navigation bar and needs its top bar. */
-    public static boolean isStandaloneHistory(Object screen) {
-        return screen != null && Boolean.TRUE.equals(STANDALONE_HISTORY.get(screen));
+    private static Object savedScreen(ScreenSpec fallback) throws ReflectiveOperationException {
+        final String user = SignedOutEntry.currentUsername();
+        if (user == null || user.isEmpty() || PersonalListOptions.isTabHidden(
+                PersonalLists.owner(), true, PersonalLists.SAVED)) return createScreen(fallback);
+        final Bundle args = new Bundle();
+        args.putString("args_username", user);
+        args.putString("args_profile_destination", "SAVED");
+        args.putString("args_profile_correlation_id", UUID.randomUUID().toString());
+        return newSavedProfile(args);
+    }
+
+    private static Object newSavedProfile(Bundle args) { throw new AssertionError(); }
+
+    static String pinnedPane(String name) {
+        if ("History".equals(name)) return OwnProfileLists.PANE_HISTORY;
+        if ("Hidden".equals(name)) return OwnProfileLists.PANE_HIDDEN;
+        if ("Upvoted".equals(name)) return OwnProfileLists.PANE_UPVOTED;
+        if ("Downvoted".equals(name)) return OwnProfileLists.PANE_DOWNVOTED;
+        return null;
     }
 
     private static Object createScreen(ScreenSpec spec) throws ReflectiveOperationException {

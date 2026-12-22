@@ -6,7 +6,6 @@
 package app.morphe.patches.tumblr.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
@@ -29,6 +28,7 @@ import app.morphe.patches.tumblr.misc.extension.requireStatusMethod
 import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
 import app.morphe.patches.tumblr.misc.settings.settingsPatch
 import app.morphe.patches.tumblr.rootmute.DASHBOARD_HOST
+import app.morphe.util.isJumpTarget
 import app.morphe.util.namedRegisters
 import app.morphe.util.writesRegister
 import com.android.tools.smali.dexlib2.Opcode
@@ -183,7 +183,7 @@ internal fun BytecodePatchContext.hookTabRow(sites: TabRowSites) {
     mutableOf(sites.made).addInstructions(sites.row, "invoke-static/range {$tabs .. $tabs}, $HIDE_TAB_ROW_HOOK")
     val shower = mutableOf(sites.shower)
     val first = shower.getInstruction(0)
-    shower.addInstructionsWithLabels(
+    shower.addInstructions(
         0,
         """
             invoke-static {}, $SKIP_EDIT_TABS_HOOK

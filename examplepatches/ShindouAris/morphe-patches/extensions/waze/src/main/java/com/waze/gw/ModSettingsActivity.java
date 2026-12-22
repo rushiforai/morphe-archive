@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.BitmapFactory;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -16,11 +17,12 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
+
+import com.waze.gw.SettingsPreviewGrid.Card;
 
 /**
  * Mod settings — opened from a "Cài đặt Mod" row injected into Waze's own Settings.
@@ -33,13 +35,15 @@ public class ModSettingsActivity extends Activity {
             "https://storage.googleapis.com/waze-tile-build-public/current-build/intl-status.json";
     private static final String MAP_BUILD_CACHE = "map_build_status_json";
     private static final String MAP_BUILD_FETCHED = "map_build_status_fetched";
-    private static final int COLOR_BG = 0xFF0B0D12;
-    private static final int COLOR_PANEL = 0xFF13161E;
-    private static final int COLOR_CONTROL = 0xFF1B1F29;
-    private static final int COLOR_TEXT = 0xFFF3F4F6;
-    private static final int COLOR_MUTED = 0xFF9AA3B2;
-    private static int COLOR_ACCENT = AmbientTheme.WAZE_BLUE;
-    private static final int COLOR_BORDER = 0xFF2A2F3B;
+    private SettingsTheme theme;
+    private SettingsRows rows;
+    private SettingsHome home;
+    private final SettingsNavigator navigation = new SettingsNavigator();
+    private FrameLayout shell;
+    private LinearLayout panes;
+    private View searchView;
+    private ScrollView menuScroll;
+    private int COLOR_BG, COLOR_PANEL, COLOR_CONTROL, COLOR_TEXT, COLOR_MUTED, COLOR_ACCENT, COLOR_BORDER;
     private static final String CAT_HUD = "hud";
     private static final String CAT_BUBBLE = "bubble";
     private static final String CAT_FLOAT_SPEEDO = "float_speedo";
@@ -51,11 +55,11 @@ public class ModSettingsActivity extends Activity {
     private static final String CAT_APPS = "apps";
     private static final String CAT_XADAS = "xadas";
     private static final String CAT_WAZE_CONFIG = "waze_config";
-    private static final String ICON_XADAS = "res:xadas";   // not an asset path: the xADAS logo drawable
     private static final String CAT_UPDATES = "updates";
     private static final String CAT_BLACK_BOX = "black_box";
     private static final String CAT_DIAGNOSTICS = "diagnostics";
     private static final String CAT_ABOUT = "about";
+    private int searchHudTab = -1;
     private static final String PREF_HUD_LINK_UI_TAB = "hud_link_ui_tab";
     private static final int HUD_LINK_TAB_HLP = 0;
     private static final int HUD_LINK_TAB_VIETMAP = 1;
@@ -85,13 +89,13 @@ public class ModSettingsActivity extends Activity {
     };
     private SharedPreferences sp;
     private TextView mapBuildBadge, mapBuildEta, mapBuildDetails, mapBuildFetched;
-    private ProgressBar mapBuildProgress;
+    private SettingsProgress mapBuildProgress;
     private boolean mapBuildLoading;
     private boolean wideSettings;
     private String selectedCategory;
     private String selectedSubpage;
+    private Runnable unregisterSettingsBack;
     private FrameLayout detailHost;
-    private FrameLayout narrowHost;
     private LinearLayout sideMenu;
     private boolean pendingHudEnable;
     private boolean pendingHudPicker;
@@ -126,7 +130,9 @@ public class ModSettingsActivity extends Activity {
     private AudioPreviewCard audioCurrentPreview, audioNavigationPreview, audioActivePreview;
     private GpsSignalView gpsDetailSignal;
     private TextView gpsDetailStatus, gpsDetailAccuracy, gpsDetailAge;
-    private TextView gpsDetailSource, gpsDetailLevel;
+    private TextView gpsDetailSatellites, gpsDetailUsed, gpsDetailCn0;
+    private SettingsGpsStatus gpsStatus;
+    private boolean settingsResumed;
     private TextView overspeedAudioSummary;
     private String selectedAudioSlot = "";
     private TextView selectedAudioSummary;
@@ -138,7 +144,7 @@ public class ModSettingsActivity extends Activity {
     private boolean pendingAlertRecordingPermission;
     private android.app.Dialog alertRecordDialog;
     private TextView alertRecordStatus;
-    private ProgressBar alertRecordProgress;
+    private SettingsProgress alertRecordProgress;
     private TextView alertRecordButton;
     private LinearLayout alertRecordReviewActions;
     private TextView alertRecordSaveButton;
@@ -174,6 +180,7 @@ public class ModSettingsActivity extends Activity {
     };
     private final android.os.Handler xadasUiHandler =
             new android.os.Handler(android.os.Looper.getMainLooper());
+    private LinearLayout xadasStatusCard;
     private TextView xadasStatusTitle, xadasStatusDetail, xadasOpenButton;
     private final Runnable xadasUiTick = new Runnable() {
         @Override public void run() {
@@ -184,11 +191,9 @@ public class ModSettingsActivity extends Activity {
     private final Runnable gpsUiTick = new Runnable() {
         @Override public void run() {
             updateGpsQualityCard();
-            if (CAT_GPS.equals(selectedCategory)) gpsUiHandler.postDelayed(this, 250L);
+            if (gpsStatus != null) gpsUiHandler.postDelayed(this, 1000L);
         }
     };
-    private final java.util.HashMap<String, FrameLayout> menuRows =
-            new java.util.HashMap<String, FrameLayout>();
     private static final String SCROLL_PAGE_MENU = "menu";
     private final java.util.HashMap<String, Integer> pageScrollPositions =
             new java.util.HashMap<String, Integer>();
@@ -208,98 +213,148 @@ public class ModSettingsActivity extends Activity {
         if (legacyVoice == 1 || legacyVoice == 4) {
             sp.edit().putInt("voice_preset", 2).apply();
         }
-        COLOR_ACCENT = AmbientTheme.color(sp);
-        wideSettings = (int) (getResources().getDisplayMetrics().widthPixels
-                / getResources().getDisplayMetrics().density) >= 600;
-
-        if (wideSettings) {
-            FrameLayout shell = new FrameLayout(this);
-            shell.setBackgroundColor(COLOR_BG);
-            applySystemBarInsets(shell);
-            LinearLayout split = new LinearLayout(this);
-            split.setOrientation(LinearLayout.HORIZONTAL);
-            sideMenu = buildCategoryMenu();
-            int sidebarWidth = Math.min(dp(360),
-                    (int) (getResources().getDisplayMetrics().widthPixels * 0.30f));
-            split.addView(sideMenu, new LinearLayout.LayoutParams(
-                    Math.max(dp(290), sidebarWidth), ViewGroup.LayoutParams.MATCH_PARENT));
-            detailHost = new FrameLayout(this);
-            split.addView(detailHost, new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-            shell.addView(split, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            setContentView(shell);
-            showEmptyDetail();
-        } else {
-            narrowHost = new FrameLayout(this);
-            narrowHost.setBackgroundColor(COLOR_BG);
-            applySystemBarInsets(narrowHost);
-            setContentView(narrowHost);
-            showCategoryMenu();
+        theme = new SettingsTheme(this, sp);
+        theme.applyWindow(this);
+        rows = new SettingsRows(this, theme);
+        COLOR_BG = theme.background;
+        COLOR_PANEL = COLOR_CONTROL = theme.surface;
+        COLOR_TEXT = theme.text;
+        COLOR_MUTED = theme.secondary;
+        COLOR_ACCENT = theme.primary;
+        COLOR_BORDER = theme.outline;
+        home = new SettingsHome(this, rows, new SettingsHome.Host() {
+            public String title(String id) { return categoryTitle(id); }
+            public void back() { navigateBack(); }
+            public void search() { showSearch(true); }
+            public void open(String id) {
+                searchHudTab = -1;
+                navigation.home();
+                openCategory(id);
+            }
+            public void choose(SettingsCatalog.Result hit) { openResult(hit); }
+        });
+        if (b != null) {
+            Bundle scrolls = b.getBundle("mod.scrolls");
+            if (scrolls != null) for (String key : scrolls.keySet())
+                pageScrollPositions.put(key, scrolls.getInt(key));
+            home.restore(b.getString("mod.query", ""), b.getInt("mod.resultsY"));
         }
+        android.content.res.Configuration config = getResources().getConfiguration();
+        int width = config.screenWidthDp;
+        int sidebar = Math.max(284, Math.min(368, width * 36 / 100));
+        wideSettings = width >= 600 && width - sidebar >= 312 * Math.max(1f, config.fontScale);
+        shell = new FrameLayout(this);
+        shell.setBackgroundColor(COLOR_BG);
+        applySystemBarInsets(shell);
+        panes = rows.layout(true);
+        menuScroll = new ScrollView(this);
+        sideMenu = home.build(menuScroll, wideSettings);
+        panes.addView(sideMenu, new LinearLayout.LayoutParams(wideSettings ? dp(sidebar) : -1, -1));
+        detailHost = new FrameLayout(this);
+        panes.addView(detailHost, new LinearLayout.LayoutParams(0,-1,1));
+        shell.addView(panes, -1, -1);
+        setContentView(shell);
+        showCategoryMenu();
+        restoreScroll(menuScroll, SCROLL_PAGE_MENU);
+        if (b != null) {
+            String category = b.getString("mod.category");
+            String sub = b.getString("mod.subpage");
+            if (b.getBoolean("mod.search")) showSearch(false);
+            else if (category != null) {
+                searchHudTab = b.getInt("mod.hudSearchTab", -1);
+                if (b.getBoolean("mod.fromResults")) navigation.selectResult();
+                openCategory(category);
+                if (CAT_ALERTS.equals(category) && sub != null)
+                    openSpeedVoicePage("next_speed_voice".equals(sub));
+            }
+        } else {
+            welcomeV18Upgraders();
+        }
+        if (b != null && b.getBoolean("mod.welcomeOpen")) showSettingsWelcome();
     }
 
-    /** Warn before subscribing to the experimental Reimei update channel. */
-    private void showReimeiWarning(final Runnable onConfirm) {
-        final android.app.Dialog dialog = new android.app.Dialog(this);
-        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
-        LinearLayout sheet = createAmbientSheet(I18n.tr("settings.reimei_channel_warning"),
-                I18n.tr("settings.reimei_is_an_experimental_beta_channel"));
+    private android.app.Dialog welcomeDialog;
 
-        TextView details = new TextView(this);
-        details.setText(I18n.tr("settings.choose_reimei_only_if_you_want"));
-        details.setTextColor(COLOR_TEXT);
-        details.setTextSize(15);
-        details.setLineSpacing(dp(3), 1f);
-        details.setPadding(dp(4), dp(2), dp(4), dp(14));
-        sheet.addView(details, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    private void welcomeV18Upgraders() {
+        // Keep this device's welcome separate from settings backups and later V18 builds.
+        SharedPreferences local = getPreferences(MODE_PRIVATE);
+        String key = "settings_welcome_v18_m3";
+        if (local.getBoolean(key, false)
+                || !ModBuildInfo.versionLabel(this).matches("(?i)V18(?:[. -].*)?")) return;
+        try {
+            android.content.pm.PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            if (info.lastUpdateTime > info.firstInstallTime) showSettingsWelcome();
+            local.edit().putBoolean(key, true).apply();
+        } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
+    }
 
-        LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setGravity(Gravity.CENTER_VERTICAL);
+    private void showSettingsWelcome() {
+        android.app.Dialog dialog = SettingsDialog.window(this, theme);
+        LinearLayout content = rows.layout(false);
+        content.setGravity(Gravity.CENTER_HORIZONTAL);
+        content.setPadding(dp(24), dp(24), dp(24), dp(24));
 
-        TextView cancel = new TextView(this);
-        cancel.setText(I18n.tr("report.cancel"));
-        cancel.setTextColor(COLOR_TEXT);
-        cancel.setTextSize(16);
-        cancel.setTypeface(Typeface.DEFAULT_BOLD);
-        cancel.setGravity(Gravity.CENTER);
-        GradientDrawable cancelBg = new GradientDrawable();
-        cancelBg.setColor(COLOR_CONTROL);
-        cancelBg.setCornerRadius(dp(14));
-        cancelBg.setStroke(dp(1), COLOR_BORDER);
-        cancel.setBackground(cancelBg);
-        cancel.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View view) { dialog.dismiss(); }
-        });
-        actions.addView(cancel, new LinearLayout.LayoutParams(0, dp(52), 1f));
+        ImageView icon = rows.icon("settings_suggest", 56, theme.primary);
+        icon.setPadding(dp(12), dp(12), dp(12), dp(12));
+        icon.setBackground(theme.shape(theme.container, 28, 28));
+        content.addView(icon);
 
-        TextView confirm = new TextView(this);
-        confirm.setText(I18n.tr("settings.use_reimei"));
-        confirm.setTextColor(0xFFFFFFFF);
-        confirm.setTextSize(16);
-        confirm.setTypeface(Typeface.DEFAULT_BOLD);
-        confirm.setGravity(Gravity.CENTER);
-        GradientDrawable confirmBg = new GradientDrawable();
-        confirmBg.setColor(0xFF1687C9);
-        confirmBg.setCornerRadius(dp(14));
-        confirmBg.setStroke(dp(1), 0xFF55C7FF);
-        confirm.setBackground(confirmBg);
-        confirm.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View view) {
-                if (onConfirm != null) onConfirm.run();
-                dialog.dismiss();
-            }
-        });
-        LinearLayout.LayoutParams confirmLp = new LinearLayout.LayoutParams(0, dp(52), 1f);
-        confirmLp.leftMargin = dp(8);
-        actions.addView(confirm, confirmLp);
-        sheet.addView(actions);
-        dialog.setContentView(sheet);
-        dialog.setCanceledOnTouchOutside(true);
-        dialog.show();
-        showBottomSheet(dialog, sheet, dp(560));
+        TextView title = rows.label(SettingsCatalog.tr("welcome_title"), 23, theme.text, true);
+        title.setGravity(Gravity.CENTER);
+        title.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
+        title.setPadding(0, dp(16), 0, dp(12));
+        content.addView(title, -1, -2);
+        addWelcomeRow(content, "apps", SettingsCatalog.tr("welcome_groups"));
+        addWelcomeRow(content, "tune", SettingsCatalog.tr("welcome_theme"));
+        addWelcomeRow(content, "search", SettingsCatalog.tr("welcome_search"));
+
+        android.widget.Button explore = new android.widget.Button(dialog.getContext());
+        explore.setText(SettingsCatalog.tr("welcome_explore"));
+        explore.setAllCaps(false);
+        explore.setTextSize(16);
+        explore.setTextColor(theme.onPrimary);
+        explore.setMinHeight(dp(48));
+        explore.setPadding(dp(16), dp(10), dp(16), dp(10));
+        rows.ripple(explore, theme.primary, 24, 24);
+        explore.setOnClickListener(v -> dialog.dismiss());
+        LinearLayout.LayoutParams action = new LinearLayout.LayoutParams(-1, -2);
+        action.topMargin = dp(18);
+        content.addView(explore, action);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(content);
+        dialog.setContentView(scroll);
+        SettingsDialog.present(this, dialog, theme);
+        welcomeDialog = dialog;
+    }
+
+    private void addWelcomeRow(LinearLayout content, String icon, String text) {
+        LinearLayout row = rows.layout(true);
+        row.setPadding(0, dp(6), 0, dp(6));
+        row.addView(rows.icon(icon, 22, theme.primary));
+        TextView label = rows.label(text, 15, theme.text, false);
+        label.setPaddingRelative(dp(12), 0, 0, 0);
+        row.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+        content.addView(row, -1, -2);
+    }
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean("mod.welcomeOpen", welcomeDialog != null && welcomeDialog.isShowing());
+        if (home == null) return;
+        rememberActivePageScroll();
+        Bundle positions = new Bundle();
+        for (java.util.Map.Entry<String,Integer> entry : pageScrollPositions.entrySet())
+            positions.putInt(entry.getKey(), entry.getValue());
+        if (menuScroll.getHeight() > 0) positions.putInt(SCROLL_PAGE_MENU, menuScroll.getScrollY());
+        out.putBundle("mod.scrolls", positions);
+        out.putInt("mod.hudSearchTab",searchHudTab);
+        out.putString("mod.category", selectedCategory);
+        out.putString("mod.subpage", selectedSubpage);
+        out.putBoolean("mod.search", navigation.searching());
+        out.putBoolean("mod.fromResults", navigation.returningToResults());
+        out.putString("mod.query", home.query());
+        out.putInt("mod.resultsY", home.position());
     }
 
     /**
@@ -349,10 +404,18 @@ public class ModSettingsActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        settingsResumed = true;
+        startGpsDiagnostics();
         if (xadasStatusTitle != null) {
             xadasUiHandler.removeCallbacks(xadasUiTick);
             xadasUiHandler.post(xadasUiTick);
         }
+    }
+
+    @Override protected void onPause() {
+        settingsResumed = false;
+        stopGpsDiagnostics();
+        super.onPause();
     }
 
     @Override protected void onStop() {
@@ -362,13 +425,17 @@ public class ModSettingsActivity extends Activity {
             try { unregisterReceiver(hudStatusReceiver); } catch (Throwable ignored) { }
             hudStatusReceiverRegistered = false;
         }
+        stopGpsDiagnostics();
         super.onStop();
     }
 
     @Override protected void onDestroy() {
+        clearSettingsBack();
+        if (welcomeDialog != null) welcomeDialog.dismiss();
         audioPreviewHandler.removeCallbacks(audioPreviewCountdown);
-        gpsUiHandler.removeCallbacks(gpsUiTick);
+        stopGpsDiagnostics();
         xadasUiHandler.removeCallbacks(xadasUiTick);
+        xadasStatusCard = null;
         xadasStatusTitle = xadasStatusDetail = xadasOpenButton = null;
         discardAlertRecording();
         super.onDestroy();
@@ -594,7 +661,7 @@ public class ModSettingsActivity extends Activity {
             return new String[]{I18n.tr("hud_link.connected"), hint};
         }
         if ("CONNECTING".equals(state) || "HANDSHAKING".equals(state))
-            return new String[]{I18n.tr("settings.connecting"), I18n.tr("settings.finding_and_contacting_the_hud_please")};
+            return new String[]{I18n.tr("settings.connecting"), ""};
         if ("RETRY_WAIT".equals(state)) {
             String when = I18n.tr("settings.will_retry_automatically_shortly");
             int at = d.indexOf("(retry in ");
@@ -617,12 +684,12 @@ public class ModSettingsActivity extends Activity {
         if ("BLUETOOTH_OFF".equals(state))
             return new String[]{I18n.tr("hud_link.bluetooth_is_off_2"), I18n.tr("settings.turn_on_bluetooth_to_connect_the")};
         if ("DISABLED".equals(state))
-            return new String[]{I18n.tr("hud_link.off"), I18n.tr("settings.turn_on_the_switch_above_to")};
+            return new String[]{I18n.tr("hud_link.off"), ""};
         if ("START_BLOCKED".equals(state))
             return new String[]{I18n.tr("settings.couldnt_start"),
                     I18n.tr("settings.android_is_blocking_the_background")};
         if ("IDLE".equals(state)) {
-            String hint = I18n.tr("settings.tap_connect_to_start");
+            String hint = "";
             if (lower.contains("no device selected")) hint = I18n.tr("settings.choose_a_hud_device_above_then");
             else if (lower.contains("websocket endpoint")) hint = I18n.tr("settings.enter_the_huds_ip_address_above");
             else if (lower.contains("peer requested")) hint = I18n.tr("settings.the_hud_disconnected_on_its_own");
@@ -682,8 +749,6 @@ public class ModSettingsActivity extends Activity {
         hudLinkStatusHint = new TextView(this);
         hudLinkStatusHint.setTextSize(14);
         hudLinkStatusHint.setTextColor(COLOR_TEXT);
-        hudLinkStatusHint.setMaxLines(3);
-        hudLinkStatusHint.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hintLp.topMargin = dp(4);
@@ -693,6 +758,8 @@ public class ModSettingsActivity extends Activity {
         hudLinkStatusDetailToggle.setTextSize(13);
         hudLinkStatusDetailToggle.setTextColor(COLOR_ACCENT);
         hudLinkStatusDetailToggle.setPadding(0, dp(8), dp(8), dp(2));
+        hudLinkStatusDetailToggle.setMinimumHeight(dp(48));
+        hudLinkStatusDetailToggle.setGravity(Gravity.CENTER_VERTICAL);
         hudLinkStatusDetailToggle.setClickable(true);
         hudLinkStatusDetailToggle.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
@@ -706,8 +773,6 @@ public class ModSettingsActivity extends Activity {
         hudLinkStatusDetail = new TextView(this);
         hudLinkStatusDetail.setTextSize(12);
         hudLinkStatusDetail.setTextColor(COLOR_MUTED);
-        hudLinkStatusDetail.setMaxLines(6);
-        hudLinkStatusDetail.setEllipsize(android.text.TextUtils.TruncateAt.END);
         hudLinkStatusDetail.setTextIsSelectable(true);
         hudLinkStatusDetail.setVisibility(View.GONE);
         LinearLayout.LayoutParams detailLp = new LinearLayout.LayoutParams(
@@ -727,10 +792,9 @@ public class ModSettingsActivity extends Activity {
         value.setText(text);
         value.setTextColor(COLOR_ACCENT);
         value.setTextSize(14);
-        value.setSingleLine(true);
-        value.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        value.setGravity(Gravity.END);
-        value.setMaxWidth(dp(170));
+        value.setMinimumHeight(dp(48));
+        value.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        value.setMaxWidth(dp(144));
         return value;
     }
 
@@ -769,469 +833,6 @@ public class ModSettingsActivity extends Activity {
         return I18n.tr("settings.connect");
     }
 
-    protected void onCreateLegacy(Bundle b) {
-        super.onCreate(b);
-        if (!Gateway.modEnabled(this)) {
-            finish();
-            return;
-        }
-        sp = getSharedPreferences(PREFS, MODE_PRIVATE);
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(COLOR_BG);
-        scroll.setFillViewport(true);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(16), dp(18), dp(16), dp(28));
-        scroll.addView(root, new ScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        TextView title = new TextView(this);
-        title.setText("WAZE MOD");
-        title.setTextSize(25);
-        title.setTextColor(COLOR_TEXT);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        root.addView(title);
-
-        TextView subtitle = new TextView(this);
-        subtitle.setText(I18n.tr("settings.customize_your_driving_experience"));
-        subtitle.setTextSize(14);
-        subtitle.setTextColor(COLOR_MUTED);
-        LinearLayout.LayoutParams subtitleLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        subtitleLp.topMargin = dp(2);
-        subtitleLp.bottomMargin = dp(4);
-        root.addView(subtitle, subtitleLp);
-
-        LinearLayout audio = addCategory(root, I18n.tr("settings.sound_voice"),
-                I18n.tr("settings.speed_alerts_road_segment_data_and"));
-        addRecordedVoiceWarning(audio);
-        addSection(audio, I18n.tr("settings.alert_sounds"));
-        addAudioMixChoice(audio);
-        addSwitch(audio, I18n.tr("settings.follows_wazes_sound_mode_silent_when"),
-                WazeSoundMode.PREF_RESPECT, true);
-        addChoice(audio, I18n.tr("settings.voice_set"), "voice_preset",
-                new int[]{2, 3},
-                new String[]{I18n.tr("settings.waze_m_n_nhi"), "WazeMod"}, 2);
-        addSection(audio, I18n.tr("settings.speed_announcements"));
-        addSwitch(audio, I18n.tr("settings.announce_the_current_speed_limit"), "say_limit", true);
-        addSwitch(audio, I18n.tr("settings.alert_when_speeding"), "say_over", true);
-        addSwitch(audio, I18n.tr("settings.announce_before_a_speed_drop"), "say_next", true);
-        addSection(audio, I18n.tr("settings.road_alerts"));
-        addSwitch(audio, I18n.tr("settings.announce_road_segment_data_notices"), "road_notice_tts", true);
-        addSwitch(audio, I18n.tr("settings.read_the_note_of_a_missing_sign_alert"), "missing_sign_note_tts", true);
-        addSwitch(audio, I18n.tr("settings.wme_speed_limit_points_when_driving_without_a_route"), "wme_speed_points", false);
-        addSection(audio, I18n.tr("settings.driver_reminders"));
-        addSwitch(audio, I18n.tr("settings.headlight_reminder_5_30_pm_6"), "headlight_reminder", false,
-                new BoolCb() {
-                    @Override public void on(boolean enabled) {
-                        Gateway.onHeadlightReminderSettingChanged(ModSettingsActivity.this);
-                    }
-                });
-        addBreakReminderSettings(audio);
-
-        LinearLayout speedGps = addCategory(root, I18n.tr("settings.speed_gps"),
-                I18n.tr("settings.alert_threshold_and_calibration_to_match"));
-        addChoice(speedGps, I18n.tr("settings.over_speed_threshold"), "over_margin",
-                OVER_MARGIN_VALUES, OVER_MARGIN_LABELS, 0);
-        addSwitch(speedGps, I18n.tr("settings.mute_button_for_the_over_speed"),
-                "overspeed_mute_button", true);
-        if (Region.inVietnam()) addSwitch(speedGps, I18n.tr("settings.motorcycle_limit"), "moto_cap", true);
-        addLimitSignStyleChoice(speedGps);
-
-        final SeekBar[] pctRef = new SeekBar[1];
-        final SeekBar offBar = addSlider(speedGps, I18n.tr("settings.gps_speed_calibration_km_h"), "gps_offset",
-                -10, 10, 1, 0, " km/h", true, I18n.tr("settings.adjusting_gps_can_cause_speed_errors"),
-                new Runnable() { @Override public void run() { resetSlider(pctRef[0], 0); } });
-        pctRef[0] = addSlider(speedGps, I18n.tr("settings.gps_speed_calibration_add"), "gps_pct",
-                0, 10, 1, 0, "%", true, I18n.tr("settings.adds_a_proportion_matches_the_cars"),
-                new Runnable() { @Override public void run() { resetSlider(offBar, 0); } });
-        addSwitch(speedGps, I18n.tr("settings.apply_calibration_on_android_auto"),
-                "gps_correct_android_auto", true);
-
-        LinearLayout hud = addCategory(root, "HUD",
-                I18n.tr("settings.choose_the_layout_and_size_of"));
-        addChoice(hud, I18n.tr("settings.hud_screen_orientation"), "hud_orientation",
-                new int[]{0, 1, 2}, new String[]{I18n.tr("settings.auto"), I18n.tr("settings.landscape"), I18n.tr("settings.portrait")}, 1);
-        if (sp.getInt("hud_orientation", 1) == 2) addPortraitGaugePicker(hud);
-        else addHudLayoutPicker(hud);
-        addSlider(hud, I18n.tr("settings.gauge_size_speed_limit_arrow"), "hud_size", 40, 160, 5, 100, "%", false, null, null);
-        addSwitch(hud, I18n.tr("settings.mirror_windshield_reflection_by_default"), "mirror", false);
-
-        LinearLayout mapDisplay = addCategory(root, I18n.tr("settings.map_display"),
-                I18n.tr("settings.information_layers_shown_directly_on_the"));
-        addSwitch(mapDisplay, I18n.tr("settings.show_the_wazemod_quick_report"), "mod_reports_enabled", true);
-        addSwitch(mapDisplay, I18n.tr("settings.floating_speedometer_on_the_map_drag"), "float_speedo", true);
-        addSlider(mapDisplay, I18n.tr("settings.floating_gauge_size"), "fs_size", 80, 220, 10, 130, "%", false, null, null);
-        addSwitch(mapDisplay, I18n.tr("settings.speed_and_upcoming_alert_list_drag"),
-                "upcoming_alerts", true);
-        addChoice(mapDisplay, I18n.tr("settings.number_of_alerts_shown_max_2"), "upcoming_count",
-                new int[]{1, 2, 3}, new String[]{I18n.tr("settings.1_item"), I18n.tr("settings.2_items"), I18n.tr("settings.3_items")}, 3);
-        addSlider(mapDisplay, I18n.tr("settings.alert_list_size"), "upcoming_size", 70, 160, 10, 100,
-                "%", false, null, null);
-        addSlider(mapDisplay, I18n.tr("settings.icon_size_in_the_list_v2"), "upcoming_icon_size",
-                70, 160, 10, 100, "%", false, null, null);
-        if (Region.inVietnam()) addSwitch(mapDisplay, I18n.tr("settings.show_the_minimum_speed_sign_on"), "minimum_speed", false,
-                new BoolCb() {
-                    @Override public void on(boolean v) {
-                        Gateway.onMinimumSpeedSettingChanged(v);
-                    }
-                });
-        addSwitch(mapDisplay, I18n.tr("settings.center_the_map_in_landscape"), "center_landscape_map", true);
-        addSwitch(mapDisplay, I18n.tr("settings.recommended_following_distance_sign_on"),
-                "expressway_following_distance", false, new BoolCb() {
-                    @Override public void on(boolean enabled) {
-                        Gateway.onFollowingDistanceSettingChanged(enabled);
-                    }
-                });
-        TextView followingHint = new TextView(this);
-        followingHint.setText(I18n.tr("settings.recommended_distance_based_on_gps_speed"));
-        mapDisplay.addView(followingHint);
-        addSwitch(mapDisplay, I18n.tr("settings.show_wazes_original_speedometer"),
-                "native_speedo_visible", true, new BoolCb() {
-                    @Override public void on(boolean visible) {
-                        Gateway.refreshNativeSpeedoVisibility();
-                    }
-                });
-        addSwitch(mapDisplay, I18n.tr("settings.use_the_accent_color_for_the"),
-                "float_speed_current_ambient", false, new BoolCb() {
-                    @Override public void on(boolean enabled) {
-                        Gateway.refreshNativeSpeedoTextColor();
-                    }
-                });
-        addSwitch(mapDisplay, I18n.tr("settings.wazes_original_gauge_large_limit_sign"),
-                "native_speedo_swap", false, new BoolCb() {
-                    @Override public void on(boolean enabled) {
-                        Gateway.refreshNativeSpeedoRoles();
-                    }
-                });
-        final NativeSpeedoPreview legacyNativeSpeedoPreview = addNativeSpeedoPreview(mapDisplay);
-        addSlider(mapDisplay, I18n.tr("settings.size_of_wazes_original_speedometer"), "native_speedo_size",
-                100, 200, 5, 100, "%", false,
-                I18n.tr("settings.only_changes_wazes_default_round_gauge"),
-                new Runnable() {
-                    @Override public void run() {
-                        legacyNativeSpeedoPreview.setSizePercent(
-                                sp.getInt("native_speedo_size", 100));
-                        Gateway.refreshNativeSpeedoSize();
-                    }
-                });
-        addSlider(mapDisplay, I18n.tr("settings.size_of_wazes_original_alert_panel"),
-                "phone_alert_banner_size", 60, 100, 1, 100, "%", false,
-                I18n.tr("settings.experimental_applies_when_the_alert_is"), null);
-        final NavBannerPreview legacyNavPreview = addNavBannerPreview(mapDisplay);
-        addSlider(mapDisplay, I18n.tr("settings.guidance_panel_background_opacity"), "nav_banner_opacity",
-                40, 100, 1, 78, "%", false,
-                I18n.tr("settings.100_is_the_original_black_background"),
-                new Runnable() {
-                    @Override public void run() {
-                        legacyNavPreview.syncFromPreferences();
-                        Gateway.refreshNavBarOpacity();
-                    }
-                });
-        addSlider(mapDisplay, I18n.tr("settings.guidance_panel_size"), "nav_banner_size",
-                50, 100, 5, 100, "%", false,
-                I18n.tr("settings.scales_down_the_arrow_distance_shield"),
-                new Runnable() {
-                    @Override public void run() {
-                        legacyNavPreview.syncFromPreferences();
-                        Gateway.refreshNavBarAppearance();
-                    }
-                });
-        addSlider(mapDisplay, I18n.tr("settings.street_name_text_size_on_the"), "nav_street_text_size",
-                100, 150, 5, 100, "%", false,
-                I18n.tr("settings.only_enlarges_the_street_name_text"),
-                new Runnable() {
-                    @Override public void run() {
-                        legacyNavPreview.syncFromPreferences();
-                        Gateway.refreshNavBarAppearance();
-                    }
-                });
-        addServerDisabledFeatureSwitches(mapDisplay);
-
-        LinearLayout bubble = addCategory(root, I18n.tr("settings.traffic_bubble"),
-                I18n.tr("settings.floating_information_when_you_switch_to"));
-        addSwitch(bubble, I18n.tr("settings.traffic_bubble_floating_over_other_apps"), "bubble", false, new BoolCb() {
-            @Override public void on(boolean v) {
-                if (v) {
-                    if (!Bubble.canShow(ModSettingsActivity.this)) {
-                        Bubble.requestPermission(ModSettingsActivity.this);
-                    }
-                    Bubble.installAutoHide(getApplicationContext());
-                    android.widget.Toast.makeText(ModSettingsActivity.this,
-                            I18n.tr("settings.the_bubble_appears_when_you_leave"),
-                            android.widget.Toast.LENGTH_LONG).show();
-                } else {
-                    Bubble.hide();
-                    BubbleKeepAliveService.sync(ModSettingsActivity.this);
-                }
-            }
-        });
-        addBubbleLayoutPicker(bubble);
-        addSwitch(bubble, I18n.tr("settings.alert_rail_v2_on_horizontal_vertical"), "bubble_alert_rail_v2", false,
-                new BoolCb() { @Override public void on(boolean enabled) { Bubble.refresh(); } });
-        addSlider(bubble, I18n.tr("settings.bubble_size"), "bub_size", 80, 200, 10, 100, "%", false, null,
-                new Runnable() { @Override public void run() { Bubble.refresh(); } });
-        addSwitch(bubble, I18n.tr("settings.tap_the_speed_limit_sign_to"), "bubble_speed_report", true);
-
-        LinearLayout androidAuto = addCategory(root, "Android Auto",
-                I18n.tr("settings.show_the_safe_speed_on_the"));
-        addSection(androidAuto, I18n.tr("settings.android_auto_connection"));
-        addAaConnectionSettings(androidAuto);
-        addSection(androidAuto, I18n.tr("settings.android_auto_speedometer"));
-        addSwitch(androidAuto, I18n.tr("settings.speed_limit_gauge_on_android_auto"), "aa_float_speedo", false);
-        addAaSpeedoLayoutPicker(androidAuto);
-        addAaSpeedoPositionChoice(androidAuto);
-        addSlider(androidAuto, I18n.tr("settings.android_auto_gauge_size"), "aa_fs_size", 60, 180, 10, 100, "%", false,
-                I18n.tr("settings.place_within_the_android_auto_safe"), null);
-        addSection(androidAuto, I18n.tr("settings.upcoming_alert_list"));
-        addAaAlertRailSettings(androidAuto);
-        addSection(androidAuto, I18n.tr("settings.android_auto_over_speed"));
-        addAaOverspeedEdgeSetting(androidAuto);
-
-        LinearLayout updates = addCategory(root, I18n.tr("settings.updates_map_data"),
-                I18n.tr("settings.mod_version_and_waze_map_release"));
-        addMapBuildStatus(updates);
-
-        // addSection(root, "Thử nghiệm");
-        // addSwitch(root, "Cảnh báo cấm dừng/đỗ", "parking_test", false);
-
-        addReimeiBuildWarning(root);
-
-        TextView note = new TextView(this);
-        note.setText(I18n.f("settings.waze_mod_0_by_chisadin_download", ModBuildInfo.versionLabel(this)));
-        note.setTextSize(13);
-        note.setTextColor(0xFF6E7479);
-        note.setPadding(0, dp(18), 0, 0);
-        root.addView(note);
-
-        setContentView(scroll);
-        fetchMapBuildStatus();
-    }
-
-    /**
-     * A category is a real visual container, not only a separator label.  This keeps related
-     * controls together while the pink route marker makes each group easy to find at a glance.
-     */
-    private LinearLayout buildCategoryMenu() {
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(16), dp(16), dp(10), dp(12));
-        GradientDrawable panelBg = new GradientDrawable();
-        panelBg.setColor(0xFF1B191E);
-        panelBg.setCornerRadius(dp(6));
-        panel.setBackground(panelBg);
-
-        LinearLayout heading = new LinearLayout(this);
-        heading.setOrientation(LinearLayout.HORIZONTAL);
-        heading.setGravity(Gravity.CENTER_VERTICAL);
-        TextView back = new TextView(this);
-        back.setText("‹");
-        back.setTextSize(38);
-        back.setTextColor(COLOR_TEXT);
-        back.setGravity(Gravity.CENTER);
-        back.setContentDescription(I18n.tr("settings.back_to_waze"));
-        back.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View view) { finish(); }
-        });
-        heading.addView(back, new LinearLayout.LayoutParams(dp(40), dp(48)));
-        TextView title = new TextView(this);
-        title.setText(I18n.tr("settings.waze_mod_settings"));
-        title.setTextSize(25);
-        title.setTextColor(COLOR_TEXT);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        heading.addView(title);
-        panel.addView(heading, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        ScrollView menuScroll = new ScrollView(this);
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        String[][] categories = {
-                {CAT_FLOAT_SPEEDO, "wz_ui_icon/icons-home.png", I18n.tr("settings.home_screen")},
-                {CAT_HUD, "wz_ui_icon/icons-floatSpeedo.png", "HUD"},
-                {CAT_BUBBLE, "wz_ui_icon/icons-settings.png", I18n.tr("settings.traffic_bubble")},
-                {CAT_ALERTS, "wz_ui_icon/icons-warning.png", I18n.tr("settings.alerts_voice")},
-                {CAT_XADAS, ICON_XADAS, "xADAS"},
-                {CAT_WAZE_CONFIG, "wz_ui_icon/icons-settings.png", I18n.tr("settings.waze_configuration")},
-                {CAT_GPS, "wz_ui_icon/icons-gps.png", I18n.tr("settings.gps_calibration")},
-                {CAT_AUTO, "wz_ui_icon/icons-android_auto.png", "Android Auto"},
-                {CAT_DEVICE, "wz_ui_icon/icons-hud-link.png", I18n.tr("settings.connect_to_a_device")}, // Keep at "Kết nối với thiết bị"
-                {CAT_APPS, "wz_ui_icon/icons-settings.png", I18n.tr("settings.connected_apps")},
-                {CAT_MAP, "wz_ui_icon/icons-map.png", I18n.tr("settings.map_display")},
-                {CAT_UPDATES, "wz_ui_icon/icons-database.png", I18n.tr("settings.updates_data")},
-                {CAT_BLACK_BOX, "wz_ui_icon/icons-gps.png", I18n.tr("settings.trip_black_box")},
-                {CAT_DIAGNOSTICS, "wz_ui_icon/icons-warning.png", I18n.tr("settings.diagnostics_log_export")},
-                {CAT_ABOUT, "wz_ui_icon/icons-home.png", I18n.tr("settings.about_support")}
-        };
-        menuRows.clear();
-        for (String[] item : categories) addMenuItem(list, item[0], item[1], item[2]);
-        menuScroll.addView(list, new ScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        panel.addView(menuScroll, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        trackPageScroll(menuScroll, SCROLL_PAGE_MENU);
-
-        addReimeiBuildWarning(panel);
-
-        TextView version = new TextView(this);
-        version.setText("Waze Mod • " + ModBuildInfo.versionLabel(this));
-        version.setTextSize(13);
-        version.setTextColor(COLOR_MUTED);
-        version.setGravity(Gravity.CENTER);
-        version.setPadding(0, dp(14), 0, dp(2));
-        panel.addView(version, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return panel;
-    }
-
-    /** Amber banner at the bottom of Settings, shown only on Reimei (beta channel) builds. */
-    private void addReimeiBuildWarning(LinearLayout root) {
-        if (!"reimei".equals(ModBuildInfo.channel(this))) return;
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setPadding(dp(12), dp(10), dp(12), dp(10));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0x26FFB020);
-        bg.setCornerRadius(dp(12));
-        bg.setStroke(dp(1), 0xFFFFB020);
-        card.setBackground(bg);
-
-        TextView icon = new TextView(this);
-        icon.setText("⚠");
-        icon.setTextSize(18);
-        icon.setTextColor(0xFFFFB020);
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        iconLp.rightMargin = dp(10);
-        card.addView(icon, iconLp);
-
-        LinearLayout texts = new LinearLayout(this);
-        texts.setOrientation(LinearLayout.VERTICAL);
-        TextView title = new TextView(this);
-        title.setText(I18n.tr("settings.reimei_experimental_build"));
-        title.setTextSize(14);
-        title.setTextColor(0xFFFFB020);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        texts.addView(title);
-        TextView body = new TextView(this);
-        body.setText(I18n.tr("settings.this_build_may_be_unstable_have"));
-        body.setTextSize(12.5f);
-        body.setTextColor(COLOR_TEXT);
-        body.setLineSpacing(0f, 1.1f);
-        LinearLayout.LayoutParams bodyLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bodyLp.topMargin = dp(2);
-        texts.addView(body, bodyLp);
-        card.addView(texts, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(12);
-        root.addView(card, lp);
-    }
-
-    private void addMenuItem(LinearLayout list, final String id, String iconAsset, String label) {
-        final FrameLayout item = new FrameLayout(this);
-        item.setPadding(dp(10), dp(8), dp(8), dp(8));
-        item.setContentDescription(label);
-        ImageView icon = new ImageView(this);
-        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        icon.setAdjustViewBounds(true);
-        icon.setPadding(dp(4), dp(4), dp(4), dp(4));
-        boolean monochrome = iconAsset.endsWith("icons-home.png")
-                || iconAsset.endsWith("icons-hud-link.png");
-        loadMenuIcon(icon, iconAsset);
-        FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams(dp(38), dp(42));
-        iconLp.gravity = Gravity.CENTER_VERTICAL | Gravity.LEFT;
-        item.addView(icon, iconLp);
-
-        TextView text = new TextView(this);
-        text.setText(label);
-        text.setTextSize(17);
-        text.setTypeface(Typeface.DEFAULT_BOLD);
-        text.setGravity(Gravity.CENTER_VERTICAL);
-        FrameLayout.LayoutParams textLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(42));
-        textLp.leftMargin = dp(42);
-        textLp.rightMargin = dp(28);
-        item.addView(text, textLp);
-
-        TextView chevron = new TextView(this);
-        chevron.setText("›");
-        chevron.setTextSize(30);
-        chevron.setGravity(Gravity.CENTER);
-        FrameLayout.LayoutParams arrowLp = new FrameLayout.LayoutParams(dp(28), dp(42));
-        arrowLp.gravity = Gravity.CENTER_VERTICAL | Gravity.RIGHT;
-        item.addView(chevron, arrowLp);
-
-        item.setTag(new Object[]{icon, text, chevron, Boolean.valueOf(monochrome)});
-        item.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View view) { openCategory(id); }
-        });
-        item.setOnHoverListener(new View.OnHoverListener() {
-            @Override public boolean onHover(View view, android.view.MotionEvent event) {
-                int action = event.getActionMasked();
-                boolean hovered = action != android.view.MotionEvent.ACTION_HOVER_EXIT;
-                styleMenuItem(item, id.equals(selectedCategory), hovered);
-                return false;
-            }
-        });
-        LinearLayout.LayoutParams itemLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(58));
-        itemLp.topMargin = dp(2);
-        list.addView(item, itemLp);
-        menuRows.put(id, item);
-        styleMenuItem(item, false);
-    }
-
-    private void styleMenuItem(FrameLayout item, boolean selected) {
-        styleMenuItem(item, selected, item.isHovered());
-    }
-
-    private void styleMenuItem(FrameLayout item, boolean selected, boolean hovered) {
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(selected ? (hovered ? 0xFF31263B : 0xFF272032)
-                : (hovered ? 0xFF20242E : 0x001B191E));
-        bg.setCornerRadius(dp(16));
-        if (selected) bg.setStroke(dp(1), hovered ? 0xFFA883FF : 0xFF8060FF);
-        else if (hovered) bg.setStroke(dp(1), 0xFF3C4351);
-        item.setBackground(bg);
-        Object tag = item.getTag();
-        if (!(tag instanceof Object[])) return;
-        Object[] views = (Object[]) tag;
-        int color = selected ? 0xFF9C70FF : (hovered ? COLOR_ACCENT : COLOR_TEXT);
-        ImageView icon = (ImageView) views[0];
-        boolean monochrome = views.length > 3 && Boolean.TRUE.equals(views[3]);
-        if (monochrome) icon.setColorFilter(color, android.graphics.PorterDuff.Mode.SRC_IN);
-        else icon.clearColorFilter();
-        icon.setAlpha(selected || hovered ? 1f : 0.88f);
-        ((TextView) views[1]).setTextColor(selected ? COLOR_TEXT : 0xFFE6E3E8);
-        ((TextView) views[2]).setTextColor(selected ? COLOR_TEXT : 0xFFD8D4DC);
-    }
-
-    private void loadMenuIcon(ImageView target, String assetPath) {
-        if (ICON_XADAS.equals(assetPath)) {
-            int logoRes = Gateway.xadasLogoRes();
-            if (logoRes != 0) {
-                target.setImageResource(logoRes);
-                target.setClipToOutline(true);
-                target.setOutlineProvider(new android.view.ViewOutlineProvider() {
-                    @Override public void getOutline(View view, android.graphics.Outline outline) {
-                        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(8));
-                    }
-                });
-                return;
-            }
-            assetPath = "wz_ui_icon/icons-fallback.png";
-        }
-        android.graphics.Bitmap bitmap = decodeSampledAsset(assetPath, 96);
-        if (bitmap == null && !"wz_ui_icon/icons-fallback.png".equals(assetPath))
-            bitmap = decodeSampledAsset("wz_ui_icon/icons-fallback.png", 96);
-        if (bitmap != null) target.setImageBitmap(bitmap);
-    }
-
     private android.graphics.Bitmap decodeSampledAsset(String assetPath, int targetPx) {
         java.io.InputStream boundsStream = null;
         java.io.InputStream imageStream = null;
@@ -1258,12 +859,6 @@ public class ModSettingsActivity extends Activity {
         }
     }
 
-    private void updateMenuSelection() {
-        for (java.util.Map.Entry<String, FrameLayout> entry : menuRows.entrySet()) {
-            styleMenuItem(entry.getValue(), entry.getKey().equals(selectedCategory));
-        }
-    }
-
     private static String categoryScrollKey(String id) {
         return "category:" + id;
     }
@@ -1284,7 +879,7 @@ public class ModSettingsActivity extends Activity {
 
     /** Save the page before its host removes it, then restore after the replacement is laid out. */
     private void rememberActivePageScroll() {
-        if (activePageScroll == null || activePageScrollKey == null) return;
+        if (activePageScroll == null || activePageScrollKey == null || activePageScroll.getHeight() == 0) return;
         pageScrollPositions.put(activePageScrollKey,
                 Integer.valueOf(Math.max(0, activePageScroll.getScrollY())));
     }
@@ -1292,55 +887,124 @@ public class ModSettingsActivity extends Activity {
     private void trackPageScroll(final ScrollView scroll, String key) {
         activePageScroll = scroll;
         activePageScrollKey = key;
+        restoreScroll(scroll, key);
+    }
+
+    private void restoreScroll(final ScrollView scroll, String key) {
         final Integer saved = pageScrollPositions.get(key);
         if (saved == null || saved.intValue() <= 0) return;
-        scroll.post(new Runnable() {
-            @Override public void run() {
-                if (scroll.getChildCount() == 0) return;
+        // A restored menu may remain GONE until Back. Its first layout is the earliest
+        // moment at which ScrollView knows the content height and can restore its offset.
+        scroll.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override public void onLayoutChange(View view, int l, int t, int r, int b,
+                                                int oldL, int oldT, int oldR, int oldB) {
+                if (scroll.getHeight() == 0 || scroll.getChildCount() == 0) return;
+                scroll.removeOnLayoutChangeListener(this);
                 int maxY = Math.max(0, scroll.getChildAt(0).getHeight() - scroll.getHeight());
                 scroll.scrollTo(0, Math.min(saved.intValue(), maxY));
             }
         });
     }
 
+    private void watchSettingsBack() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && unregisterSettingsBack == null)
+            unregisterSettingsBack = BackApi33.register(this);
+    }
+
+    private void showSearch(boolean focus) {
+        if (selectedCategory != null) showCategoryMenu();
+        navigation.startSearch();
+        watchSettingsBack();
+        panes.setVisibility(View.GONE);
+        searchView = home.searchPanel(focus);
+        shell.addView(searchView, -1, -1);
+    }
+
+    private void leaveSearch(boolean reset) {
+        home.leave(reset);
+        if (searchView != null) shell.removeView(searchView);
+        searchView = null;
+        panes.setVisibility(View.VISIBLE);
+    }
+
+    private void openResult(SettingsCatalog.Result hit) {
+        leaveSearch(false);
+        navigation.selectResult();
+        int tab = hit.tab();
+        searchHudTab = tab;
+        openCategory(hit.page.id);
+        ScrollView page = activePageScroll;
+        if (page == null) return;
+        page.post(() -> {
+            if (page != activePageScroll) return;
+            String target = hit.label;
+            if ("sign_icon_size_on_the_map".equals(hit.key) && !sp.getBoolean("map_point_notices",false))
+                target = I18n.tr("settings.show_wme_data_signs_on_the");
+            if ("show_normal_traffic_green".equals(hit.key) && !sp.getBoolean(AlternativeTraffic.PREF_ENABLED,false))
+                target = I18n.tr("settings.use_alternative_traffic_data");
+            if ("satellite_token".equals(hit.key) || "satellite_google_token".equals(hit.key)) {
+                SatelliteProvider selected=SatelliteProvider.selected(sp);
+                if ((selected==SatelliteProvider.GOOGLE)!="satellite_google_token".equals(hit.key))
+                    target=I18n.tr("settings.satellite_source");
+                else if ((!SatelliteSwitches.enabled(sp,false) && !SatelliteSwitches.enabled(sp,true)) || selected.saved(this)==null)
+                    target=I18n.tr("settings.satellite_show");
+            }
+            if ("build".equals(hit.key)) {
+                TextView toggle = page.findViewWithTag("build_details");
+                if (toggle != null && !toggle.isSelected()) toggle.performClick();
+            }
+            SettingsRows.reveal(page,target);
+        });
+    }
+
     private void showCategoryMenu() {
         rememberActivePageScroll();
+        releasePage();
+        searchHudTab = -1;
         selectedCategory = null;
-        if (narrowHost == null) return;
-        narrowHost.removeAllViews();
-        sideMenu = buildCategoryMenu();
-        narrowHost.addView(sideMenu, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-    }
-
-    private void showEmptyDetail() {
-        if (detailHost == null) return;
-        selectedCategory = null;
-        updateMenuSelection();
+        selectedSubpage = null;
+        activePageScroll = null;
+        activePageScrollKey = null;
+        navigation.home();
+        clearSettingsBack();
+        home.select(null);
+        sideMenu.setVisibility(View.VISIBLE);
         detailHost.removeAllViews();
-        LinearLayout empty = new LinearLayout(this);
-        empty.setOrientation(LinearLayout.VERTICAL);
-        empty.setGravity(Gravity.CENTER);
-        TextView gear = new TextView(this);
-        gear.setText("⚙");
-        gear.setTextSize(64);
-        gear.setTextColor(0xFF8B4DFF);
-        gear.setGravity(Gravity.CENTER);
-        empty.addView(gear, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(86)));
-        TextView hint = new TextView(this);
-        hint.setText(I18n.tr("settings.choose_a_group_of_waze_mod"));
-        hint.setTextSize(18);
-        hint.setTextColor(COLOR_TEXT);
-        hint.setGravity(Gravity.CENTER);
-        empty.addView(hint);
-        detailHost.addView(empty, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        detailHost.setVisibility(wideSettings ? View.VISIBLE : View.GONE);
+        if (wideSettings) {
+            LinearLayout empty = rows.layout(false);
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(dp(24),dp(16),dp(24),dp(16));
+            empty.addView(rows.icon("settings_suggest",64,COLOR_ACCENT));
+            TextView hint = rows.label(I18n.tr("settings.choose_a_group_of_waze_mod"),18,COLOR_MUTED,false);
+            hint.setGravity(Gravity.CENTER);
+            hint.setPadding(0,dp(16),0,0);
+            empty.addView(hint);
+            detailHost.addView(empty,-1,-1);
+        }
     }
 
-    private void openCategory(String id) {
-        rememberActivePageScroll();
-        gpsUiHandler.removeCallbacks(gpsUiTick);
+    private void showDetail(ScrollView page, String title, String key) {
+        watchSettingsBack();
+        home.select(selectedCategory);
+        if (!wideSettings) sideMenu.setVisibility(View.GONE);
+        detailHost.setVisibility(View.VISIBLE);
+        detailHost.removeAllViews();
+        LinearLayout column = rows.layout(false);
+        column.addView(rows.toolbar(title, v -> navigateBack(), !wideSettings || selectedSubpage != null));
+        column.addView(page, new LinearLayout.LayoutParams(-1,0,1));
+        rows.group((LinearLayout) page.getChildAt(0));
+        detailHost.addView(column,-1,-1);
+        trackPageScroll(page,key);
+    }
+
+    private void releasePage() {
+        stopGpsDiagnostics();
+        xadasUiHandler.removeCallbacks(xadasUiTick);
+        audioPreviewHandler.removeCallbacks(audioPreviewCountdown);
+        xadasStatusCard = null;
+        xadasStatusTitle = xadasStatusDetail = xadasOpenButton = null;
+        hudDeviceConfigHost = null;
         hudLinkEnabledSwitch = null;
         hudLinkStatus = null;
         hudLinkStatusHint = null;
@@ -1348,20 +1012,14 @@ public class ModSettingsActivity extends Activity {
         hudLinkStatusDetailToggle = null;
         hudLinkStatusDot = null;
         hudLinkActionButton = null;
+    }
+
+    private void openCategory(String id) {
+        rememberActivePageScroll();
+        releasePage();
         selectedCategory = id;
         selectedSubpage = null;
-        ScrollView page = buildCategoryPage(id);
-        trackPageScroll(page, categoryPageScrollKey(id));
-        if (wideSettings) {
-            updateMenuSelection();
-            detailHost.removeAllViews();
-            detailHost.addView(page, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        } else {
-            narrowHost.removeAllViews();
-            narrowHost.addView(page, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        }
+        showDetail(buildCategoryPage(id), categoryTitle(id), categoryPageScrollKey(id));
         if (CAT_UPDATES.equals(id)) fetchMapBuildStatus();
     }
 
@@ -1374,7 +1032,7 @@ public class ModSettingsActivity extends Activity {
         if (CAT_AUTO.equals(id)) return "Android Auto";
         if (CAT_DEVICE.equals(id)) return I18n.tr("settings.connect_to_a_device");
         if (CAT_APPS.equals(id)) return I18n.tr("settings.connected_apps");
-        if (CAT_XADAS.equals(id)) return I18n.tr("settings.xadas_settings");
+        if (CAT_XADAS.equals(id)) return "xADAS";
         if (CAT_WAZE_CONFIG.equals(id)) return I18n.tr("settings.waze_configuration");
         if (CAT_MAP.equals(id)) return I18n.tr("settings.map_display");
         if (CAT_BLACK_BOX.equals(id)) return I18n.tr("settings.trip_black_box");
@@ -1383,371 +1041,398 @@ public class ModSettingsActivity extends Activity {
         return I18n.tr("settings.updates_data");
     }
 
-    private String categorySubtitle(String id) {
-        if (CAT_HUD.equals(id)) return I18n.tr("settings.layout_size_and_windshield_reflection_mode");
-        if (CAT_BUBBLE.equals(id)) return I18n.tr("settings.layout_size_and_bubble_state");
-        if (CAT_FLOAT_SPEEDO.equals(id)) return I18n.tr("settings.floating_gauge_and_upcoming_alerts");
-        if (CAT_ALERTS.equals(id)) return I18n.tr("settings.speed_rules_signs_and_alert_sounds");
-        if (CAT_GPS.equals(id)) return I18n.tr("settings.speed_error_compensation_for_the_device");
-        if (CAT_AUTO.equals(id)) return I18n.tr("settings.extra_displays_on_the_android_auto");
-        if (CAT_DEVICE.equals(id)) return I18n.tr("settings.connect_a_wazemod_hud_over_bluetooth");
-        if (CAT_APPS.equals(id)) return I18n.tr("settings.other_apps_allowed_to_read_data");
-        if (CAT_XADAS.equals(id)) return I18n.tr("settings.distance_to_the_vehicle_ahead_measured");
-        if (CAT_WAZE_CONFIG.equals(id)) return I18n.tr("settings.alert_distances_ads_and_background_running");
-        if (CAT_MAP.equals(id)) return I18n.tr("settings.map_position_and_how_it_displays");
-        if (CAT_BLACK_BOX.equals(id))
-            return I18n.tr("settings.local_history_statistics_and_gpx_to");
-        if (CAT_DIAGNOSTICS.equals(id))
-            return I18n.tr("settings.package_errors_system_logs_and_network");
-        if (CAT_ABOUT.equals(id)) return I18n.tr("settings.version_build_id_and_supporting_the");
-        return I18n.tr("settings.mod_version_map_data_and_update");
-    }
-
-    private void onCategoryPageBack() {
-        if (!wideSettings) showCategoryMenu();
-    }
-
     private ScrollView buildCategoryPage(String id) {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(COLOR_BG);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(18), dp(14), dp(18), dp(28));
+        root.setPadding(dp(16), dp(8), dp(16), dp(32));
         scroll.addView(root, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        LinearLayout titleRow = new LinearLayout(this);
-        titleRow.setOrientation(LinearLayout.HORIZONTAL);
-        titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        if (!wideSettings) {
-            TextView back = new TextView(this);
-            back.setText("‹");
-            back.setTextSize(38);
-            back.setTextColor(COLOR_TEXT);
-            back.setGravity(Gravity.CENTER);
-            back.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View view) { onCategoryPageBack(); }
-            });
-            titleRow.addView(back, new LinearLayout.LayoutParams(dp(42), dp(48)));
-        }
-        TextView title = new TextView(this);
-        title.setText(categoryTitle(id));
-        title.setTextSize(22);
-        title.setTextColor(COLOR_TEXT);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        titleRow.addView(title);
-        root.addView(titleRow);
-
-        TextView subtitle = new TextView(this);
-        subtitle.setText(categorySubtitle(id));
-        subtitle.setTextSize(13);
-        subtitle.setTextColor(COLOR_MUTED);
-        LinearLayout.LayoutParams subtitleLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        subtitleLp.leftMargin = wideSettings ? 0 : dp(42);
-        subtitleLp.topMargin = dp(1);
-        subtitleLp.bottomMargin = dp(12);
-        root.addView(subtitle, subtitleLp);
-
-        if (CAT_HUD.equals(id)) {
-            addSection(root, I18n.tr("settings.hud_layout"));
-            addChoice(root, I18n.tr("settings.hud_screen_orientation"), "hud_orientation",
-                    new int[]{0, 1, 2}, new String[]{I18n.tr("settings.auto"), I18n.tr("settings.landscape"), I18n.tr("settings.portrait")}, 1,
-                    new Runnable() {
-                        @Override public void run() { openCategory(CAT_HUD); }
-                    });
-            if (sp.getInt("hud_orientation", 1) == 2) addPortraitGaugePicker(root);
-            else addHudLayoutPicker(root);
-            addSlider(root, I18n.tr("settings.gauge_size_speed_limit_arrow"),
-                    "hud_size", 40, 160, 5, 100, "%", false, null, null);
-            addSwitch(root, I18n.tr("settings.mirror_windshield_reflection_by_default"), "mirror", false);
-            addOverspeedEffectPicker(root, "hud_overspeed_effect_mode", false);
-        } else if (CAT_BUBBLE.equals(id)) {
-            addBubbleSettings(root);
-        } else if (CAT_FLOAT_SPEEDO.equals(id)) {
-            addFloatSpeedoSettings(root);
-            addSection(root, I18n.tr("settings.map_shortcuts"));
-            addSwitch(root, I18n.tr("settings.show_the_button_to_open_the"),
-                    "google_maps_nav_button", false, new BoolCb() {
-                        @Override public void on(boolean enabled) {
-                            Gateway.refreshGoogleMapsButton();
-                        }
-                    });
-            addOverspeedEffectPicker(root, "map_overspeed_effect_mode", true);
-            addSection(root, I18n.tr("settings.upcoming_alert_list"));
-            final UpcomingAlertRail[] upcomingPreview = new UpcomingAlertRail[1];
-            addSwitch(root, I18n.tr("settings.show_the_speed_and_upcoming_alert"),
-                    "upcoming_alerts", true, new BoolCb() {
-                        @Override public void on(boolean v) {
-                            updateUpcomingAlertPreview(upcomingPreview[0]);
-                        }
-                    });
-            addChoice(root, I18n.tr("settings.upcoming_alert_display_style"), "upcoming_style",
-                    new int[]{1, 0}, new String[]{"V2", "V1"}, 1,
-                    new Runnable() {
-                        @Override public void run() {
-                            updateUpcomingAlertPreview(upcomingPreview[0]);
-                        }
-                    });
-            upcomingPreview[0] = addUpcomingAlertPreview(root);
-            addChoice(root, I18n.tr("settings.number_of_alerts_shown"), "upcoming_count",
-                    new int[]{1, 2, 3}, new String[]{I18n.tr("settings.1_item"), I18n.tr("settings.2_items"), I18n.tr("settings.3_items")}, 3,
-                    new Runnable() {
-                        @Override public void run() {
-                            updateUpcomingAlertPreview(upcomingPreview[0]);
-                        }
-                    });
-            addSlider(root, I18n.tr("settings.alert_list_size"), "upcoming_size", 70, 160, 10, 100,
-                    "%", false, null, new Runnable() {
-                        @Override public void run() {
-                            updateUpcomingAlertPreview(upcomingPreview[0]);
-                        }
-                    });
-            addSlider(root, I18n.tr("settings.icon_size_in_the_list_v2"), "upcoming_icon_size",
-                    70, 160, 10, 100, "%", false, null, new Runnable() {
-                        @Override public void run() {
-                            updateUpcomingAlertPreview(upcomingPreview[0]);
-                        }
-                    });
-        } else if (CAT_ALERTS.equals(id)) {
-            addSection(root, I18n.tr("settings.speed_alerts"));
-            addChoice(root, I18n.tr("settings.over_speed_threshold"), "over_margin",
-                    OVER_MARGIN_VALUES, OVER_MARGIN_LABELS, 0);
-            addChoice(root, I18n.tr("settings.repeat_the_over_speed_alert"), "over_repeat_mode",
-                    new int[]{0, 2, 1},
-                    new String[]{I18n.tr("settings.remind_once"), I18n.tr("settings.remind_twice"), I18n.tr("settings.repeat_continuously")}, 1);
-            addSwitch(root, I18n.tr("settings.mute_button_for_the_over_speed"),
-                    "overspeed_mute_button", true);
-
-            addSection(root, I18n.tr("settings.speed_signs"));
-            if (Region.inVietnam()) addSwitch(root, I18n.tr("settings.motorcycle_limit"), "moto_cap", true);
-            addLimitSignStyleChoice(root);
-            if (Region.inVietnam()) addSwitch(root, I18n.tr("settings.show_the_minimum_speed_sign_on"),
-                    "minimum_speed", false, new BoolCb() {
-                        @Override public void on(boolean v) {
-                            Gateway.onMinimumSpeedSettingChanged(v);
-                        }
-                    });
-            addSwitch(root, I18n.tr("settings.recommended_following_distance_sign_on_2"),
-                    "expressway_following_distance", false, new BoolCb() {
-                        @Override public void on(boolean enabled) {
-                            Gateway.onFollowingDistanceSettingChanged(enabled);
-                        }
-                    });
-
-            addSection(root, I18n.tr("settings.speed_changes_ahead"));
-            addChoice(root, I18n.tr("settings.speed_change_ahead_alert"), "speed_drop_read_mode",
-                    new int[]{0, 1}, new String[]{I18n.tr("settings.default_only_when_speed_the_new"), I18n.tr("settings.always_show")}, 1,
-                    new Runnable() {
-                        @Override public void run() {
-                            android.widget.Toast.makeText(ModSettingsActivity.this,
-                                    I18n.tr("settings.applies_after_restarting_waze"),
-                                    android.widget.Toast.LENGTH_SHORT).show();
-                        }
-                    });
-            addChoice(root, I18n.tr("settings.minimum_speed_drop_for_the_alert"), "sld_threshold_kph",
-                    new int[]{10, 15, 20, 25, 30, 35},
-                    new String[]{"10 km/h", "15 km/h", "20 km/h", "25 km/h", "30 km/h", "35 km/h"}, WazeFeatureOverrides.SLD_DEFAULT_THRESHOLD_KPH,
-                    new Runnable() {
-                        @Override public void run() { WazeFeatureOverrides.refresh(); }
-                    });
-            addAudioSettings(root);
-        } else if (CAT_GPS.equals(id)) {
-            addGpsSettings(root);
-        } else if (CAT_AUTO.equals(id)) {
-            addSection(root, I18n.tr("settings.android_auto_connection"));
-            addAaConnectionSettings(root);
-            addSection(root, I18n.tr("settings.android_auto_speedometer"));
-            addSwitch(root, I18n.tr("settings.speedometer_on_android_auto"),
-                    "aa_float_speedo", false);
-            addAaSpeedoLayoutPicker(root);
-            addAaSpeedoPositionChoice(root);
-            addSlider(root, I18n.tr("settings.android_auto_gauge_size"), "aa_fs_size", 60, 180, 10, 100,
-                    "%", false, null, null);
-            addSwitch(root, I18n.tr("settings.bold_the_maximum_minimum_speed_number"),
-                    "aa_speed_sign_bold", true);
-            addSection(root, I18n.tr("settings.upcoming_alert_list"));
-            addAaAlertRailSettings(root);
-            addSection(root, I18n.tr("settings.android_auto_over_speed"));
-            addAaOverspeedEdgeSetting(root);
-        } else if (CAT_DEVICE.equals(id)) {
-            addHudLinkTabs(root);
-            if (hudLinkUiTab() == HUD_LINK_TAB_VIETMAP) addVietMapHudSettings(root);
-            else if (hudLinkUiTab() == HUD_LINK_TAB_USB) addHudUsbSettings(root);
-            else addHlpLinkSettings(root, hudLinkUiTab() == HUD_LINK_TAB_WIFI);
-        } else if (CAT_APPS.equals(id)) {
-            addConnectedAppsSettings(root);
-        } else if (CAT_XADAS.equals(id)) {
-            addXadasSettings(root);
-        } else if (CAT_WAZE_CONFIG.equals(id)) {
-            addWazeConfigSettings(root);
-        } else if (CAT_MAP.equals(id)) {
-            addSection(root, I18n.tr("settings.theme_color"));
-            addAmbientColorChoice(root);
-            addSection(root, I18n.tr("settings.map"));
-            addSwitch(root, I18n.tr("settings.show_the_wazemod_quick_report"), "mod_reports_enabled", true);
-            addSwitch(root, I18n.tr("settings.center_the_map_in_landscape"), "center_landscape_map", true);
-            addSwitch(root, I18n.tr("settings.show_wme_data_signs_on_the"),
-                    "map_point_notices", false);
-            addSlider(root, I18n.tr("settings.sign_icon_size_on_the_map"),
-                    PointNoticeMapBridge.PREF_ICON_SIZE, 24, 200, 2,
-                    PointNoticeMapBridge.DEFAULT_ICON_PX, " px", false, null,
-                    new Runnable() {
-                        @Override public void run() {
-                            PointNoticeMapBridge.refreshIconSize(ModSettingsActivity.this);
-                        }
-                    });
-            addSwitch(root, I18n.tr("settings.show_wazes_original_speedometer"),
-                    "native_speedo_visible", true, new BoolCb() {
-                        @Override public void on(boolean visible) {
-                            Gateway.refreshNativeSpeedoVisibility();
-                        }
-                    });
-            addSwitch(root, I18n.tr("settings.use_the_accent_color_for_the"),
-                    "float_speed_current_ambient", false, new BoolCb() {
-                        @Override public void on(boolean enabled) {
-                            Gateway.refreshNativeSpeedoTextColor();
-                        }
-                    });
-            addSwitch(root, I18n.tr("settings.wazes_original_gauge_large_limit_sign"),
-                    "native_speedo_swap", false, new BoolCb() {
-                        @Override public void on(boolean enabled) {
-                            Gateway.refreshNativeSpeedoRoles();
-                        }
-                    });
-            final NativeSpeedoPreview nativeSpeedoPreview = addNativeSpeedoPreview(root);
-            addSlider(root, I18n.tr("settings.size_of_wazes_original_speedometer"), "native_speedo_size",
-                    100, 200, 5, 100, "%", false,
-                    I18n.tr("settings.only_changes_wazes_default_round_gauge"),
-                    new Runnable() {
-                        @Override public void run() {
-                            nativeSpeedoPreview.setSizePercent(
-                                    sp.getInt("native_speedo_size", 100));
-                            Gateway.refreshNativeSpeedoSize();
-                        }
-                    });
-            addSlider(root, I18n.tr("settings.size_of_wazes_original_alert_panel"),
-                    "phone_alert_banner_size", 60, 100, 1, 100, "%", false,
-                    I18n.tr("settings.experimental_scales_down_the_panel_text"), null);
-            final NavBannerPreview navPreview = addNavBannerPreview(root);
-            addSlider(root, I18n.tr("settings.guidance_panel_background_opacity"), "nav_banner_opacity",
-                    40, 100, 1, 78, "%", false,
-                    I18n.tr("settings.100_is_the_original_black_background"),
-                    new Runnable() {
-                        @Override public void run() {
-                            navPreview.syncFromPreferences();
-                            Gateway.refreshNavBarOpacity();
-                        }
-                    });
-            addSlider(root, I18n.tr("settings.guidance_panel_size"), "nav_banner_size",
-                    50, 100, 5, 100, "%", false,
-                    I18n.tr("settings.scales_down_the_arrow_distance_shield"),
-                    new Runnable() {
-                        @Override public void run() {
-                            navPreview.syncFromPreferences();
-                            Gateway.refreshNavBarAppearance();
-                        }
-                    });
-            addSlider(root, I18n.tr("settings.street_name_text_size_on_the"), "nav_street_text_size",
-                    100, 150, 5, 100, "%", false,
-                    I18n.tr("settings.only_enlarges_the_street_name_text"),
-                    new Runnable() {
-                        @Override public void run() {
-                            navPreview.syncFromPreferences();
-                            Gateway.refreshNavBarAppearance();
-                        }
-                    });
-            addServerDisabledFeatureSwitches(root);
-        } else if (CAT_UPDATES.equals(id)) {
-            addMapBuildStatus(root);
-            addSection(root, I18n.tr("settings.settings_backup"));
-            addSettingsTransferAction(root, I18n.tr("settings.export_mod_settings"),
-                    I18n.tr("settings.save_the_user_configuration_as_a"), true);
-            addSettingsTransferAction(root, I18n.tr("settings.import_mod_settings"),
-                    I18n.tr("settings.restore_the_configuration_from_a_wazemod"), false);
-            addSection(root, I18n.tr("settings.mod_language"));
-            addInfoCard(root, I18n.tr("settings.interface_language"), uiLanguageLabel());
-            addInfoCard(root, I18n.tr("settings.voice_language"), voiceLanguageLabel());
-            addFileAction(root, I18n.tr("settings.load_a_language_file"),
-                    I18n.tr("settings.add_or_update_a_translation_from"), false, new Runnable() {
-                        @Override public void run() { beginLanguageImport(); }
-                    });
-            addFileAction(root, I18n.tr("settings.export_a_template_file"),
-                    I18n.tr("settings.save_the_english_pack_as_a"), true, new Runnable() {
-                        @Override public void run() { beginLanguageTemplateExport(); }
-                    });
-        } else if (CAT_BLACK_BOX.equals(id)) {
-            addTripBlackBoxSettings(root);
-        } else if (CAT_DIAGNOSTICS.equals(id)) {
-            addDiagnosticsSettings(root);
-        } else if (CAT_ABOUT.equals(id)) {
-            addAboutSettings(root);
+        switch (id) {
+            case CAT_HUD: renderHudPage(root); break;
+            case CAT_BUBBLE: renderBubblePage(root); break;
+            case CAT_FLOAT_SPEEDO: renderFloatSpeedoPage(root); break;
+            case CAT_ALERTS: renderAlertsPage(root); break;
+            case CAT_GPS: renderGpsPage(root); break;
+            case CAT_AUTO: renderAutoPage(root); break;
+            case CAT_DEVICE: renderDevicePage(root); break;
+            case CAT_APPS: renderAppsPage(root); break;
+            case CAT_XADAS: renderXadasPage(root); break;
+            case CAT_WAZE_CONFIG: renderWazeConfigPage(root); break;
+            case CAT_MAP: renderMapPage(root); break;
+            case CAT_UPDATES: renderUpdatesPage(root); break;
+            case CAT_BLACK_BOX: renderBlackBoxPage(root); break;
+            case CAT_DIAGNOSTICS: renderDiagnosticsPage(root); break;
+            case CAT_ABOUT: renderAboutPage(root); break;
+            default: throw new IllegalArgumentException(id);
         }
         return scroll;
     }
 
-    // ---- About: build metadata, and the donation QR for users in Vietnam ----
+    private void renderHudPage(LinearLayout root) {
+        addSection(root, I18n.tr("settings.hud_layout"));
+        addChoice(root, I18n.tr("settings.hud_screen_orientation"), "hud_orientation",
+                new int[]{0, 1, 2}, new String[]{I18n.tr("settings.auto"), I18n.tr("settings.landscape"), I18n.tr("settings.portrait")}, 1,
+                new Runnable() {
+                    @Override public void run() { openCategory(CAT_HUD); }
+                });
+        if (sp.getInt("hud_orientation", 1) == 2) addPortraitGaugePicker(root);
+        else addHudLayoutPicker(root);
+        addSlider(root, I18n.tr("settings.gauge_size_speed_limit_arrow"),
+                "hud_size", 40, 160, 5, 100, "%", false, null, null);
+        addSwitch(root, I18n.tr("settings.mirror_windshield_reflection_by_default"), "mirror", false);
+        addOverspeedEffectPicker(root, "hud_overspeed_effect_mode", false);
+    }
+
+    private void renderBubblePage(LinearLayout root) {
+        addBubbleSettings(root);
+    }
+
+    private void renderFloatSpeedoPage(LinearLayout root) {
+        addFloatSpeedoSettings(root);
+        addSection(root, I18n.tr("settings.map_shortcuts"));
+        addSwitch(root, I18n.tr("settings.show_the_button_to_open_the"),
+                "google_maps_nav_button", false, new BoolCb() {
+                    @Override public void on(boolean enabled) {
+                        Gateway.refreshGoogleMapsButton();
+                    }
+                });
+        addOverspeedEffectPicker(root, "map_overspeed_effect_mode", true);
+        addSection(root, I18n.tr("settings.upcoming_alert_list"));
+        final UpcomingAlertRail[] upcomingPreview = new UpcomingAlertRail[1];
+        addSwitch(root, I18n.tr("settings.show_the_speed_and_upcoming_alert"),
+                "upcoming_alerts", true, new BoolCb() {
+                    @Override public void on(boolean v) {
+                        updateUpcomingAlertPreview(upcomingPreview[0]);
+                    }
+                });
+        addChoice(root, I18n.tr("settings.upcoming_alert_display_style"), "upcoming_style",
+                new int[]{1, 0}, new String[]{"V2", "V1"}, 1,
+                new Runnable() {
+                    @Override public void run() {
+                        updateUpcomingAlertPreview(upcomingPreview[0]);
+                    }
+                });
+        upcomingPreview[0] = addUpcomingAlertPreview(root);
+        addChoice(root, I18n.tr("settings.number_of_alerts_shown"), "upcoming_count",
+                new int[]{1, 2, 3}, new String[]{I18n.tr("settings.1_item"), I18n.tr("settings.2_items"), I18n.tr("settings.3_items")}, 3,
+                new Runnable() {
+                    @Override public void run() {
+                        updateUpcomingAlertPreview(upcomingPreview[0]);
+                    }
+                });
+        addSlider(root, I18n.tr("settings.alert_list_size"), "upcoming_size", 70, 160, 10, 100,
+                "%", false, null, new Runnable() {
+                    @Override public void run() {
+                        updateUpcomingAlertPreview(upcomingPreview[0]);
+                    }
+                });
+        addSlider(root, I18n.tr("settings.icon_size_in_the_list_v2"), "upcoming_icon_size",
+                70, 160, 10, 100, "%", false, null, new Runnable() {
+                    @Override public void run() {
+                        updateUpcomingAlertPreview(upcomingPreview[0]);
+                    }
+                });
+    }
+
+    private void renderAlertsPage(LinearLayout root) {
+        addSection(root, I18n.tr("settings.speed_alerts"));
+        addChoice(root, I18n.tr("settings.over_speed_threshold"), "over_margin",
+                OVER_MARGIN_VALUES, OVER_MARGIN_LABELS, 0);
+        addChoice(root, I18n.tr("settings.repeat_the_over_speed_alert"), "over_repeat_mode",
+                new int[]{0, 2, 1},
+                new String[]{I18n.tr("settings.remind_once"), I18n.tr("settings.remind_twice"), I18n.tr("settings.repeat_continuously")}, 1);
+        addSwitch(root, I18n.tr("settings.mute_button_for_the_over_speed"),
+                "overspeed_mute_button", true);
+
+        addSection(root, I18n.tr("settings.speed_signs"));
+        if (Region.inVietnam()) addSwitch(root, I18n.tr("settings.motorcycle_limit"), "moto_cap", true);
+        addLimitSignStyleChoice(root);
+        if (Region.inVietnam()) addSwitch(root, I18n.tr("settings.show_the_minimum_speed_sign_on"),
+                "minimum_speed", false, new BoolCb() {
+                    @Override public void on(boolean v) {
+                        Gateway.onMinimumSpeedSettingChanged(v);
+                    }
+                });
+        addSwitch(root, I18n.tr("settings.recommended_following_distance_sign_on_2"),
+                "expressway_following_distance", false, new BoolCb() {
+                    @Override public void on(boolean enabled) {
+                        Gateway.onFollowingDistanceSettingChanged(enabled);
+                    }
+                });
+
+        addSection(root, I18n.tr("settings.speed_changes_ahead"));
+        addChoice(root, I18n.tr("settings.speed_change_ahead_alert"), "speed_drop_read_mode",
+                new int[]{0, 1}, new String[]{I18n.tr("settings.default_only_when_speed_the_new"), I18n.tr("settings.always_show")}, 1,
+                new Runnable() {
+                    @Override public void run() {
+                        android.widget.Toast.makeText(ModSettingsActivity.this,
+                                I18n.tr("settings.applies_after_restarting_waze"),
+                                android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                });
+        addChoice(root, I18n.tr("settings.minimum_speed_drop_for_the_alert"), "sld_threshold_kph",
+                new int[]{10, 15, 20, 25, 30, 35},
+                new String[]{"10 km/h", "15 km/h", "20 km/h", "25 km/h", "30 km/h", "35 km/h"}, WazeFeatureOverrides.SLD_DEFAULT_THRESHOLD_KPH,
+                new Runnable() {
+                    @Override public void run() { WazeFeatureOverrides.refresh(); }
+                });
+        addAudioSettings(root);
+    }
+
+    private void renderGpsPage(LinearLayout root) {
+        addGpsSettings(root);
+    }
+
+    private void renderAutoPage(LinearLayout root) {
+        addSection(root, I18n.tr("settings.android_auto_connection"));
+        addAaConnectionSettings(root);
+        addSection(root, I18n.tr("settings.android_auto_speedometer"));
+        addSwitch(root, I18n.tr("settings.speedometer_on_android_auto"),
+                "aa_float_speedo", false);
+        addAaSpeedoLayoutPicker(root);
+        addAaSpeedoPositionChoice(root);
+        addSlider(root, I18n.tr("settings.android_auto_gauge_size"), "aa_fs_size", 60, 180, 10, 100,
+                "%", false, null, null);
+        addSwitch(root, I18n.tr("settings.bold_the_maximum_minimum_speed_number"),
+                "aa_speed_sign_bold", true);
+        addSection(root, I18n.tr("settings.upcoming_alert_list"));
+        addAaAlertRailSettings(root);
+        addSection(root, I18n.tr("settings.android_auto_over_speed"));
+        addAaOverspeedEdgeSetting(root);
+    }
+
+    private void renderDevicePage(LinearLayout root) {
+        addHudLinkTabs(root);
+        if (hudLinkUiTab() == HUD_LINK_TAB_VIETMAP) addVietMapHudSettings(root);
+        else if (hudLinkUiTab() == HUD_LINK_TAB_USB) addHudUsbSettings(root);
+        else addHlpLinkSettings(root, hudLinkUiTab() == HUD_LINK_TAB_WIFI);
+    }
+
+    private void renderAppsPage(LinearLayout root) {
+        addConnectedAppsSettings(root);
+    }
+
+    private void renderXadasPage(LinearLayout root) {
+        addXadasSettings(root);
+    }
+
+    private void renderWazeConfigPage(LinearLayout root) {
+        addWazeConfigSettings(root);
+    }
+
+    private void resizeMapSign(ImageView preview) {
+        int size = sp.getInt(PointNoticeMapBridge.PREF_ICON_SIZE, PointNoticeMapBridge.DEFAULT_ICON_PX);
+        ViewGroup.LayoutParams lp = preview.getLayoutParams();
+        lp.width = lp.height = Math.max(24,Math.min(size,200));
+        preview.setLayoutParams(lp);
+    }
+
+    private void refreshMapDependencies(LinearLayout root) {
+        Switch green = root.findViewWithTag(AlternativeTraffic.PREF_SHOW_GREEN);
+        boolean traffic = sp.getBoolean(AlternativeTraffic.PREF_ENABLED,false);
+        green.setEnabled(traffic);
+        View row = (View) green.getParent();
+        row.setEnabled(traffic);
+        row.setAlpha(traffic ? 1f : .52f);
+        root.findViewWithTag("traffic_hint").setVisibility(traffic ? View.GONE : View.VISIBLE);
+        int visible = sp.getBoolean("map_point_notices",false) ? View.VISIBLE : View.GONE;
+        root.findViewWithTag("wme_size").setVisibility(visible);
+        root.findViewWithTag("wme_example").setVisibility(visible);
+        rows.group(root);
+    }
+
+    private void renderMapPage(LinearLayout root) {
+        addSection(root, SettingsCatalog.tr("appearance"));
+        addChoice(root, SettingsCatalog.tr("mode"), SettingsTheme.MODE,
+                new int[]{SettingsTheme.DARK, SettingsTheme.LIGHT, SettingsTheme.SYSTEM},
+                new String[]{SettingsCatalog.tr("dark"), SettingsCatalog.tr("light"), SettingsCatalog.tr("auto")},
+                SettingsTheme.DARK, this::recreate);
+        addAmbientColorChoice(root);
+
+        addSection(root, SettingsCatalog.tr("traffic"));
+        Switch traffic = addSwitch(root, I18n.tr("settings.use_alternative_traffic_data"),
+                AlternativeTraffic.PREF_ENABLED, false, on -> {
+                    AlternativeTraffic.setEnabled(on);
+                    refreshMapDependencies(root);
+                });
+        traffic.setTag(AlternativeTraffic.PREF_ENABLED);
+        Switch green = addSwitch(root, I18n.tr("settings.show_normal_traffic_green"),
+                AlternativeTraffic.PREF_SHOW_GREEN, false, AlternativeTraffic::setShowGreen);
+        green.setTag(AlternativeTraffic.PREF_SHOW_GREEN);
+        TextView hint = rows.label(SettingsCatalog.tr("needs_traffic"),13,COLOR_MUTED,false);
+        hint.setTag("traffic_hint");
+        hint.setPadding(dp(16),dp(6),dp(16),dp(6));
+        root.addView(hint);
+
+        if (android.os.Build.VERSION.SDK_INT >= 29) SatelliteSettings.add(this,root,rows);
+
+        addSection(root, I18n.tr("settings.map"));
+        addSwitch(root, I18n.tr("settings.oled_map"), ModAssets.OLED, ModAssets.OLED_DEFAULT,
+                on -> android.widget.Toast.makeText(this, I18n.tr("settings.applies_after_restarting_waze"),
+                        android.widget.Toast.LENGTH_SHORT).show());
+        addSwitch(root, I18n.tr("settings.show_the_wazemod_quick_report"), "mod_reports_enabled", true);
+        addSwitch(root, I18n.tr("settings.center_the_map_in_landscape"), "center_landscape_map", true);
+        addSection(root, SettingsCatalog.tr("signs"));
+        addSwitch(root, I18n.tr("settings.show_wme_data_signs_on_the"),
+                "map_point_notices", false, enabled -> refreshMapDependencies(root));
+        ImageView preview = rows.icon("speed",46,COLOR_ACCENT);
+        FrameLayout signMap = new FrameLayout(this);
+        signMap.setTag("wme_example");
+        addPreviewMap(signMap);
+        preview.setColorFilter(null);
+        android.graphics.Bitmap sign = decodeSampledAsset("gw_signs/speed_limit_60.png",200);
+        if (sign != null) preview.setImageBitmap(sign);
+        signMap.addView(preview, new FrameLayout.LayoutParams(46, 46, Gravity.CENTER));
+        LinearLayout.LayoutParams signLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(dp(128), 200 + dp(16)));
+        signLp.topMargin = dp(SettingsRows.BLOCK_GAP);
+        root.addView(signMap, signLp);
+        SeekBar size = addSlider(root, I18n.tr("settings.sign_icon_size_on_the_map"),
+                PointNoticeMapBridge.PREF_ICON_SIZE, 24, 200, 2,
+                PointNoticeMapBridge.DEFAULT_ICON_PX, " px", false, null, () -> {
+                    resizeMapSign(preview);
+                    PointNoticeMapBridge.refreshIconSize(this);
+                });
+        ((View) size.getParent()).setTag("wme_size");
+        resizeMapSign(preview);
+        refreshMapDependencies(root);
+        addSection(root,SettingsCatalog.tr("gauge"));
+        addSwitch(root, I18n.tr("settings.show_wazes_original_speedometer"),
+                "native_speedo_visible", true, new BoolCb() {
+                    @Override public void on(boolean visible) {
+                        Gateway.refreshNativeSpeedoVisibility();
+                    }
+                });
+        final NativeSpeedoPreview nativeSpeedoPreview = createNativeSpeedoPreview();
+        addSwitch(root, I18n.tr("settings.use_the_accent_color_for_the"),
+                "float_speed_current_ambient", false, new BoolCb() {
+                    @Override public void on(boolean enabled) {
+                        nativeSpeedoPreview.updateColor();
+                        Gateway.refreshNativeSpeedoTextColor();
+                    }
+                });
+        addSwitch(root, I18n.tr("settings.wazes_original_gauge_large_limit_sign"),
+                "native_speedo_swap", false, new BoolCb() {
+                    @Override public void on(boolean enabled) {
+                        nativeSpeedoPreview.updateRoles();
+                        Gateway.refreshNativeSpeedoRoles();
+                    }
+                });
+        root.addView(nativeSpeedoPreview.card);
+        addSlider(root, I18n.tr("settings.size_of_wazes_original_speedometer"), "native_speedo_size",
+                100, 200, 5, 100, "%", false,
+                null,
+                new Runnable() {
+                    @Override public void run() {
+                        nativeSpeedoPreview.setSizePercent(
+                                sp.getInt("native_speedo_size", 100));
+                        Gateway.refreshNativeSpeedoSize();
+                    }
+                });
+        addSection(root,SettingsCatalog.tr("guidance"));
+        addSlider(root, I18n.tr("settings.size_of_wazes_original_alert_panel"),
+                "phone_alert_banner_size", 60, 100, 1, 100, "%", false,
+                I18n.tr("settings.experimental_scales_down_the_panel_text"), null);
+        final NavBannerPreview navPreview = addNavBannerPreview(root);
+        addSlider(root, I18n.tr("settings.guidance_panel_background_opacity"), "nav_banner_opacity",
+                40, 100, 1, 78, "%", false,
+                null,
+                new Runnable() {
+                    @Override public void run() {
+                        navPreview.syncFromPreferences();
+                        Gateway.refreshNavBarOpacity();
+                    }
+                });
+        addSlider(root, I18n.tr("settings.guidance_panel_size"), "nav_banner_size",
+                50, 100, 5, 100, "%", false,
+                null,
+                new Runnable() {
+                    @Override public void run() {
+                        navPreview.syncFromPreferences();
+                        Gateway.refreshNavBarAppearance();
+                    }
+                });
+        addSlider(root, I18n.tr("settings.street_name_text_size_on_the"), "nav_street_text_size",
+                100, 150, 5, 100, "%", false,
+                null,
+                new Runnable() {
+                    @Override public void run() {
+                        navPreview.syncFromPreferences();
+                        Gateway.refreshNavBarAppearance();
+                    }
+                });
+        addServerDisabledFeatureSwitches(root);
+    }
+
+    private void renderUpdatesPage(LinearLayout root) {
+        addMapBuildStatus(root);
+        addSection(root, I18n.tr("settings.settings_backup"));
+        addSettingsTransferAction(root, I18n.tr("settings.export_mod_settings"), true);
+        addSettingsTransferAction(root, I18n.tr("settings.import_mod_settings"), false);
+        addSection(root, I18n.tr("settings.mod_language"));
+        addInfoCard(root, I18n.tr("settings.interface_language"), uiLanguageLabel());
+        addInfoCard(root, I18n.tr("settings.voice_language"), voiceLanguageLabel());
+        addFileAction(root, I18n.tr("settings.load_a_language_file"),
+                false, new Runnable() {
+                    @Override public void run() { beginLanguageImport(); }
+                });
+        addFileAction(root, I18n.tr("settings.export_a_template_file"),
+                true, new Runnable() {
+                    @Override public void run() { beginLanguageTemplateExport(); }
+                });
+    }
+
+    private void renderBlackBoxPage(LinearLayout root) {
+        addTripBlackBoxSettings(root);
+    }
+
+    private void renderDiagnosticsPage(LinearLayout root) {
+        addDiagnosticsSettings(root);
+    }
+
+    private void renderAboutPage(LinearLayout root) {
+        addAboutSettings(root);
+    }
+
+    // ---- "Thông tin & ủng hộ": build metadata and the donation QR ----
     private static final String DONATE_BANK = "BIDV";
     private static final String DONATE_HOLDER = "TRAN THANH NAM";
     private static final String DONATE_ACCOUNT = "8869307433";
 
     private void addAboutSettings(LinearLayout root) {
         addSection(root, I18n.tr("settings.about_this_mod"));
-        String channel = "reimei".equals(ModBuildInfo.channel(this)) ? I18n.tr("settings.reimei_experimental") : "Stable";
-        addInfoCard(root, I18n.tr("settings.waze_mod_version"), I18n.f("settings.0_1_channel", ModBuildInfo.versionLabel(this), channel));
-        addInfoCard(root, I18n.tr("settings.build"), I18n.f("settings.commit_0_built_at_1_ota", ModBuildInfo.commit(this), ModBuildInfo.builtAt(this), ModBuildInfo.otaBuildId(this)));
+        addInfoCard(root, I18n.tr("settings.waze_mod_version"), ModBuildInfo.versionLabel(this));
         String wazeVersion = I18n.tr("settings.unknown");
         try {
             wazeVersion = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (Throwable ignored) { }
-        addInfoCard(root, I18n.tr("settings.original_waze"), I18n.f("settings.version_0_app_package_1", wazeVersion, getPackageName()));
-
-        if (Region.inVietnam()) {
-            addSection(root, I18n.tr("settings.support_the_author"));
-            addInfoCard(root, I18n.tr("settings.buy_the_author_a_coffee"),
-                    I18n.tr("settings.the_project_is_made_in_spare"));
-            addAboutAction(root, I18n.tr("settings.support_via_qr_code"), I18n.tr("settings.scan_with_any_banking_app"), new Runnable() {
-                @Override public void run() { showDonateDialog(); }
-            });
-        }
-    }
-
-    private void addAboutAction(LinearLayout root, String title, String detail, final Runnable onClick) {
-        LinearLayout action = new LinearLayout(this);
-        action.setOrientation(LinearLayout.HORIZONTAL);
-        action.setGravity(Gravity.CENTER_VERTICAL);
-        action.setPadding(dp(15), dp(13), dp(13), dp(13));
-        styleControlHover(action, false);
-        enableControlHover(action);
-        LinearLayout labels = new LinearLayout(this);
-        labels.setOrientation(LinearLayout.VERTICAL);
-        TextView heading = new TextView(this);
-        heading.setText(title);
-        heading.setTextSize(17);
-        heading.setTextColor(COLOR_TEXT);
-        heading.setTypeface(Typeface.DEFAULT_BOLD);
-        labels.addView(heading);
-        TextView description = new TextView(this);
-        description.setText(detail);
-        description.setTextSize(13);
-        description.setTextColor(COLOR_MUTED);
-        description.setPadding(0, dp(3), 0, 0);
-        labels.addView(description);
-        action.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView arrow = new TextView(this);
-        arrow.setText("›");
-        arrow.setTextSize(25);
-        arrow.setTextColor(COLOR_ACCENT);
-        arrow.setGravity(Gravity.CENTER);
-        action.addView(arrow, new LinearLayout.LayoutParams(dp(42), dp(46)));
-        action.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View view) { onClick.run(); }
+        addInfoCard(root, I18n.tr("settings.original_waze"), wazeVersion);
+        TextView more = rows.label(I18n.tr("settings.technical_details"), 14, COLOR_ACCENT, true);
+        more.setPadding(dp(16), dp(12), dp(16), dp(12));
+        more.setMinimumHeight(dp(48));
+        more.setFocusable(true);
+        more.setTag("build_details");
+        root.addView(more);
+        LinearLayout details = rows.layout(false);
+        details.setVisibility(View.GONE);
+        addInfoCard(details, I18n.tr("settings.build"), ModBuildInfo.commit(this) + "\n" + getPackageName());
+        root.addView(details);
+        more.setOnClickListener(v -> {
+            boolean show = details.getVisibility() != View.VISIBLE;
+            details.setVisibility(show ? View.VISIBLE : View.GONE);
+            more.setSelected(show);
+            more.setText(I18n.tr(show ? "settings.hide_technical_details" : "settings.technical_details"));
         });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(8);
-        root.addView(action, lp);
+
+        if (!Region.inVietnam()) return;
+        LinearLayout action = row(root, I18n.tr("settings.support_via_qr_code"));
+        action.addView(rows.icon("chevron_right", 22, COLOR_MUTED));
+        action.setFocusable(true);
+        action.setOnClickListener(v -> showDonateDialog());
     }
 
     /** QR (bundled asset) plus the bank details, with a button to copy the account number. */
@@ -1755,7 +1440,6 @@ public class ModSettingsActivity extends Activity {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setGravity(Gravity.CENTER_HORIZONTAL);
-        body.setPadding(dp(18), dp(14), dp(18), dp(6));
 
         android.widget.ImageView qr = new android.widget.ImageView(this);
         qr.setAdjustViewBounds(true);
@@ -1768,7 +1452,8 @@ public class ModSettingsActivity extends Activity {
         } finally {
             if (in != null) try { in.close(); } catch (Throwable ignore) { }
         }
-        body.addView(qr, new LinearLayout.LayoutParams(dp(250), ViewGroup.LayoutParams.WRAP_CONTENT));
+        qr.setMaxWidth(dp(250));
+        body.addView(qr, new LinearLayout.LayoutParams(-2, -2));
 
         TextView info = new TextView(this);
         info.setText(I18n.f("settings.bank_0_account_holder_1_account", DONATE_BANK, DONATE_HOLDER, DONATE_ACCOUNT));
@@ -1783,7 +1468,7 @@ public class ModSettingsActivity extends Activity {
         note.setPadding(0, dp(8), 0, 0);
         body.addView(note);
 
-        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
+        SettingsDialog builder = new SettingsDialog(this, theme);
         builder.setTitle(I18n.tr("settings.support_the_author"));
         builder.setView(body);
         builder.setPositiveButton(I18n.tr("settings.copy_account_number"), new android.content.DialogInterface.OnClickListener() {
@@ -1802,29 +1487,15 @@ public class ModSettingsActivity extends Activity {
     }
 
     private void addTripBlackBoxSettings(LinearLayout root) {
-        addSection(root, I18n.tr("settings.trip_recording"));
         addSwitch(root, I18n.tr("settings.save_the_trip_black_box"), TripBlackBox.PREF_ENABLED, true,
-                new BoolCb() {
-                    @Override public void on(boolean enabled) {
-                        TripBlackBox.onEnabledChanged(ModSettingsActivity.this, enabled);
-                        android.widget.Toast.makeText(ModSettingsActivity.this,
-                                enabled ? I18n.tr("settings.new_trip_recording_turned_on")
-                                        : I18n.tr("settings.recording_stopped_old_history_is_kept"),
-                                android.widget.Toast.LENGTH_SHORT).show();
-                    }
-                });
-        addInfoCard(root, I18n.tr("settings.stored_locally_up_to_10_trips"),
-                I18n.tr("settings.the_data_stays_only_in_waze"));
-        addInfoCard(root, I18n.tr("settings.black_box_data"),
-                I18n.tr("settings.each_trip_includes_the_distance_duration"));
+                enabled -> TripBlackBox.onEnabledChanged(this, enabled));
 
-        addSection(root, I18n.tr("settings.last_10_trips"));
         java.util.List<TripBlackBox.TripSummary> trips = TripBlackBox.listTrips(this);
         if (trips.isEmpty()) {
-            addInfoCard(root, I18n.tr("settings.no_trips_yet"),
-                    I18n.tr("settings.the_black_box_starts_a_trip"));
+            addEmptyState(root, I18n.tr("settings.no_trips_yet"));
             return;
         }
+        addSection(root, I18n.tr("settings.last_10_trips"));
         for (int i = 0; i < trips.size(); i++) {
             addTripSummaryCard(root, trips.get(i), i + 1);
         }
@@ -1856,7 +1527,7 @@ public class ModSettingsActivity extends Activity {
             TextView badge = new TextView(this);
             badge.setText(I18n.tr("settings.recording"));
             badge.setTextSize(11);
-            badge.setTextColor(0xFFFFFFFF);
+            badge.setTextColor(theme.onPrimary);
             badge.setTypeface(Typeface.DEFAULT_BOLD);
             badge.setGravity(Gravity.CENTER);
             badge.setPadding(dp(10), dp(5), dp(10), dp(5));
@@ -1882,9 +1553,8 @@ public class ModSettingsActivity extends Activity {
 
         TextView stats = new TextView(this);
         stats.setText(String.format(java.util.Locale.getDefault(),
-                I18n.tr("settings.average_0f_km_h_top_d"),
-                trip.averageSpeedKmh, trip.maxSpeedKmh,
-                trip.overspeedCount, trip.pointCount));
+                I18n.tr("settings.trip_speed_summary"),
+                trip.averageSpeedKmh, trip.maxSpeedKmh, trip.overspeedCount));
         stats.setTextSize(14);
         stats.setTextColor(COLOR_MUTED);
         stats.setLineSpacing(dp(3), 1f);
@@ -1926,7 +1596,7 @@ public class ModSettingsActivity extends Activity {
 
         TextView warning = new TextView(this);
         warning.setText(I18n.f("settings.you_are_about_to_share_movement", tripDateLabel(trip.startMs), String.format(java.util.Locale.getDefault(), "%.1f km", trip.distanceM / 1000.0)));
-        warning.setTextColor(0xFFFF8A8A);
+        warning.setTextColor(theme.error);
         warning.setTextSize(15);
         warning.setLineSpacing(dp(4), 1f);
         warning.setPadding(dp(5), dp(2), dp(5), dp(16));
@@ -2005,27 +1675,22 @@ public class ModSettingsActivity extends Activity {
     }
 
     private void addDiagnosticsSettings(LinearLayout root) {
-        addSection(root, I18n.tr("settings.logging_status"));
-        addInfoCard(root, "Logger Waze Mod", DiagnosticsLogger.summary(this));
+        addInfoCard(root, I18n.tr("settings.logging_status"), DiagnosticsLogger.summary(this));
         addInfoCard(root, I18n.tr("settings.privacy"),
                 I18n.tr("settings.request_response_content_queries_cookies"));
 
         addSection(root, I18n.tr("settings.choose_the_report_to_export"));
         addDiagnosticsAction(root, I18n.tr("settings.export_errors"),
-                I18n.tr("settings.java_crashes_and_native_crash_anr"),
                 DiagnosticsLogger.EXPORT_ERRORS);
         addDiagnosticsAction(root, I18n.tr("settings.export_logcat"),
-                I18n.tr("settings.log_of_the_waze_mod_process"),
                 DiagnosticsLogger.EXPORT_LOGCAT);
         addDiagnosticsAction(root, I18n.tr("settings.export_network_log"),
-                I18n.tr("settings.connections_endpoints_with_queries_removed"),
                 DiagnosticsLogger.EXPORT_NETWORK);
         addDiagnosticsAction(root, I18n.tr("settings.export_all_recommended"),
-                I18n.tr("settings.errors_logcat_network_file_activity_and"),
                 DiagnosticsLogger.EXPORT_ALL);
     }
 
-    private void addDiagnosticsAction(LinearLayout root, String title, String detail,
+    private void addDiagnosticsAction(LinearLayout root, String title,
                                       final int exportType) {
         LinearLayout action = new LinearLayout(this);
         action.setOrientation(LinearLayout.HORIZONTAL);
@@ -2034,21 +1699,12 @@ public class ModSettingsActivity extends Activity {
         styleControlHover(action, false);
         enableControlHover(action);
 
-        LinearLayout labels = new LinearLayout(this);
-        labels.setOrientation(LinearLayout.VERTICAL);
         TextView heading = new TextView(this);
         heading.setText(title);
         heading.setTextSize(17);
         heading.setTextColor(COLOR_TEXT);
         heading.setTypeface(Typeface.DEFAULT_BOLD);
-        labels.addView(heading);
-        TextView description = new TextView(this);
-        description.setText(detail);
-        description.setTextSize(13);
-        description.setTextColor(COLOR_MUTED);
-        description.setPadding(0, dp(3), 0, 0);
-        labels.addView(description);
-        action.addView(labels, new LinearLayout.LayoutParams(
+        action.addView(heading, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView arrow = new TextView(this);
@@ -2087,9 +1743,9 @@ public class ModSettingsActivity extends Activity {
         }
     }
 
-    private void addSettingsTransferAction(LinearLayout root, String title, String detail,
+    private void addSettingsTransferAction(LinearLayout root, String title,
                                            final boolean export) {
-        addFileAction(root, title, detail, export, new Runnable() {
+        addFileAction(root, title, export, new Runnable() {
             @Override public void run() {
                 if (export) beginModSettingsExport();
                 else beginModSettingsImport();
@@ -2098,7 +1754,7 @@ public class ModSettingsActivity extends Activity {
     }
 
     /** A card with an import (down arrow) or export (up arrow) file action. */
-    private void addFileAction(LinearLayout root, String title, String detail, boolean export,
+    private void addFileAction(LinearLayout root, String title, boolean export,
                                final Runnable onClick) {
         LinearLayout action = new LinearLayout(this);
         action.setOrientation(LinearLayout.HORIZONTAL);
@@ -2107,20 +1763,12 @@ public class ModSettingsActivity extends Activity {
         styleControlHover(action, false);
         enableControlHover(action);
 
-        LinearLayout labels = new LinearLayout(this);
-        labels.setOrientation(LinearLayout.VERTICAL);
         TextView titleView = new TextView(this);
         titleView.setText(title);
         titleView.setTextSize(16);
         titleView.setTextColor(COLOR_TEXT);
         titleView.setTypeface(Typeface.DEFAULT_BOLD);
-        labels.addView(titleView);
-        TextView detailView = new TextView(this);
-        detailView.setText(detail);
-        detailView.setTextSize(12);
-        detailView.setTextColor(COLOR_MUTED);
-        labels.addView(detailView);
-        action.addView(labels, new LinearLayout.LayoutParams(
+        action.addView(titleView, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView arrow = new TextView(this);
@@ -2287,7 +1935,7 @@ public class ModSettingsActivity extends Activity {
     }
 
     private void showSettingsImportConfirmation(final android.net.Uri source) {
-        new android.app.AlertDialog.Builder(this)
+        new SettingsDialog(this, theme)
                 .setTitle(I18n.tr("settings.import_mod_settings_2"))
                 .setMessage(I18n.tr("settings.the_current_configuration_will_be_replaced"))
                 .setNegativeButton(I18n.tr("hud_link.cancel"), null)
@@ -2314,7 +1962,6 @@ public class ModSettingsActivity extends Activity {
                                     android.widget.Toast.LENGTH_LONG).show();
                             return;
                         }
-                        COLOR_ACCENT = AmbientTheme.color(sp);
                         Gateway.refreshAmbientTheme();
                         Gateway.refreshNativeSpeedoVisibility();
                         Gateway.refreshNativeSpeedoSize();
@@ -2327,7 +1974,7 @@ public class ModSettingsActivity extends Activity {
                         android.widget.Toast.makeText(ModSettingsActivity.this,
                                 I18n.f("settings.imported_0_settings_restart_waze_to", count),
                                 android.widget.Toast.LENGTH_LONG).show();
-                        openCategory(CAT_UPDATES);
+                        recreate();
                     }
                 });
             }
@@ -2335,7 +1982,7 @@ public class ModSettingsActivity extends Activity {
     }
 
     private int hudLinkUiTab() {
-        int tab = sp.getInt(PREF_HUD_LINK_UI_TAB, HUD_LINK_TAB_HLP);
+        int tab = searchHudTab >= 0 ? searchHudTab : sp.getInt(PREF_HUD_LINK_UI_TAB, HUD_LINK_TAB_HLP);
         if (tab == HUD_LINK_TAB_WIFI) return HUD_LINK_TAB_WIFI;
         if (tab == HUD_LINK_TAB_USB) return HUD_LINK_TAB_USB;
         if (tab == HUD_LINK_TAB_VIETMAP && HudFeatureFlags.vietMapTabVisible())
@@ -2347,8 +1994,7 @@ public class ModSettingsActivity extends Activity {
     private void addConnectedAppsSettings(LinearLayout root) {
         java.util.List<String> apps = DataApiGrants.packages(this);
         if (apps.isEmpty()) {
-            addInfoCard(root, I18n.tr("settings.no_apps_yet"),
-                    I18n.tr("settings.other_apps_can_ask_permission_to"));
+            addEmptyState(root, I18n.tr("settings.no_apps_yet"));
             return;
         }
         android.content.pm.PackageManager pm = getPackageManager();
@@ -2356,13 +2002,19 @@ public class ModSettingsActivity extends Activity {
             CharSequence label = pkg;
             try { label = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)); }
             catch (Throwable ignored) { }
-            LinearLayout r = row(root, label.toString());
+            String scope = I18n.tr(DataApiGrants.canControl(this, pkg) ? "api.read_and_control" : "api.read_only");
+            LinearLayout r = row(root, label + "\n" + scope);
             TextView revoke = rowValue(I18n.tr("settings.revoke"));
             revoke.setClickable(true);
             revoke.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
-                    WazeModDataService.revoke(ModSettingsActivity.this, pkg);
-                    openCategory(CAT_APPS);
+                    new SettingsDialog(ModSettingsActivity.this, theme)
+                            .setMessage(I18n.f("settings.m3_revoke", pkg))
+                            .setNegativeButton(I18n.tr("report.cancel"), null)
+                            .setPositiveButton(I18n.tr("settings.revoke"), (dialog, which) -> {
+                                WazeModDataService.revoke(ModSettingsActivity.this, pkg);
+                                openCategory(CAT_APPS);
+                            }).show();
                 }
             });
             r.addView(revoke, new LinearLayout.LayoutParams(
@@ -2382,15 +2034,15 @@ public class ModSettingsActivity extends Activity {
         tabsBg.setStroke(dp(1), COLOR_BORDER);
         tabs.setBackground(tabsBg);
 
-        tabs.addView(hudLinkTab("HUD WazeMod", HUD_LINK_TAB_HLP,
+        tabs.addView(hudLinkTab("Bluetooth", HUD_LINK_TAB_HLP,
                 selected == HUD_LINK_TAB_HLP), hudLinkTabLayout(false));
         if (HudFeatureFlags.vietMapTabVisible()) {
             tabs.addView(hudLinkTab("HUD VietMap", HUD_LINK_TAB_VIETMAP,
                     selected == HUD_LINK_TAB_VIETMAP), hudLinkTabLayout(true));
         }
-        tabs.addView(hudLinkTab("HUD WazeMod (Wi-Fi)", HUD_LINK_TAB_WIFI,
+        tabs.addView(hudLinkTab("Wi-Fi", HUD_LINK_TAB_WIFI,
                 selected == HUD_LINK_TAB_WIFI), hudLinkTabLayout(true));
-        tabs.addView(hudLinkTab("HUD WazeMod (USB Serial)", HUD_LINK_TAB_USB,
+        tabs.addView(hudLinkTab("USB", HUD_LINK_TAB_USB,
                 selected == HUD_LINK_TAB_USB), hudLinkTabLayout(true));
 
         LinearLayout.LayoutParams tabsLp = new LinearLayout.LayoutParams(
@@ -2402,7 +2054,7 @@ public class ModSettingsActivity extends Activity {
 
     private LinearLayout.LayoutParams hudLinkTabLayout(boolean hasTopMargin) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(50));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         if (hasTopMargin) lp.topMargin = dp(5);
         return lp;
     }
@@ -2411,18 +2063,17 @@ public class ModSettingsActivity extends Activity {
         TextView view = new TextView(this);
         view.setText(label);
         view.setTextSize(15);
-        view.setSingleLine(true);
-        view.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        view.setPadding(dp(12), 0, dp(12), 0);
+        view.setMinimumHeight(dp(48));
+        view.setPadding(dp(12), dp(10), dp(12), dp(10));
         view.setTypeface(Typeface.DEFAULT_BOLD);
-        view.setTextColor(selected ? 0xFFFFFFFF : COLOR_MUTED);
+        view.setTextColor(selected ? theme.onPrimary : COLOR_MUTED);
         view.setGravity(Gravity.CENTER);
         view.setSelected(selected);
         view.setContentDescription(label + (selected ? I18n.tr("settings.selected") : ""));
         GradientDrawable background = new GradientDrawable();
         background.setShape(GradientDrawable.RECTANGLE);
         background.setColor(selected
-                ? (0x30000000 | (COLOR_ACCENT & 0x00FFFFFF)) : 0x00000000);
+                ? COLOR_ACCENT : 0x00000000);
         background.setCornerRadius(dp(14));
         if (selected) background.setStroke(dp(1), COLOR_ACCENT);
         view.setBackground(background);
@@ -2431,6 +2082,7 @@ public class ModSettingsActivity extends Activity {
         view.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View clicked) {
                 if (hudLinkUiTab() == tab) return;
+                searchHudTab = -1;
                 sp.edit().putInt(PREF_HUD_LINK_UI_TAB, tab).apply();
                 openCategory(CAT_DEVICE);
             }
@@ -2444,15 +2096,9 @@ public class ModSettingsActivity extends Activity {
         final int configuredTransport = !webSocketMode
                 && storedTransport == HudDeviceRepository.TRANSPORT_WS
                 ? HudDeviceRepository.TRANSPORT_AUTO : storedTransport;
-        addSection(root, I18n.tr("settings.hlp_1_device"));
-        addInfoCard(root, webSocketMode ? "HUD WazeMod Wi-Fi"
-                        : "HUD WazeMod qua Bluetooth",
-                webSocketMode
-                        ? I18n.tr("settings.the_phone_and_esp32_must_be")
-                        : I18n.tr("settings.connect_an_esp32_or_hc_05"));
 
         final LinearLayout enabledRow = row(root, I18n.tr("settings.turn_on_wazemod_hud"));
-        final Switch enabled = new Switch(this);
+        final Switch enabled = rows.toggle();
         hudLinkEnabledSwitch = enabled;
         enabled.setChecked(hudLinkEnabledForTab(hudLinkUiTab()));
         enabled.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
@@ -2499,6 +2145,7 @@ public class ModSettingsActivity extends Activity {
         });
         enabledRow.addView(enabled, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        rows.bindSwitch(enabledRow, enabled);
 
         if (!webSocketMode) {
             addChoice(root, "Transport", "hud_link_transport",
@@ -2538,7 +2185,7 @@ public class ModSettingsActivity extends Activity {
         refreshHudLinkStatus();
         retry.setTextSize(16);
         retry.setTypeface(Typeface.DEFAULT_BOLD);
-        retry.setTextColor(0xFFFFFFFF);
+        retry.setTextColor(theme.onPrimary);
         retry.setGravity(Gravity.CENTER);
         retry.setClickable(true);
         retry.setFocusable(true);
@@ -2668,7 +2315,7 @@ public class ModSettingsActivity extends Activity {
             @Override public void afterTextChanged(android.text.Editable editable) { }
         });
         GradientDrawable inputBg = new GradientDrawable();
-        inputBg.setColor(0xFF11141B);
+        inputBg.setColor(theme.raised);
         inputBg.setCornerRadius(dp(10));
         inputBg.setStroke(dp(1), COLOR_BORDER);
         input.setBackground(inputBg);
@@ -2684,17 +2331,17 @@ public class ModSettingsActivity extends Activity {
 
     /** USB Host serial transport settings. */
     private void addHudUsbSettings(final LinearLayout root) {
-        addSection(root, I18n.tr("settings.usb_serial_device"));
-        addInfoCard(root, "HUD WazeMod qua USB Serial",
+        addInfoCard(root, SettingsCatalog.tr("usb"),
                 I18n.tr("settings.use_an_otg_cable_to_connect"));
 
         final HudDeviceRepository devices = new HudDeviceRepository(this);
-        final Switch enabled = new Switch(this);
+        final Switch enabled = rows.toggle();
         hudLinkEnabledSwitch = enabled;
         enabled.setChecked(hudLinkEnabledForTab(HUD_LINK_TAB_USB));
         LinearLayout enabledRow = row(root, I18n.tr("settings.turn_on_usb_serial_hud"));
         enabledRow.addView(enabled, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        rows.bindSwitch(enabledRow, enabled);
         enabled.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(android.widget.CompoundButton button, boolean on) {
                 if (updatingHudLinkSwitch) return;
@@ -2746,7 +2393,7 @@ public class ModSettingsActivity extends Activity {
         refreshHudLinkStatus();
         retry.setTextSize(16);
         retry.setTypeface(Typeface.DEFAULT_BOLD);
-        retry.setTextColor(0xFFFFFFFF);
+        retry.setTextColor(theme.onPrimary);
         retry.setGravity(Gravity.CENTER);
         GradientDrawable retryBg = new GradientDrawable();
         retryBg.setColor(COLOR_ACCENT);
@@ -2805,7 +2452,7 @@ public class ModSettingsActivity extends Activity {
             UsbSerialHudTransport.UsbDeviceInfo d = list.get(i);
             labels[i] = d.name + " • " + d.driverName + " • " + d.vidPidLabel();
         }
-        new android.app.AlertDialog.Builder(this)
+        new SettingsDialog(this, theme)
                 .setTitle(I18n.tr("settings.choose_a_usb_serial_device"))
                 .setItems(labels, new android.content.DialogInterface.OnClickListener() {
                     @Override public void onClick(android.content.DialogInterface dialog, int which) {
@@ -2834,10 +2481,7 @@ public class ModSettingsActivity extends Activity {
         hudLinkStatusDot = null;
         hudLinkActionButton = null;
 
-        addSection(root, I18n.tr("settings.vietmap_hud_integration"));
-        addInfoCard(root, I18n.tr("settings.separate_connection_channel"),
-                I18n.tr("settings.vietmap_hud_uses_its_own_binary"));
-        addHudIntegrationStatus(root, "HUD H50", "EXPERIMENTAL", true);
+        addHudIntegrationStatus(root, "HUD H50", SettingsCatalog.tr("beta"), true);
         addHudIntegrationStatus(root, "HUD H1 / H1N / H1AS / H2AS / H1X",
                 I18n.tr("settings.awaiting_device_testing"), false);
         final HudDeviceRepository devices = new HudDeviceRepository(this);
@@ -2868,7 +2512,7 @@ public class ModSettingsActivity extends Activity {
 
         if (HudFeatureFlags.h50RuntimeEnabled()) {
             final LinearLayout enabledRow = row(root, I18n.tr("settings.turn_on_vietmap_h50_hud"));
-            final Switch enabled = new Switch(this);
+            final Switch enabled = rows.toggle();
             boolean h50Selected = devices.vietMapFamily() == HudProtocolFamily.VIETMAP_H50;
             enabled.setChecked(h50Selected && devices.isVietMapEnabled());
             enabled.setOnCheckedChangeListener(
@@ -2915,6 +2559,7 @@ public class ModSettingsActivity extends Activity {
             });
             enabledRow.addView(enabled, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            rows.bindSwitch(enabledRow, enabled);
         }
 
         if (selectedAddress.length() > 0) {
@@ -2929,8 +2574,6 @@ public class ModSettingsActivity extends Activity {
         }
         addInfoCard(root, I18n.tr("settings.experimental_h50_only"),
                 I18n.tr("settings.the_h50_has_a_handshake_codec"));
-        addInfoCard(root, I18n.tr("settings.known_h50_limitations"),
-                I18n.tr("settings.vietmap_live_does_not_transmit_the"));
     }
 
     private void addHudIntegrationStatus(LinearLayout root, String label, String status,
@@ -2940,8 +2583,8 @@ public class ModSettingsActivity extends Activity {
         value.setText(status);
         value.setTextSize(11);
         value.setTypeface(Typeface.DEFAULT_BOLD);
-        value.setTextColor("EXPERIMENTAL".equals(status) ? 0xFF55C7FF
-                : (ready ? 0xFF65D7A2 : 0xFFFFB15C));
+        value.setTextColor(SettingsCatalog.tr("beta").equals(status) ? COLOR_ACCENT
+                : (ready ? theme.readable(0xff65d7a2) : theme.readable(0xffffb15c)));
         value.setGravity(Gravity.CENTER_VERTICAL | Gravity.RIGHT);
         value.setContentDescription(label + ": " + status.toLowerCase(
                 java.util.Locale.getDefault()));
@@ -2993,7 +2636,7 @@ public class ModSettingsActivity extends Activity {
         final TextView apply = new TextView(this);
         apply.setText(HudDeviceConfig.Snapshot.APPLYING.equals(state.applyState)
                 ? I18n.tr("settings.sending") : I18n.tr("settings.apply_on_hud"));
-        apply.setTextColor(0xFFFFFFFF);
+        apply.setTextColor(hudDeviceConfigDirty ? theme.onPrimary : COLOR_MUTED);
         apply.setTextSize(15);
         apply.setTypeface(Typeface.DEFAULT_BOLD);
         apply.setGravity(Gravity.CENTER);
@@ -3026,7 +2669,7 @@ public class ModSettingsActivity extends Activity {
     private void addHudDeviceConfigItem(LinearLayout root, final HudDeviceConfig.Item item) {
         if (HudDeviceConfig.TOGGLE.equals(item.kind)) {
             LinearLayout r = deviceConfigRow(root, item);
-            final Switch toggle = new Switch(this);
+            final Switch toggle = rows.toggle();
             toggle.setChecked(Boolean.TRUE.equals(hudDeviceConfigDraft.get(item.id)));
             toggle.setOnCheckedChangeListener(
                     new android.widget.CompoundButton.OnCheckedChangeListener() {
@@ -3037,6 +2680,7 @@ public class ModSettingsActivity extends Activity {
                     });
             r.addView(toggle, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            rows.bindSwitch(r, toggle);
             return;
         }
         if (HudDeviceConfig.SLIDER.equals(item.kind)) {
@@ -3096,7 +2740,7 @@ public class ModSettingsActivity extends Activity {
         input.setTextSize(16);
         input.setPadding(dp(12), dp(9), dp(12), dp(9));
         GradientDrawable inputBg = new GradientDrawable();
-        inputBg.setColor(0xFF11141B);
+        inputBg.setColor(theme.raised);
         inputBg.setCornerRadius(dp(10));
         inputBg.setStroke(dp(1), COLOR_BORDER);
         input.setBackground(inputBg);
@@ -3176,26 +2820,15 @@ public class ModSettingsActivity extends Activity {
             labels[i] = item.options.get(i).label;
             if (item.options.get(i).value.equals(current)) selected = i;
         }
-        final android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
+        new SettingsDialog(this, theme)
                 .setTitle(item.label)
-                .setSingleChoiceItems(labels, selected, null)
+                .setSingleChoiceItems(labels, selected, (dialog, position) -> {
+                    HudDeviceConfig.Option option = item.options.get(position);
+                    updateHudDeviceDraft(item.id, option.value);
+                    valueView.setText(option.label);
+                })
                 .setNegativeButton(I18n.tr("hud_link.cancel"), null)
-                .create();
-        dialog.setOnShowListener(new android.content.DialogInterface.OnShowListener() {
-            @Override public void onShow(android.content.DialogInterface ignored) {
-                android.widget.ListView list = dialog.getListView();
-                list.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() {
-                    @Override public void onItemClick(android.widget.AdapterView<?> parent,
-                                                      View view, int position, long id) {
-                        HudDeviceConfig.Option option = item.options.get(position);
-                        updateHudDeviceDraft(item.id, option.value);
-                        valueView.setText(option.label);
-                        dialog.dismiss();
-                    }
-                });
-            }
-        });
-        dialog.show();
+                .show();
     }
 
     private boolean hasHudPermissions() {
@@ -3280,7 +2913,7 @@ public class ModSettingsActivity extends Activity {
                 }
             }
             if (permanent) {
-                new android.app.AlertDialog.Builder(this)
+                new SettingsDialog(this, theme)
                         .setTitle(I18n.tr("settings.bluetooth_permission_needed"))
                         .setMessage(I18n.tr("settings.turn_on_the_nearby_devices_permission"))
                         .setPositiveButton(I18n.tr("settings.open_settings"), new android.content.DialogInterface.OnClickListener() {
@@ -3427,15 +3060,6 @@ public class ModSettingsActivity extends Activity {
         importLp.leftMargin = dp(5);
         actions.addView(importPackage, importLp);
 
-        TextView hint = new TextView(this);
-        hint.setText(I18n.tr("settings.packages_only_your_self_recorded_audio"));
-        hint.setTextSize(12);
-        hint.setTextColor(COLOR_MUTED);
-        LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hintLp.topMargin = dp(7);
-        root.addView(hint, hintLp);
-
         TextView resetAll = customAudioAction(I18n.tr("settings.reset_audio_in_bulk"), true);
         resetAll.setGravity(Gravity.CENTER);
         resetAll.setOnClickListener(new View.OnClickListener() {
@@ -3492,7 +3116,7 @@ public class ModSettingsActivity extends Activity {
             names.append(I18n.tr("settings.current_speed_voice_2"));
         if ((groups & CustomAlertAudio.GROUP_NEXT_SPEED) != 0)
             names.append(I18n.tr("settings.next_speed_voice_2"));
-        new android.app.AlertDialog.Builder(this)
+        new SettingsDialog(this, theme)
                 .setTitle(I18n.tr("settings.confirm_reset"))
                 .setMessage(I18n.f("settings.the_following_groups_will_lose_all", names))
                 .setNegativeButton(I18n.tr("report.cancel"), null)
@@ -3632,18 +3256,11 @@ public class ModSettingsActivity extends Activity {
         labelsLp.leftMargin = dp(12);
         row.addView(labels, labelsLp);
 
-        final Switch toggle = new Switch(this);
+        final Switch toggle = rows.toggle();
         toggle.setChecked(true);
-        try {
-            toggle.setShowText(false);
-            int[][] states = {{android.R.attr.state_checked}, {}};
-            toggle.setThumbTintList(new android.content.res.ColorStateList(
-                    states, new int[]{COLOR_ACCENT, 0xFFCFCFCF}));
-            toggle.setTrackTintList(new android.content.res.ColorStateList(
-                    states, new int[]{AmbientTheme.withAlpha(COLOR_ACCENT, 128), 0x40FFFFFF}));
-        } catch (Throwable ignored) { }
         row.addView(toggle, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        rows.bindSwitch(row, toggle);
         row.setClickable(true);
         row.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) { toggle.setChecked(!toggle.isChecked()); }
@@ -3651,11 +3268,10 @@ public class ModSettingsActivity extends Activity {
         return toggle;
     }
 
-    /** Two compact VML-inspired preview cards kept on one row on phones and wide displays. */
     private void addAudioPreviewCards(LinearLayout root) {
-        LinearLayout cards = new LinearLayout(this);
-        cards.setOrientation(LinearLayout.HORIZONTAL);
-        cards.setGravity(Gravity.CENTER_VERTICAL);
+        android.content.res.Configuration config = getResources().getConfiguration();
+        boolean stack = config.fontScale > 1.12f || config.screenWidthDp < 395 || wideSettings;
+        LinearLayout cards = rows.layout(!stack);
         cards.setBaselineAligned(false);
         LinearLayout.LayoutParams cardsLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -3669,9 +3285,9 @@ public class ModSettingsActivity extends Activity {
                 startAudioPreview(current, false);
             }
         });
+        current.root.setMinimumHeight(dp(76));
         LinearLayout.LayoutParams currentLp = new LinearLayout.LayoutParams(
-                0, dp(76), 1f);
-        currentLp.rightMargin = dp(5);
+                stack ? -1 : 0, -2, stack ? 0f : 1f);
         cards.addView(current.root, currentLp);
 
         final AudioPreviewCard navigation = makeAudioPreviewCard(I18n.tr("settings.navigation_sound"), false);
@@ -3681,9 +3297,11 @@ public class ModSettingsActivity extends Activity {
                 startAudioPreview(navigation, true);
             }
         });
+        navigation.root.setMinimumHeight(dp(76));
         LinearLayout.LayoutParams navigationLp = new LinearLayout.LayoutParams(
-                0, dp(76), 1f);
-        navigationLp.leftMargin = dp(5);
+                stack ? -1 : 0, -2, stack ? 0f : 1f);
+        if (stack) navigationLp.topMargin = dp(8);
+        else navigationLp.leftMargin = dp(10);
         cards.addView(navigation.root, navigationLp);
         updateAudioPreviewCooldown();
     }
@@ -3728,7 +3346,6 @@ public class ModSettingsActivity extends Activity {
         label.setTextColor(COLOR_TEXT);
         label.setTypeface(Typeface.DEFAULT_BOLD);
         label.setGravity(Gravity.CENTER_VERTICAL);
-        label.setMaxLines(2);
         LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         labelLp.leftMargin = dp(9);
@@ -3742,7 +3359,7 @@ public class ModSettingsActivity extends Activity {
         speaker.setTextColor(COLOR_TEXT);
         GradientDrawable speakerBg = new GradientDrawable();
         speakerBg.setShape(GradientDrawable.OVAL);
-        speakerBg.setColor(0xFF343842);
+        speakerBg.setColor(theme.raised);
         speaker.setBackground(speakerBg);
         card.addView(speaker, new LinearLayout.LayoutParams(dp(40), dp(40)));
         return new AudioPreviewCard(card, speaker);
@@ -3815,17 +3432,8 @@ public class ModSettingsActivity extends Activity {
     private void openSpeedVoicePage(boolean next) {
         rememberActivePageScroll();
         selectedSubpage = next ? "next_speed_voice" : "current_speed_voice";
-        ScrollView page = buildSpeedVoicePage(next);
-        trackPageScroll(page, subpageScrollKey(selectedSubpage));
-        if (wideSettings) {
-            detailHost.removeAllViews();
-            detailHost.addView(page, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        } else {
-            narrowHost.removeAllViews();
-            narrowHost.addView(page, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        }
+        showDetail(buildSpeedVoicePage(next), I18n.tr(next ? "settings.next_speed_limit"
+                : "settings.current_speed_limit"), subpageScrollKey(selectedSubpage));
     }
 
     /**
@@ -3933,22 +3541,6 @@ public class ModSettingsActivity extends Activity {
         addSwitch(root, I18n.tr("settings.show_on_android_auto"), "xadas_aa", true);
     }
 
-    private void returnToAlertsPage() {
-        rememberActivePageScroll();
-        selectedSubpage = null;
-        ScrollView page = buildCategoryPage(CAT_ALERTS);
-        trackPageScroll(page, categoryScrollKey(CAT_ALERTS));
-        if (wideSettings) {
-            detailHost.removeAllViews();
-            detailHost.addView(page, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        } else {
-            narrowHost.removeAllViews();
-            narrowHost.addView(page, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        }
-    }
-
     private ScrollView buildSpeedVoicePage(final boolean next) {
         final String titleText = next
                 ? I18n.tr("settings.next_speed_limit")
@@ -3961,44 +3553,9 @@ public class ModSettingsActivity extends Activity {
         scroll.setBackgroundColor(COLOR_BG);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(18), dp(14), dp(18), dp(28));
+        root.setPadding(dp(16), 0, dp(16), dp(32));
         scroll.addView(root, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        LinearLayout titleRow = new LinearLayout(this);
-        titleRow.setOrientation(LinearLayout.HORIZONTAL);
-        titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView back = new TextView(this);
-        back.setText("‹");
-        back.setTextSize(38);
-        back.setTextColor(COLOR_TEXT);
-        back.setGravity(Gravity.CENTER);
-        back.setContentDescription(I18n.tr("settings.back_to_alerts_voice"));
-        back.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View view) { returnToAlertsPage(); }
-        });
-        titleRow.addView(back, new LinearLayout.LayoutParams(dp(42), dp(48)));
-
-        TextView title = new TextView(this);
-        title.setText(titleText);
-        title.setTextSize(22);
-        title.setTextColor(COLOR_TEXT);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        titleRow.addView(title, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        root.addView(titleRow);
-
-        TextView subtitle = new TextView(this);
-        subtitle.setText(next
-                ? I18n.tr("settings.choose_which_speed_limits_are_announced")
-                : I18n.tr("settings.choose_which_speed_limits_are_announced_2"));
-        subtitle.setTextSize(13);
-        subtitle.setTextColor(COLOR_MUTED);
-        LinearLayout.LayoutParams subtitleLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        subtitleLp.leftMargin = dp(42);
-        subtitleLp.bottomMargin = dp(10);
-        root.addView(subtitle, subtitleLp);
 
         addSection(root, I18n.tr("settings.voice"));
         addSwitch(root, next
@@ -4052,7 +3609,9 @@ public class ModSettingsActivity extends Activity {
         labelColumn.addView(audioValue);
         LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        labelLp.leftMargin = dp(14);
+        labelLp.setMarginStart(dp(14));
+        labelLp.setMarginEnd(dp(10));
+        audioValue.setPadding(0, dp(4), 0, 0);
         r.addView(labelColumn, labelLp);
 
         TextView audio = new TextView(this);
@@ -4080,15 +3639,7 @@ public class ModSettingsActivity extends Activity {
         audioLp.rightMargin = dp(10);
         r.addView(audio, audioLp);
 
-        final Switch sw = new Switch(this);
-        try {
-            sw.setShowText(false);
-            int[][] states = {{android.R.attr.state_checked}, {}};
-            sw.setThumbTintList(new android.content.res.ColorStateList(
-                    states, new int[]{COLOR_ACCENT, 0xFFCFCFCF}));
-            sw.setTrackTintList(new android.content.res.ColorStateList(
-                    states, new int[]{AmbientTheme.withAlpha(COLOR_ACCENT, 128), 0x40FFFFFF}));
-        } catch (Throwable ignored) { }
+        final Switch sw = rows.toggle();
         sw.setChecked(sp.getBoolean(key, true));
         sw.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(android.widget.CompoundButton button, boolean on) {
@@ -4097,6 +3648,7 @@ public class ModSettingsActivity extends Activity {
         });
         r.addView(sw, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        rows.bindSwitch(r, sw);
         r.setClickable(true);
         r.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) { sw.setChecked(!sw.isChecked()); }
@@ -4165,12 +3717,7 @@ public class ModSettingsActivity extends Activity {
         preview.setGravity(Gravity.CENTER_VERTICAL);
         previewBlock.addView(preview, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
-        final ProgressBar previewProgress = new ProgressBar(this, null,
-                android.R.attr.progressBarStyleHorizontal);
-        previewProgress.setMax(1000);
-        previewProgress.setProgress(0);
-        previewProgress.setIndeterminate(false);
-        previewProgress.setProgressDrawable(synthwaveRecordingProgressDrawable());
+        final SettingsProgress previewProgress = new SettingsProgress(this, theme, 1000);
         previewProgress.setVisibility(View.INVISIBLE);
         LinearLayout.LayoutParams previewProgressLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(6));
@@ -4178,8 +3725,8 @@ public class ModSettingsActivity extends Activity {
         previewProgressLp.rightMargin = dp(12);
         previewProgressLp.bottomMargin = dp(4);
         previewBlock.addView(previewProgress, previewProgressLp);
-        final android.animation.ObjectAnimator[] previewAnimator =
-                new android.animation.ObjectAnimator[1];
+        final android.animation.ValueAnimator[] previewAnimator =
+                new android.animation.ValueAnimator[1];
         preview.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) {
                 boolean started;
@@ -4196,7 +3743,7 @@ public class ModSettingsActivity extends Activity {
                 }
                 if (!started) {
                     preview.setText(I18n.tr("settings.cant_play_tap_to_retry"));
-                    preview.setTextColor(0xFFFF6571);
+                    preview.setTextColor(theme.error);
                     previewProgress.setVisibility(View.INVISIBLE);
                     return;
                 }
@@ -4204,11 +3751,11 @@ public class ModSettingsActivity extends Activity {
                 final long visualDuration = Math.max(800L, Math.min(30_000L, duration));
                 preview.setEnabled(false);
                 preview.setText(I18n.tr("settings.playing"));
-                preview.setTextColor(0xFF19E6FF);
+                preview.setTextColor(COLOR_ACCENT);
                 previewProgress.setProgress(0);
                 previewProgress.setVisibility(View.VISIBLE);
-                android.animation.ObjectAnimator animator = android.animation.ObjectAnimator.ofInt(
-                        previewProgress, "progress", 0, 1000);
+                android.animation.ValueAnimator animator = android.animation.ValueAnimator.ofInt(0, 1000);
+                animator.addUpdateListener(a -> previewProgress.setProgress((int) a.getAnimatedValue()));
                 previewAnimator[0] = animator;
                 animator.setDuration(visualDuration);
                 animator.setInterpolator(new android.view.animation.LinearInterpolator());
@@ -4316,7 +3863,7 @@ public class ModSettingsActivity extends Activity {
         TextView action = new TextView(this);
         action.setText(label);
         action.setTextSize(16);
-        action.setTextColor(destructive ? 0xFFFF6571 : COLOR_TEXT);
+        action.setTextColor(destructive ? theme.error : COLOR_TEXT);
         action.setGravity(Gravity.CENTER_VERTICAL);
         action.setPadding(dp(16), 0, dp(16), 0);
         GradientDrawable background = new GradientDrawable();
@@ -4382,28 +3929,13 @@ public class ModSettingsActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(58));
         sheet.addView(alertRecordStatus, statusLp);
 
-        FrameLayout progressShell = new FrameLayout(this);
-        GradientDrawable shellBackground = new GradientDrawable();
-        shellBackground.setColor(0xFF11131D);
-        shellBackground.setCornerRadius(dp(10));
-        shellBackground.setStroke(dp(1), 0xAA8B5CFF);
-        progressShell.setBackground(shellBackground);
-        progressShell.setPadding(dp(3), dp(3), dp(3), dp(3));
-
-        alertRecordProgress = new ProgressBar(this, null,
-                android.R.attr.progressBarStyleHorizontal);
-        alertRecordProgress.setMax((int) MAX_RECORDING_MS);
-        alertRecordProgress.setProgress(0);
-        alertRecordProgress.setIndeterminate(false);
-        alertRecordProgress.setProgressDrawable(synthwaveRecordingProgressDrawable());
-        progressShell.addView(alertRecordProgress, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        alertRecordProgress = new SettingsProgress(this, theme, (int) MAX_RECORDING_MS);
         LinearLayout.LayoutParams progressLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(14));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(8));
         progressLp.leftMargin = dp(12);
         progressLp.rightMargin = dp(12);
         progressLp.bottomMargin = dp(18);
-        sheet.addView(progressShell, progressLp);
+        sheet.addView(alertRecordProgress, progressLp);
 
         alertRecordButton = customAudioAction(I18n.tr("settings.start_recording"), false);
         alertRecordButton.setGravity(Gravity.CENTER);
@@ -4412,7 +3944,7 @@ public class ModSettingsActivity extends Activity {
                 if (!alertRecording) {
                     if (startAlertRecording()) {
                         alertRecordButton.setText(I18n.tr("settings.stop_recording"));
-                        alertRecordStatus.setTextColor(0xFFFF5B86);
+                        alertRecordStatus.setTextColor(theme.error);
                     }
                 } else {
                     stopAlertRecordingForReview();
@@ -4435,7 +3967,7 @@ public class ModSettingsActivity extends Activity {
                 showRecorderReadyState();
                 if (startAlertRecording()) {
                     alertRecordButton.setText(I18n.tr("settings.stop_recording"));
-                    alertRecordStatus.setTextColor(0xFFFF5B86);
+                    alertRecordStatus.setTextColor(theme.error);
                 }
             }
         });
@@ -4487,26 +4019,6 @@ public class ModSettingsActivity extends Activity {
         showBottomSheet(dialog, sheet, dp(540));
     }
 
-    /** Neon cyan-to-magenta fill over a dark violet track, clipped by ProgressBar. */
-    private android.graphics.drawable.Drawable synthwaveRecordingProgressDrawable() {
-        GradientDrawable track = new GradientDrawable();
-        track.setColor(0xFF27223D);
-        track.setCornerRadius(dp(7));
-
-        GradientDrawable neon = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0xFF19E6FF, 0xFF7A5CFF, 0xFFFF2D95});
-        neon.setCornerRadius(dp(7));
-        android.graphics.drawable.ClipDrawable clipped =
-                new android.graphics.drawable.ClipDrawable(neon, Gravity.LEFT,
-                        android.graphics.drawable.ClipDrawable.HORIZONTAL);
-        android.graphics.drawable.LayerDrawable layers =
-                new android.graphics.drawable.LayerDrawable(
-                        new android.graphics.drawable.Drawable[]{track, clipped});
-        layers.setId(0, android.R.id.background);
-        layers.setId(1, android.R.id.progress);
-        return layers;
-    }
 
     private boolean startAlertRecording() {
         discardAlertRecording();
@@ -4560,7 +4072,7 @@ public class ModSettingsActivity extends Activity {
                 long duration = CustomAlertAudio.durationMs(alertRecordingFile);
                 alertRecordStatus.setText(String.format(java.util.Locale.US,
                         I18n.tr("settings.recorded_1f_s"), duration / 1000f));
-                alertRecordStatus.setTextColor(0xFF19E6FF);
+                alertRecordStatus.setTextColor(COLOR_ACCENT);
             }
             if (alertRecordProgress != null) alertRecordProgress.setProgress(
                     (int) Math.min(MAX_RECORDING_MS,
@@ -4693,11 +4205,21 @@ public class ModSettingsActivity extends Activity {
                 0, 20, 1, 0, "%", true,
                 I18n.tr("settings.adds_a_proportion_matches_the_cars"),
                 new Runnable() { @Override public void run() { resetSlider(offBar, 0); } });
-        addInfoCard(root, I18n.tr("settings.android_auto_uses_the_calibrated_gps"),
-                I18n.tr("settings.only_works_with_the_android_auto"));
     }
 
-    /** Live diagnostic page fed by Waze's existing location callback; no second GPS listener. */
+    private void startGpsDiagnostics() {
+        if (!settingsResumed || !CAT_GPS.equals(selectedCategory) || gpsStatus != null) return;
+        gpsStatus = new SettingsGpsStatus();
+        gpsStatus.start(this, gpsUiHandler);
+        gpsUiTick.run();
+    }
+
+    private void stopGpsDiagnostics() {
+        gpsUiHandler.removeCallbacks(gpsUiTick);
+        if (gpsStatus != null) gpsStatus.stop();
+        gpsStatus = null;
+    }
+
     private void addGpsQualityCard(LinearLayout root) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -4721,7 +4243,7 @@ public class ModSettingsActivity extends Activity {
         LinearLayout titleCol = new LinearLayout(this);
         titleCol.setOrientation(LinearLayout.VERTICAL);
         TextView title = new TextView(this);
-        title.setText(I18n.tr("settings.current_positioning_quality"));
+        title.setText(I18n.tr("settings.gps_satellite_signal"));
         title.setTextSize(18);
         title.setTextColor(COLOR_TEXT);
         title.setTypeface(Typeface.DEFAULT_BOLD);
@@ -4747,20 +4269,13 @@ public class ModSettingsActivity extends Activity {
         dividerLp.bottomMargin = dp(7);
         card.addView(divider, dividerLp);
 
+        gpsDetailSatellites = addGpsMetric(card, I18n.tr("settings.gps_satellites"));
+        gpsDetailUsed = addGpsMetric(card, I18n.tr("settings.gps_used"));
+        gpsDetailCn0 = addGpsMetric(card, I18n.tr("settings.gps_cn0"));
         gpsDetailAccuracy = addGpsMetric(card, I18n.tr("settings.accuracy"));
         gpsDetailAge = addGpsMetric(card, I18n.tr("settings.last_update"));
-        gpsDetailSource = addGpsMetric(card, I18n.tr("settings.data_source"));
-        gpsDetailLevel = addGpsMetric(card, I18n.tr("settings.signal_level"));
 
-        TextView note = new TextView(this);
-        note.setText(I18n.tr("settings.quality_is_calculated_from_the_position"));
-        note.setTextSize(12);
-        note.setTextColor(COLOR_MUTED);
-        note.setPadding(0, dp(9), 0, 0);
-        card.addView(note);
-
-        gpsUiHandler.removeCallbacks(gpsUiTick);
-        gpsUiHandler.post(gpsUiTick);
+        startGpsDiagnostics();
     }
 
     private TextView addGpsMetric(LinearLayout card, String label) {
@@ -4784,32 +4299,42 @@ public class ModSettingsActivity extends Activity {
         return value;
     }
 
-    private void updateGpsQualityCard() {
-        if (gpsDetailSignal == null || gpsDetailStatus == null) return;
-        int level = Gateway.gpsInstantSignalLevel();
-        gpsDetailSignal.setLevel(level);
-        String[] labels = {I18n.tr("settings.no_signal_yet"), I18n.tr("settings.very_weak"), I18n.tr("settings.weak"), I18n.tr("settings.good"), I18n.tr("settings.excellent")};
-        gpsDetailStatus.setText(labels[level]);
-        gpsDetailStatus.setTextColor(GpsSignalView.colorForLevel(level));
+    private static void updateLabel(TextView view, String value) {
+        if (!android.text.TextUtils.equals(view.getText(), value)) view.setText(value);
+    }
 
-        double accuracy = Gateway.gpsAccuracyMeters();
+    private void updateGpsQualityCard() {
+        SettingsGpsStatus status = gpsStatus;
+        if (status == null || gpsDetailSignal == null) return;
+        long now = android.os.SystemClock.elapsedRealtime();
+        int level = status.level(now);
+        gpsDetailSignal.setVisibility(level > 0 ? View.VISIBLE : View.GONE);
+        if (level > 0) gpsDetailSignal.setLevel(level);
+        String signal = I18n.tr(status.statusKey(now));
+        updateLabel(gpsDetailStatus, level > 0 ? signal + "  ·  " + level + "/4" : signal);
+        int statusColor = theme.readable(GpsSignalView.colorForLevel(level));
+        if (gpsDetailStatus.getCurrentTextColor() != statusColor) gpsDetailStatus.setTextColor(statusColor);
+
+        boolean fresh = status.fresh(now);
+        updateLabel(gpsDetailSatellites, fresh ? String.valueOf(status.satellites) : "—");
+        updateLabel(gpsDetailUsed, fresh ? String.valueOf(status.used) : "—");
+        updateLabel(gpsDetailCn0, level > 0
+                ? String.format(java.util.Locale.getDefault(), "%.1f dB-Hz", status.cn0) : "—");
+
+        double accuracy = status.accuracy(now);
         if (accuracy > 0.0) {
-            gpsDetailAccuracy.setText(accuracy < 10.0
+            updateLabel(gpsDetailAccuracy, accuracy < 10.0
                     ? String.format(java.util.Locale.US, "±%.1f m", accuracy)
                     : "±" + Math.round(accuracy) + " m");
         } else {
-            gpsDetailAccuracy.setText(I18n.tr("settings.no_data_yet"));
+            updateLabel(gpsDetailAccuracy, I18n.tr("settings.no_data_yet"));
         }
 
-        long age = Gateway.gpsFixAgeMs();
-        if (age == Long.MAX_VALUE) gpsDetailAge.setText(I18n.tr("settings.no_fix_yet"));
-        else if (age < 1500L) gpsDetailAge.setText(I18n.tr("settings.just_updated"));
-        else gpsDetailAge.setText(I18n.f("settings.0_s_ago", age / 1000L));
+        long age = status.age(now);
+        if (age == Long.MAX_VALUE) updateLabel(gpsDetailAge, I18n.tr("settings.no_fix_yet"));
+        else if (age < 1500L) updateLabel(gpsDetailAge, I18n.tr("settings.just_updated"));
+        else updateLabel(gpsDetailAge, I18n.f("settings.0_s_ago", age / 1000L));
 
-        String source = Gateway.gpsFixSource();
-        gpsDetailSource.setText(source == null || source.length() == 0 ? "--" : source);
-        gpsDetailLevel.setText(level + " / 4");
-        gpsDetailLevel.setTextColor(GpsSignalView.colorForLevel(level));
     }
 
     private void addFloatSpeedoSettings(LinearLayout root) {
@@ -4841,34 +4366,14 @@ public class ModSettingsActivity extends Activity {
                                             final FloatSpeedoPreview[] livePreview) {
         root.addView(pickerTitle(I18n.tr("settings.floating_gauge_style")), pickerTitleParams());
 
-        LinearLayout cards = new LinearLayout(this);
-        cards.setOrientation(LinearLayout.HORIZONTAL);
-        cards.setPadding(dp(2), dp(2), dp(2), dp(2));
-        int available = getResources().getDisplayMetrics().widthPixels - dp(56);
-        int cardWidth = Math.max(dp(150), Math.min(dp(220), available / 2));
-        int cardHeight = dp(205);
-
-        final FrameLayout style1 = floatSpeedoLayoutCard(1, I18n.tr("settings.pill"));
-        final FrameLayout style2 = floatSpeedoLayoutCard(2, I18n.tr("settings.badge"));
-        final FrameLayout style3 = floatSpeedoLayoutCard(3, I18n.tr("settings.two_clusters"));
-        final FrameLayout style4 = floatSpeedoLayoutCard(4, I18n.tr("settings.default"));
-        final FrameLayout[] all = {style4, style1, style2, style3};
+        final Card style1 = floatSpeedoLayoutCard(1, I18n.tr("settings.pill"));
+        final Card style2 = floatSpeedoLayoutCard(2, I18n.tr("settings.badge"));
+        final Card style3 = floatSpeedoLayoutCard(3, I18n.tr("settings.two_clusters"));
+        final Card style4 = floatSpeedoLayoutCard(4, I18n.tr("settings.default"));
+        final Card[] all = {style4, style1, style2, style3};
         final int[] values = {4, 1, 2, 3};
 
-        for (int i = 0; i < all.length; i++) {
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(cardWidth, cardHeight);
-            if (i > 0) params.leftMargin = dp(12);
-            cards.addView(all[i], params);
-        }
-
-        android.widget.HorizontalScrollView carousel =
-                new android.widget.HorizontalScrollView(this);
-        carousel.setHorizontalScrollBarEnabled(false);
-        carousel.setClipToPadding(false);
-        carousel.addView(cards, new android.widget.HorizontalScrollView.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(carousel, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        SettingsPreviewGrid.add(root, 0.90f, all);
 
         int selected = sp.getInt("fs_layout", 4);
         if (selected < 1 || selected > 4) selected = 4;
@@ -4885,48 +4390,28 @@ public class ModSettingsActivity extends Activity {
         }
     }
 
-    private FrameLayout floatSpeedoLayoutCard(final int style, String label) {
+    private Card floatSpeedoLayoutCard(final int style, String label) {
         String asset = style == 1 ? "settings_demo/preset_1.png"
                 : style == 2 ? "settings_demo/preset_2.png"
                 : style == 3 ? "settings_demo/preset_3.png"
                 : "settings_demo/preset_default.png";
-        return bubbleLayoutCard(asset, label, true);
+        return previewCard(asset, label, true);
     }
 
     /** Android Auto deliberately exposes only presets 2, 3 and 4; preset 3 is current/default. */
     private void addAaSpeedoLayoutPicker(LinearLayout root) {
         root.addView(pickerTitle(I18n.tr("settings.android_auto_gauge_style")), pickerTitleParams());
 
-        LinearLayout cards = new LinearLayout(this);
-        cards.setOrientation(LinearLayout.HORIZONTAL);
-        cards.setPadding(dp(2), dp(2), dp(2), dp(2));
-        int available = getResources().getDisplayMetrics().widthPixels - dp(56);
-        int cardWidth = Math.max(dp(150), Math.min(dp(220), available / 2));
-        int cardHeight = dp(205);
-
-        final FrameLayout current = bubbleLayoutCard(
+        final Card current = previewCard(
                 "settings_demo/preset_3.png", I18n.tr("settings.two_clusters_current"), true);
-        final FrameLayout badge = bubbleLayoutCard(
+        final Card badge = previewCard(
                 "settings_demo/preset_2.png", I18n.tr("settings.badge"), true);
-        final FrameLayout signs = bubbleLayoutCard(
+        final Card signs = previewCard(
                 "settings_demo/preset_default.png", I18n.tr("settings.speed_sign_only"), true);
-        final FrameLayout[] all = {current, badge, signs};
+        final Card[] all = {current, badge, signs};
         final int[] values = {3, 2, 4};
 
-        for (int i = 0; i < all.length; i++) {
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(cardWidth, cardHeight);
-            if (i > 0) params.leftMargin = dp(12);
-            cards.addView(all[i], params);
-        }
-
-        android.widget.HorizontalScrollView carousel =
-                new android.widget.HorizontalScrollView(this);
-        carousel.setHorizontalScrollBarEnabled(false);
-        carousel.setClipToPadding(false);
-        carousel.addView(cards, new android.widget.HorizontalScrollView.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(carousel, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        SettingsPreviewGrid.add(root, 0.90f, all);
 
         int selected = sp.getInt("aa_fs_layout", 3);
         if (selected != 2 && selected != 4) selected = 3;
@@ -4948,6 +4433,7 @@ public class ModSettingsActivity extends Activity {
         addChoice(root, I18n.tr("settings.destination_suggestion_widget"), "aa_suggest_widget_mode",
                 new int[]{0, 1, 2, 3},
                 new String[]{I18n.tr("settings.always_hidden"), I18n.tr("settings.hide_after_10_seconds"), I18n.tr("settings.hide_after_1_minute"), I18n.tr("settings.waze_default")}, 1);
+        if (android.os.Build.VERSION.SDK_INT >= 29) SatelliteSettings.addAuto(this,root,rows);
         addSwitch(root, I18n.tr("settings.keep_the_map_on_the_phone"), "phone_map_while_projected", true);
         addSwitch(root, I18n.tr("settings.close_the_app_when_android_auto"),
                 "aa_close_on_disconnect", true);
@@ -4972,60 +4458,28 @@ public class ModSettingsActivity extends Activity {
         TextView title = pickerTitle(I18n.tr("settings.over_speed_effect_on_android_auto"));
         root.addView(title, pickerTitleParams());
 
-        final FrameLayout none = bubbleLayoutCard(
+        final Card none = previewCard(
                 "settings_demo/AA_OverSpeed_Effect_None.png", I18n.tr("settings.no_effect"), true);
-        final FrameLayout edge = bubbleLayoutCard(
+        final Card edge = previewCard(
                 "settings_demo/AA_OverSpeed_Effect_High.png", I18n.tr("settings.strong_effect"), true);
 
-        // Same card sizing as the phone over-speed picker: side by side on a wide screen,
-        // a carousel with the next card peeking on a phone.
-        float density = getResources().getDisplayMetrics().density;
-        boolean wide = getResources().getDisplayMetrics().widthPixels / density >= 700;
-        int available = getResources().getDisplayMetrics().widthPixels - dp(wide ? 72 : 36);
-        LinearLayout cards = new LinearLayout(this);
-        cards.setOrientation(LinearLayout.HORIZONTAL);
-        cards.setGravity(Gravity.CENTER_VERTICAL);
-        FrameLayout[] choices = {none, edge};
-        for (int i = 0; i < choices.length; i++) {
-            LinearLayout.LayoutParams lp;
-            if (wide) {
-                lp = new LinearLayout.LayoutParams(0, dp(230), 1f);
-            } else {
-                int cardWidth = Math.min(dp(252), Math.max(dp(210), (int) (available * 0.74f)));
-                lp = new LinearLayout.LayoutParams(cardWidth, (int) (cardWidth / 1.8f) + dp(42));
-            }
-            if (i > 0) lp.leftMargin = dp(10);
-            cards.addView(choices[i], lp);
-        }
-        if (wide) {
-            root.addView(cards, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        } else {
-            android.widget.HorizontalScrollView carousel =
-                    new android.widget.HorizontalScrollView(this);
-            carousel.setHorizontalScrollBarEnabled(false);
-            carousel.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
-            carousel.addView(cards, new android.widget.HorizontalScrollView.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            root.addView(carousel, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        }
+        SettingsPreviewGrid.add(root, 1.8f, none, edge);
 
         boolean on = sp.getBoolean("aa_overspeed_edge", false);
-        styleBubbleLayoutCard(none, !on);
-        styleBubbleLayoutCard(edge, on);
+        none.mark(!on);
+        edge.mark(on);
         none.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 sp.edit().putBoolean("aa_overspeed_edge", false).apply();
-                styleBubbleLayoutCard(none, true);
-                styleBubbleLayoutCard(edge, false);
+                none.mark(true);
+                edge.mark(false);
             }
         });
         edge.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 sp.edit().putBoolean("aa_overspeed_edge", true).apply();
-                styleBubbleLayoutCard(none, false);
-                styleBubbleLayoutCard(edge, true);
+                none.mark(false);
+                edge.mark(true);
             }
         });
 
@@ -5041,35 +4495,115 @@ public class ModSettingsActivity extends Activity {
                 1);
     }
 
-    private void updateFloatSpeedoLayoutCards(FrameLayout[] cards, int[] values, int selected) {
+    private void updateFloatSpeedoLayoutCards(Card[] cards, int[] values, int selected) {
         for (int i = 0; i < cards.length; i++) {
-            styleBubbleLayoutCard(cards[i], selected == values[i]);
+            cards[i].mark(selected == values[i]);
         }
     }
 
-    private final class NativeSpeedoPreview {
-        final View gauge;
+    /** Use Waze's day/night illustration independently of the phone's current theme. */
+    private void addPreviewMap(FrameLayout stage) {
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(theme.raised);
+        surface.setCornerRadius(dp(12));
+        stage.setBackground(surface);
+        stage.setClipToOutline(true);
 
-        NativeSpeedoPreview(View gauge) {
+        int id = wazeResourceId("ill_share_drive_preview", "drawable");
+        if (id == 0) return;
+        Configuration config = new Configuration(getResources().getConfiguration());
+        config.uiMode = (config.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                | (theme.light ? Configuration.UI_MODE_NIGHT_NO : Configuration.UI_MODE_NIGHT_YES);
+        ImageView map = new ImageView(this);
+        map.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        map.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        map.setImageDrawable(createConfigurationContext(config).getDrawable(id));
+        stage.addView(map, 0, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    private final class NativeSpeedoPreview {
+        final LinearLayout card;
+        final View gauge;
+        final View dial;
+        final View limit;
+        final TextView speed;
+        final TextView units;
+
+        NativeSpeedoPreview(LinearLayout card, View gauge) {
+            this.card = card;
             this.gauge = gauge;
+            dial = gauge.findViewById(wazeResourceId("speedometerBackground", "id"));
+            limit = gauge.findViewById(wazeResourceId("speedLimitWarnLayout", "id"));
+            speed = gauge instanceof TextView ? (TextView) gauge
+                    : gauge.findViewById(wazeResourceId("speedText", "id"));
+            units = gauge.findViewById(wazeResourceId("speedUnits", "id"));
+            if (dial != null && limit != null && speed != null && units != null) {
+                speed.setText("50");
+                units.setText("km/h");
+                bindLimit();
+                updateRoles();
+                gauge.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                    // The small dial's pivot needs its measured width after the first layout.
+                    updateRoles();
+                    anchorGauge();
+                });
+            }
+            updateColor();
+            setSizePercent(sp.getInt("native_speedo_size", 100));
+        }
+
+        private void bindLimit() {
+            TextView sign = gauge.findViewById(wazeResourceId("speedLimitWarn", "id"));
+            TextView overlay = gauge.findViewById(wazeResourceId("speedLimitWarnUsOverlay", "id"));
+            if (sign == null || overlay == null) {
+                limit.setVisibility(View.GONE);
+                return;
+            }
+            boolean us = "us".equalsIgnoreCase(Gateway.cfgString("CONFIG_VALUE_MAP_SPEEDOMETER_STYLE").trim());
+            int background = wazeResourceId(us ? "speedlimit_us_notext" : "speedlimit_world", "drawable");
+            if (background != 0) sign.setBackgroundResource(background);
+            for (TextView label : new TextView[]{sign, overlay}) {
+                label.setText("60");
+                label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 20);
+            }
+            overlay.setVisibility(us ? View.VISIBLE : View.GONE);
+            limit.setVisibility(View.VISIBLE);
+        }
+
+        void updateColor() {
+            // The sample is below the limit, independent of live overspeed warnings.
+            int color = sp.getBoolean("float_speed_current_ambient", false)
+                    ? AmbientTheme.color(sp) : 0xFFFFFFFF;
+            if (speed != null) speed.setTextColor(color);
+            if (units != null) units.setTextColor(color);
+        }
+
+        void updateRoles() {
+            Gateway.applyNativeSpeedoRoles(gauge);
+        }
+
+        private void anchorGauge() {
+            // Anchor the transformed bounds of whichever face is large, not the XML wrapper.
+            View face = limit.getScaleX() > 1f ? limit : dial;
+            float left = face.getX() + face.getPivotX() * (1f - face.getScaleX());
+            float bottom = face.getY() + face.getPivotY()
+                    + (face.getHeight() - face.getPivotY()) * face.getScaleY();
+            gauge.setTranslationX(-left);
+            gauge.setTranslationY(gauge.getHeight() - bottom);
+            gauge.setPivotX(left);
+            gauge.setPivotY(bottom);
         }
 
         void setSizePercent(int percent) {
-            final float scale = Math.max(1f, Math.min(2f, percent / 100f));
-            gauge.post(new Runnable() {
-                @Override public void run() {
-                    gauge.setPivotX(gauge.getWidth() / 2f);
-                    gauge.setPivotY(gauge.getHeight() / 2f);
-                    gauge.setScaleX(scale);
-                    gauge.setScaleY(scale);
-                    gauge.invalidate();
-                }
-            });
+            float scale = Math.max(1f, Math.min(2f, percent / 100f));
+            gauge.setScaleX(scale);
+            gauge.setScaleY(scale);
         }
     }
 
     /** Preview built from Waze's own speedometer XML and custom view classes. */
-    private NativeSpeedoPreview addNativeSpeedoPreview(LinearLayout root) {
+    private NativeSpeedoPreview createNativeSpeedoPreview() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(14), dp(10), dp(14), dp(12));
@@ -5080,8 +4614,8 @@ public class ModSettingsActivity extends Activity {
         card.setBackground(cardBg);
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardLp.topMargin = dp(8);
-        root.addView(card, cardLp);
+        cardLp.topMargin = dp(SettingsRows.BLOCK_GAP);
+        card.setLayoutParams(cardLp);
 
         TextView caption = new TextView(this);
         caption.setText(I18n.tr("settings.preview_wazes_original_speedometer"));
@@ -5090,12 +4624,7 @@ public class ModSettingsActivity extends Activity {
         card.addView(caption);
 
         FrameLayout stage = new FrameLayout(this);
-        stage.setClipChildren(false);
-        stage.setClipToPadding(false);
-        GradientDrawable stageBg = new GradientDrawable();
-        stageBg.setColor(0xFFE5EAED);
-        stageBg.setCornerRadius(dp(12));
-        stage.setBackground(stageBg);
+        addPreviewMap(stage);
         LinearLayout.LayoutParams stageLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(240));
         stageLp.topMargin = dp(8);
@@ -5107,37 +4636,24 @@ public class ModSettingsActivity extends Activity {
             if (layoutId != 0) {
                 gauge = android.view.LayoutInflater.from(this)
                         .inflate(layoutId, stage, false);
-                setPreviewText(gauge, "speedText", "50");
-                setPreviewText(gauge, "speedUnits", "km/h");
-                int warningId = wazeResourceId("speedLimitWarnLayout", "id");
-                View warning = warningId == 0 ? null : gauge.findViewById(warningId);
-                if (warning != null) warning.setVisibility(View.GONE);
             }
         } catch (Throwable ignored) { }
 
         if (gauge == null) gauge = fallbackNativeSpeedoPreview();
         gauge.setClickable(false);
         gauge.setFocusable(false);
-        FrameLayout.LayoutParams gaugeLp = new FrameLayout.LayoutParams(dp(110), dp(110));
-        gaugeLp.gravity = Gravity.CENTER;
+        FrameLayout.LayoutParams gaugeLp = new FrameLayout.LayoutParams(
+                dp(110), dp(110), Gravity.BOTTOM | Gravity.LEFT);
+        gaugeLp.leftMargin = gaugeLp.bottomMargin = dp(12);
         stage.addView(gauge, gaugeLp);
 
-        NativeSpeedoPreview preview = new NativeSpeedoPreview(gauge);
-        preview.setSizePercent(sp.getInt("native_speedo_size", 100));
-        return preview;
+        return new NativeSpeedoPreview(card, gauge);
     }
 
     private int wazeResourceId(String name, String type) {
         int id = getResources().getIdentifier(name, type, "com.waze");
         if (id == 0) id = getResources().getIdentifier(name, type, getPackageName());
         return id;
-    }
-
-    private void setPreviewText(View root, String idName, String value) {
-        int id = wazeResourceId(idName, "id");
-        if (id == 0) return;
-        View target = root.findViewById(id);
-        if (target instanceof TextView) ((TextView) target).setText(value);
     }
 
     private View fallbackNativeSpeedoPreview() {
@@ -5151,14 +4667,20 @@ public class ModSettingsActivity extends Activity {
         return text;
     }
 
-    private final class FloatSpeedoPreview {
+    private final class FloatSpeedoPreview extends FrameLayout {
         final FloatSpeedo gauge;
         int style;
         int sizePercent;
         boolean bold;
 
-        FloatSpeedoPreview(FloatSpeedo gauge) {
-            this.gauge = gauge;
+        FloatSpeedoPreview() {
+            super(ModSettingsActivity.this);
+            addPreviewMap(this);
+            gauge = new FloatSpeedo(getContext(), true);
+            gauge.setClickable(false);
+            gauge.setFocusable(false);
+            addView(gauge, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         }
 
         void setSizePercent(int percent) {
@@ -5178,12 +4700,23 @@ public class ModSettingsActivity extends Activity {
 
         private void apply() {
             gauge.configurePreview(style, sizePercent <= 0 ? 130 : sizePercent, bold);
-            gauge.post(new Runnable() {
-                @Override public void run() {
-                    gauge.setPivotX(gauge.getWidth() / 2f);
-                    gauge.setPivotY(gauge.getHeight() / 2f);
-                }
-            });
+        }
+
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            // FrameLayout ignores scale when measuring. Allow for the full pill before layout.
+            int natural = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+            gauge.measure(natural, natural);
+            int available = Math.max(1, MeasureSpec.getSize(widthSpec) - dp(16));
+            float scale = Math.max(.8f, Math.min(2.2f, sizePercent / 100f));
+            if (MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED && gauge.getMeasuredWidth() > 0)
+                scale = Math.min(scale, available / (float) gauge.getMeasuredWidth());
+            gauge.setPivotX(gauge.getMeasuredWidth() / 2f);
+            gauge.setPivotY(gauge.getMeasuredHeight() / 2f);
+            gauge.setScaleX(scale);
+            gauge.setScaleY(scale);
+            int height = Math.max(dp(270), Math.round(gauge.getMeasuredHeight() * scale) + dp(20));
+            super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(
+                    resolveSize(height, heightSpec), MeasureSpec.EXACTLY));
         }
     }
 
@@ -5198,7 +4731,7 @@ public class ModSettingsActivity extends Activity {
         card.setBackground(cardBg);
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardLp.topMargin = dp(8);
+        cardLp.topMargin = dp(SettingsRows.BLOCK_GAP);
         root.addView(card, cardLp);
 
         TextView caption = new TextView(this);
@@ -5207,23 +4740,11 @@ public class ModSettingsActivity extends Activity {
         caption.setTextColor(COLOR_MUTED);
         card.addView(caption);
 
-        FrameLayout stage = new FrameLayout(this);
-        stage.setClipChildren(false);
-        stage.setClipToPadding(false);
+        FloatSpeedoPreview preview = new FloatSpeedoPreview();
         LinearLayout.LayoutParams stageLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(270));
-        card.addView(stage, stageLp);
-
-        FloatSpeedo gauge = new FloatSpeedo(this, true);
-        gauge.setClickable(false);
-        gauge.setFocusable(false);
-
-        FrameLayout.LayoutParams gaugeLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        gaugeLp.gravity = Gravity.CENTER;
-        stage.addView(gauge, gaugeLp);
-
-        FloatSpeedoPreview preview = new FloatSpeedoPreview(gauge);
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        stageLp.topMargin = dp(8);
+        card.addView(preview, stageLp);
         preview.setLayoutStyle(sp.getInt("fs_layout", 4));
         preview.setBold(sp.getBoolean("float_speed_sign_bold", true));
         preview.setSizePercent(sp.getInt("fs_size", 130));
@@ -5259,7 +4780,6 @@ public class ModSettingsActivity extends Activity {
 
 
     private void addBubbleSettings(LinearLayout root) {
-        addSection(root, I18n.tr("settings.traffic_bubble"));
         addSwitch(root, I18n.tr("settings.traffic_bubble_floating_over_other_apps"),
                 "bubble", false, new BoolCb() {
                     @Override public void on(boolean v) {
@@ -5268,9 +4788,6 @@ public class ModSettingsActivity extends Activity {
                                 Bubble.requestPermission(ModSettingsActivity.this);
                             }
                             Bubble.installAutoHide(getApplicationContext());
-                            android.widget.Toast.makeText(ModSettingsActivity.this,
-                                    I18n.tr("settings.the_bubble_appears_when_you_leave"),
-                                    android.widget.Toast.LENGTH_LONG).show();
                         } else {
                             Bubble.hide();
                             BubbleKeepAliveService.sync(ModSettingsActivity.this);
@@ -5284,6 +4801,8 @@ public class ModSettingsActivity extends Activity {
                 "%", false, null, new Runnable() {
                     @Override public void run() { Bubble.refresh(); }
                 });
+        addSlider(root, I18n.tr("settings.bubble_background_opacity"), Bubble.PREF_OPACITY,
+                0, 100, 1, Bubble.DEFAULT_OPACITY, "%", false, null, Bubble::refresh);
         addSwitch(root, I18n.tr("settings.tap_the_speed_limit_sign_to"), "bubble_speed_report", true);
     }
 
@@ -5297,6 +4816,7 @@ public class ModSettingsActivity extends Activity {
         bg.setCornerRadius(dp(14));
         bg.setStroke(dp(1), COLOR_BORDER);
         card.setBackground(bg);
+        xadasStatusCard = card;
         xadasStatusTitle = new TextView(this);
         xadasStatusTitle.setTextSize(16);
         xadasStatusTitle.setTextColor(COLOR_TEXT);
@@ -5334,15 +4854,12 @@ public class ModSettingsActivity extends Activity {
         try {
             Gateway.measuredGapMetres();            // also drives the connection while Settings is open
             int state = XadasLink.uiState();
+            xadasStatusCard.setVisibility(state == XadasLeadPolicy.UI_OFF ? View.GONE : View.VISIBLE);
+            if (state == XadasLeadPolicy.UI_OFF) return;
             String title;
             String detail;
             boolean canOpen = true;
             switch (state) {
-                case XadasLeadPolicy.UI_OFF:
-                    title = I18n.tr("settings.turned_off");
-                    detail = I18n.tr("settings.turn_on_the_switch_above_to_2");
-                    canOpen = false;
-                    break;
                 case XadasLeadPolicy.UI_NOT_INSTALLED:
                     title = I18n.tr("settings.xadas_not_installed");
                     detail = I18n.tr("settings.install_the_xadas_app_the_pro");
@@ -5390,7 +4907,7 @@ public class ModSettingsActivity extends Activity {
                     break;
                 case XadasLeadPolicy.UI_NO_LEAD:
                     title = I18n.tr("settings.measuring_no_vehicle_ahead_yet");
-                    detail = I18n.tr("settings.the_distance_will_show_on_the");
+                    detail = "";
                     break;
                 case XadasLeadPolicy.UI_LIVE:
                     title = I18n.f("settings.active_0_m", XadasLink.uiMetres());
@@ -5401,10 +4918,18 @@ public class ModSettingsActivity extends Activity {
                     detail = I18n.tr("settings.xadas_hasnt_sent_a_new_reading");
                     break;
             }
-            xadasStatusTitle.setText(I18n.f("settings.status_0", title));
-            xadasStatusDetail.setText(detail);
+            updateLabel(xadasStatusTitle, title);
+            xadasStatusDetail.setVisibility(detail.isEmpty() ? View.GONE : View.VISIBLE);
+            updateLabel(xadasStatusDetail, detail);
             xadasOpenButton.setVisibility(canOpen ? View.VISIBLE : View.GONE);
         } catch (Throwable ignored) { /* never crash Settings over a status line */ }
+    }
+
+    private void addEmptyState(LinearLayout root, String text) {
+        TextView label = rows.label(text, 15, COLOR_MUTED, false);
+        label.setGravity(Gravity.CENTER);
+        label.setPadding(dp(16), dp(24), dp(16), dp(24));
+        root.addView(label, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 
     private void addInfoCard(LinearLayout root, String title, String message) {
@@ -5434,83 +4959,44 @@ public class ModSettingsActivity extends Activity {
         root.addView(card, lp);
     }
 
-    @Override
-    public void onBackPressed() {
-        if (selectedSubpage != null) {
-            returnToAlertsPage();
-            return;
+    // Keep platform Back at the root so Android can animate the return to Waze.
+    // Isolate the API 33 types from class loading on older phones.
+    private static final class BackApi33 {
+        static Runnable register(ModSettingsActivity activity) {
+            android.window.OnBackInvokedDispatcher dispatcher = activity.getOnBackInvokedDispatcher();
+            android.window.OnBackInvokedCallback callback = activity::navigateBack;
+            dispatcher.registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
+            return () -> dispatcher.unregisterOnBackInvokedCallback(callback);
         }
-        if (!wideSettings && selectedCategory != null) {
-            showCategoryMenu();
-            return;
-        }
-        super.onBackPressed();
     }
 
-    private LinearLayout addCategory(LinearLayout root, String title, String subtitle) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(12), dp(12), dp(12), dp(12));
-        GradientDrawable panel = new GradientDrawable();
-        panel.setShape(GradientDrawable.RECTANGLE);
-        panel.setColor(COLOR_PANEL);
-        panel.setCornerRadius(dp(20));
-        panel.setStroke(dp(1), COLOR_BORDER);
-        card.setBackground(panel);
-
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-
-        View marker = new View(this);
-        GradientDrawable markerBg = new GradientDrawable();
-        markerBg.setColor(COLOR_ACCENT);
-        markerBg.setCornerRadius(dp(3));
-        marker.setBackground(markerBg);
-        LinearLayout.LayoutParams markerLp = new LinearLayout.LayoutParams(dp(5), dp(42));
-        markerLp.rightMargin = dp(11);
-        header.addView(marker, markerLp);
-
-        LinearLayout labels = new LinearLayout(this);
-        labels.setOrientation(LinearLayout.VERTICAL);
-        TextView heading = new TextView(this);
-        heading.setText(title);
-        heading.setTextSize(19);
-        heading.setTextColor(COLOR_TEXT);
-        heading.setTypeface(Typeface.DEFAULT_BOLD);
-        labels.addView(heading);
-
-        if (subtitle != null && subtitle.length() != 0) {
-            TextView description = new TextView(this);
-            description.setText(subtitle);
-            description.setTextSize(13);
-            description.setTextColor(COLOR_MUTED);
-            description.setPadding(0, dp(2), 0, 0);
-            labels.addView(description);
+    private void clearSettingsBack() {
+        if (unregisterSettingsBack != null) {
+            unregisterSettingsBack.run();
+            unregisterSettingsBack = null;
         }
-        header.addView(labels, new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        card.addView(header, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
 
-        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardLp.topMargin = dp(14);
-        root.addView(card, cardLp);
-        return card;
+    private void navigateBack() {
+        switch (navigation.back(selectedCategory, selectedSubpage)) {
+            case ALERTS: openCategory(CAT_ALERTS); break;
+            case RESULTS: showSearch(false); break;
+            case MENU:
+                if (navigation.searching()) leaveSearch(true);
+                showCategoryMenu();
+                break;
+            case EXIT: finish(); break;
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        navigateBack();
     }
 
     private void addSection(LinearLayout root, String label) {
-        TextView t = new TextView(this);
-        t.setText(label.toUpperCase());
-        t.setTextSize(12);
-        t.setTextColor(COLOR_MUTED);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(16);
-        lp.bottomMargin = dp(4);
-        root.addView(t, lp);
+        rows.section(root, label);
     }
 
     /** Live Waze INTL tile-build status, translated into user-facing local times. */
@@ -5522,7 +5008,7 @@ public class ModSettingsActivity extends Activity {
         card.setPadding(dp(16), dp(15), dp(16), dp(14));
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.RECTANGLE);
-        bg.setColor(0xFF16161C);
+        bg.setColor(theme.surface);
         bg.setCornerRadius(dp(16));
         card.setBackground(bg);
         card.setClickable(true);
@@ -5538,7 +5024,7 @@ public class ModSettingsActivity extends Activity {
         TextView heading = new TextView(this);
         heading.setText(I18n.tr("settings.waze_map_update"));
         heading.setTextSize(14);
-        heading.setTextColor(0xFFEDEDED);
+        heading.setTextColor(COLOR_TEXT);
         heading.setTypeface(Typeface.DEFAULT_BOLD);
         top.addView(heading, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -5547,7 +5033,8 @@ public class ModSettingsActivity extends Activity {
         refresh.setTextSize(25);
         refresh.setTextColor(COLOR_ACCENT);
         refresh.setGravity(Gravity.CENTER);
-        top.addView(refresh, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        refresh.setContentDescription(I18n.tr("settings.waze_map_update"));
+        top.addView(refresh, new LinearLayout.LayoutParams(dp(48), dp(48)));
         card.addView(top);
 
         mapBuildBadge = new TextView(this);
@@ -5574,23 +5061,17 @@ public class ModSettingsActivity extends Activity {
         etaLp.topMargin = dp(12);
         card.addView(mapBuildEta, etaLp);
 
-        mapBuildProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        mapBuildProgress.setMax(100);
+        mapBuildProgress = new SettingsProgress(this, theme, 100);
         mapBuildProgress.setIndeterminate(true);
-        try {
-            mapBuildProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(COLOR_ACCENT));
-            mapBuildProgress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF34343E));
-            mapBuildProgress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(COLOR_ACCENT));
-        } catch (Throwable ignore) { }
         LinearLayout.LayoutParams progressLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(7));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(8));
         progressLp.topMargin = dp(12);
         card.addView(mapBuildProgress, progressLp);
 
         mapBuildDetails = new TextView(this);
         mapBuildDetails.setText(I18n.tr("settings.progress_information_will_appear_here"));
         mapBuildDetails.setTextSize(14);
-        mapBuildDetails.setTextColor(0xFFD2D2D7);
+        mapBuildDetails.setTextColor(COLOR_MUTED);
         mapBuildDetails.setLineSpacing(dp(3), 1f);
         LinearLayout.LayoutParams detailsLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -5600,7 +5081,7 @@ public class ModSettingsActivity extends Activity {
         mapBuildFetched = new TextView(this);
         mapBuildFetched.setText(I18n.tr("settings.tap_the_card_to_refresh"));
         mapBuildFetched.setTextSize(12);
-        mapBuildFetched.setTextColor(0xFF777780);
+        mapBuildFetched.setTextColor(COLOR_MUTED);
         LinearLayout.LayoutParams fetchedLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         fetchedLp.topMargin = dp(10);
@@ -5614,151 +5095,6 @@ public class ModSettingsActivity extends Activity {
         if (cached.length() > 0) {
             renderMapBuildStatus(cached, sp.getLong(MAP_BUILD_FETCHED, 0), true);
         }
-    }
-
-    /**
-     * Phiên bản của hai database do Waze Mod phát hành. Metadata được đọc từ chính protobuf
-     * đã qua xác minh, vì vậy số hiển thị luôn là dataset đang thật sự được client sử dụng.
-     */
-    private void addModDatasetStatus(LinearLayout root) {
-        addSection(root, I18n.tr("settings.waze_mod_data"));
-        sp.edit().putInt("point_alert_feed", 2).apply();
-        addChoice(root, I18n.tr("settings.wme_alert_source"), "point_alert_feed",
-                new int[]{2}, new String[]{I18n.tr("settings.v2_stable")}, 2, null);
-        final TextView road = addDatasetStatusCard(root, I18n.tr("settings.road_segment_data"));
-        final TextView points = addDatasetStatusCard(root, I18n.tr("settings.wme_point_data"));
-        final TextView context = addDatasetStatusCard(root, I18n.tr("settings.wme_v3_data_experimental"));
-
-        final LinearLayout refreshRoad = row(root, I18n.tr("settings.force_a_road_segment_data_update"));
-        refreshRoad.setClickable(true);
-        refreshRoad.setFocusable(true);
-        refreshRoad.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View view) {
-                refreshRoad.setEnabled(false);
-                road.setText(I18n.tr("settings.reloading_the_road_segment_manifest_and"));
-                RoadNoticeClient.checkNow(getApplicationContext(), new Runnable() {
-                    @Override public void run() {
-                        runOnUiThread(new Runnable() {
-                            @Override public void run() {
-                                if (!isFinishing()) refreshRoad.setEnabled(true);
-                            }
-                        });
-                         refreshModDatasetStatus(road, points, context);
-                    }
-                });
-            }
-        });
-
-        LinearLayout refresh = row(root, I18n.tr("settings.check_wme_point_data_now"));
-        refresh.setClickable(true);
-        refresh.setFocusable(true);
-        refresh.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View view) {
-                points.setText(I18n.tr("settings.checking_the_manifest_and_database"));
-                PointNoticeClient.checkNow(getApplicationContext(), new Runnable() {
-                    @Override public void run() {
-                        refreshModDatasetStatus(road, points, context);
-                    }
-                });
-            }
-        });
-        refreshModDatasetStatus(road, points, context);
-    }
-
-    private void refreshModDatasetStatus(final TextView road, final TextView points,
-                                         final TextView context) {
-        Thread loader = new Thread(new Runnable() {
-            @Override public void run() {
-                final Context app = getApplicationContext();
-                final RoadNoticeDatabase roadDb = RoadNoticeClient.get(app);
-                final PointNoticeDatabase pointDb = PointNoticeClient.get(app);
-                final ContextAlertDatabase contextDb = ContextAlertClient.get(app);
-                final SharedPreferences roadPrefs = app.getSharedPreferences(
-                        "waze_road_notice_client", MODE_PRIVATE);
-                final SharedPreferences pointPrefs = app.getSharedPreferences(
-                        "waze_point_notice_client", MODE_PRIVATE);
-                final long roadChecked = roadPrefs.getLong("last_check_ms", 0L);
-                final long pointChecked = pointPrefs.getLong("last_check_ms", 0L);
-                final String roadServer = roadPrefs.getString("server_version", "");
-                final String roadResult = roadPrefs.getString("last_result", "");
-                final String pointServer = pointPrefs.getString("server_version", "");
-                final String pointResult = pointPrefs.getString("last_result", "");
-                runOnUiThread(new Runnable() {
-                    @Override public void run() {
-                        if (isFinishing()) return;
-                        if (roadDb == null) {
-                            road.setText(I18n.f("settings.no_valid_database_yet_0_1", serverVersionSuffix(roadServer), datasetResultSuffix(roadResult), checkedSuffix(roadChecked)));
-                        } else {
-                            road.setText(I18n.f("settings.version_0_1_segments_2_points", roadDb.datasetVersion, roadDb.segmentIds.length, roadDb.pointOffsets.length, roadDb.targetMapBuildId, formatLocalMillis(roadDb.generatedAtMs), serverVersionSuffix(roadServer), datasetResultSuffix(roadResult), checkedSuffix(roadChecked)));
-                        }
-                        if (pointDb == null) {
-                            points.setText(I18n.f("settings.no_valid_database_yet_0_1", serverVersionSuffix(pointServer), datasetResultSuffix(pointResult), checkedSuffix(pointChecked)));
-                        } else {
-                            points.setText(I18n.f("settings.version_0_spatial_z_1_2", pointDb.datasetVersion, pointDb.spatialZoom, serverVersionSuffix(pointServer), formatLocalMillis(pointDb.generatedAtMs), datasetResultSuffix(pointResult), checkedSuffix(pointChecked)));
-                        }
-                        if (contextDb == null) {
-                            context.setText(I18n.tr("settings.no_valid_v3_yet_download_cache"));
-                        } else {
-                            context.setText(I18n.f("settings.version_0_v3_verified_created_1", contextDb.datasetVersion, formatLocalMillis(contextDb.generatedAtMs)));
-                        }
-                    }
-                });
-            }
-        }, "WazeGW-settings-data-version");
-        loader.setDaemon(true);
-        loader.start();
-    }
-
-    private TextView addDatasetStatusCard(LinearLayout root, String title) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(16), dp(14), dp(16), dp(14));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.RECTANGLE);
-        bg.setColor(COLOR_CONTROL);
-        bg.setCornerRadius(dp(14));
-        bg.setStroke(dp(1), COLOR_BORDER);
-        card.setBackground(bg);
-        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardLp.topMargin = dp(8);
-        root.addView(card, cardLp);
-
-        TextView heading = new TextView(this);
-        heading.setText(title);
-        heading.setTextSize(17);
-        heading.setTextColor(COLOR_TEXT);
-        heading.setTypeface(Typeface.DEFAULT_BOLD);
-        card.addView(heading);
-
-        TextView value = new TextView(this);
-        value.setText(I18n.tr("settings.reading_the_version"));
-        value.setTextSize(14);
-        value.setTextColor(COLOR_MUTED);
-        value.setPadding(0, dp(5), 0, 0);
-        value.setLineSpacing(0f, 1.15f);
-        card.addView(value);
-        return value;
-    }
-
-    private String checkedSuffix(long checkedAt) {
-        return checkedAt > 0L
-                ? I18n.f("settings.server_check_0", formatLocalMillis(checkedAt)): I18n.tr("settings.server_not_checked_yet");
-    }
-
-    private String serverVersionSuffix(String version) {
-        return version == null || version.length() == 0
-                ? "" : I18n.f("settings.server_version_0", version);
-    }
-
-    private String datasetResultSuffix(String result) {
-        if (result == null || result.length() == 0) return "";
-        if ("UP_TO_DATE".equals(result)) return I18n.tr("settings.status_up_to_date");
-        if ("UPDATED".equals(result)) return I18n.tr("settings.status_updated");
-        if ("DOWNLOADING".equals(result)) return I18n.tr("settings.status_downloading");
-        if ("NO_DATA".equals(result)) return I18n.tr("settings.status_not_yet_released_on_the");
-        if (result.startsWith("ERROR: ")) return I18n.f("settings.update_error_0", result.substring(7));
-        return I18n.f("settings.status_0_2", result);
     }
 
     private void fetchMapBuildStatus() {
@@ -5942,6 +5278,7 @@ public class ModSettingsActivity extends Activity {
         badge.setShape(GradientDrawable.RECTANGLE);
         badge.setColor(color);
         badge.setCornerRadius(dp(20));
+        mapBuildBadge.setTextColor(SettingsTheme.primaryText(color));
         mapBuildBadge.setBackground(badge);
     }
 
@@ -5981,47 +5318,15 @@ public class ModSettingsActivity extends Activity {
     }
 
     private LinearLayout row(LinearLayout root, String label) {
-        LinearLayout r = new LinearLayout(this);
-        r.setOrientation(LinearLayout.HORIZONTAL);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(dp(14), dp(14), dp(14), dp(14));
-        styleControlHover(r, false);
-        enableControlHover(r);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(8);
-        root.addView(r, lp);
-
-        TextView t = new TextView(this);
-        t.setText(label);
-        t.setTextSize(17);
-        t.setTextColor(COLOR_TEXT);
-        r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        return r;
-    }
-
-    /** Pointer feedback for WSA, tablets with a mouse and Android Auto development displays. */
-    private void enableControlHover(final View view) {
-        view.setOnHoverListener(new View.OnHoverListener() {
-            @Override public boolean onHover(View hoveredView, android.view.MotionEvent event) {
-                boolean hovered = event.getActionMasked()
-                        != android.view.MotionEvent.ACTION_HOVER_EXIT;
-                styleControlHover(hoveredView, hovered);
-                hoveredView.animate()
-                        .translationZ(hovered ? dp(2) : 0)
-                        .setDuration(100L).start();
-                return false;
-            }
-        });
+        return rows.row(root, label);
     }
 
     private void styleControlHover(View view, boolean hovered) {
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.RECTANGLE);
-        bg.setColor(hovered ? 0xFF222733 : COLOR_CONTROL);
-        bg.setCornerRadius(dp(14));
-        bg.setStroke(dp(1), hovered ? 0xFF465064 : COLOR_BORDER);
-        view.setBackground(bg);
+        rows.ripple(view, hovered ? theme.raised : theme.surface, 18, 18);
+    }
+
+    private void enableControlHover(View view) {
+        view.setFocusable(true);
     }
 
     private void enableLiftHover(final View view) {
@@ -6045,30 +5350,20 @@ public class ModSettingsActivity extends Activity {
         addSwitch(root, label, key, def, null);
     }
 
-    private void addSwitch(LinearLayout root, String label, final String key, boolean def, final BoolCb cb) {
-        LinearLayout r = row(root, label);
-        Switch sw = new Switch(this);
-        try {
-            sw.setShowText(false);                       // no "ON/OFF" text — a clean slide switch
-            int[][] st = {{android.R.attr.state_checked}, {}};
-            sw.setThumbTintList(new android.content.res.ColorStateList(
-                    st, new int[]{COLOR_ACCENT, 0xFFCFCFCF}));
-            sw.setTrackTintList(new android.content.res.ColorStateList(
-                    st, new int[]{AmbientTheme.withAlpha(COLOR_ACCENT, 128), 0x40FFFFFF}));
-        } catch (Throwable ignore) { }
-        sw.setChecked(sp.getBoolean(key, def));
-        sw.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(android.widget.CompoundButton v, boolean on) {
-                sp.edit().putBoolean(key, on).apply();
-                if (cb != null) cb.on(on);
-            }
+    private Switch addSwitch(LinearLayout root, String label, final String key, boolean def, final BoolCb cb) {
+        LinearLayout row = rows.row(root, label);
+        row.setPaddingRelative(dp(16),dp(10),dp(14),dp(10));
+        Switch control = rows.toggle();
+        control.setChecked(sp.getBoolean(key, def));
+        control.setOnCheckedChangeListener((button, on) -> {
+            sp.edit().putBoolean(key, on).apply();
+            if (cb != null) cb.on(on);
         });
-        r.addView(sw, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.addView(control, new LinearLayout.LayoutParams(dp(52),dp(48)));
+        rows.bindSwitch(row,control);
+        return control;
     }
 
-    /** Three visual choices for the red over-speed edge effect. */
     private void addOverspeedEffectPicker(LinearLayout root, final String key,
                                            final boolean mapEffect) {
         TextView title = pickerTitle(I18n.tr("settings.effect_when_over_the_speed_limit"));
@@ -6085,47 +5380,11 @@ public class ModSettingsActivity extends Activity {
                 : "settings_demo/ovs_HUD_High.png";
         final float previewRatio = mapEffect ? 1.60f : 1.83f;
 
-        final FrameLayout none = bubbleLayoutCard(noneAsset, I18n.tr("settings.no_effect"));
-        final FrameLayout weak = bubbleLayoutCard(weakAsset, I18n.tr("settings.weak_effect"));
-        final FrameLayout strong = bubbleLayoutCard(strongAsset, I18n.tr("settings.strong_effect"));
+        final Card none = previewCard(noneAsset, I18n.tr("settings.no_effect"));
+        final Card weak = previewCard(weakAsset, I18n.tr("settings.weak_effect"));
+        final Card strong = previewCard(strongAsset, I18n.tr("settings.strong_effect"));
 
-        float density = getResources().getDisplayMetrics().density;
-        int screenDp = (int) (getResources().getDisplayMetrics().widthPixels / density);
-        boolean wide = screenDp >= 700;
-        int available = getResources().getDisplayMetrics().widthPixels - dp(wide ? 72 : 36);
-
-        LinearLayout cards = new LinearLayout(this);
-        cards.setOrientation(LinearLayout.HORIZONTAL);
-        cards.setGravity(Gravity.CENTER_VERTICAL);
-        FrameLayout[] choices = new FrameLayout[]{none, weak, strong};
-        for (int i = 0; i < choices.length; i++) {
-            LinearLayout.LayoutParams lp;
-            if (wide) {
-                lp = new LinearLayout.LayoutParams(0, dp(230), 1f);
-                if (i > 0) lp.leftMargin = dp(10);
-            } else {
-                // Phone portrait: compact carousel with part of the next card visible.
-                int cardWidth = Math.min(dp(252), Math.max(dp(210), (int) (available * 0.74f)));
-                int cardHeight = (int) (cardWidth / previewRatio) + dp(42);
-                lp = new LinearLayout.LayoutParams(cardWidth, cardHeight);
-                if (i > 0) lp.leftMargin = dp(10);
-            }
-            cards.addView(choices[i], lp);
-        }
-        if (wide) {
-            root.addView(cards, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        } else {
-            android.widget.HorizontalScrollView carousel =
-                    new android.widget.HorizontalScrollView(this);
-            carousel.setHorizontalScrollBarEnabled(false);
-            carousel.setFillViewport(false);
-            carousel.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
-            carousel.addView(cards, new android.widget.HorizontalScrollView.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            root.addView(carousel, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        }
+        SettingsPreviewGrid.add(root, previewRatio, none, weak, strong);
 
         int selected = sp.getInt(key, Vignette.MODE_NONE);
         if (selected < Vignette.MODE_NONE || selected > Vignette.MODE_STRONG) {
@@ -6152,59 +5411,30 @@ public class ModSettingsActivity extends Activity {
     }
 
     private void selectOverspeedEffect(String key, boolean mapEffect,
-                                       FrameLayout none, FrameLayout weak, FrameLayout strong,
+                                       Card none, Card weak, Card strong,
                                        int selected) {
         sp.edit().putInt(key, selected).apply();
         updateOverspeedEffectCards(none, weak, strong, selected);
         if (mapEffect) Gateway.onMapOverspeedSettingChanged();
     }
 
-    private void updateOverspeedEffectCards(FrameLayout none, FrameLayout weak,
-                                             FrameLayout strong, int selected) {
-        styleBubbleLayoutCard(none, selected == Vignette.MODE_NONE);
-        styleBubbleLayoutCard(weak, selected == Vignette.MODE_WEAK);
-        styleBubbleLayoutCard(strong, selected == Vignette.MODE_STRONG);
+    private void updateOverspeedEffectCards(Card none, Card weak,
+                                             Card strong, int selected) {
+        none.mark(selected == Vignette.MODE_NONE);
+        weak.mark(selected == Vignette.MODE_WEAK);
+        strong.mark(selected == Vignette.MODE_STRONG);
     }
 
     /**
-     * HUD layout gallery.  Keep the options in one vertical list so the same
-     * screen works on a phone and on the wide WSA/Android Auto settings pane.
-     * Adding HUD V3 later only requires another card and one entry in the
-     * selection callback.
-     */
+     * HUD layouts use the full pane width on phones. */
     private void addHudLayoutPicker(LinearLayout root) {
         TextView title = pickerTitle(I18n.tr("settings.hud_interface_style"));
         root.addView(title, pickerTitleParams());
 
-        TextView hint = new TextView(this);
-        hint.setText(I18n.tr("settings.choose_a_display_layout_new_layouts"));
-        hint.setTextSize(13);
-        hint.setTextColor(COLOR_MUTED);
-        LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hintLp.bottomMargin = dp(10);
-        root.addView(hint, hintLp);
+        final Card v1 = previewCard("settings_demo/hud_v1.png", "HUD V1");
+        final Card v2 = previewCard("settings_demo/hud_v2.png", "HUD V2");
 
-        final FrameLayout v1 = bubbleLayoutCard("settings_demo/hud_v1.png", "HUD V1");
-        final FrameLayout v2 = bubbleLayoutCard("settings_demo/hud_v2.png", "HUD V2");
-
-        float density = getResources().getDisplayMetrics().density;
-        int screenDp = (int) (getResources().getDisplayMetrics().widthPixels / density);
-        int available = getResources().getDisplayMetrics().widthPixels - dp(screenDp >= 600 ? 72 : 32);
-        int cardWidth = Math.min(available, dp(820));
-        int cardHeight = Math.max(dp(150), (int) (cardWidth / 2.22f) + dp(48));
-
-        LinearLayout cards = new LinearLayout(this);
-        cards.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams v1Lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, cardHeight);
-        v1Lp.bottomMargin = dp(12);
-        cards.addView(v1, v1Lp);
-        LinearLayout.LayoutParams v2Lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, cardHeight);
-        cards.addView(v2, v2Lp);
-        root.addView(cards, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        SettingsPreviewGrid.add(root, 2.22f, v1, v2);
 
         int selectedLayout = sp.getInt("hud_layout", 1);
         if (selectedLayout != 1 && selectedLayout != 2) {
@@ -6226,51 +5456,20 @@ public class ModSettingsActivity extends Activity {
         });
     }
 
-    private void updateHudLayoutCards(FrameLayout v1, FrameLayout v2, int selected) {
-        styleBubbleLayoutCard(v1, selected == 1);
-        styleBubbleLayoutCard(v2, selected == 2);
+    private void updateHudLayoutCards(Card v1, Card v2, int selected) {
+        v1.mark(selected == 1);
+        v2.mark(selected == 2);
     }
 
     /** Portrait HUD chooses an instrument cluster, independently from landscape HUD V1/V2. */
     private void addPortraitGaugePicker(LinearLayout root) {
         root.addView(pickerTitle(I18n.tr("settings.vertical_hud_gauge_style")), pickerTitleParams());
 
-        TextView hint = new TextView(this);
-        hint.setText(I18n.tr("settings.only_applies_when_the_hud_is"));
-        hint.setTextSize(13);
-        hint.setTextColor(COLOR_MUTED);
-        LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hintLp.bottomMargin = dp(10);
-        root.addView(hint, hintLp);
+        final Card style1 = portraitGaugeCard(1, I18n.tr("settings.main_gauge"));
+        final Card style2 = portraitGaugeCard(2, I18n.tr("settings.main_speed_sign"));
+        final Card style3 = portraitGaugeCard(3, I18n.tr("settings.two_gauges"));
 
-        LinearLayout cards = new LinearLayout(this);
-        cards.setOrientation(LinearLayout.HORIZONTAL);
-        cards.setPadding(dp(2), dp(2), dp(2), dp(2));
-
-        int available = getResources().getDisplayMetrics().widthPixels - dp(56);
-        int cardWidth = Math.max(dp(160), Math.min(dp(230), available / 2));
-        int cardHeight = dp(205);
-        final FrameLayout style1 = portraitGaugeCard(1, I18n.tr("settings.main_gauge"));
-        final FrameLayout style2 = portraitGaugeCard(2, I18n.tr("settings.main_speed_sign"));
-        final FrameLayout style3 = portraitGaugeCard(3, I18n.tr("settings.two_gauges"));
-
-        cards.addView(style1, new LinearLayout.LayoutParams(cardWidth, cardHeight));
-        LinearLayout.LayoutParams style2Lp = new LinearLayout.LayoutParams(cardWidth, cardHeight);
-        style2Lp.leftMargin = dp(12);
-        cards.addView(style2, style2Lp);
-        LinearLayout.LayoutParams style3Lp = new LinearLayout.LayoutParams(cardWidth, cardHeight);
-        style3Lp.leftMargin = dp(12);
-        cards.addView(style3, style3Lp);
-
-        android.widget.HorizontalScrollView carousel =
-                new android.widget.HorizontalScrollView(this);
-        carousel.setHorizontalScrollBarEnabled(false);
-        carousel.setClipToPadding(false);
-        carousel.addView(cards, new android.widget.HorizontalScrollView.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(carousel, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        SettingsPreviewGrid.add(root, 1.3f, style1, style2, style3);
 
         int selected = sp.getInt("hud_portrait_gauge_style", 1);
         if (selected < 1 || selected > 3) selected = 1;
@@ -6295,16 +5494,16 @@ public class ModSettingsActivity extends Activity {
         });
     }
 
-    private FrameLayout portraitGaugeCard(final int style, String label) {
+    private Card portraitGaugeCard(final int style, String label) {
         String asset = "settings_demo/hud_h_speedometer_preset_" + style + ".png";
-        return bubbleLayoutCard(asset, label, true);
+        return previewCard(asset, label, true);
     }
 
-    private void updatePortraitGaugeCards(FrameLayout style1, FrameLayout style2,
-                                          FrameLayout style3, int selected) {
-        styleBubbleLayoutCard(style1, selected == 1);
-        styleBubbleLayoutCard(style2, selected == 2);
-        styleBubbleLayoutCard(style3, selected == 3);
+    private void updatePortraitGaugeCards(Card style1, Card style2,
+                                          Card style3, int selected) {
+        style1.mark(selected == 1);
+        style2.mark(selected == 2);
+        style3.mark(selected == 3);
     }
 
     /** Scrollable cards keep all layouts readable on portrait phones. */
@@ -6313,42 +5512,16 @@ public class ModSettingsActivity extends Activity {
         TextView title = pickerTitle(I18n.tr("settings.bubble_display_style"));
         root.addView(title, pickerTitleParams());
 
-        LinearLayout cards = new LinearLayout(this);
-        cards.setOrientation(LinearLayout.HORIZONTAL);
-        cards.setPadding(dp(2), dp(2), dp(2), dp(2));
-        int available = getResources().getDisplayMetrics().widthPixels - dp(56);
-        int cardWidth = Math.max(dp(150), Math.min(dp(240), available / 2));
-        int cardHeight = dp(172);
-
-        final FrameLayout basic = bubbleLayoutCard(
+        final Card basic = previewCard(
                 "settings_demo/bubble_bs.png", I18n.tr("settings.basic"));
-        final FrameLayout horizontal = bubbleLayoutCard(
+        final Card horizontal = previewCard(
                 "settings_demo/bubble_h.png", I18n.tr("settings.landscape"));
-        final FrameLayout vertical = bubbleLayoutCard(
+        final Card vertical = previewCard(
                 "settings_demo/bubble_v.png", I18n.tr("settings.portrait"));
-        final FrameLayout info = bubbleLayoutCard(
+        final Card info = previewCard(
                 "settings_demo/bubble_info.png", I18n.tr("settings.info_panel"));
 
-        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(cardWidth, cardHeight);
-        cards.addView(basic, bLp);
-        LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(cardWidth, cardHeight);
-        hLp.leftMargin = dp(12);
-        cards.addView(horizontal, hLp);
-        LinearLayout.LayoutParams vLp = new LinearLayout.LayoutParams(cardWidth, cardHeight);
-        vLp.leftMargin = dp(12);
-        cards.addView(vertical, vLp);
-        LinearLayout.LayoutParams iLp = new LinearLayout.LayoutParams(cardWidth, cardHeight);
-        iLp.leftMargin = dp(12);
-        cards.addView(info, iLp);
-
-        android.widget.HorizontalScrollView carousel =
-                new android.widget.HorizontalScrollView(this);
-        carousel.setHorizontalScrollBarEnabled(false);
-        carousel.setClipToPadding(false);
-        carousel.addView(cards, new android.widget.HorizontalScrollView.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        root.addView(carousel, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        SettingsPreviewGrid.add(root, 1.5f, basic, horizontal, vertical, info);
 
         updateBubbleLayoutCards(basic, horizontal, vertical, info, sp.getInt("bubble_layout", 0));
         basic.setOnClickListener(bubbleLayoutClick(2, basic, horizontal, vertical, info));
@@ -6376,13 +5549,13 @@ public class ModSettingsActivity extends Activity {
         } catch (Throwable ignore) { }
         LinearLayout.LayoutParams floatLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(190));
-        floatLp.topMargin = dp(6);
+        floatLp.topMargin = dp(SettingsRows.BLOCK_GAP);
         root.addView(floatPreview, floatLp);
     }
 
     /** bubble_layout 0..3 are the floating bubble styles (the floating map is a separate switch, float_map). */
-    private View.OnClickListener bubbleLayoutClick(final int layout, final FrameLayout basic,
-            final FrameLayout horizontal, final FrameLayout vertical, final FrameLayout info) {
+    private View.OnClickListener bubbleLayoutClick(final int layout, final Card basic,
+            final Card horizontal, final Card vertical, final Card info) {
         return new View.OnClickListener() {
             @Override public void onClick(View v) {
                 sp.edit().putInt("bubble_layout", layout).apply();
@@ -6404,103 +5577,27 @@ public class ModSettingsActivity extends Activity {
     private LinearLayout.LayoutParams pickerTitleParams() {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(16);
-        lp.bottomMargin = dp(8);
+        lp.topMargin = dp(22);
+        lp.bottomMargin = dp(SettingsRows.BLOCK_GAP);
         return lp;
     }
 
-    private FrameLayout bubbleLayoutCard(String assetPath, String label) {
-        return bubbleLayoutCard(assetPath, label, false);
+    private Card previewCard(String assetPath, String label) {
+        return previewCard(assetPath, label, false);
     }
 
-    private FrameLayout bubbleLayoutCard(String assetPath, String label, boolean roundedImage) {
-        ImageView preview = new ImageView(this);
-        preview.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        preview.setAdjustViewBounds(true);
-        if (roundedImage) {
-            preview.setClipToOutline(true);
-            preview.setOutlineProvider(new android.view.ViewOutlineProvider() {
-                @Override public void getOutline(View view, android.graphics.Outline outline) {
-                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(14));
-                }
-            });
-        }
-        java.io.InputStream in = null;
-        try {
-            in = getAssets().open(assetPath);
-            preview.setImageBitmap(BitmapFactory.decodeStream(in));
-        } catch (Throwable ignore) { }
-        finally {
-            if (in != null) try { in.close(); } catch (Throwable ignore) { }
-        }
-        return bubbleLayoutCard(preview, label);
-    }
-
-    private FrameLayout bubbleLayoutCard(View preview, String label) {
-        FrameLayout card = new FrameLayout(this);
-        card.setPadding(dp(10), dp(10), dp(10), dp(8));
-        card.setClickable(true);
-        card.setFocusable(true);
-        card.setContentDescription(label);
+    private Card previewCard(String assetPath, String label, boolean roundedImage) {
+        Card card = new Card(this, theme, assetPath, label, roundedImage);
         enableLiftHover(card);
-
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setGravity(Gravity.CENTER);
-
-        content.addView(preview, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-
-        TextView caption = new TextView(this);
-        caption.setText(label);
-        caption.setTextSize(15);
-        caption.setTextColor(COLOR_TEXT);
-        caption.setTypeface(Typeface.DEFAULT_BOLD);
-        caption.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams captionLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        captionLp.topMargin = dp(4);
-        content.addView(caption, captionLp);
-        card.addView(content, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        TextView check = new TextView(this);
-        check.setText("✓");
-        check.setTextSize(18);
-        check.setTextColor(0xFFFFFFFF);
-        check.setTypeface(Typeface.DEFAULT_BOLD);
-        check.setGravity(Gravity.CENTER);
-        GradientDrawable checkBg = new GradientDrawable();
-        checkBg.setShape(GradientDrawable.OVAL);
-        checkBg.setColor(COLOR_ACCENT);
-        check.setBackground(checkBg);
-        FrameLayout.LayoutParams checkLp = new FrameLayout.LayoutParams(dp(30), dp(30));
-        checkLp.gravity = Gravity.BOTTOM | Gravity.RIGHT;
-        checkLp.rightMargin = dp(5);
-        checkLp.bottomMargin = dp(5);
-        card.addView(check, checkLp);
-        card.setTag(check);
         return card;
     }
 
-    private void updateBubbleLayoutCards(FrameLayout basic, FrameLayout horizontal,
-                                         FrameLayout vertical, FrameLayout info, int selected) {
-        styleBubbleLayoutCard(basic, selected == 2);
-        styleBubbleLayoutCard(horizontal, selected == 0);
-        styleBubbleLayoutCard(vertical, selected == 1);
-        styleBubbleLayoutCard(info, selected == 3);
-    }
-
-    private void styleBubbleLayoutCard(FrameLayout card, boolean selected) {
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.RECTANGLE);
-        bg.setColor(COLOR_CONTROL);
-        bg.setCornerRadius(dp(16));
-        bg.setStroke(dp(selected ? 3 : 1), selected ? COLOR_ACCENT : COLOR_BORDER);
-        card.setBackground(bg);
-        Object tag = card.getTag();
-        if (tag instanceof TextView)
-            ((TextView) tag).setVisibility(selected ? View.VISIBLE : View.GONE);
+    private void updateBubbleLayoutCards(Card basic, Card horizontal,
+                                         Card vertical, Card info, int selected) {
+        basic.mark(selected == 2);
+        horizontal.mark(selected == 0);
+        vertical.mark(selected == 1);
+        info.mark(selected == 3);
     }
 
     /** Ambient colour used by navigation labels and MOD controls; warning colours stay fixed. */
@@ -6524,14 +5621,6 @@ public class ModSettingsActivity extends Activity {
                 showAmbientColorDrawer(swatch, value);
             }
         });
-
-        TextView note = new TextView(this);
-        note.setText(I18n.tr("settings.applies_to_the_street_name_on"));
-        note.setTextSize(12);
-        note.setTextColor(COLOR_MUTED);
-        note.setPadding(dp(14), dp(7), dp(14), dp(3));
-        root.addView(note, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     private void updateAmbientChoiceSummary(View swatch, TextView value) {
@@ -6540,7 +5629,7 @@ public class ModSettingsActivity extends Activity {
         if (swatch != null) swatch.setBackground(colorCircle(color, dp(1), 0xCCFFFFFF));
         if (value != null) {
             value.setText(ambientModeLabel(mode));
-            value.setTextColor(color);
+            value.setTextColor(theme.readable(color));
         }
     }
 
@@ -6650,14 +5739,14 @@ public class ModSettingsActivity extends Activity {
         sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setPadding(dp(16), dp(10), dp(16), dp(18));
         GradientDrawable sheetBg = new GradientDrawable();
-        sheetBg.setColor(0xFF151821);
+        sheetBg.setColor(theme.surface);
         sheetBg.setCornerRadius(dp(24));
         sheetBg.setStroke(dp(1), COLOR_BORDER);
         sheet.setBackground(sheetBg);
 
         View handle = new View(this);
         GradientDrawable handleBg = new GradientDrawable();
-        handleBg.setColor(0xFF626A79);
+        handleBg.setColor(theme.secondary);
         handleBg.setCornerRadius(dp(4));
         handle.setBackground(handleBg);
         LinearLayout.LayoutParams handleLp = new LinearLayout.LayoutParams(dp(44), dp(4));
@@ -6773,7 +5862,7 @@ public class ModSettingsActivity extends Activity {
                 if (syncing[0]) return;
                 Integer parsed = parseAmbientHex(value == null ? "" : value.toString());
                 if (parsed == null) {
-                    hex.setTextColor(0xFFFF6571);
+                    hex.setTextColor(theme.error);
                     return;
                 }
                 syncing[0] = true;
@@ -6870,16 +5959,9 @@ public class ModSettingsActivity extends Activity {
             editor.putInt(AmbientTheme.PREF_CUSTOM, AmbientTheme.opaque(color));
         }
         editor.apply();
-        COLOR_ACCENT = AmbientTheme.color(sp);
         updateAmbientChoiceSummary(summarySwatch, summaryValue);
         Gateway.refreshAmbientTheme();
-        // Rebuild the current page so sliders, switches and selection strokes use the new accent.
-        if (CAT_MAP.equals(selectedCategory)) {
-            final View anchor = summaryValue;
-            if (anchor != null) anchor.postDelayed(new Runnable() {
-                @Override public void run() { openCategory(CAT_MAP); }
-            }, 80L);
-        }
+        recreate();
     }
 
     private void showBottomSheet(android.app.Dialog dialog, View sheet, int maxWidth) {
@@ -6909,20 +5991,9 @@ public class ModSettingsActivity extends Activity {
     private void addChoice(LinearLayout root, String label, final String key,
                            final int[] values, final String[] labels, int def,
                            final Runnable onUserChange) {
-        LinearLayout r = row(root, label);
-        final TextView val = new TextView(this);
-        val.setTextSize(17);
-        val.setTextColor(COLOR_ACCENT);
-        val.setTypeface(Typeface.DEFAULT_BOLD);
-        val.setText(choiceLabel(key, labelFor(values, labels, sp.getInt(key, def))));
-        r.addView(val, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        r.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showChoiceDrawer(label, key, values, labels, def, val, onUserChange);
-            }
-        });
+        TextView value = rows.choice(root,label, v ->
+                showChoiceDrawer(label,key,values,labels,def,v,onUserChange));
+        value.setText(choiceLabel(key,labelFor(values,labels,sp.getInt(key,def))));
     }
 
     private CharSequence choiceLabel(String key, String label) {
@@ -6930,7 +6001,7 @@ public class ModSettingsActivity extends Activity {
                 || label.indexOf("EXPERIMENTAL") < 0) return label;
         android.text.SpannableString styled = new android.text.SpannableString(label);
         int start = label.indexOf("EXPERIMENTAL");
-        styled.setSpan(new android.text.style.ForegroundColorSpan(0xFF55C7FF), start,
+        styled.setSpan(new android.text.style.ForegroundColorSpan(COLOR_ACCENT), start,
                 start + "EXPERIMENTAL".length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return styled;
     }
@@ -6949,14 +6020,14 @@ public class ModSettingsActivity extends Activity {
         sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setPadding(dp(16), dp(10), dp(16), dp(18));
         GradientDrawable sheetBg = new GradientDrawable();
-        sheetBg.setColor(0xFF151821);
+        sheetBg.setColor(theme.surface);
         sheetBg.setCornerRadius(dp(24));
         sheetBg.setStroke(dp(1), COLOR_BORDER);
         sheet.setBackground(sheetBg);
 
         View handle = new View(this);
         GradientDrawable handleBg = new GradientDrawable();
-        handleBg.setColor(0xFF626A79);
+        handleBg.setColor(theme.secondary);
         handleBg.setCornerRadius(dp(4));
         handle.setBackground(handleBg);
         LinearLayout.LayoutParams handleLp = new LinearLayout.LayoutParams(dp(44), dp(4));
@@ -6972,15 +6043,7 @@ public class ModSettingsActivity extends Activity {
         sheet.addView(heading, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView hint = new TextView(this);
-        hint.setText(I18n.tr("settings.choose_an_option"));
-        hint.setTextColor(COLOR_MUTED);
-        hint.setTextSize(13);
-        LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hintLp.topMargin = dp(3);
-        hintLp.bottomMargin = dp(14);
-        sheet.addView(hint, hintLp);
+        heading.setPadding(0, 0, 0, dp(14));
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(false);
@@ -7006,11 +6069,13 @@ public class ModSettingsActivity extends Activity {
             option.setContentDescription(optionLabel + (selected ? I18n.tr("settings.selected") : ""));
 
             GradientDrawable optionBg = new GradientDrawable();
-            optionBg.setColor(selected ? 0xFF2A2030 : COLOR_CONTROL);
+            optionBg.setColor(selected ? theme.container : theme.raised);
             optionBg.setCornerRadius(dp(15));
             optionBg.setStroke(dp(selected ? 2 : 1),
                     selected ? COLOR_ACCENT : COLOR_BORDER);
             option.setBackground(optionBg);
+            option.setSelected(selected);
+            option.setMinimumHeight(dp(52));
 
             TextView name = new TextView(this);
             name.setText(choiceLabel(key, optionLabel));
@@ -7022,13 +6087,13 @@ public class ModSettingsActivity extends Activity {
 
             TextView mark = new TextView(this);
             mark.setText(selected ? "✓" : "");
-            mark.setTextColor(0xFFFFFFFF);
+            mark.setTextColor(theme.onPrimary);
             mark.setTextSize(16);
             mark.setTypeface(Typeface.DEFAULT_BOLD);
             mark.setGravity(Gravity.CENTER);
             GradientDrawable markBg = new GradientDrawable();
             markBg.setShape(GradientDrawable.OVAL);
-            markBg.setColor(selected ? COLOR_ACCENT : 0xFF303542);
+            markBg.setColor(selected ? COLOR_ACCENT : theme.raised);
             mark.setBackground(markBg);
             option.addView(mark, new LinearLayout.LayoutParams(dp(30), dp(30)));
 
@@ -7042,9 +6107,7 @@ public class ModSettingsActivity extends Activity {
                         }
                     };
                     dialog.dismiss();
-                    if ("ota_channel".equals(key) && optionValue == 1 && current != 1) {
-                        showReimeiWarning(applyChoice);
-                    } else if ("audio_mix_mode".equals(key) && optionValue == 0 && current != 0) {
+                    if ("audio_mix_mode".equals(key) && optionValue == 0 && current != 0) {
                         showAudioMixWarning(applyChoice);
                     } else {
                         applyChoice.run();
@@ -7173,11 +6236,6 @@ public class ModSettingsActivity extends Activity {
         title.setTypeface(Typeface.DEFAULT_BOLD);
         heading.addView(title, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView hint = new TextView(this);
-        hint.setText(I18n.tr("settings.v2_simulates_the_distance_to_the"));
-        hint.setTextColor(COLOR_MUTED);
-        hint.setTextSize(12);
-        heading.addView(hint);
         card.addView(heading, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -7205,11 +6263,15 @@ public class ModSettingsActivity extends Activity {
         LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(340));
         scrollLp.topMargin = dp(5);
-        card.addView(scroll, scrollLp);
+        FrameLayout alertMap = new FrameLayout(this);
+        addPreviewMap(alertMap);
+        alertMap.addView(scroll, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        card.addView(alertMap, scrollLp);
 
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardLp.topMargin = dp(8);
+        cardLp.topMargin = dp(SettingsRows.BLOCK_GAP);
         root.addView(card, cardLp);
         updateUpcomingAlertPreview(preview);
         return preview;
@@ -7263,11 +6325,6 @@ public class ModSettingsActivity extends Activity {
         title.setTypeface(Typeface.DEFAULT_BOLD);
         heading.addView(title, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView hint = new TextView(this);
-        hint.setText(I18n.tr("settings.lanes_turn"));
-        hint.setTextColor(COLOR_MUTED);
-        hint.setTextSize(12);
-        heading.addView(hint);
         card.addView(heading, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -7280,7 +6337,7 @@ public class ModSettingsActivity extends Activity {
 
         LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardLp.topMargin = dp(8);
+        cardLp.topMargin = dp(SettingsRows.BLOCK_GAP);
         root.addView(card, cardLp);
         return preview;
     }
@@ -7298,11 +6355,7 @@ public class ModSettingsActivity extends Activity {
             super(context);
             setClipChildren(true);
             setClipToPadding(true);
-            GradientDrawable map = new GradientDrawable(
-                    GradientDrawable.Orientation.TL_BR,
-                    new int[]{0xFF34404D, 0xFF252C35, 0xFF3A4652});
-            map.setCornerRadius(dp(10));
-            setBackground(map);
+            addPreviewMap(this);
 
             nativeNav = new LinearLayout(context);
             nativeNav.setOrientation(LinearLayout.VERTICAL);
@@ -7343,14 +6396,16 @@ public class ModSettingsActivity extends Activity {
             if (nativeTop != null) nativeTop.setBackgroundColor(0xFF000000);
 
             status = new TextView(context);
-            status.setTextColor(COLOR_ACCENT);
+            status.setTextColor(theme.text);
+            status.setBackground(theme.shape(theme.surface, 12, 12));
+            status.setPadding(dp(8), 0, dp(8), 0);
             status.setTextSize(11);
             status.setTypeface(Typeface.DEFAULT_BOLD);
             status.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
             FrameLayout.LayoutParams statusLp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, dp(24), Gravity.RIGHT | Gravity.BOTTOM);
             statusLp.rightMargin = dp(8);
-            statusLp.bottomMargin = dp(2);
+            statusLp.bottomMargin = dp(6);
             addView(status, statusLp);
         }
 
@@ -7398,8 +6453,8 @@ public class ModSettingsActivity extends Activity {
             if (getWidth() > 0 && measuredWidth > 0) {
                 fit = Math.min(fit, (getWidth() - dp(8)) / (float) measuredWidth);
             }
-            if (getHeight() > dp(26) && measuredHeight > 0) {
-                fit = Math.min(fit, (getHeight() - dp(26)) / (float) measuredHeight);
+            if (getHeight() > dp(34) && measuredHeight > 0) {
+                fit = Math.min(fit, (getHeight() - dp(34)) / (float) measuredHeight);
             }
             float scale = Math.max(0.1f, fit * sizePercent / 100f);
             nativeNav.setPivotX(0f);
@@ -7476,19 +6531,7 @@ public class ModSettingsActivity extends Activity {
                            final int min, final int max, final int step, int def,
                            final String unit, final boolean signed, String warning,
                            final Runnable onUserChange) {
-        LinearLayout block = new LinearLayout(this);
-        block.setOrientation(LinearLayout.VERTICAL);
-        block.setPadding(dp(14), dp(12), dp(14), dp(12));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.RECTANGLE);
-        bg.setColor(COLOR_CONTROL);
-        bg.setCornerRadius(dp(14));
-        bg.setStroke(dp(1), COLOR_BORDER);
-        block.setBackground(bg);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        blp.topMargin = dp(8);
-        root.addView(block, blp);
+        LinearLayout block = rows.item(root, false);
 
         LinearLayout hr = new LinearLayout(this);
         hr.setOrientation(LinearLayout.HORIZONTAL);
@@ -7497,19 +6540,25 @@ public class ModSettingsActivity extends Activity {
         t.setText(label);
         t.setTextSize(17);
         t.setTextColor(COLOR_TEXT);
+        t.setLineSpacing(dp(2), 1f);
+        t.setPaddingRelative(0, 0, dp(12), 0);
         hr.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         final TextView val = new TextView(this);
         val.setTextSize(17);
         val.setTextColor(COLOR_ACCENT);
         val.setTypeface(Typeface.DEFAULT_BOLD);
         val.setText(fmtVal(sp.getInt(key, def), unit, signed));
+        if (android.os.Build.VERSION.SDK_INT >= 30) val.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         hr.addView(val);
         block.addView(hr, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         final SeekBar sb = new SeekBar(this);
         sb.setMax((max - min) / step);
+        sb.setMinimumHeight(dp(48));
+        sb.setContentDescription(label);
         sb.setProgress((sp.getInt(key, def) - min) / step);
+        if (android.os.Build.VERSION.SDK_INT >= 30) sb.setStateDescription(val.getText());
         sb.setTag(new Object[]{key, min, step, unit, signed, val});   // for resetSlider()
         try {
             sb.setProgressTintList(android.content.res.ColorStateList.valueOf(COLOR_ACCENT));
@@ -7520,6 +6569,7 @@ public class ModSettingsActivity extends Activity {
                 int v = min + progress * step;
                 sp.edit().putInt(key, v).apply();
                 val.setText(fmtVal(v, unit, signed));
+                if (android.os.Build.VERSION.SDK_INT >= 30) s.setStateDescription(val.getText());
                 if (fromUser && onUserChange != null) onUserChange.run();
             }
             @Override public void onStartTrackingTouch(SeekBar s) { }
@@ -7532,9 +6582,9 @@ public class ModSettingsActivity extends Activity {
 
         if (warning != null) {
             TextView w = new TextView(this);
-            w.setText("⚠  " + warning);
+            w.setText(warning);
             w.setTextSize(13);
-            w.setTextColor(0xFFE2231A);
+            w.setTextColor(COLOR_MUTED);
             LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             wp.topMargin = dp(6);

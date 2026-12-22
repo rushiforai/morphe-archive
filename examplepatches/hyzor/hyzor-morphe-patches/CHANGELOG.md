@@ -1,3 +1,45 @@
+## [1.23.0](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.6...v1.23.0) (2026-12-21)
+
+### ✨ New Features
+
+* **imdb:** add IMDb patch set ([b48bd5f](https://github.com/hyzor/hyzor-morphe-patches/commit/b48bd5fb746775a5797928b491e356570c58eb28))
+
+### 🐛 Bug Fixes
+
+* **calm:** correct APKMirror listing slug ([8ffd524](https://github.com/hyzor/hyzor-morphe-patches/commit/8ffd5246a0db8a84b751a4b4b33a66c68665d49e))
+* **imdb:** address PR review findings ([913ed91](https://github.com/hyzor/hyzor-morphe-patches/commit/913ed91bc615ffe7c1d4334036ee56e9a60fa086))
+* **nova:** match telemetry consent predicate structurally ([1c79ef0](https://github.com/hyzor/hyzor-morphe-patches/commit/1c79ef04612b4f52048854298ac9fb4ecdfd0ff3)), closes [#174](https://github.com/hyzor/hyzor-morphe-patches/issues/174)
+
+### 🚀 Updated App Support
+
+* **solidexplorer:** support 3.7.2b ([ac7a4cb](https://github.com/hyzor/hyzor-morphe-patches/commit/ac7a4cb6a9b62a197e0cae539f3410bb0bce4ed0))
+
+## [1.23.0-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.7-dev.2...v1.23.0-dev.1) (2026-12-21)
+
+### ✨ New Features
+
+* **imdb:** add IMDb patch set ([b48bd5f](https://github.com/hyzor/hyzor-morphe-patches/commit/b48bd5fb746775a5797928b491e356570c58eb28))
+
+### 🐛 Bug Fixes
+
+* **imdb:** address PR review findings ([913ed91](https://github.com/hyzor/hyzor-morphe-patches/commit/913ed91bc615ffe7c1d4334036ee56e9a60fa086))
+
+## [1.22.7-dev.2](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.7-dev.1...v1.22.7-dev.2) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **calm:** correct APKMirror listing slug ([8ffd524](https://github.com/hyzor/hyzor-morphe-patches/commit/8ffd5246a0db8a84b751a4b4b33a66c68665d49e))
+
+### 🚀 Updated App Support
+
+* **solidexplorer:** support 3.7.2b ([ac7a4cb](https://github.com/hyzor/hyzor-morphe-patches/commit/ac7a4cb6a9b62a197e0cae539f3410bb0bce4ed0))
+
+## [1.22.7-dev.1](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.6...v1.22.7-dev.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **nova:** match telemetry consent predicate structurally ([1c79ef0](https://github.com/hyzor/hyzor-morphe-patches/commit/1c79ef04612b4f52048854298ac9fb4ecdfd0ff3)), closes [#174](https://github.com/hyzor/hyzor-morphe-patches/issues/174)
+
 ## [1.22.6](https://github.com/hyzor/hyzor-morphe-patches/compare/v1.22.5...v1.22.6) (2026-12-20)
 
 ### 🐛 Bug Fixes

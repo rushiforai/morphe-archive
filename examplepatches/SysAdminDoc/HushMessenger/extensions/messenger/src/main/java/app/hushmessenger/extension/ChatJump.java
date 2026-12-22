@@ -334,7 +334,7 @@ public final class ChatJump {
         View list = listIn(chat);
         if (list == null || !contains(list, x, y) || !amongMessages(list, y)) return 0;
         View row = rowAt(list, x, y);
-        if (row == null || listens(row)) return 0;
+        if (row == null || listens(row) || !looksLikeDateRow(row)) return 0;
         return times(Collections.singletonList(row), System.currentTimeMillis(), new HashMap<>())[0];
     }
 
@@ -360,9 +360,10 @@ public final class ChatJump {
         return null;
     }
 
-    /** Whether [row] or anything in it answers a tap, in which case that touch stays Messenger's. */
+    /** Whether [row] or anything in it answers a tap or exposes click/long-click via accessibility (#381). */
     static boolean listens(View row) {
-        if (row.isClickable() || row.isLongClickable()) return true;
+        if (row.isClickable() || row.isLongClickable() || row.hasOnClickListeners() || row.isContextClickable()) return true;
+        if (accessibilityListens(row)) return true;
         if (row instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) row;
             for (int i = 0; i < group.getChildCount(); i++) {
@@ -370,6 +371,124 @@ public final class ChatJump {
             }
         }
         return false;
+    }
+
+    /** Litho 590 message bubbles can keep View.isClickable() false while exposing click/long-click via AccessibilityNodeInfo. */
+    private static boolean accessibilityListens(View view) {
+        try {
+            AccessibilityNodeInfo info = view.createAccessibilityNodeInfo();
+            if (info == null) return false;
+            try {
+                if (info.isClickable() || info.isLongClickable()) return true;
+                for (AccessibilityNodeInfo.AccessibilityAction action : info.getActionList()) {
+                    int id = action.getId();
+                    if (id == AccessibilityNodeInfo.ACTION_CLICK || id == AccessibilityNodeInfo.ACTION_LONG_CLICK) return true;
+                }
+                return false;
+            } finally {
+                info.recycle();
+            }
+        } catch (RuntimeException ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Whether [row] can be a date separator between messages rather than a non-clickable message bubble (#381).
+     * When a row exposes visible text or accessibility descriptions, every exposed label must look like a date/time
+     * header (supporting TalkBack expanded descriptions while rejecting message text like "bug on tap" or "be there in 5").
+     * A textless row is only accepted when it has no visual children or bubble background (synthetic rows).
+     */
+    static boolean looksLikeDateRow(View row) {
+        float density = row.getResources() != null ? row.getResources().getDisplayMetrics().density : 1f;
+        if (density <= 0f) density = 1f;
+        if (row.getHeight() > Math.round(160 * density)) return false;
+        List<String> texts = new ArrayList<>();
+        collectRowText(row, texts);
+        if (texts.isEmpty()) {
+            // A real flattened LithoView/ImageView/bubble row without readable text is not a safe date separator.
+            if (row.getBackground() != null || row.getClass().getName().contains("Litho")) return false;
+            return !(row instanceof ViewGroup) || ((ViewGroup) row).getChildCount() == 0;
+        }
+        if (texts.size() > 2) return false;
+        for (String text : texts) if (!looksLikeDateHeader(text)) return false;
+        return true;
+    }
+
+    private static void collectRowText(View view, List<String> out) {
+        if (view.getVisibility() != View.VISIBLE || out.size() > 3) return;
+        addText(out, view instanceof TextView ? ((TextView) view).getText() : null);
+        addText(out, view.getContentDescription());
+        try {
+            AccessibilityNodeInfo info = view.createAccessibilityNodeInfo();
+            if (info != null) {
+                try {
+                    addText(out, info.getText());
+                    addText(out, info.getContentDescription());
+                } finally {
+                    info.recycle();
+                }
+            }
+        } catch (RuntimeException ignored) {}
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount() && out.size() <= 3; i++) collectRowText(group.getChildAt(i), out);
+        }
+    }
+
+    private static void addText(List<String> out, CharSequence raw) {
+        if (raw == null) return;
+        String trimmed = raw.toString().trim();
+        if (trimmed.isEmpty() || out.contains(trimmed)) return;
+        out.add(trimmed);
+    }
+
+    private static final java.util.regex.Pattern CLOCK_TIME = java.util.regex.Pattern.compile("(?<!\\d)\\d{1,2}:\\d{2}(?!\\d)");
+    private static final java.util.regex.Pattern NUMERIC_DATE = java.util.regex.Pattern.compile("(?<!\\d)\\d{1,4}[./-]\\d{1,2}(?:[./-]\\d{2,4})?(?!\\d)");
+    private static final java.util.regex.Pattern CJK_DATE = java.util.regex.Pattern.compile("\\d{1,2}\\s*[月월]\\s*\\d{1,2}\\s*[日일]");
+    private static final java.util.regex.Pattern MONTH_OR_DAY = java.util.regex.Pattern.compile(
+        "(?iu)\\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|"
+        + "sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|"
+        + "mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs(?:day)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?|"
+        + "ene(?:ro)?|abr(?:il)?|ago(?:sto)?|dic(?:iembre)?|gen(?:naio)?|mag(?:gio)?|giu(?:gno)?|lug(?:lio)?|ott(?:obre)?|"
+        + "oca|şub|nis|haz|tem|ağu|eyl|eki|kas|ara|"
+        + "янв|фев|мар|апр|мая|май|июн|июл|авг|сен|окт|ноя|дек|"
+        + "janv|févr|avr|juin|juil|août|déc|mär|mai|okt|dez|fev|out|sty|lut|kwi|cze|lip|sie|wrz|paź|lis|gru|"
+        + "tháng|ngày)\\b");
+    private static final java.util.Set<String> RELATIVE_DAYS = new java.util.HashSet<>(java.util.Arrays.asList(
+        "today", "yesterday", "just now",
+        "hoy", "ayer", "oggi", "ieri", "bugün", "dün",
+        "сегодня", "вчера", "днес",
+        "hôm nay", "hôm qua", "วันนี้", "เมื่อวาน",
+        "今天", "昨天", "今日", "昨日", "오늘", "어제",
+        "aujourd'hui", "hier", "heute", "gestern",
+        "hoje", "ontem", "vandaag", "gisteren", "dzisiaj", "dziś", "wczoraj",
+        "اليوم", "أمس",
+        "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+        "mon", "tue", "wed", "thu", "fri", "sat", "sun"));
+
+    static boolean looksLikeDateHeader(String text) {
+        if (text == null || text.isEmpty() || text.length() > 48 || text.indexOf('\n') >= 0) return false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c == '?' || c == '!' || c == '$' || c == '€' || c == '£' || c == '%') return false;
+        }
+        String lower = text.toLowerCase(java.util.Locale.ROOT);
+        if (lower.startsWith("you sent") || lower.contains("replied to") || lower.contains("reacted ")) return false;
+        if (RELATIVE_DAYS.contains(lower)) return true;
+        if (text.split("\\s+").length > 6) return false;
+        if (CLOCK_TIME.matcher(text).find() || NUMERIC_DATE.matcher(text).find() || CJK_DATE.matcher(text).find()) return true;
+        boolean hasDigit = false;
+        for (int i = 0; i < text.length(); i++) if (Character.isDigit(text.charAt(i))) { hasDigit = true; break; }
+        return hasDigit && MONTH_OR_DAY.matcher(text).find();
+    }
+
+    /** True when Messenger's own message long-press menu is on screen, even if MenuBlur and FloatingMenu are off (#381). */
+    static boolean menuShowing(View decor) {
+        if (decor == null) return false;
+        return InChatMenu.isUp(decor)
+            || decor.findViewWithTag(FloatingMenu.ROW_TAG) != null
+            || MenuBlur.holdsMessageMenu(decor);
     }
 
     static boolean isList(Class<?> type) {
@@ -1267,9 +1386,10 @@ public final class ChatJump {
         private MotionEvent last;
         private float downX, downY;
         private boolean held;
-        /** The chat whose date a touch went down on, and the day that date names. */
+        /** The chat whose date a touch went down on, the day that date names, and when the touch began. */
         private View dateChat;
         private long date;
+        private long dateDownAt;
 
         Watching(Window window, Window.Callback original) {
             this.window = window;
@@ -1319,7 +1439,10 @@ public final class ChatJump {
                 View name = titleAt(decor, (int) downX, (int) downY);
                 View heads = name != null ? chatFor(name) : null;
                 if (heads == null) {
-                    dated(decor, (int) downX, (int) downY);
+                    if (!menuShowing(decor)) {
+                        dated(decor, (int) downX, (int) downY);
+                        dateDownAt = event.getEventTime();
+                    }
                     return false;
                 }
                 title = name;
@@ -1341,9 +1464,12 @@ public final class ChatJump {
             } else if (action == MotionEvent.ACTION_UP) {
                 View chat = dateChat;
                 long day = date;
+                long downAt = dateDownAt;
                 forget();
+                View decor = window.peekDecorView();
+                boolean quickTap = event.getEventTime() - downAt < ViewConfiguration.getLongPressTimeout();
                 // The touch goes on to Messenger either way: a date row does nothing with it.
-                if (chat != null) tapped(chat, day);
+                if (chat != null && quickTap && !menuShowing(decor)) tapped(chat, day);
             } else if (action != MotionEvent.ACTION_POINTER_UP) {
                 forget();
             }
@@ -1383,6 +1509,7 @@ public final class ChatJump {
             chat = null;
             dateChat = null;
             date = 0;
+            dateDownAt = 0;
         }
 
         private void fire() {

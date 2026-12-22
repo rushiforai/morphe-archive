@@ -48,6 +48,7 @@ final class Sketches {
         put(sketches, Settings.HIDE_SEARCH_SUGGESTIONS, Sketches::searchSuggestions);
         put(sketches, Settings.HIDE_SUGGESTED_THREADS, (p, on) -> insertInFeed(p, on, Sketches::suggestedThreads));
         put(sketches, Settings.HIDE_INTEREST_PROMPTS, (p, on) -> insertInFeed(p, on, Sketches::interests));
+        put(sketches, Settings.HIDE_LIVE_CHATS, (p, on) -> insertInFeed(p, on, Sketches::liveChats));
         put(sketches, Settings.DISABLE_VIDEO_AUTOPLAY, Sketches::autoplay);
         put(sketches, Settings.DISABLE_VIDEO_LOOPING, Sketches::looping);
         put(sketches, Settings.MAX_IMAGE_QUALITY, Sketches::photoQuality);
@@ -141,6 +142,15 @@ final class Sketches {
         p.text(0.12f, y + 0.03f, 0.5f, accent);
         for (int i = 0; i < 3; i++) p.box(0.12f + i * 0.26f, y + 0.08f, 0.22f, 0.05f, 0.1f, accent);
         return 0.2f;
+    }
+
+    private static float liveChats(PicturePair.Pen p, float y) {
+        int accent = p.palette.changed;
+        p.box(0.06f, y, 0.88f, 0.18f, 0.05f, p.palette.quieter);
+        p.dot(0.14f, y + 0.05f, 0.03f, accent);
+        p.text(0.22f, y + 0.035f, 0.42f, accent);
+        p.box(0.12f, y + 0.105f, 0.76f, 0.045f, 0.04f, accent);
+        return 0.21f;
     }
 
     private static void searchSuggestions(PicturePair.Pen p, boolean on) {

@@ -157,4 +157,19 @@ class SdkStartupFixtureTest {
 
         assertEquals("Vungle is guarded", before.size + 4, context.target(vungle.target).opcodes().size)
     }
+
+    @Test
+    fun `a build with none of the SDKs guards nothing and claims nothing`() {
+        val build = Fixtures.declaredBuilds().first()
+        val context = PatchContexts.of(ExtensionDex.classes() + FixtureDex.classes(build, types).values)
+        val vungle = AD_SDK_STARTUP_GUARDS.single { it.target.startsWith("Lcom/vungle/") }
+        val before = context.target(vungle.target).opcodes()
+
+        assertFalse(context.guardStartups("Hide ads", listOf(
+            StartupGuard("Lcom/example/AbsentProvider;->onCreate()Z", vungle.hook),
+            StartupGuard("Lcom/example/OtherAbsentProvider;->onCreate()Z", vungle.hook),
+        )))
+
+        assertEquals("Vungle wasn't asked for and stays as it was", before, context.target(vungle.target).opcodes())
+    }
 }

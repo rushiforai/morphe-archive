@@ -16,4 +16,19 @@ public final class PostFooterForTests {
         PostFooter.forgetAnswersForTests();
         return hook.getAsBoolean();
     }
+
+    /**
+     * Keeps [total] as the note count of the footer this thread builds, as {@link PostFooter#footerNotes}
+     * does once the patch has written the getters it reads, then answers the comment button's count
+     * text for [text].
+     */
+    public static String commentTextWithNotes(int total, String text) {
+        PostFooter.forgetAnswersForTests();
+        PostFooter.keepTotal(total);
+        try {
+            return PostFooter.commentCountText(text);
+        } finally {
+            PostFooter.forgetNotesForTests();
+        }
+    }
 }

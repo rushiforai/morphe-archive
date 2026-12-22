@@ -114,7 +114,7 @@ class GridPickHookFixturesTest {
                 bind.gridPickProblem { type -> if (type == bind.definingClass) "Ljava/lang/Object;" else null })
             // A method of the right class that isn't the bind: no post first.
             val other = classes.getValue(bind.definingClass).methods.first {
-                it.implementation != null && it.parameterTypes.firstOrNull()?.toString() != "Lcom/ss/android/ugc/aweme/feed/model/Aweme;" &&
+                it.implementation != null && it.parameterTypes.firstOrNull() != "Lcom/ss/android/ugc/aweme/feed/model/Aweme;" &&
                     it.accessFlags and com.android.tools.smali.dexlib2.AccessFlags.STATIC.value == 0
             }
             assertEquals("$version", "the grid holder's bind doesn't take the cell's post first",

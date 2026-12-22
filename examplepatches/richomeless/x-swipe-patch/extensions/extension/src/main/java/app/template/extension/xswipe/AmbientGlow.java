@@ -14,6 +14,7 @@ import android.graphics.PorterDuffXfermode;
 import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Region;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.os.Build;
@@ -36,8 +37,9 @@ import java.lang.ref.WeakReference;
  * video ~7 times a second, smoothed, and drawn as a blurred, compressed mirror around the video edges.
  *
  * The overlay is one transparent view on top of the activity's decor. It only draws outside the video
- * rectangle, follows the video while it is dragged, pinched or zoomed (the glow is always glued to the
- * video's real on-screen edges, behind it), and costs nothing while no viewer video is on screen
+ * rectangle and follows the video while the swipe patch drags it. When the video is zoomed the glow does NOT
+ * follow it: it stays pinned to the edges of the un-zoomed video and the zoomed video simply covers it
+ * (the glow is clipped out of the visible video area). It costs nothing while no viewer video is on screen
  * (it only polls twice a second). It only reacts to the full-screen viewer (see ViewerRules), not to inline
  * videos. Never throws into the app. Installed by its own patch ("Ambient mode"), independent of the swipe patch.
  */
@@ -147,8 +149,14 @@ public final class AmbientGlow extends View {
     private long lastCheck, lastSample, lastNs;
     // video rectangle in window coordinates (already includes the drag transform)
     private float vx, vy, vw, vh, va = 1f;
-    // zoom state: only used to keep the colours of the un-zoomed frame; the glow itself always follows the video
+    // zoom state: the glow stays on the un-zoomed rectangle; its colours keep following the video live
     private boolean zoomed;
+    // un-zoomed video rectangle (x, y, w, h): `rest` is the live one, `settled` the last one that stayed put for
+    // SETTLE_MS, so the first frames of a pinch (still under the zoom threshold) never leak into it
+    private static final long SETTLE_MS = 150;
+    private final float[] rest = new float[4], settled = new float[4];
+    private long restSince;
+    private boolean haveSettled;
     private final float[] corners = new float[8];
     // pop-in animation (0 -> 1) that starts when the first colours arrive after the glow turns on
     private long introStart;
@@ -269,6 +277,9 @@ public final class AmbientGlow extends View {
         lastNs = 0;
         introStart = 0;
         intro = 0f;
+        haveSettled = false;
+        restSince = 0;
+        zoomed = false;
         applySettings();
         setVisibility(VISIBLE);
         log("on surface=" + s.getClass().getSimpleName() + " " + s.getWidth() + "x" + s.getHeight()
@@ -333,11 +344,28 @@ public final class AmbientGlow extends View {
                 }
             } catch (Throwable ignored) { z = false; }
         }
-        // a parent may clip the video: keep the glow on the part that is really visible
-        if (z && !vis.isEmpty()) {
-            float l = Math.max(nx, vis.left), t = Math.max(ny, vis.top);
-            float r = Math.min(nx + nw, vis.right), b = Math.min(ny + nh, vis.bottom);
-            if (r - l > 1f && b - t > 1f) { nx = l; ny = t; nw = r - l; nh = b - t; }
+        if (z) {
+            // Zoomed: do not follow the zoomed video. The glow stays on the edges of the un-zoomed video
+            // and the zoomed video covers it (onDraw clips the glow out of the visible video area).
+            if (haveSettled) {
+                nx = settled[0]; ny = settled[1]; nw = settled[2]; nh = settled[3];
+            } else if (!vis.isEmpty()) {
+                // no un-zoomed rectangle known yet: fall back to the visible part of the video
+                float l = Math.max(nx, vis.left), t = Math.max(ny, vis.top);
+                float r = Math.min(nx + nw, vis.right), b = Math.min(ny + nh, vis.bottom);
+                if (r - l > 1f && b - t > 1f) { nx = l; ny = t; nw = r - l; nh = b - t; }
+            }
+        } else {
+            // remember the un-zoomed rectangle once it has stayed put for SETTLE_MS
+            if (Math.abs(nx - rest[0]) > 0.5f || Math.abs(ny - rest[1]) > 0.5f
+                    || Math.abs(nw - rest[2]) > 0.5f || Math.abs(nh - rest[3]) > 0.5f) {
+                restSince = ms;
+            }
+            rest[0] = nx; rest[1] = ny; rest[2] = nw; rest[3] = nh;
+            if (ms - restSince >= SETTLE_MS) {
+                System.arraycopy(rest, 0, settled, 0, 4);
+                haveSettled = true;
+            }
         }
         if (z != zoomed) {
             log("zoomed=" + z + " layout=" + base[0] + "," + base[1] + " " + base[2] + "x" + base[3]
@@ -350,18 +378,18 @@ public final class AmbientGlow extends View {
         lastVis.set(vis);
         vx = nx; vy = ny; vw = nw; vh = nh; va = na;
 
-        // while zoomed the sampled frame would be the zoomed crop: keep the colours of the un-zoomed frame
-        if (ms - lastSample >= 50 && !(zoomed && have)) {
+        // live: colours are read from the video every ~33 ms, also while it is zoomed
+        if (ms - lastSample >= 33) {
             lastSample = ms;
             sample(s);
         }
 
-        // ~60 fps: move the shown colours towards the sampled ones (time constant 0.08 s, in sync with the video)
+        // ~60 fps: move the shown colours towards the sampled ones (time constant 0.05 s, in sync with the video)
         boolean changed = false;
         float dt = lastNs == 0 ? 1f : (ns - lastNs) / 1e9f;
         if (have && dt >= 0.016f) {
             lastNs = ns;
-            float k = 1f - (float) Math.exp(-dt / 0.08f);
+            float k = 1f - (float) Math.exp(-dt / 0.05f);
             for (int i = 0; i < GW * GH; i++) {
                 int o = i * 3;
                 cur[o] += (target[o] - cur[o]) * k;
@@ -513,6 +541,14 @@ public final class AmbientGlow extends View {
         // the video already covers the whole window (e.g. a 9:16 video): nothing to show around it
         if (vx <= 0f && vy <= 0f && vx + vw >= w && vy + vh >= h) return;
 
+        // zoomed: the video covers part of the pinned glow, so the glow is not drawn over it
+        boolean clipVideo = zoomed && !vis.isEmpty();
+        if (clipVideo) {
+            c.save();
+            if (Build.VERSION.SDK_INT >= 26) c.clipOutRect(vis);
+            else c.clipRect(vis, Region.Op.DIFFERENCE);
+        }
+
         float e = depth * Math.min(w, h) * (INTRO_DEPTH_FROM + (1f - INTRO_DEPTH_FROM) * intro);
         float x0 = vx, y0 = vy, rw = vw, rh = vh;
         float[] xs = {x0 - e, x0, x0 + rw, x0 + rw + e};
@@ -546,6 +582,7 @@ public final class AmbientGlow extends View {
         fade(c, r, y0 - e, r + e, y0, new RadialGradient(r, y0, e, OUT_C, OUT_P, Shader.TileMode.CLAMP));
         fade(c, x0 - e, bt, x0, bt + e, new RadialGradient(x0, bt, e, OUT_C, OUT_P, Shader.TileMode.CLAMP));
         fade(c, r, bt, r + e, bt + e, new RadialGradient(r, bt, e, OUT_C, OUT_P, Shader.TileMode.CLAMP));
+        if (clipVideo) c.restore();
     }
 
     private void fade(Canvas c, float l, float t, float r, float b, Shader shader) {

@@ -28,7 +28,6 @@ import androidx.annotation.NonNull;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -242,7 +241,7 @@ public final class LanguageSelectionPreference extends Preference {
 
         addBundledLanguages(unique);
         List<LanguageOption> result = new ArrayList<>(unique.values());
-        result.sort(Comparator.comparing(option -> option.name, String.CASE_INSENSITIVE_ORDER));
+        Collections.sort(result, (a, b) -> String.CASE_INSENSITIVE_ORDER.compare(a.name, b.name));
         return result;
     }
 

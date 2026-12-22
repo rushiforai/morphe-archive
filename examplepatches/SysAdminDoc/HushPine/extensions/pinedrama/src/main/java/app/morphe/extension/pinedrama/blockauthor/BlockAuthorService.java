@@ -58,10 +58,15 @@ public final class BlockAuthorService {
     private static final int UNBLOCK = 0;
 
     /**
-     * The {@code source} argument. PineDrama passes an origin code that only affects its own
-     * analytics; zero is the unspecified value.
+     * The {@code source} argument, sent as PineDrama's profile menu sends it, so the request is
+     * one the stock app makes. On 48.2.3 the menu's Block confirm ({@code LX/0NCF.invoke}) calls
+     * {@code UserProfileBlockVM.tQ0(context, 1, uid, 4, secUid)} and its Unblock
+     * ({@code ProfileNavbarMoreProtocol.handleMsg}) calls {@code tQ0(context, 0, uid, 0, secUid)};
+     * both reach {@code LX/0S4W.LJJIIZI(type, source, uid, secUid)}, which calls
+     * {@code BlockService.block(uid, secUid, type, source).execute()}.
      */
-    private static final int SOURCE_UNSPECIFIED = 0;
+    static final int SOURCE_PROFILE_BLOCK = 4;
+    static final int SOURCE_PROFILE_UNBLOCK = 0;
 
     private static volatile Object cachedService;
     private static volatile Method cachedBlockMethod;
@@ -137,7 +142,8 @@ public final class BlockAuthorService {
 
         Logger.printDebug(() -> "Sending block_type=" + blockType + " for " + author.reference());
 
-        Object call = block.invoke(service, uid, secUid, blockType, SOURCE_UNSPECIFIED);
+        int source = blockType == BLOCK ? SOURCE_PROFILE_BLOCK : SOURCE_PROFILE_UNBLOCK;
+        Object call = block.invoke(service, uid, secUid, blockType, source);
         if (call == null || !accountMatches(account)) {
             return Result.UNCONFIRMED;
         }

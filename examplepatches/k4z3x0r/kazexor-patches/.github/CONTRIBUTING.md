@@ -8,11 +8,11 @@
 
 # Hướng Dẫn Đóng Góp · Contributing Guide
 
-### Kiến Trúc Clean-Room 100% · Quy Trình `dev`-First · Tiêu Chuẩn 100% Non-Root
+### Kiến Trúc Non-Root 100% · Quy Trình `dev`-First · Minh Bạch Bản Quyền GPL-3.0
 
 <p>
   <img src="https://img.shields.io/badge/Android_API-26%2B_Zero_Violations-10B981?style=for-the-badge&logo=android&logoColor=white" alt="API 26+">
-  <img src="https://img.shields.io/badge/License-GPL--3.0_%C2%A77(b%2Fc)-8B5CF6?style=for-the-badge" alt="GPL-3.0">
+  <img src="https://img.shields.io/badge/License-GPL--3.0-8B5CF6?style=for-the-badge" alt="GPL-3.0">
 </p>
 
 <p>
@@ -46,7 +46,7 @@
 
 ```mermaid
 flowchart LR
-    A["1. Fork & Branch from dev<br/>feat/ • fix/ • perf/ • docs/"] --> B["2. Clean-Room Build<br/>Zero R8 • API 26+<br/>Live ON/OFF Switch"]
+    A["1. Fork & Branch from dev<br/>feat/ • fix/ • perf/ • docs/"] --> B["2. Non-Root Build<br/>Zero R8 • API 26+<br/>Live ON/OFF Switch"]
     B --> C["3. Tier 1 Check<br/>Gradle Build + Tests<br/>AnimalSniffer API 26"]
     C --> D["4. Tier 2 Check<br/>Provenance, L10n &<br/>Automated CI Gates"]
     D --> E["5. Tier 3 Check<br/>Morphe --validate<br/>Non-Root ART 0 Err"]
@@ -60,7 +60,7 @@ flowchart LR
 
 ## 🇻🇳 Tiếng Việt
 
-Cảm ơn bạn đã đồng hành xây dựng **KazeXor Patches** — hệ sinh thái bản vá Android **100% Non-Root & 100% Clean-Room** tương thích **Morphe** ([danh mục bản vá](../PATCHES.md) tích hợp **Aurora X0R v5.1 Spatial Glass**, **222 ngôn ngữ / 17 RTL**, và **Trung tâm Hỗ trợ & Chẩn đoán Thông minh**). Mọi thay đổi phát triển mới **bắt buộc** đi vào nhánh `dev` (tuyệt đối không commit trực tiếp lên `main`). Xem thêm [`AGENTS.md`](../AGENTS.md) và [`docs/UPSTREAM.md`](../docs/UPSTREAM.md).
+Cảm ơn bạn đã đồng hành xây dựng **KazeXor Patches** — hệ sinh thái bản vá Android **100% Non-Root** tương thích **Morphe** ([danh mục bản vá](../PATCHES.md) tích hợp **Aurora X0R v5.1 Spatial Glass**, **222 ngôn ngữ / 17 RTL**, và **Trung tâm Hỗ trợ & Chẩn đoán Thông minh**). Mọi thay đổi phát triển mới **bắt buộc** đi vào nhánh `dev` (tuyệt đối không commit trực tiếp lên `main`). Xem thêm [`AGENTS.md`](../AGENTS.md) và [`docs/UPSTREAM.md`](../docs/UPSTREAM.md).
 
 > [!TIP]
 > Trước khi gửi Pull Request đầu tiên, hãy đọc [Quy tắc Ứng xử](CODE_OF_CONDUCT.md) và [Chính sách Bảo mật](SECURITY.md). Muốn đề xuất tính năng lớn hoặc thêm ứng dụng mới? Mở [**Đề Xuất Tính Năng**](https://github.com/k4z3x0r/kazexor-patches/issues/new?template=feature_request.yml) để chốt thiết kế trước khi code.
@@ -81,7 +81,7 @@ Cảm ơn bạn đã đồng hành xây dựng **KazeXor Patches** — hệ sinh
 <summary><strong>Kịch bản A — Thêm bản vá mới hoặc sửa lỗi (Bug Fix / New Patch)</strong></summary>
 
 1. Tạo nhánh sạch từ **`dev`**: `git checkout dev && git pull && git checkout -b feat/<app>-<slug>` (hoặc `fix/<app>-<issue>`).
-2. Thiết kế **100% Clean-Room** bằng Fingerprint cấu trúc (cấm `LX/...`, `Lp/...`, `0x7f......`), giữ nút nổi `X0R` mặc định TẮT, và khóa UI bằng `isApplied(...)` (`Zero Dead Hub Controls`).
+2. Thiết kế bằng Fingerprint cấu trúc (cấm `LX/...`, `Lp/...`, `0x7f......`), giữ nút nổi `X0R` mặc định TẮT, và khóa UI bằng `isApplied(...)` (`Zero Dead Hub Controls`).
 3. Mọi bản vá bật/tắt sống phải khai báo `default = true` trong Morphe và mặc định công tắc trong app an toàn, hoàn nguyên sạch khi TẮT.
 4. Chạy [Bộ Kiểm Định 3 Tầng](#verification) và mở PR nhắm vào **`dev`**.
 
@@ -101,7 +101,7 @@ Cảm ơn bạn đã đồng hành xây dựng **KazeXor Patches** — hệ sinh
 > **Ranh giới đỏ — PR vi phạm bất kỳ mục nào sau đây sẽ bị từ chối tự động:**
 > - **100% Non-Root Production:** Cấm phụ thuộc `su`, Magisk, KernelSU, LSPosed/Xposed, `Runtime.exec`, `SYSTEM_ALERT_WINDOW`, `WRITE_SETTINGS`, `QUERY_ALL_PACKAGES`, `MANAGE_EXTERNAL_STORAGE`.
 > - **Chính sách & Công bằng:** Cấm crack gói trả phí (VIP/Pro/Nitro/Premium/Super/WARP+), phá Widevine DRM / Play Billing / Play Integrity, xóa watermark bản quyền, phá View-Once hoặc cheat game trực tuyến.
-> - **100% Clean-Room & Bản quyền:** Tuyệt đối không sao chép mã nguồn bên thứ ba chưa được phép; mọi ghi công tuân thủ `GPL-3.0 §7(b)/(c)` và `scripts/provenance_attribution_gate.py --strict`.
+> - **Bản quyền & Ghi công Nguồn:** Mọi mã nguồn phái sinh phải giữ nguyên copyright & `Modified by` theo `GPL-3.0 §4/§5(a)` và vượt qua `scripts/provenance_attribution_gate.py --strict`.
 > - **Không đẩy tệp nhạy cảm:** Cấm commit APK/APKM/XAPK, keystore (`.keystore`/`.jks`), khóa riêng tư, `.env`, hoặc API token.
 
 ---
@@ -110,7 +110,7 @@ Cảm ơn bạn đã đồng hành xây dựng **KazeXor Patches** — hệ sinh
 
 ## 🇬🇧 English
 
-Thank you for contributing to **KazeXor Patches** — an open-source, **100% Non-Root & 100% Clean-Room** Android patch ecosystem for **Morphe** ([patch catalog](../PATCHES.md), unified under **Aurora X0R v5.1 Spatial Glass**, **222 languages / 17 RTL**, and an in-app **Smart Support & Diagnostics Center**). All development pull requests must branch from and target **`dev`** — never commit directly to `main`. See [`AGENTS.md`](../AGENTS.md) and [`docs/UPSTREAM.md`](../docs/UPSTREAM.md).
+Thank you for contributing to **KazeXor Patches** — an open-source, **100% Non-Root** Android patch ecosystem for **Morphe** ([patch catalog](../PATCHES.md), unified under **Aurora X0R v5.1 Spatial Glass**, **222 languages / 17 RTL**, and an in-app **Smart Support & Diagnostics Center**). All development pull requests must branch from and target **`dev`** — never commit directly to `main`. See [`AGENTS.md`](../AGENTS.md) and [`docs/UPSTREAM.md`](../docs/UPSTREAM.md).
 
 ### 1. Repository Architecture
 
@@ -119,7 +119,7 @@ Thank you for contributing to **KazeXor Patches** — an open-source, **100% Non
 | `patches/` | **Kotlin** Morphe Patcher definitions, structural fingerprints (`Zero Hardcoded R8`), DEX/Smali & resource transformations. |
 | `extensions/` | R8-minified **Java** runtime extensions for supported apps, strictly **Android API 26+** verified via `AnimalSniffer`. |
 | `shared-ui/` | **Aurora X0R v5.1 Spatial Glass** design system (Bento Hub, `120Hz`, API 31+ Blur, floating `X0R` pill default OFF, **222 languages / 17 RTL**, `AuroraRedactor`). |
-| `native/` | Clean-room native AArch64 libraries (e.g. `libkxguard.so` for Netflix). |
+| `native/` | Project-built native AArch64 libraries (e.g. `libkxguard.so` for Netflix). |
 | `scripts/` | Automated provenance, quality, bytecode, security, and localization CI gates enforced identically locally and in GitHub Actions. |
 
 ### 2. Non-Negotiable Standards

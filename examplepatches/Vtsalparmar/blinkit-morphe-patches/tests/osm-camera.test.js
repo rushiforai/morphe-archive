@@ -229,3 +229,44 @@ track.features({markers:[[73.01,23.02]],lines:[route]});
 assert.equal(firstRider.map,null);
 assert.equal(track.selection({x:.5,y:.5,locked:false}),null);
 console.log('Typed rider artwork, route preservation, automatic tracking and recenter policy checks passed (mock renderer)');
+
+// Deterministic RAF clock: actual locations only, no extrapolation or
+// restarting a duplicate sample. User camera survives native tracking updates.
+let time=0, id=0, frames=new Map();
+const animatedWindow={innerWidth:400,innerHeight:800,performance:{now:()=>time},
+ requestAnimationFrame(fn){const handle=++id;frames.set(handle,fn);return handle;},
+ cancelAnimationFrame(handle){frames.delete(handle);}};
+const resetControl={hidden:true,addEventListener(){}};
+function advance(t){time=t;const batch=[...frames.values()];frames.clear();for(const cb of batch)cb(time);}
+vm.runInNewContext(fs.readFileSync('patches/src/main/resources/blinkit/osm/map.js','utf8'),{window:animatedWindow,document:{getElementById:key=>key==='tracking-reset'?resetControl:null,createElement:element},maplibregl:{Map:MockMap,Marker:MockMarker}});
+const animated=animatedWindow.vtsMap;
+animated.camera({...tc,interactive:true});
+assert.equal(instance.options.interactive,true);
+instance.callbacks.load();
+animated.features({markers:[],lines:[],riders:[[73,23]]});
+const movingMarker=marker;
+time=1000;
+animated.features({markers:[],lines:[],riders:[[73.01,23.01]]});
+assert.equal(movingMarker.point.join(','),'73,23');
+advance(1400);
+assert.ok(Math.abs(movingMarker.point[0]-73.005)<1e-8);
+animated.features({markers:[],lines:[],riders:[[73.01,23.01]]});
+assert.equal(frames.size,1);
+advance(1800);
+assert.equal(movingMarker.point.join(','),'73.01,23.01');
+assert.equal(frames.size,0);
+instance.callbacks.dragstart({originalEvent:{type:'touchmove'}});
+instance.center=[73.1,23.1];instance.zoom=17;
+assert.equal(resetControl.hidden,false);
+animated.camera({...tc,interactive:true,center:[73.02,23.02]});
+assert.equal(instance.center.join(','),'73.1,23.1');
+assert.equal(instance.zoom,17);
+animated.resetTracking();
+assert.equal(instance.center.join(','),'73.02,23.02');
+assert.equal(resetControl.hidden,true);
+time=2000;animated.features({markers:[],lines:[],riders:[[73.03,23.03]]});
+assert.equal(frames.size,1);
+animated.features({markers:[],lines:[],riders:[]});
+assert.equal(frames.size,0);
+assert.equal(movingMarker.map,null);
+console.log('Rider interpolation, duplicate/cancel handling, manual viewport and tracking recenter passed');

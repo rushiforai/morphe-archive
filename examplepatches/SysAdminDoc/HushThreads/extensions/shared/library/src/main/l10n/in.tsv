@@ -483,3 +483,6 @@ Swiping from your feed into Search	Geser dari feed Anda ke Pencarian
 # context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
 Copy text, post times and post buttons	Salin teks, waktu posting, dan tombol posting
 Copy text and the buttons on posts	Salin teks dan tombol pada posting
+Hide live chats	Sembunyikan obrolan langsung
+Live Chats cards come out of your feed before Threads shows them, leaving ordinary posts untouched.	Kartu Obrolan Langsung dihapus dari feed sebelum Threads menampilkannya, tanpa menyentuh postingan biasa.
+Live Chats cards in your feed	Kartu Obrolan Langsung di feed

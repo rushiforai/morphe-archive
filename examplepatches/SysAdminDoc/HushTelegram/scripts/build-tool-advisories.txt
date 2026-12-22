@@ -23,14 +23,16 @@
 # GHSA-3cfg-jpcr-gfp3 names ">= 7.0, <= 8.14.6" for its older line, so its range starts at 7.0.
 # GHSA-57jm-8cq8-3rhh is moderate and ends below 6.7, so it refuses nothing; it is here because it
 # was read with the rest.
-GHSA-mvvg-497x-hmj8 gradle HIGH <8.14.6,9.0.0..9.8.0 8.14.6,9.8.1 2026-12-08
-GHSA-xwqc-3h47-hg64 gradle HIGH <8.14.6,9.0.0..9.8.0 8.14.6,9.8.1 2026-12-08
-GHSA-j5m7-59rp-24f5 gradle HIGH <8.14.6,9.0.0..9.8.0 8.14.6,9.8.1 2026-12-08
-GHSA-3cfg-jpcr-gfp3 gradle CRITICAL 7.0..8.14.6,9.0.0..9.9.0 8.14.7,9.9.1 2026-12-08
-GHSA-gqrr-4j89-5267 gradle HIGH <8.14.7,9.0.0..9.9.0 8.14.7,9.9.1 2026-12-08
-GHSA-pcp8-98xm-c6pr gradle HIGH <8.14.7,9.0.0..9.9.0 8.14.7,9.9.1 2026-12-08
-GHSA-7f7r-77ff-fr6f gradle HIGH <8.14.8,9.0.0..9.9.1 8.14.8,9.9.2 2026-12-08
-GHSA-35pj-rg5r-8rpv gradle HIGH <8.14.8,9.0.0..9.9.1 8.14.8,9.9.2 2026-12-08
-GHSA-99wf-vhq9-wm2x gradle HIGH <8.14.8,9.0.0..9.9.1 8.14.8,9.9.2 2026-12-08
-GHSA-4mf6-7pm2-6wm8 gradle HIGH <8.14.8,9.0.0..9.9.1 8.14.8,9.9.2 2026-12-08
-GHSA-57jm-8cq8-3rhh gradle MODERATE <6.7 6.7 2026-12-08
+GHSA-mvvg-497x-hmj8 gradle HIGH <8.14.6,9.0.0..9.8.0 8.14.6,9.8.1 2026-12-21
+GHSA-xwqc-3h47-hg64 gradle HIGH <8.14.6,9.0.0..9.8.0 8.14.6,9.8.1 2026-12-21
+GHSA-j5m7-59rp-24f5 gradle HIGH <8.14.6,9.0.0..9.8.0 8.14.6,9.8.1 2026-12-21
+GHSA-3cfg-jpcr-gfp3 gradle CRITICAL 7.0..8.14.6,9.0.0..9.9.0 8.14.7,9.9.1 2026-12-21
+GHSA-gqrr-4j89-5267 gradle HIGH <8.14.7,9.0.0..9.9.0 8.14.7,9.9.1 2026-12-21
+GHSA-pcp8-98xm-c6pr gradle HIGH <8.14.7,9.0.0..9.9.0 8.14.7,9.9.1 2026-12-21
+GHSA-7f7r-77ff-fr6f gradle HIGH <8.14.8,9.0.0..9.9.1 8.14.8,9.9.2 2026-12-21
+GHSA-35pj-rg5r-8rpv gradle HIGH <8.14.8,9.0.0..9.9.1 8.14.8,9.9.2 2026-12-21
+GHSA-99wf-vhq9-wm2x gradle HIGH <8.14.8,9.0.0..9.9.1 8.14.8,9.9.2 2026-12-21
+GHSA-4mf6-7pm2-6wm8 gradle HIGH <8.14.8,9.0.0..9.9.1 8.14.8,9.9.2 2026-12-21
+GHSA-57jm-8cq8-3rhh gradle MODERATE <6.7 6.7 2026-12-21
+GHSA-586q-8676-p43g gradle CRITICAL 5.3..8.14.8,9.0.0..9.9.3 8.14.9,9.9.4 2026-12-21
+GHSA-882j-w269-vr32 gradle HIGH 8.1..8.14.8,9.0.0..9.9.3 8.14.9,9.9.4 2026-12-21

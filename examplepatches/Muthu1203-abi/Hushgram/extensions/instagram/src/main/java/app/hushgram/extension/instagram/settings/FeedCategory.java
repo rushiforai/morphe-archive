@@ -357,6 +357,11 @@ final class FeedCategory {
             feed.addPreference(feedSkipLengthRow(context));
             feed.addPreference(toggle(context, Settings.FEED_SKIP_ARROWS, L10n.t("Show the skip arrows"),
                     L10n.t("Two arrows flash on the side you double tapped, with the seconds skipped under them.")));
+            if (SettingsStatus.feedTapPause() && SettingsStatus.homeLeftSwipe()) {
+                feed.addPreference(toggle(context, Settings.FEED_HOLD_SLIDE_SEEK, L10n.t("Hold and slide to seek"),
+                        L10n.t("Hold the video playing in a feed, then slide left to go back or right to go ahead, "
+                                + "and let go to play from there. Hold for 2x doesn't speed up feed videos while it's on.")));
+            }
         }
         if (longPressZoom) {
             feed.addPreference(toggle(context, Settings.LONG_PRESS_TO_ZOOM, L10n.t("Long press a photo to zoom"),

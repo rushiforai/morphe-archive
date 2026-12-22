@@ -60,4 +60,5 @@ kveld-source/
 rambler-bangla-v35-src/
 rea-1883-release/
 extensions/
+!/extension/extensions/
 *.zip

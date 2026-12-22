@@ -5,6 +5,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-11-12.
  * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches.misc;
@@ -90,7 +91,7 @@ public final class AutoSongVersionPatch {
     private record LateInsert(String songId, String playingVideoId) {
     }
 
-    private static final String PLAYER_URL = INNERTUBE_URL + "player" + INNERTUBE_KEY_QUERY;
+    public static final String PLAYER_URL = INNERTUBE_URL + "player" + INNERTUBE_KEY_QUERY;
     private static final String WEB_CLIENT_VERSION = "1.20260914.01.00";
     private static final long DAY_MILLISECONDS = 86_400_000L;
     private static final int CONNECT_TIMEOUT_MILLISECONDS = 5_000;
@@ -657,7 +658,7 @@ public final class AutoSongVersionPatch {
         return "1." + format.format(new Date(System.currentTimeMillis() - DAY_MILLISECONDS)) + ".01.00";
     }
 
-    static JSONObject requestWebRemix(String url, JSONObject body) throws Exception {
+    public static JSONObject requestWebRemix(String url, JSONObject body) throws Exception {
         String country = Requester.getAppLocale().getCountry();
         int status = 0;
         // Fixed version is for devices with a wrong date, those get rejected.

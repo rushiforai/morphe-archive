@@ -5,8 +5,10 @@
 package app.hushtumblr.extension.tumblr.settings;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
@@ -28,6 +30,8 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
+
 import app.hushtumblr.extension.shared.L10n;
 
 /**
@@ -43,6 +47,8 @@ final class DescriptionInfo {
     static final String TEXT = "hushtumblr_description_text";
     /** Set while a search is on: a row found by a word of its description shows that word. */
     static volatile boolean searching;
+    /** The sheet currently on screen, so a second tap replaces it and closing settings dismisses it. */
+    private static WeakReference<AlertDialog> openDialog = new WeakReference<>(null);
 
     private DescriptionInfo() { }
 
@@ -117,6 +123,7 @@ final class DescriptionInfo {
     }
 
     /** The description in a dialog in the screen's colours, with one button that closes it. */
+    @Nullable
     static AlertDialog show(Context context, CharSequence title, CharSequence description) {
         return show(context, title, description, null);
     }
@@ -126,8 +133,11 @@ final class DescriptionInfo {
      * has one, between the title and the text. A row of choices has no text of its own, so its sheet
      * is the picture.
      */
+    @Nullable
     static AlertDialog show(Context context, CharSequence title, @Nullable CharSequence description,
                             @Nullable String key) {
+        Activity host = activityOf(context);
+        if (host != null && (host.isFinishing() || host.isDestroyed())) return null;
         Context themed = HushTumblrPreferenceFragment.themed(context);
         AlertDialog.Builder builder = new AlertDialog.Builder(themed)
                 .setTitle(title)
@@ -138,9 +148,39 @@ final class DescriptionInfo {
         } else {
             builder.setView(pictureColumn(themed, picture, description));
         }
+        dismissOpen();
         AlertDialog dialog = builder.show();
+        openDialog = new WeakReference<>(dialog);
+        dialog.setOnDismissListener(closed -> {
+            if (openDialog.get() == dialog) openDialog = new WeakReference<>(null);
+        });
         ScreenColors.dialog(dialog);
         return dialog;
+    }
+
+    /** Dismisses an open description sheet, e.g. when the settings page closes. */
+    static void dismissOpen() {
+        AlertDialog shown = openDialog.get();
+        openDialog = new WeakReference<>(null);
+        if (shown == null || !shown.isShowing()) return;
+        Activity host = activityOf(shown.getContext());
+        if (host != null && host.isDestroyed()) return;
+        try {
+            shown.dismiss();
+        } catch (IllegalArgumentException | IllegalStateException ignored) {
+            // The host window already tore down.
+        }
+    }
+
+    @Nullable
+    private static Activity activityOf(@Nullable Context context) {
+        while (context instanceof ContextWrapper) {
+            if (context instanceof Activity) return (Activity) context;
+            Context base = ((ContextWrapper) context).getBaseContext();
+            if (base == context) break;
+            context = base;
+        }
+        return null;
     }
 
     /** [picture] centered over [description] in the message's own colour and size. */

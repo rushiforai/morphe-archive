@@ -120,7 +120,7 @@ public class FeatureGateLabRestartRowTest {
             settle();
 
             assertTrue(lab.runLabChangeForTests(() -> {
-                FeatureGateLabUndo.applyPreset("48.2.4", "comment_emoji", catalog);
+                FeatureGateLabUndo.applyPreset("48.3.3", "comment_emoji", catalog);
                 return "";
             }));
             settle();
@@ -170,12 +170,12 @@ public class FeatureGateLabRestartRowTest {
         return (TextView) row;
     }
 
-    /** The shipped 48.2.4 entry the comment emoji preset writes, as FeatureGateTypedPresetsTest reads it. */
+    /** The shipped 48.3.3 entry the comment emoji preset writes, as FeatureGateTypedPresetsTest reads it. */
     private static Map<String, FeatureGateCatalog.Entry> presetCatalog() throws Exception {
-        BuildNames.setRunningBuildForTests("48.2.4");
+        BuildNames.setRunningBuildForTests("48.3.3");
         Map<String, FeatureGateCatalog.Entry> catalog = new LinkedHashMap<>();
         Map<String, String> types = new LinkedHashMap<>();
-        for (FeatureGateCatalog.Entry entry : FeatureGateCatalog.readStaticCatalog("48.2.4")) {
+        for (FeatureGateCatalog.Entry entry : FeatureGateCatalog.readStaticCatalog("48.3.3")) {
             if (entry.manager.equals("abmock") && entry.key.equals("tt_cmt_new_emoji")) {
                 catalog.put(entry.identity(), entry);
                 types.put(entry.key, entry.type);

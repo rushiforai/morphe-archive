@@ -465,11 +465,43 @@ function Test-SourceLedger {
         $problems.Add("provenance.json is missing, so the ledger can't be held to what HushThreads ships.")
     }
     $declaredBuilds = @()
+    $publishedBuilds = @()
+    $preparingNewerTarget = $false
     if ($adoptedEntries.Count -gt 0) {
+        $catalogDoc = $null
         try {
-            $declaredBuilds = @((Get-PatchTarget -PatchList ([System.IO.File]::ReadAllText($catalogPath) | ConvertFrom-Json)).PackageVersions)
+            $catalogDoc = [System.IO.File]::ReadAllText($catalogPath) | ConvertFrom-Json
+            $declaredBuilds = @((Get-PatchTarget -PatchList $catalogDoc).PackageVersions)
         } catch {
             $problems.Add("The declared Threads builds could not be read from patches-list.json: $($_.Exception.Message)")
+        }
+        $bundlePath = Join-Path $Root 'patches-bundle.json'
+        if ($null -ne $catalogDoc -and $declaredBuilds.Count -gt 0 -and (Test-Path -LiteralPath $bundlePath -PathType Leaf)) {
+            try {
+                $bundleDoc = [System.IO.File]::ReadAllText($bundlePath) | ConvertFrom-Json
+                $headText = ([string]$bundleDoc.description -split '(?m)^### ', 2)[0]
+                $publishedBuilds = @([regex]::Matches($headText, 'Threads\s+(\d+(?:\.\d+)+)(?!\d)') |
+                    ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
+                $sourceVersionText = ([string](Get-SourceProperty $catalogDoc 'version')).TrimStart('v')
+                $bundleVersionText = [string](Get-SourceProperty $bundleDoc 'version')
+                if ($publishedBuilds.Count -eq 1 -and
+                        $sourceVersionText -match '^\d+\.\d+\.\d+$' -and $bundleVersionText -match '^\d+\.\d+\.\d+$' -and
+                        [version]$sourceVersionText -ge [version]$bundleVersionText) {
+                    $decParts = @($declaredBuilds[0] -split '\.' | ForEach-Object { [int]$_ })
+                    $pubParts = @($publishedBuilds[0] -split '\.' | ForEach-Object { [int]$_ })
+                    $maxLen = [Math]::Max($decParts.Count, $pubParts.Count)
+                    $cmp = 0
+                    for ($i = 0; $i -lt $maxLen; $i++) {
+                        $a = if ($i -lt $decParts.Count) { $decParts[$i] } else { 0 }
+                        $b = if ($i -lt $pubParts.Count) { $pubParts[$i] } else { 0 }
+                        if ($a -ne $b) { $cmp = $a.CompareTo($b); break }
+                    }
+                    $preparingNewerTarget = ($cmp -gt 0) -and ($declaredBuilds -notcontains $publishedBuilds[0])
+                }
+            } catch {
+                $publishedBuilds = @()
+                $preparingNewerTarget = $false
+            }
         }
     }
     foreach ($entry in $adoptedEntries) {
@@ -502,9 +534,12 @@ function Test-SourceLedger {
             $problems.Add("$label names no release receipt as fixture evidence (a github.com release-receipt-<version>.json).")
         }
         # A fixture is one Threads APK the receipt patched. The audit reads the receipt and counts
-        # two of them; here the named builds have to cover every build the catalog declares.
+        # two of them; here the named builds have to cover every build the catalog declares, or the
+        # published build in patches-bundle.json while source prepares an unreleased newer Threads target.
         $unproved = @($declaredBuilds | Where-Object { $builds -notcontains $_ })
-        if ($builds.Count -eq 0 -or $unproved.Count -gt 0) {
+        $coversPublished = $preparingNewerTarget -and $publishedBuilds.Count -eq 1 -and
+            ($builds -contains $publishedBuilds[0])
+        if ($builds.Count -eq 0 -or ($unproved.Count -gt 0 -and -not $coversPublished)) {
             $missing = if ($unproved.Count -gt 0) { $unproved -join ', ' } else { 'every declared build' }
             $problems.Add("$label lacks fixture evidence: it names $(@($builds).Count) build(s) and is missing $missing.")
         }

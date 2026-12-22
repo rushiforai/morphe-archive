@@ -20,10 +20,11 @@
 
 package me.toidicakhia.patches.locket
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -295,7 +296,7 @@ internal fun findDeadLowLocalRegister(method: Method, instructions: List<Instruc
     }
 }
 
-internal val locketSettingsInitPatch = bytecodePatch(
+internal val locketSettingsInitPatch = patch(
     description = "Initializes LocketSettings when LocketApplication starts.",
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -308,7 +309,7 @@ internal val locketSettingsInitPatch = bytecodePatch(
     }
 }
 
-internal val locketCameraControlsPatch = bytecodePatch(
+internal val locketCameraControlsPatch = patch(
     description = "Forwards camera control visibility updates to LocketCameraControls.",
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

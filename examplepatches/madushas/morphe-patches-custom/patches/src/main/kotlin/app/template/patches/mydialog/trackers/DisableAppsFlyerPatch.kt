@@ -8,7 +8,6 @@ import app.template.patches.mydialog.markMyDialogStatus
 import app.template.patches.mydialog.MyDialogKeys
 import app.template.patches.mydialog.settings.myDialogSettingsPatch
 import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY
-import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY_PROD
 
 /**
  * AppsFlyer is started from JS through the RN bridge: both `initSdkWithCallBack`
@@ -30,7 +29,7 @@ val myDialogDisableAppsFlyerPatch = bytecodePatch(
     default = true,
 ) {
     category("Privacy")
-    compatibleWith(MYDIALOG_COMPATIBILITY, MYDIALOG_COMPATIBILITY_PROD)
+    compatibleWith(MYDIALOG_COMPATIBILITY)
     dependsOn(myDialogSettingsPatch)
 
     execute {

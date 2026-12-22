@@ -12,6 +12,7 @@ Each app has its own README with the full patch list.
 
 | App | Package | Version | Format | Details |
 |---|---|---|---|---|
+| APKPure | `com.apkpure.aegon` | `3.20.8604` | APK from APKPure | [apps/apkpure](apps/apkpure/README.md) |
 | BARDI Smart Home | `com.bardi.smart.home` | `1.5.3` | XAPK from APKPure | [apps/smartlife](apps/smartlife/README.md) |
 | CNN Indonesia | `com.cnn.indonesia` | `2.50.7`, `2.50.8` | APK from APKMirror | [apps/cnn](apps/cnn/README.md) |
 | Confluence | `com.atlassian.android.confluence.core` | `5.26.1.1`, `5.27.0.26`, `5.28.1.3` | APKM from APKMirror, APKS from APKCube | [apps/confluence](apps/confluence/README.md) |
@@ -24,7 +25,7 @@ Each app has its own README with the full patch list.
 | FlipSide | `com.dinoster.flipside` | `1.6`, `1.7.1`, `2.0`, `2.1.1` | APKS from APKCube | [apps/flipside](apps/flipside/README.md) |
 | FOMO Indonesia | `id.anon.android` | `9.0.64` | XAPK from APKPure | [apps/fomo](apps/fomo/README.md) |
 | Genius | `com.genius.android` | `8.3.0.5506` | APK from APKMirror | [apps/genius](apps/genius/README.md) |
-| GitHub | `com.github.android` | `1.287.0`, `1.288.0` | APKM from APKMirror | [apps/github](apps/github/README.md) |
+| GitHub | `com.github.android` | `1.287.0`, `1.288.0`, `1.289.1` | APKM from APKMirror | [apps/github](apps/github/README.md) |
 | Goodreads | `com.goodreads` | `2.78.0 Build 4` | APKM from APKMirror | [apps/goodreads](apps/goodreads/README.md) |
 | IDN | `com.idntimes.idntimes` | `6.69.1`, `6.70.0`, `6.70.1` | XAPK or APKS from APKPure or APKCube | [apps/idn](apps/idn/README.md) |
 | Ion TV | `com.ion.tv` | `1.1.11` | APK | [apps/iontv](apps/iontv/README.md) |

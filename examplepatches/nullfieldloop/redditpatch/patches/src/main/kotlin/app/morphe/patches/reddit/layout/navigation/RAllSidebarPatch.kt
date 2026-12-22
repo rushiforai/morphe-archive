@@ -34,6 +34,8 @@ internal const val R_ALL_SIDEBAR = "Lapp/morphe/extension/reddit/RAllSidebar;"
 internal const val BIND_LIST_ON_VIEW =
     "Lcom/reddit/screens/drawer/community/CommunityDrawerPresenter\$bindListOnView\$2;"
 internal const val SIDEBAR_RALL_STRING = "redditpatch_sidebar_rall"
+internal const val SIDEBAR_RANDOM_STRING = "redditpatch_sidebar_random"
+internal const val SIDEBAR_RANDNSFW_STRING = "redditpatch_sidebar_randnsfw"
 
 internal data class RAllSidebarTargets(
     /** The drawer presenter's List field holding the items on screen (N0 in 2649050). */
@@ -111,7 +113,8 @@ internal fun resolveRAllSidebarTargets(classes: Collection<ClassDef>): RAllSideb
 val rAllSidebarPatch = patch(
     name = "Add/restore r/all in sidebar",
     description = "Adds an r/all row to the top of Reddit's sidebar that opens r/all, so it can be reached when Home " +
-        "has no feed tabs. Can be switched off in redditpatch settings.",
+        "has no feed tabs, an r/random row under it that opens a random subreddit in r/all, and an r/randnsfw row " +
+        "when Random NSFW is allowed. Each row can be switched off in redditpatch settings.",
     default = true,
 ) {
     compatibleWith(AppCompatibility.Reddit)
@@ -160,20 +163,25 @@ val rAllSidebarPatch = patch(
             """.trimIndent(),
         )
 
-        // The row's title, "r/all". The extension falls back to Reddit's own "All" if this is missing.
+        // The rows' titles. The extension falls back to Reddit's own "All" if the r/all one is missing.
         document("res/values/strings.xml").use { strings ->
             val resources = strings.documentElement
-            val exists = (0 until resources.childNodes.length).any {
-                (resources.childNodes.item(it) as? Element)?.getAttribute("name") == SIDEBAR_RALL_STRING
+            fun addString(name: String, text: String) {
+                val exists = (0 until resources.childNodes.length).any {
+                    (resources.childNodes.item(it) as? Element)?.getAttribute("name") == name
+                }
+                if (!exists) {
+                    resources.appendChild(
+                        strings.createElement("string").apply {
+                            setAttribute("name", name)
+                            textContent = text
+                        },
+                    )
+                }
             }
-            if (!exists) {
-                resources.appendChild(
-                    strings.createElement("string").apply {
-                        setAttribute("name", SIDEBAR_RALL_STRING)
-                        textContent = "r/all"
-                    },
-                )
-            }
+            addString(SIDEBAR_RALL_STRING, "r/all")
+            addString(SIDEBAR_RANDOM_STRING, "r/random")
+            addString(SIDEBAR_RANDNSFW_STRING, "r/randnsfw")
         }
     }
 }

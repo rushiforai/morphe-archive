@@ -227,6 +227,92 @@ internal val voiceDictationHookPatch = bytecodePatch(
                 0,
                 "invoke-static {p0}, ${VoiceConstants.ON_SMART_DICTATION_STOP}",
             )
+
+            // The framework's Smart Dictation capture runs through
+            // MicrophoneInputStream (Labnj). When GigaAM intercepts, keep the
+            // stock lifecycle (UI, idle timeout, onSmartDictationStop) but make
+            // its capture stream inert so the stock S3 recognizer cannot insert
+            // a second transcript.
+            val micStreamClass = mutableClassDefByOrNull("Labnj;")
+            if (micStreamClass != null) {
+                val micStreamCtor = micStreamClass.methods.firstOrNull { m ->
+                    m.name == "<init>" && m.parameterTypes.isEmpty() && m.returnType == "V"
+                }
+                if (micStreamCtor != null && micStreamCtor.implementation?.instructions?.isNotEmpty() == true) {
+                    micStreamCtor.addInstructionsWithLabels(
+                        1,
+                        """
+                            invoke-static {}, ${VoiceConstants.IS_SMART_DICTATION_ACTIVE}
+                            move-result v0
+                            if-eqz v0, :gigaam_sd_stock_mic_stream
+                            return-void
+                        """.trimIndent(),
+                        ExternalLabel(
+                            "gigaam_sd_stock_mic_stream",
+                            micStreamCtor.getInstruction(1),
+                        ),
+                    )
+                }
+                val micStreamRead = micStreamClass.methods.firstOrNull { m ->
+                    m.name == "read" &&
+                        m.parameterTypes == listOf("[B", "I", "I") &&
+                        m.returnType == "I"
+                }
+                if (micStreamRead != null) {
+                    val originalReadStart = micStreamRead.getInstruction(0)
+                    micStreamRead.addInstructionsWithLabels(
+                        0,
+                        """
+                            invoke-static {}, ${VoiceConstants.IS_SMART_DICTATION_ACTIVE}
+                            move-result v0
+                            if-eqz v0, :gigaam_sd_stock_read
+                            const/4 v0, -1
+                            return v0
+                        """.trimIndent(),
+                        ExternalLabel("gigaam_sd_stock_read", originalReadStart),
+                    )
+                }
+            }
+        }
+
+        val voiceLaunchClass = mutableClassDefByOrNull { classDef ->
+            classDef.methods.any { method ->
+                method.parameterTypes == listOf("Lojj;") &&
+                    method.returnType == "Z" &&
+                    method.implementation?.instructions?.any {
+                        it.isReference("handleLaunchVoice - Sending dictation start request. [SDG]")
+                    } == true
+            }
+        }
+        val voiceLaunchMethod = voiceLaunchClass?.methods?.firstOrNull { method ->
+            method.parameterTypes == listOf("Lojj;") &&
+                method.returnType == "Z" &&
+                method.implementation?.instructions?.any {
+                    it.isReference("handleLaunchVoice - Sending dictation start request. [SDG]")
+                } == true
+        }
+        if (voiceLaunchMethod != null) {
+            val launchInsns = voiceLaunchMethod.implementation?.instructions.orEmpty()
+            val launchLogIdx = launchInsns.indexOfFirst {
+                it.isReference("handleLaunchVoice - Sending dictation start request. [SDG]")
+            }
+            if (launchLogIdx >= 0) {
+                val insertIdx = launchLogIdx + 2
+                voiceLaunchMethod.addInstructionsWithLabels(
+                    insertIdx,
+                    """
+                        invoke-static {}, ${VoiceConstants.ON_VOICE_BUTTON}
+                        move-result v5
+                        if-eqz v5, :gigaam_sd_stock_voice_launch
+                        const/4 v5, 1
+                        return v5
+                    """.trimIndent(),
+                    ExternalLabel(
+                        "gigaam_sd_stock_voice_launch",
+                        voiceLaunchMethod.getInstruction(insertIdx),
+                    ),
+                )
+            }
         }
 
         val imsClass = findGoogleInputMethodServiceClass()

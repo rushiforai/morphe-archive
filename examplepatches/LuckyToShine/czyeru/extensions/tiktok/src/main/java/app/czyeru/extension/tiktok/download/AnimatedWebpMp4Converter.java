@@ -21,6 +21,7 @@ import android.opengl.EGLDisplay;
 import android.opengl.EGLExt;
 import android.opengl.EGLSurface;
 import android.opengl.GLES20;
+import android.os.Build;
 import android.view.Surface;
 
 import java.io.FileDescriptor;
@@ -40,6 +41,8 @@ final class AnimatedWebpMp4Converter {
     }
 
     static void convert(byte[] webpData, FileDescriptor output) throws Exception {
+        // MediaMuxer(FileDescriptor) is API 26; the only caller is the API 29+ MediaStore path.
+        if (Build.VERSION.SDK_INT < 26) throw new UnsupportedOperationException("MediaMuxer(FileDescriptor) needs API 26");
         convert(webpData, new MediaMuxer(output, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4));
     }
 

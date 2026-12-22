@@ -26,12 +26,15 @@ Derivative Attribution & Upstream Credits
 =========================================
 
 This repository combines and extends SoundCloud patches for use with Morphe
-(target: com.soundcloud.android 2026.11.02-release), licensed under GPLv3.
+(target: com.soundcloud.android 2026.12.04-release), licensed under GPLv3.
 
-Maintainer additions & Vietnamese localization:
-- Maintained by: longthree1 (https://github.com/longthree1/morphe-patches)
-- Added: Vietnamese language patch (2,760 UI strings, 64 plural rules,
-  per-app Android 13+ locale config, and runtime UI/SDUI label translation)
+Maintainer additions:
+- Maintained by: 2kshoka (https://github.com/2kshoka/morphe-patches)
+- Added: Liquid Glass Tab Bar, Glass Player Widget,
+Audio Visualizer, Smooth Waveform, Advanced Audio (10-band EQ, Compressor, Limiter, Bass Boost, Harmonic Exciter, Transient Shaper, Stereo Width, Mid/Side, Reverb, LUFS Normalization, Resampling),
+Speed & Pitch Control, Crossfade, Audio Presets, Per-Track Audio Settings, Synced Lyrics Overlay, Lyrics Editor,
+Lyrics Romanization, Extended Download Functionality, Sleep Timer,
+Russian Localization, Japanese Localisation.
 
 Upstream repositories and original authors credited under GPLv3:
 1. JohninNL — nl-morphe-patches
@@ -52,6 +55,60 @@ Upstream repositories and original authors credited under GPLv3:
    consent popup, and Go feature/plan flags) inherited through V4n1X,
    Psylos, and JohninNL.
 
-5. Morphe Project — morphe-patches-template & patcher APIs
+5. longthree1
+   Source: https://github.com/longthree1/morphe-patches
+   Added: Vietnamese language patch (2,760 UI strings, 64 plural rules,
+   per-app Android 13+ locale config, and runtime UI/SDUI label translation)
+
+6. Morphe Project — morphe-patches-template & patcher APIs
    Source: https://github.com/MorpheApp/morphe-patches-template
-   Patcher Gradle plugin, extension runtime mechanism, and PatchListGenerator.
+   Patcher Gradle plugin, extension runtime mechanism, and PatchListGenerator
+   
+================================================================================
+2kshoka Patches — Additional Legal Notices (GPLv3 Section 7)
+================================================================================
+
+1. Scope Separation
+-------------------
+- Upstream framework files, template code, and third-party/standard SoundCloud
+  patches originally derived from Morphe / ReVanced (e.g., Enable Go, AMOLED,
+  tracker-removal patches) remain governed by GNU GPLv3 and their respective
+  upstream copyright notices and Section 7 terms preserved above/in this repo.
+- The additional terms below apply ONLY to original code authored by 2kshoka
+  and substantial modifications made by 2kshoka (including, without limitation:
+  Audio Lab / Advanced Audio Settings, A-B Loop, Audio Export, Synced Lyrics
+  Overlay, Liquid Glass UI, Glass Player Widget, Track Download, and custom
+  localization files authored by 2kshoka).
+
+2. Additional Terms under GPLv3 Section 7
+-----------------------------------------
+These terms supplement GNU GPLv3 and do not restrict the core freedoms granted
+by GPLv3 (see LICENSE).
+
+7(b). Preservation of Legal Notices & Prominent In-UI Attribution:
+- All copyright headers, LICENSE, and this NOTICE file must be preserved intact
+  in every copy, fork, or derivative work containing 2kshoka-authored code.
+- Any distributed patch bundle or patched application incorporating
+  2kshoka-authored code must display, in its Appropriate Legal Notices inside
+  the interactive user interface (not solely in a README or repository page),
+  a clearly visible and accessible attribution containing a link to the
+  original source:
+  "Audio Lab / Patches by 2kshoka — https://github.com/2kshoka/morphe-patches"
+  together with the copyright notice, disclaimer of warranty, and a reference
+  to GNU GPLv3.
+
+7(c). Prohibition of Misrepresentation / Origin Marking:
+- Modified versions and forks must clearly mark their modifications and adopt
+  a distinct primary name. They must not misrepresent their origin or imply
+  official affiliation with or endorsement by 2kshoka.
+
+7(e). Trademarks:
+- No rights are granted to use the name/handle "2kshoka", logos, or branding
+  under trademark law.
+
+3. Third-Party Library Notices
+------------------------------
+jump3r 1.0.5 (pure-Java LAME MP3 encoder port)
+Source: https://git.iem.at/sciss/jump3r
+License: GNU Lesser General Public License v2.1 or later (LGPL-2.1+)
+Bundled unmodified for offline MP3 export.

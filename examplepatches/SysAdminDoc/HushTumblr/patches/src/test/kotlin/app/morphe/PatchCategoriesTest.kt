@@ -37,10 +37,12 @@ class PatchCategoriesTest {
      * the Hush family's, and Notifications and Posts match the HushTumblr settings pages that hold
      * their switches. Only the groups a shipped patch uses are here, since the last test refuses a
      * heading Manager would never show. Downloads came back with Share video links, which saves
-     * videos, when Posts filled up.
+     * videos, when Posts filled up; Appearance, Media, and Filtering split the full Interface,
+     * Navigation, Posts, and Feed groups so every group keeps headroom below the 15-patch scan cap.
      */
     private val taxonomy = setOf(
-        "Settings", "Ads", "Feed", "Posts", "Interface", "Navigation", "Privacy", "Notifications", "Updates", "Downloads",
+        "Settings", "Ads", "Feed", "Filtering", "Posts", "Appearance", "Media", "Interface",
+        "Navigation", "Privacy", "Notifications", "Updates", "Downloads",
     )
 
     /**
@@ -55,8 +57,8 @@ class PatchCategoriesTest {
     }
 
     private fun shippedPatches() = run {
-        val catalog = File("../patches-list.json").takeIf { it.isFile } ?: File("patches-list.json")
-        assertTrue("could not find the patch list from ${File(".").absolutePath}", catalog.isFile)
+        val catalog = File(RepoFiles.root, "patches-list.json")
+        assertTrue("could not find the patch list under ${RepoFiles.root}", catalog.isFile)
         JsonParser.parseString(catalog.readText()).asJsonObject.getAsJsonArray("patches")
             .map { it.asJsonObject }
     }
@@ -83,8 +85,8 @@ class PatchCategoriesTest {
      */
     @Test
     fun `the catalog carries the categories the declarations carry`() {
-        val root = File("src/main/kotlin").takeIf { it.isDirectory } ?: File("patches/src/main/kotlin")
-        assertTrue("could not find the patch sources from ${File(".").absolutePath}", root.isDirectory)
+        val root = File(RepoFiles.root, "patches/src/main/kotlin")
+        assertTrue("could not find the patch sources under ${RepoFiles.root}", root.isDirectory)
         val declared = root.walkTopDown().filter { it.extension == "kt" }
             .flatMap { file -> Regex("category\\(\"([^\"]*)\"\\)").findAll(file.readText()).map { it.groupValues[1] } }
             .groupingBy { it }.eachCount()
@@ -102,5 +104,394 @@ class PatchCategoriesTest {
         val used = patches.map { it.get("category").asString }.toSet()
         assertEquals("a taxonomy name no patch uses is a heading Manager would never show",
             emptyList<String>(), (taxonomy - used).sorted())
+    }
+
+    /**
+     * The GitHub bug report form asks reporters which patches were in their build. Release checks
+     * verify it later, so catching drift here stops a new or renamed patch from landing on main
+     * without its checkbox.
+     */
+    @Test
+    fun `the bug report form lists every shipped patch once`() {
+        val form = File(RepoFiles.root, ".github/ISSUE_TEMPLATE/bug_report.yml")
+        assertTrue("could not find the bug report form under ${RepoFiles.root}", form.isFile)
+        val formPatches = parseSelectedPatchOptions(form.readText())
+        assertTrue("the bug report form has no selected_patches options list", formPatches != null)
+        val duplicates = formPatches!!.groupingBy { it }.eachCount().filterValues { it > 1 }.keys.sorted()
+        assertEquals("bug_report.yml lists a patch more than once", emptyList<String>(), duplicates)
+        val catalogPatches = shippedPatches().map { it.get("name").asString }.sorted()
+        assertEquals(
+            "bug_report.yml selected_patches must match patches-list.json",
+            catalogPatches,
+            formPatches.sorted(),
+        )
+    }
+
+    @Test
+    fun `the bug report option parser isolates selected_patches`() {
+        // Missing options on selected_patches must not spill into a later dropdown's options.
+        val missingOptions = """
+            body:
+              - type: dropdown
+                id: selected_patches
+                attributes:
+                  label: Patches
+              - type: dropdown
+                id: affected_surface
+                attributes:
+                  options:
+                    - The dashboard
+        """.trimIndent()
+        assertEquals(null, parseSelectedPatchOptions(missingOptions))
+
+        // Attributes after options (including multiline markdown bullets), id after attributes,
+        // inline comments, single-quoted '' escape, and double-quoted escapes.
+        val reordered = """
+            body:
+              - type: dropdown
+                attributes:
+                  options:
+                    - App font # inline note
+                    - "Hide \"ads\"" # quoted note
+                    - 'Tags open the blog''s tag search'
+                  multiple: true
+                  description: |
+                    - Not a patch option
+                id: selected_patches
+              - id: affected_surface
+                type: dropdown
+                attributes:
+                  options:
+                    - The dashboard
+        """.trimIndent()
+        assertEquals(
+            listOf("App font", "Hide \"ads\"", "Tags open the blog's tag search"),
+            parseSelectedPatchOptions(reordered),
+        )
+
+        // Zero-indented body sequence, id on the dash line, empty entry, and multiline continuation.
+        val zeroIndentAndMultiline = """
+            body:
+            - id: selected_patches
+              type: dropdown
+              attributes:
+                options:
+                  -
+                  - Tags open the
+                    blog's tag search
+                  - App font
+                    - Over-indented extra line
+        """.trimIndent()
+        assertEquals(
+            listOf("", "Tags open the blog's tag search", "App font - Over-indented extra line"),
+            parseSelectedPatchOptions(zeroIndentAndMultiline),
+        )
+
+        // Misindented entry between optionsIndent and listIndent fails closed instead of being skipped.
+        val misindented = """
+            body:
+              - type: dropdown
+                id: selected_patches
+                attributes:
+                  options:
+                    - App font
+                   - Hide ads
+        """.trimIndent()
+        assertEquals(null, parseSelectedPatchOptions(misindented))
+
+        // Flow sequence options (single- or multi-line).
+        val flowSequence = """
+            body:
+              - type: dropdown
+                id: selected_patches
+                attributes:
+                  options: [App font, "Hide, ads", 'Tags open the blog''s tag search']
+        """.trimIndent()
+        assertEquals(
+            listOf("App font", "Hide, ads", "Tags open the blog's tag search"),
+            parseSelectedPatchOptions(flowSequence),
+        )
+    }
+
+    private fun parseSelectedPatchOptions(yaml: String): List<String>? {
+        val lines = yaml.replace("\r\n", "\n").lines()
+        val bodyIndex = lines.indexOfFirst { it.matches(Regex("""^body:[ \t]*(?:#.*)?$""")) }
+        if (bodyIndex < 0) return null
+
+        // Collect the raw lines belonging to each top-level sequence item under body:.
+        val items = mutableListOf<List<String>>()
+        var itemIndent = -1
+        var current = mutableListOf<String>()
+        for (i in bodyIndex + 1 until lines.size) {
+            val line = lines[i]
+            val trimmed = line.trim()
+            if (trimmed.isEmpty() || trimmed.startsWith("#")) {
+                if (current.isNotEmpty()) current.add(line)
+                continue
+            }
+            val indent = line.indexOfFirst { it != ' ' && it != '\t' }
+            val isSeqItem = trimmed == "-" || trimmed.startsWith("- ") || trimmed.startsWith("-\t")
+            if (indent == 0 && !isSeqItem) break // Next top-level YAML key.
+            if (itemIndent < 0) {
+                if (!isSeqItem) return null
+                itemIndent = indent
+            }
+            if (indent == itemIndent && isSeqItem) {
+                if (current.isNotEmpty()) items.add(current)
+                current = mutableListOf(line)
+            } else if (indent > itemIndent) {
+                current.add(line)
+            } else {
+                break
+            }
+        }
+        if (current.isNotEmpty()) items.add(current)
+
+        val selectedItem = items.firstOrNull { itemLines ->
+            val first = itemLines.first()
+            val dashIndent = first.indexOfFirst { it != ' ' && it != '\t' }
+            val afterDash = first.substring(dashIndent + 1).trimStart(' ', '\t')
+            if (afterDash.matches(Regex("""^id:[ \t]*["']?selected_patches["']?[ \t]*(?:#.*)?$"""))) {
+                return@firstOrNull true
+            }
+            val fieldIndent = itemLines.drop(1)
+                .mapNotNull { l ->
+                    val t = l.trim()
+                    if (t.isEmpty() || t.startsWith("#")) null else l.indexOfFirst { it != ' ' && it != '\t' }
+                }
+                .minOrNull() ?: return@firstOrNull false
+            itemLines.drop(1).any { l ->
+                val indent = l.indexOfFirst { it != ' ' && it != '\t' }
+                indent == fieldIndent && l.trim().matches(Regex("""^id:[ \t]*["']?selected_patches["']?[ \t]*(?:#.*)?$"""))
+            }
+        } ?: return null
+
+        val firstIndent = selectedItem.first().indexOfFirst { it != ' ' && it != '\t' }
+        val fieldIndent = selectedItem.drop(1)
+            .mapNotNull { l ->
+                val t = l.trim()
+                if (t.isEmpty() || t.startsWith("#")) null else l.indexOfFirst { it != ' ' && it != '\t' }
+            }
+            .minOrNull() ?: (firstIndent + 2)
+
+        // Find attributes: at fieldIndent, then options: directly inside attributes:.
+        var inAttributes = false
+        var attrIndent = -1
+        var optionsLineIndex = -1
+        var optionsIndent = -1
+        var optionsInlineRest = ""
+        for (i in selectedItem.indices) {
+            val line = selectedItem[i]
+            val trimmed = line.trim()
+            if (trimmed.isEmpty() || trimmed.startsWith("#")) continue
+            val indent = line.indexOfFirst { it != ' ' && it != '\t' }
+            val keyText = if (i == 0 && indent == firstIndent) {
+                line.substring(indent + 1).trimStart(' ', '\t')
+            } else {
+                trimmed
+            }
+            val effectiveIndent = if (i == 0) fieldIndent else indent
+            if (!inAttributes) {
+                if (effectiveIndent == fieldIndent && keyText.matches(Regex("""^attributes:[ \t]*(?:#.*)?$"""))) {
+                    inAttributes = true
+                }
+            } else {
+                if (effectiveIndent <= fieldIndent) break
+                if (attrIndent < 0) attrIndent = effectiveIndent
+                if (effectiveIndent == attrIndent) {
+                    val optMatch = Regex("""^options:[ \t]*(.*)$""").matchEntire(keyText)
+                    if (optMatch != null) {
+                        optionsLineIndex = i
+                        optionsIndent = effectiveIndent
+                        optionsInlineRest = optMatch.groupValues[1].trim()
+                        break
+                    }
+                }
+            }
+        }
+        if (optionsLineIndex < 0) return null
+
+        // Handle YAML flow sequence: options: [a, b, ...] (single- or multi-line).
+        if (optionsInlineRest.startsWith("[")) {
+            val flowBuilder = StringBuilder(optionsInlineRest)
+            var nextIdx = optionsLineIndex + 1
+            while (!hasClosedFlowSequence(flowBuilder.toString()) && nextIdx < selectedItem.size) {
+                flowBuilder.append('\n').append(selectedItem[nextIdx])
+                nextIdx++
+            }
+            return parseYamlFlowSequence(flowBuilder.toString())
+        }
+        if (optionsInlineRest.isNotEmpty() && !optionsInlineRest.startsWith("#")) return null
+
+        // Collect block sequence entries under options:, stopping at the first line at or above optionsIndent.
+        val options = mutableListOf<String>()
+        var listIndent = -1
+        for (i in optionsLineIndex + 1 until selectedItem.size) {
+            val line = selectedItem[i]
+            val trimmed = line.trim()
+            if (trimmed.isEmpty() || trimmed.startsWith("#")) continue
+            val indent = line.indexOfFirst { it != ' ' && it != '\t' }
+            val isSeqItem = trimmed == "-" || trimmed.startsWith("- ") || trimmed.startsWith("-\t")
+            if (indent < optionsIndent || (indent == optionsIndent && !isSeqItem)) break
+            if (listIndent < 0) {
+                if (!isSeqItem) return null
+                listIndent = indent
+            }
+            when {
+                indent < listIndent -> return null
+                indent == listIndent -> {
+                    if (!isSeqItem) return null
+                    val raw = if (trimmed == "-") "" else trimmed.substring(1).trimStart(' ', '\t')
+                    val parsed = parseYamlScalar(raw) ?: return null
+                    options.add(parsed)
+                }
+                else -> {
+                    // Fold indented continuation line into the previous sequence entry so multiline
+                    // plain scalars work and over-indented drift is never silently ignored.
+                    if (options.isEmpty()) return null
+                    val continuation = parseYamlScalar(trimmed) ?: return null
+                    val prev = options.last()
+                    options[options.lastIndex] = if (prev.isEmpty()) continuation else "$prev $continuation"
+                }
+            }
+        }
+        return options
+    }
+
+    private fun parseYamlScalar(raw: String): String? {
+        val text = raw.trim()
+        if (text.isEmpty() || text.startsWith("#")) return ""
+        if (text.startsWith("'")) {
+            val sb = StringBuilder()
+            var i = 1
+            while (i < text.length) {
+                if (text[i] == '\'') {
+                    if (i + 1 < text.length && text[i + 1] == '\'') {
+                        sb.append('\'')
+                        i += 2
+                        continue
+                    }
+                    val tail = text.substring(i + 1).trim()
+                    return if (tail.isEmpty() || tail.startsWith("#")) sb.toString() else null
+                }
+                sb.append(text[i])
+                i++
+            }
+            return null
+        }
+        if (text.startsWith("\"")) {
+            val sb = StringBuilder()
+            var i = 1
+            while (i < text.length) {
+                val c = text[i]
+                if (c == '\\') {
+                    if (i + 1 >= text.length) return null
+                    val next = text[++i]
+                    sb.append(
+                        when (next) {
+                            '\\', '"', '\'', '/' -> next
+                            'n' -> '\n'
+                            'r' -> '\r'
+                            't' -> '\t'
+                            '0' -> '\u0000'
+                            else -> next
+                        },
+                    )
+                    i++
+                    continue
+                }
+                if (c == '"') {
+                    val tail = text.substring(i + 1).trim()
+                    return if (tail.isEmpty() || tail.startsWith("#")) sb.toString() else null
+                }
+                sb.append(c)
+                i++
+            }
+            return null
+        }
+        // Plain scalar: strip inline comment preceded by whitespace.
+        val commentIdx = Regex("""[ \t]#""").find(text)?.range?.first
+        return (if (commentIdx != null) text.substring(0, commentIdx) else text).trim()
+    }
+
+    private fun hasClosedFlowSequence(text: String): Boolean = findFlowSequenceEnd(text) >= 0
+
+    private fun findFlowSequenceEnd(text: String): Int {
+        var inSingle = false
+        var inDouble = false
+        var i = 0
+        while (i < text.length) {
+            val c = text[i]
+            when {
+                inSingle -> if (c == '\'') {
+                    if (i + 1 < text.length && text[i + 1] == '\'') i++ else inSingle = false
+                }
+                inDouble -> if (c == '\\') i++ else if (c == '"') inDouble = false
+                c == '\'' -> inSingle = true
+                c == '"' -> inDouble = true
+                c == ']' -> return i
+            }
+            i++
+        }
+        return -1
+    }
+
+    private fun parseYamlFlowSequence(text: String): List<String>? {
+        val end = findFlowSequenceEnd(text)
+        if (end < 0) return null
+        val tail = text.substring(end + 1).trim()
+        if (tail.isNotEmpty() && !tail.startsWith("#")) return null
+        val inner = text.substring(1, end).trim()
+        if (inner.isEmpty()) return emptyList()
+        val parts = mutableListOf<String>()
+        val current = StringBuilder()
+        var inSingle = false
+        var inDouble = false
+        var i = 0
+        while (i < inner.length) {
+            val c = inner[i]
+            when {
+                inSingle -> {
+                    current.append(c)
+                    if (c == '\'') {
+                        if (i + 1 < inner.length && inner[i + 1] == '\'') {
+                            current.append(inner[++i])
+                        } else {
+                            inSingle = false
+                        }
+                    }
+                }
+                inDouble -> {
+                    current.append(c)
+                    if (c == '\\' && i + 1 < inner.length) {
+                        current.append(inner[++i])
+                    } else if (c == '"') {
+                        inDouble = false
+                    }
+                }
+                c == '\'' -> {
+                    inSingle = true
+                    current.append(c)
+                }
+                c == '"' -> {
+                    inDouble = true
+                    current.append(c)
+                }
+                c == ',' -> {
+                    val parsed = parseYamlScalar(current.toString()) ?: return null
+                    parts.add(parsed)
+                    current.setLength(0)
+                }
+                else -> current.append(c)
+            }
+            i++
+        }
+        if (inSingle || inDouble) return null
+        val lastText = current.toString().trim()
+        if (lastText.isNotEmpty()) {
+            val parsed = parseYamlScalar(lastText) ?: return null
+            parts.add(parsed)
+        }
+        return parts
     }
 }

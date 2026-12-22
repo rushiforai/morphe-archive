@@ -136,7 +136,8 @@ final class Drawer {
             for (int i = before - 1; i >= 0; i--) {
                 var instruction = code.get(i);
                 if (instruction instanceof OffsetInstruction || landings.contains(i + 1)) throw changed(m.getName() + " has ambiguous model values");
-                if (!instruction.getOpcode().setsRegister() || register(instruction) != wanted) continue;
+                if (!writes(instruction, wanted)) continue;
+                if (register(instruction) != wanted) throw changed(m.getName() + " overwrites its model value");
                 if (OBJECT_MOVES.contains(instruction.getOpcode())) wanted = ((TwoRegisterInstruction) instruction).getRegisterB();
                 else return i;
             }

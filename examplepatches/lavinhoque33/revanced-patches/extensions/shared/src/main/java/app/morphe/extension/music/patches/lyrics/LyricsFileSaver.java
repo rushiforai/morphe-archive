@@ -3,25 +3,19 @@
  * https://github.com/MorpheApp/morphe-patches/pull/2625
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ *
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches.lyrics;
 
-import android.content.ContentResolver;
-import android.content.ContentValues;
 import android.content.Context;
-import android.net.Uri;
-import android.os.Build;
-import android.os.Environment;
-import android.provider.MediaStore;
 
 import androidx.annotation.Nullable;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import app.morphe.extension.music.patches.lyrics.SkipSegments;
@@ -32,6 +26,7 @@ import app.morphe.extension.music.patches.lyrics.TrackInfo;
 import app.morphe.extension.music.patches.lyrics.Word;
 import app.morphe.extension.music.patches.lyrics.requests.LrcParser;
 import app.morphe.extension.music.patches.lyrics.TTMLGenerator;
+import app.morphe.extension.shared.utils.DownloadsFolder;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceUtils;
 
@@ -128,61 +123,8 @@ public final class LyricsFileSaver {
             return null;
         }
 
-        String fileName = fileName(track, lyrics, formatType, isGenerated);
-
-        // MediaStore.Downloads arrived in Android 10 and there is no legacy path here,
-        // so saving is unavailable on older releases rather than failing at the field.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            return null;
-        }
-
-        ContentResolver resolver = context.getContentResolver();
-        ContentValues values = new ContentValues();
-        values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
-        values.put(MediaStore.Downloads.MIME_TYPE, getMimeType(formatType));
-        String directoryName = ResourceUtils.getString("morphe_custom_branding_name_entry_2");
-        values.put(MediaStore.Downloads.RELATIVE_PATH,
-                Environment.DIRECTORY_DOWNLOADS + "/" + directoryName);
-
-        values.put(MediaStore.Downloads.IS_PENDING, 1);
-
-        Uri insertUri;
-        try {
-            insertUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-        } catch (Throwable ignored) {
-            return null;
-        }
-        if (insertUri == null) {
-            return null;
-        }
-
-        boolean written = false;
-        try (OutputStream out = resolver.openOutputStream(insertUri)) {
-            if (out == null) {
-                resolver.delete(insertUri, null, null);
-                return null;
-            }
-            out.write(content.getBytes(StandardCharsets.UTF_8));
-            out.flush();
-            written = true;
-            return Environment.DIRECTORY_DOWNLOADS + "/" + directoryName + "/" + fileName;
-        } catch (Exception ex) {
-            Logger.printDebug(() -> "Could not save lyrics file", ex);
-            try {
-                resolver.delete(insertUri, null, null);
-            } catch (Throwable ignored) {
-            }
-            return null;
-        } finally {
-            if (written) {
-                try {
-                    values.clear();
-                    values.put(MediaStore.Downloads.IS_PENDING, 0);
-                    resolver.update(insertUri, values, null, null);
-                } catch (Throwable ignored) {
-                }
-            }
-        }
+        return DownloadsFolder.save(context, ResourceUtils.getString("morphe_custom_branding_name_entry_2"),
+                fileName(track, lyrics, formatType, isGenerated), getMimeType(formatType), content);
     }
 
     private static String rebuildKrc(List<LyricsLine> lines) {
@@ -280,17 +222,13 @@ public final class LyricsFileSaver {
         return arr.toString();
     }
 
-    private static String sanitizeFileName(String name) {
-        return name.replaceAll("[\\\\/:*?\"<>|]", "_").replaceAll("\\s+", " ").trim();
-    }
-
     private static String fileName(TrackInfo track, Lyrics lyrics, String formatType, boolean isGenerated) {
-        String name = sanitizeFileName(track.artist() + " - " + track.title());
+        String name = DownloadsFolder.sanitizeFileName(track.artist() + " - " + track.title());
         String provider;
         if (isGenerated && "ttml".equals(formatType)) {
             provider = "Morphe";
         } else {
-            provider = sanitizeFileName(lyrics.providerName());
+            provider = DownloadsFolder.sanitizeFileName(lyrics.providerName());
         }
         if (!provider.isEmpty()) {
             name += " [" + provider + "]";

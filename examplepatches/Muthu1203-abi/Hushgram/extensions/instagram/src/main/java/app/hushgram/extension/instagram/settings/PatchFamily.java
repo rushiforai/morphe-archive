@@ -99,7 +99,7 @@ public enum PatchFamily {
             Settings.HOLD_FEED_VIDEO_KEEP_LONG, Settings.HOLD_FEED_VIDEO_KEEP_BADGE, Settings.HOLD_FEED_VIDEO_KEEP_NAME,
             Settings.HOLD_FEED_VIDEO_MIDDLE_PAUSES),
     FEED_SEEK_BAR(FamilyNames.FEED_SEEK_BAR, "feedSeekBar", null, Settings.FEED_SEEK_BAR, Settings.FEED_SEEK_BUTTON,
-            Settings.FEED_DOUBLE_TAP_SKIP),
+            Settings.FEED_DOUBLE_TAP_SKIP, Settings.FEED_HOLD_SLIDE_SEEK),
     LONG_PRESS_ZOOM(FamilyNames.LONG_PRESS_ZOOM, "longPressZoom", null, Settings.LONG_PRESS_TO_ZOOM,
             Settings.LONG_PRESS_ZOOM_STAYS_OPEN, Settings.LONG_PRESS_FULL_SCREEN),
     ROUNDED_POST_CORNERS(FamilyNames.ROUNDED_POST_CORNERS, "roundedPostCorners", null, Settings.ROUNDED_POST_CORNERS,

@@ -2,6 +2,7 @@ package app.template.patches.shared
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -9,6 +10,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import java.util.Base64
@@ -113,6 +115,46 @@ private fun MutableMethod.overrideReturnDefault() {
         rt == "Ljava/lang/String;" || rt == "Ljava/lang/CharSequence;" -> returnEarly("")
         rt.first() == 'L' || rt.first() == '[' -> returnEarly(null as Void?)
         else -> returnEarly()
+    }
+}
+
+/**
+ * Fail-closed preflight for apps that declare a license-check-only PairIP bypass.
+ * The shared killer intentionally tolerates absent VM methods, but an app-specific
+ * launch-gate patch must never succeed while its required license anchors are missing.
+ */
+fun BytecodePatchContext.requirePairIpLicenseCheck(vararg extraNoOps: Pair<String, String>) {
+    val license = mutableClassDefBy("Lcom/pairip/licensecheck/LicenseClient;")
+    validatePairIpLicenseMethods(license.methods, extraNoOps) { owner ->
+        mutableClassDefBy(owner).methods
+    }
+}
+
+internal fun validatePairIpLicenseMethods(
+    licenseMethods: Collection<Method>,
+    extraNoOps: Array<out Pair<String, String>>,
+    extraMethodResolver: (String) -> Collection<Method>,
+) {
+    val required = listOf(
+        Triple("checkLicense", "V", listOf("Landroid/content/Context;")),
+        Triple("initializeLicenseCheck", "V", emptyList()),
+        Triple("processResponse", "V", listOf("I", "Landroid/os/Bundle;")),
+        Triple("performLocalInstallerCheck", "Z", emptyList()),
+        Triple("startPaywallActivity", "V", listOf("Landroid/app/PendingIntent;")),
+        Triple("<clinit>", "V", emptyList()),
+    )
+    required.forEach { (name, returnType, parameters) ->
+        if (licenseMethods.none {
+                it.name == name && it.returnType == returnType && it.parameterTypes == parameters
+            }
+        ) {
+            throw PatchException("PairIP license bypass: missing LicenseClient.$name$parameters$returnType")
+        }
+    }
+    extraNoOps.forEach { (owner, name) ->
+        if (extraMethodResolver(owner).none { it.name == name && it.returnType == "V" }) {
+            throw PatchException("PairIP license bypass: missing $owner->$name()V")
+        }
     }
 }
 

@@ -149,6 +149,7 @@ val studioCreationDebloatPatch = rawResourcePatch(
             emptyList(),
             studioNativeFiles,
             studioAssetProfiles,
+            versionName = packageMetadata.versionName,
         )
         result.report("Studio & Creation De-bloat")
     }
@@ -305,6 +306,9 @@ private val monitorFiles = listOf(
 // It also lacks the armeabi-v7a copies of the C2PA debug, editor, effect, speech epg and spg and
 // P2P relay libraries. Each bundle profile is the universal APK's profile less those files. It
 // keeps 25 languages.
+// 48.3.2's split bundle (APKMirror .apkm, 80 splits, read 2026-12-21) ships no Microblink files,
+// neither C2PA debug library, no effect or editor library and no avmdl relay. It rebuilt the log
+// monitor and the language packs and kept the C2PA, LIVE relay, LIVE game core and speech bytes.
 
 /**
  * [profile] without [absent], every one of which it must list: its build's split bundle. A bundle
@@ -326,6 +330,13 @@ private val coreAssets = ResourceProfile(
 internal val coreAssetProfiles = listOf(
     coreAssets,
     bundleOf(coreAssets, "lib/arm64-v8a/libtt_c2pa_sdk_d.so", "lib/armeabi-v7a/libtt_c2pa_sdk_d.so"),
+    ResourceProfile(
+        "TikTok 48.3.2 split bundle",
+        (c2paArm64Files + c2paArmeabiFiles).filterNot { it.path.endsWith("_d.so") } + listOf(
+            file("lib/arm64-v8a/libartlog_monitor.so", "50ebf04ab7a339980d63573f9d7d2282f65111452ec5767844de5589c75447fb"),
+            file("lib/armeabi-v7a/libartlog_monitor.so", "facec47fd0bc606f49d8b09906c7796f1d91525a157a28fa8b3ddbf2cfb00184"),
+        ),
+    ),
 )
 
 private val studioArm64Files = listOf(
@@ -351,6 +362,7 @@ internal val studioAssetProfiles = listOf(
         "lib/armeabi-v7a/libeffect_plugin.so",
         "lib/armeabi-v7a/libttvesdk_plugin.so",
     ),
+    ResourceProfile("TikTok 48.3.2 split bundle", emptyList(), "48.3.2"),
 )
 
 internal val liveAssetProfiles = listOf(
@@ -361,7 +373,7 @@ internal val liveAssetProfiles = listOf(
             file("assets/native_runtime_server/game/scripts/ttmg-core.js.zip", "d0a261fd733fe4d4f2de126d3b2a1eda8814da86b37638393a3484e845ad9560"),
         ),
     ),
-    // 48.1.3 rebuilt the LIVE game core.
+    // 48.1.3 rebuilt the LIVE game core; 48.3.2's split bundle carries the same bytes.
     ResourceProfile(
         "TikTok 48.1.3",
         listOf(
@@ -460,10 +472,12 @@ internal val languageInventories = listOf(
             "ja", "ko", "ms", "nl", "pl", "pt", "ru", "sv", "th", "tr", "uk", "vi", "zh",
         ),
         pathManifestSha256 = "33aad0753feebf540e226b415eecfc59323d40f7b52dfc70a06bd278e7acc9a6",
-        // 48.0.2, then 48.1.3's bundle as Hushfeed read it (86bd6623e); no 48.1.3 bundle was re-read here.
+        // 48.0.2, then 48.1.3's bundle as Hushfeed read it (86bd6623e); no 48.1.3 bundle was re-read
+        // here. Then 48.3.2's bundle (same paths, read off its .apkm).
         contentManifestSha256 = setOf(
             "773a5abc29fe24feb606c1500504073c5ac7472f67116b9c806d61f1cf75c45e",
             "99e74dd208ecabe5b10ba224083a6b731ab90d3619f05c85b14a9e93379983e9",
+            "fc1053baf1a49d48ee474e75826d302506305a58f2d99f1cb0e3ea18ec76df37",
         ),
     ),
 )

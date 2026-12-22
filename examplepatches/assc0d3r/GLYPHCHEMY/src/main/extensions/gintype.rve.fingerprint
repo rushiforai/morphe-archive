@@ -1,3 +1,3 @@
 # Fingerprint of the sources compiled into this dex; refresh with
 # ./tools/build-extension.sh --update (or --write on this script).
-ed262b795702231edca792857f05a38c9439798fff236533561a1534d5a40676  gintype.rve  (86 source files, LF, path-sorted)
+a2672452c2f06b707d0ceab7424332259cd4ca3706d56c7c6461cc38a039d377  gintype.rve  (86 source files, LF, path-sorted)

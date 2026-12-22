@@ -6,11 +6,11 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
@@ -34,7 +34,7 @@ internal const val HIGHLIGHT_RING_HOOK = "$UI_HOOKS->hideHighlightRing()Z"
  * over the button it points at, then makes it visible and starts the pulse, so stopping there is
  * what keeps it off the screen wherever Pinterest aims it.
  */
-internal fun BytecodePatchContext.highlightRingPlacement(): Method {
+internal fun highlightRingPlacement(): Method {
     val owner = classDefByOrNull(EDUCATION_PULSAR) ?: throw PatchException("$PATCH: $EDUCATION_PULSAR is missing")
     return owner.methods.filter {
         it.returnType == "V" && it.parameters() == listOf("I", "I", "[I") && it.implementation != null &&
@@ -43,7 +43,7 @@ internal fun BytecodePatchContext.highlightRingPlacement(): Method {
 }
 
 @Suppress("unused")
-val hideHighlightRingPatch = bytecodePatch(
+val hideHighlightRingPatch = patch(
     name = PATCH,
     description = "Stops the thick blue ring Pinterest draws over buttons such as Save to point out a feature. " +
         "Starts off. Turn it on in HushPinterest settings > Interface.",
@@ -56,7 +56,7 @@ val hideHighlightRingPatch = bytecodePatch(
         requireStatusMethod("highlightRing")
         val place = mutable(highlightRingPlacement())
         val answer = place.freeLocalsAt("$PATCH: the ring's placement", 0, 1, listOf(0)).single()
-        place.addInstructionsWithLabels(
+        place.addInstructions(
             0,
             """
                 invoke-static {}, $HIGHLIGHT_RING_HOOK

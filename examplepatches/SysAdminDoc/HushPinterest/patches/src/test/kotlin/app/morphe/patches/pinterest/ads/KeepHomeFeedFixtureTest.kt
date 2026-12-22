@@ -11,7 +11,8 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.pinterest.ui.instructions
@@ -213,7 +214,7 @@ class KeepHomeFeedFixtureTest {
             }
             assertEquals("${build.name}: classes holding the pill handler", 1, handlers.size)
             val context = PatchContexts.of(ExtensionDex.classes() + (build.classes + handlers).distinctBy { it.type })
-            val handler = context.refreshPillHandler()
+            val handler = context.asCurrent { refreshPillHandler() }
             val at = refreshPillIndex(handler)
             val clean = handler.implementation!!.instructions.toList()
             val taken = clean[at - 1]
@@ -289,11 +290,11 @@ class KeepHomeFeedFixtureTest {
         return moved
     }
 
-    private fun flag(context: BytecodePatchContext, name: String) =
+    private fun flag(context: TestPatchContext, name: String) =
         (context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.implementation!!.instructions.first()
             as NarrowLiteralInstruction).narrowLiteral
 
-    private fun snapshot(context: BytecodePatchContext, classes: List<ClassDef>): ByteArray {
+    private fun snapshot(context: TestPatchContext, classes: List<ClassDef>): ByteArray {
         val pool = DexPool(Opcodes.getDefault())
         classes.forEach { pool.internClass(context.mutableClassDefBy(it.type)) }
         val store = MemoryDataStore()
@@ -305,7 +306,7 @@ class KeepHomeFeedFixtureTest {
         }
     }
 
-    private fun patched(context: BytecodePatchContext, method: Method) =
+    private fun patched(context: TestPatchContext, method: Method) =
         context.mutableClassDefBy(method.definingClass).methods.single {
             it.name == method.name && it.parameterTypes == method.parameterTypes && it.returnType == method.returnType
         }.implementation!!.instructions.toList()

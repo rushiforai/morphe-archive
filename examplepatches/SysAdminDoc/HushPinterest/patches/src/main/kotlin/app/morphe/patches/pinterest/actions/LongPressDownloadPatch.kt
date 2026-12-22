@@ -7,9 +7,11 @@
 package app.morphe.patches.pinterest.actions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
@@ -21,7 +23,10 @@ import app.morphe.patches.pinterest.misc.extension.requireThisIntact
 import app.morphe.patches.pinterest.misc.extension.writeStub
 import app.morphe.patches.pinterest.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.pinterest.misc.settings.settingsPatch
+import app.morphe.patches.pinterest.ui.SEE_MORE_EXPERIMENT
+import app.morphe.patches.pinterest.ui.askExtensionFirstForExperiments
 import app.morphe.patches.pinterest.ui.methodsWithString
+import app.morphe.patches.pinterest.ui.pinterestReads
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.literalReads
 import app.morphe.util.readsAfter
@@ -69,6 +74,10 @@ internal val VIEW_STUBS = listOf("viewItem", "composeViewIconAndLabel")
 
 /** Pinterest's full-screen icon, the one View's button wears. */
 internal const val VIEW_ICON = "MAXIMIZE"
+
+/** Long-press copy's two (#72), built like View's with Pinterest's clipboard icon. */
+internal val COPY_STUBS = listOf("copyItem", "composeCopyIconAndLabel")
+internal const val COPY_ICON = "COPY_TO_CLIPBOARD"
 
 /**
  * The ids Pinterest's builders give the Save, Send and Search image buttons, all in one ids class.
@@ -139,7 +148,7 @@ internal class LongPressMenu(
  * driver while the job is null and the boolean is false. So a button put back never springs in.
  * Both are found on the button's own class chain by that shape.
  */
-private fun BytecodePatchContext.springReset(): Pair<FieldReference, FieldReference> {
+private fun springReset(): Pair<FieldReference, FieldReference> {
     val chain = generateSequence(classDefByOrNull(CONTEXT_MENU_ITEM)) { owner -> owner.superclass?.let { classDefByOrNull(it) } }.toList()
     val types = chain.map { it.type }.toSet()
     val methods = chain.flatMap { it.methods }.filter { it.implementation != null && !AccessFlags.STATIC.isSet(it.accessFlags) }
@@ -198,7 +207,7 @@ private fun Method.cancels(driver: FieldReference): Boolean {
     }
 }
 
-internal fun BytecodePatchContext.longPressMenu(): LongPressMenu {
+internal fun longPressMenu(): LongPressMenu {
     val menu = classDefByOrNull(CONTEXT_MENU) ?: throw PatchException("$PATCH: this build has no long-press menu")
     if (!isPublic(menu)) throw PatchException("$PATCH: the long-press menu isn't public")
     fun instance(method: Method) = !AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null
@@ -335,7 +344,7 @@ private fun Method.fieldReads(opcode: Opcode) = instructionList().filter { it.op
  * build has no such test or any of it isn't public, and then the hide switches stay out while the
  * Download button still goes in.
  */
-internal fun BytecodePatchContext.menuButtonIds(): MenuButtonIds? {
+internal fun menuButtonIds(): MenuButtonIds? {
     val menu = classDefByOrNull(CONTEXT_MENU) ?: return null
     fun FieldReference.searchId() = name == SEARCH_ID && type == "I"
     val tests = menu.methods.filter { method -> method.fieldReads(Opcode.SGET).any { it.searchId() } }
@@ -361,14 +370,41 @@ private fun Instruction.namedRegistersOf(): List<Int> = when (this) {
     else -> emptyList()
 }
 
+/** Whether the menu's icon set has a public [icon] the extension's stubs can name. */
+private fun hasIcon(found: LongPressMenu, icon: String) = classDefByOrNull(found.icon)?.fields?.any {
+    it.name == icon && it.type == found.icon && AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
+} == true
+
+/**
+ * Writes a round menu button and a newer list entry of ours, [stubs] in that order. Both are Download's
+ * with another of Pinterest's icons and the label the extension looked up by name, since Pinterest's own
+ * "View" and "Copy" strings aren't in the strings class Download's is.
+ */
+private fun addLabeledButton(found: LongPressMenu, stubs: List<String>, icon: String) {
+    val (item, compose) = stubs
+    writeStub(LONG_PRESS, item, 6, """
+        new-instance v0, ${found.buttonModel.type}
+        sget-object v1, ${found.icon}->$icon:${found.icon}
+        const/4 v3, 0x0
+        invoke-direct { v0, v1, p1, p1, v3 }, ${found.buttonModel.type}-><init>(${found.icon}II$FUNCTION0)V
+        invoke-static { p0, v0 }, ${found.factory.definingClass}->${found.factory.name}(Landroid/content/Context;${found.buttonModel.type})$CONTEXT_MENU_ITEM
+        move-result-object v0
+        invoke-static { v0 }, ${found.styler.definingClass}->${found.styler.name}($CONTEXT_MENU_ITEM)V
+        return-object v0
+    """)
+    writeComposeIconAndLabel(found, compose, icon)
+}
+
 @Suppress("unused")
-val longPressDownloadPatch = bytecodePatch(
+val longPressDownloadPatch = patch(
     name = PATCH,
     description = "Adds a Download button to the menu you get when you long-press a pin in a grid, the round one " +
-        "and the newer list, so you can save a pin without opening it. Needs Download pins on too. Four more " +
-        "switches take Pinterest's Save, Send, Search image or Send with an app button out of that menu, and " +
-        "another adds View, which shows the pin's picture full screen, with arrow buttons to the next pin on one " +
-        "more switch. With Keep the long-press menu open on, the round menu stays open when you lift your finger " +
+        "and the newer list, so you can save a pin without opening it. Needs Download pins on too. Five more " +
+        "switches take Pinterest's Save, Send, Search image, Send with an app or See more and See less buttons " +
+        "out of that menu, one swaps the round menu for Pinterest's list, and two more add buttons: View, which " +
+        "shows the pin's picture full screen, with arrow buttons to the next pin on one more switch, and Copy, " +
+        "which puts the full-size picture on the clipboard. " +
+        "With Keep the long-press menu open on, the round menu stays open when you lift your finger " +
         "without choosing, so you can tap a button. All start off. Turn them on in HushPinterest settings > Pin actions.",
 ) {
     category("Downloads")
@@ -380,7 +416,10 @@ val longPressDownloadPatch = bytecodePatch(
         requireStatusMethod("longPressMenu")
         requireStatusMethod("longPressChoices")
         requireStatusMethod("longPressView")
+        requireStatusMethod("longPressCopy")
         requireStatusMethod("longPressStays")
+        requireStatusMethod("longPressSeeMore")
+        requireStatusMethod("longPressList")
         val found = longPressMenu()
         // Accounts in android_longpress_menu_v2 get a Compose list instead of the round menu, and
         // the round menu's show method never runs for them (#16, #18), so both have to be found.
@@ -389,7 +428,7 @@ val longPressDownloadPatch = bytecodePatch(
         // rest still goes in, and its switch stays out of settings.
         val stays = longPressStays()
         val extension = mutableClassDefBy(LONG_PRESS)
-        for (name in LONG_PRESS_STUBS + COMPOSE_STUBS + VIEW_STUBS + STAYS_STUBS +
+        for (name in LONG_PRESS_STUBS + COMPOSE_STUBS + VIEW_STUBS + COPY_STUBS + STAYS_STUBS +
             listOf("show", "composeItems", "composeClick", "menuTouch")) {
             if (extension.methods.count { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) } != 1) {
                 throw PatchException("$PATCH: missing extension stub $name")
@@ -505,32 +544,32 @@ val longPressDownloadPatch = bytecodePatch(
         // The menu and its event, both untouched at the method's first instruction.
         show.addInstructions(0, "invoke-static/range { p0 .. p1 }, $LONG_PRESS_HOOK")
         applyLongPressCompose(found, compose)
-        // View wears Pinterest's full-screen icon. A build whose icon set has none gets no View, and
-        // its stubs keep answering null, so the extension leaves View out of both menus.
-        val viewIcon = classDefByOrNull(found.icon)?.fields?.any {
-            it.name == VIEW_ICON && it.type == found.icon && AccessFlags.STATIC.isSet(it.accessFlags) &&
-                AccessFlags.PUBLIC.isSet(it.accessFlags)
-        } == true
-        if (viewIcon) {
-            // The same button as Download with the full-screen icon, and the label the extension
-            // looked up: Pinterest's own "View" string, which isn't in the strings class Download's is.
-            writeStub(LONG_PRESS, "viewItem", 6, """
-                new-instance v0, ${found.buttonModel.type}
-                sget-object v1, ${found.icon}->$VIEW_ICON:${found.icon}
-                const/4 v3, 0x0
-                invoke-direct { v0, v1, p1, p1, v3 }, ${found.buttonModel.type}-><init>(${found.icon}II$FUNCTION0)V
-                invoke-static { p0, v0 }, ${found.factory.definingClass}->${found.factory.name}(Landroid/content/Context;${found.buttonModel.type})$CONTEXT_MENU_ITEM
-                move-result-object v0
-                invoke-static { v0 }, ${found.styler.definingClass}->${found.styler.name}($CONTEXT_MENU_ITEM)V
-                return-object v0
-            """)
-            applyLongPressComposeView(found)
-        }
+        // View wears Pinterest's full-screen icon and Copy its clipboard icon. A build whose icon set
+        // is missing one gets no such button: its stubs keep answering null, so the extension leaves
+        // it out of both menus.
+        val viewIcon = hasIcon(found, VIEW_ICON)
+        if (viewIcon) addLabeledButton(found, VIEW_STUBS, VIEW_ICON)
+        val copyIcon = hasIcon(found, COPY_ICON)
+        if (copyIcon) addLabeledButton(found, COPY_STUBS, COPY_ICON)
         if (stays != null) applyLongPressStays(stays)
+        // See more and See less (#69) and the list menu are Pinterest experiments its one group lookup
+        // answers, so the lookup asks the extension first. Here, not as a dependency, so a lookup that
+        // changes costs these two switches and nothing else.
+        val experiments = try {
+            askExtensionFirstForExperiments()
+            true
+        } catch (_: PatchException) {
+            false
+        }
+        val seeMore = experiments && pinterestReads(SEE_MORE_EXPERIMENT)
+        val list = experiments && pinterestReads(LONG_PRESS_V2_FLAG)
         enableCapability("longPressMenu")
         if (ids != null) enableCapability("longPressChoices")
         if (viewIcon) enableCapability("longPressView")
+        if (copyIcon) enableCapability("longPressCopy")
         if (stays != null) enableCapability("longPressStays")
+        if (seeMore) enableCapability("longPressSeeMore")
+        if (list) enableCapability("longPressList")
         enableStatus("longPressDownload")
     }
 }

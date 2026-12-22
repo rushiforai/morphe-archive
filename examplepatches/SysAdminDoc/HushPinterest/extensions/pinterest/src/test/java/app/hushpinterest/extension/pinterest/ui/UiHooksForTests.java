@@ -296,9 +296,33 @@ public final class UiHooksForTests {
         return PinPageArrows.on();
     }
 
+    /** True when a pin page gets its full screen button (#48). */
+    public static boolean fullScreenButton() {
+        return PinPageArrows.fullScreen();
+    }
+
     /** True when the pin page arrows are drawn without their circle (#48). */
     public static boolean plainArrows() {
         return PinPageArrows.plain();
+    }
+
+    /** True when a pin page would keep more pins ready on each side (#67). Nothing loads. */
+    public static boolean loadsPinsAhead() {
+        return LoadAhead.on();
+    }
+
+    /** True when a Save button and a Save to sheet lose the click Android plays for a tap (#67). */
+    public static boolean silencesSaveTaps() {
+        View button = new View(RuntimeEnvironment.getApplication());
+        LinearLayout sheet = new LinearLayout(RuntimeEnvironment.getApplication());
+        SilentSaves.saveButton(button);
+        SilentSaves.sheet(sheet);
+        return !button.isSoundEffectsEnabled() || !sheet.isSoundEffectsEnabled();
+    }
+
+    /** True when a pin Pinterest would open alone opens with its neighbors (#67). Nothing opens. */
+    public static boolean swipesBetweenPins() {
+        return !SwipePins.keep(1);
     }
 
     /** True when the volume buttons would change pins instead of the volume (#48). Nothing pages. */
@@ -468,11 +492,11 @@ public final class UiHooksForTests {
         strip.setBackgroundColor(0xFF18181B);
         window.addView(strip);
         try {
-            AmoledBlack.gestureStrip = strip.getId();
+            AmoledStrip.gestureStrip = strip.getId();
             AmoledBlack.bottomBar(bar);
             return ((android.graphics.drawable.ColorDrawable) strip.getBackground()).getColor() == 0xFF000000;
         } finally {
-            AmoledBlack.gestureStrip = -1;
+            AmoledStrip.gestureStrip = -1;
         }
     }
 
@@ -509,28 +533,28 @@ public final class UiHooksForTests {
             container.addView(list);
             page.addView(container);
             try {
-                AmoledBlack.pinFrame = page.getId();
-                AmoledBlack.pinContainer = container.getId();
-                AmoledBlack.pinList = list.getId();
-                AmoledBlack.pinScroller = scroller.getId();
-                AmoledBlack.pinTopBar = 0;
-                AmoledBlack.pinGradient = 0;
-                AmoledBlack.pinOverflowStub = 0;
-                AmoledBlack.pinOverflow = 0;
+                AmoledPinPage.pinFrame = page.getId();
+                AmoledPinPage.pinContainer = container.getId();
+                AmoledPinPage.pinList = list.getId();
+                AmoledPinPage.pinScroller = scroller.getId();
+                AmoledPinPage.pinTopBar = 0;
+                AmoledPinPage.pinGradient = 0;
+                AmoledPinPage.pinOverflowStub = 0;
+                AmoledPinPage.pinOverflow = 0;
                 AmoledBlack.pinPage(page);
                 page.setPadding(0, 63, 0, 0);
                 content.addView(page);
                 activity.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw();
                 return page.getPaddingTop() == 0 && scroller.getPaddingTop() == 63;
             } finally {
-                AmoledBlack.pinFrame = -1;
-                AmoledBlack.pinContainer = -1;
-                AmoledBlack.pinList = -1;
-                AmoledBlack.pinScroller = -1;
-                AmoledBlack.pinTopBar = -1;
-                AmoledBlack.pinGradient = -1;
-                AmoledBlack.pinOverflowStub = -1;
-                AmoledBlack.pinOverflow = -1;
+                AmoledPinPage.pinFrame = -1;
+                AmoledPinPage.pinContainer = -1;
+                AmoledPinPage.pinList = -1;
+                AmoledPinPage.pinScroller = -1;
+                AmoledPinPage.pinTopBar = -1;
+                AmoledPinPage.pinGradient = -1;
+                AmoledPinPage.pinOverflowStub = -1;
+                AmoledPinPage.pinOverflow = -1;
             }
         }
     }

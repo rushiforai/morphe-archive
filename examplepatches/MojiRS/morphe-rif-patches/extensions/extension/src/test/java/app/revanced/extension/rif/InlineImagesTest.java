@@ -110,16 +110,19 @@ public class InlineImagesTest {
         assertFalse(InlineImages.isBareLinkText(null, url));
     }
 
-    // fitSize(): screen 1000 x 2000, comment width 1000, fixed height cap 2000.
+    // fitSize(): screen 1000 x 2000, comment width 1000, no fixed height cap.
     private static int[] fit(int w, int h, int widthPct, int heightPct, boolean scale) {
-        return InlineImages.fitSize(w, h, 1000, 2000, 2000, widthPct, heightPct, scale);
+        return InlineImages.fitSize(w, h, 1000, 2000, widthPct, heightPct, scale);
     }
 
     @Test
     public void noLimitsKeepsOldSizing() {
         assertArrayEquals(new int[]{1000, 500}, fit(400, 200, 0, 0, true));
         assertArrayEquals(new int[]{400, 200}, fit(400, 200, 0, 0, false));
-        assertArrayEquals(new int[]{500, 2000}, fit(1000, 4000, 0, 0, true));
+        // Tall images fill the width, however tall (I-72).
+        assertArrayEquals(new int[]{1000, 4000}, fit(1000, 4000, 0, 0, true));
+        assertArrayEquals(new int[]{1000, 25000}, fit(1000, 25000, 0, 0, true));
+        assertArrayEquals(new int[]{600, 2890}, fit(600, 2890, 0, 0, false));
     }
 
     @Test
@@ -144,10 +147,82 @@ public class InlineImagesTest {
     }
 
     @Test
-    public void heightLimitNeverLoosensTheFixedCap() {
+    public void heightLimitCapsTallImages() {
+        // 100% of a 2000 screen.
         assertArrayEquals(new int[]{500, 2000}, fit(1000, 4000, 0, 100, true));
-        // Fixed cap 1000 is tighter than 100% of a 2000 screen: it stays.
-        assertArrayEquals(new int[]{250, 1000},
-                InlineImages.fitSize(1000, 4000, 1000, 1000, 2000, 0, 100, true));
+        assertArrayEquals(new int[]{80, 2000}, fit(600, 15000, 0, 100, true));
+        // Not tall enough to reach it: untouched.
+        assertArrayEquals(new int[]{1000, 1500}, fit(1000, 1500, 0, 100, true));
+    }
+
+    @Test
+    public void budgetKeepsSmallImagesAsTheyAre() {
+        assertArrayEquals(new int[]{885, 5222}, InlineImages.budgetSize(885, 5222, 6_000_000L));
+        assertArrayEquals(new int[]{2000, 3000}, InlineImages.budgetSize(2000, 3000, 6_000_000L));
+    }
+
+    @Test
+    public void budgetScalesBothDimensionsDown() {
+        int[] s = InlineImages.budgetSize(1017, 25000, 6_000_000L);
+        assertTrue((long) s[0] * s[1] <= 6_000_000L);
+        assertTrue((long) s[0] * s[1] > 5_800_000L);
+        // Aspect ratio kept (within a pixel of rounding).
+        assertTrue(Math.abs(s[1] - s[0] * 25000.0 / 1017) < 30);
+        int[] t = InlineImages.budgetSize(8000, 6000, 6_000_000L);
+        assertTrue((long) t[0] * t[1] <= 6_000_000L);
+        assertEquals(4, Math.round(t[0] * 3f / t[1]));
+        // Degenerate sliver stays legal.
+        int[] u = InlineImages.budgetSize(1, 20_000_000, 6_000_000L);
+        assertTrue((long) u[0] * u[1] <= 6_000_000L && u[0] >= 1 && u[1] >= 1);
+    }
+
+    @Test
+    public void stripEdgesSplitTallImagesEvenly() {
+        assertArrayEquals(new int[]{0, 2048}, InlineImages.stripEdges(2048, 2048));
+        assertArrayEquals(new int[]{0, 100}, InlineImages.stripEdges(100, 2048));
+        // 885 x 5222: three strips of about 1741 rows.
+        int[] e = InlineImages.stripEdges(5222, 2048);
+        assertEquals(4, e.length);
+        assertEquals(0, e[0]);
+        assertEquals(5222, e[3]);
+        for (int i = 0; i < 3; i++) {
+            int h = e[i + 1] - e[i];
+            assertTrue(h > 0 && h <= 2048);
+        }
+        // Just over one strip: two, not a 2048 and a 1-row sliver.
+        int[] f = InlineImages.stripEdges(2049, 2048);
+        assertEquals(3, f.length);
+        assertEquals(1024, f[1]);
+        int[] g = InlineImages.stripEdges(6_000_000 / 1017 + 1, 2048);
+        for (int i = 0; i + 1 < g.length; i++) assertTrue(g[i + 1] - g[i] <= 2048);
+    }
+
+    @Test
+    public void sourceRowsMapStripEdgesWithoutGaps() {
+        // Same size: identity. Halved: doubled. The ends map to the ends.
+        assertEquals(1741, InlineImages.sourceRow(1741, 5222, 5222));
+        assertEquals(200, InlineImages.sourceRow(100, 1000, 500));
+        assertEquals(0, InlineImages.sourceRow(0, 25000, 5900));
+        assertEquals(25000, InlineImages.sourceRow(5900, 25000, 5900));
+        // Monotonic.
+        int prev = -1;
+        for (int r = 0; r <= 5900; r += 7) {
+            int y = InlineImages.sourceRow(r, 25000, 5900);
+            assertTrue(y >= prev);
+            prev = y;
+        }
+    }
+
+    @Test
+    public void lineBreakAfterMediaOnlyWhenTextFollowsOnTheSameLine() {
+        // Text right after the media: break. End of the body, or a newline already: none.
+        assertTrue(InlineImages.needsBreakAt("see \uFFFC for more", 5));
+        assertFalse(InlineImages.needsBreakAt("see \uFFFC", 5));
+        assertFalse(InlineImages.needsBreakAt("see \uFFFC\n\nnext", 5));
+        assertFalse(InlineImages.needsBreakAt("x", 7));
+        // rif's render task appends one space to every body: spaces alone don't need a break.
+        assertFalse(InlineImages.needsBreakAt("see \uFFFC ", 5));
+        assertFalse(InlineImages.needsBreakAt("see \uFFFC \nnext", 5));
+        assertTrue(InlineImages.needsBreakAt("see \uFFFC more", 5));
     }
 }

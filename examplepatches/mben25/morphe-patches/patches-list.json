@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.23.0",
+  "version": "1.26.0",
   "patches": [
     {
       "name": "AMOLED Dark Theme",
@@ -292,6 +292,42 @@
           "required": true,
           "type": "kotlin.String",
           "default": "Strava",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Custom icon",
+      "description": "Replaces the StayFree launcher icon with icons from a folder.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.burockgames.timeclocker",
+          "name": "StayFree",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4E7CFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "20.20.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "customIcon",
+          "title": "Custom icon",
+          "description": "            Folder with images to use as the launcher icon.\n\n            The folder must contain one or more of the following folders:\n            - mipmap-mdpi\n- mipmap-hdpi\n- mipmap-xhdpi\n- mipmap-xxhdpi\n- mipmap-xxxhdpi\n\n            Each of the folders must contain both of the following files:\n            morphe_adaptive_background_custom.png\nmorphe_adaptive_foreground_custom.png\n\n            The image dimensions must be as follows:\n            - mipmap-mdpi: 108x108 px\n- mipmap-hdpi: 162x162 px\n- mipmap-xhdpi: 216x216 px\n- mipmap-xxhdpi: 324x324 px\n- mipmap-xxxhdpi: 432x432 px",
+          "required": true,
+          "type": "kotlin.String",
+          "default": null,
           "values": null
         }
       ]
@@ -1831,6 +1867,34 @@
       "options": []
     },
     {
+      "name": "Remove Tell us about yourself",
+      "description": "Never shows the \"Tell us about yourself\" screen (gender, social media fan, student, gamer, …) that asks for demographic information.",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.burockgames.timeclocker",
+          "name": "StayFree",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4E7CFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "20.20.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove data collection opt-out",
       "description": "Removes the \"Opt-Out of Data Collection\" switch from Settings > Data Privacy and locks data collection off: the opt-out can no longer be undone (the \"Opt-In\" buttons do nothing) and the opt-out status is never reported to StayFree. Includes \"Disable All Telemetry\".",
       "default": true,
@@ -1890,6 +1954,34 @@
     {
       "name": "Remove pair devices banner",
       "description": "Removes the \"Tap to pair your devices for the best StayFree experience!\" banner from the dashboard and the \"Cross Platform is here\" sheet it opens (Google login on each device, \"Share Download Links\").",
+      "default": true,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.burockgames.timeclocker",
+          "name": "StayFree",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4E7CFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "20.20.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove rating and survey popups",
+      "description": "Never shows the \"Rate StayFree\" dialog, the Play Store review sheet or the \"Thanks for using StayFree… Take the survey\" popup.",
       "default": true,
       "dependencies": [
         "ResourcePatch"

@@ -1,3 +1,55 @@
+## [1.10.1](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.10.0...v1.10.1) (2026-12-22)
+
+### 🚀 Updated App Support
+
+* **macrofactor:** support 5.8.17 ([de6e43e](https://github.com/Parideboy/morphe-patch-bundle/commit/de6e43e92e36df42daeab5a36cca0fa5326b45b6))
+
+## [1.10.0](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.9.0...v1.10.0) (2026-12-21)
+
+### ✨ New Features
+
+* **targapp:** support 4.11.0 ([8065251](https://github.com/Parideboy/morphe-patch-bundle/commit/8065251a2fe9ffb461ea3023ae86994545a876fe))
+* **tovo:** support 2.1.0 ([8b965a8](https://github.com/Parideboy/morphe-patch-bundle/commit/8b965a8f1ebaad83936b518e578f7175508300bc))
+* **tovo:** support 2.1.0 ([2839152](https://github.com/Parideboy/morphe-patch-bundle/commit/2839152fe512f732a561e73c1fd808f4b48d0bb8))
+
+## [1.9.0](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.8.2...v1.9.0) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **deps:** update Morphe libraries, Gradle, npm tooling, and dependency automation ([688652a](https://github.com/Parideboy/morphe-patch-bundle/commit/688652ad99e1f9120bd8a3b8cd9efeb5fdf3bd41))
+
+### ✨ New Features
+
+* **qustodio:** add Unlock Premium patch for 182.43.0 ([585105a](https://github.com/Parideboy/morphe-patch-bundle/commit/585105ab99530f8e843967bc1fed99c2af09f539))
+* **qustodio:** rewrite requires_upgrade feature statuses to available ([8d0d982](https://github.com/Parideboy/morphe-patch-bundle/commit/8d0d982a86a9d04715fd7b5e8016ccda12feb36c))
+* **radarbot:** list premium in Morphe via a root-module notice patch ([dc5b33a](https://github.com/Parideboy/morphe-patch-bundle/commit/dc5b33a9d47af0bdbdbd8cc8ffebe4ab29edf961))
+* **targapp:** support 4.10.3 ([5167cc6](https://github.com/Parideboy/morphe-patch-bundle/commit/5167cc61f4dca16a8808976e9337941e1937c724))
+
+## [1.9.0-dev.2](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.9.0-dev.1...v1.9.0-dev.2) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **deps:** update Morphe libraries, Gradle, npm tooling, and dependency automation ([34e05a5](https://github.com/Parideboy/morphe-patch-bundle/commit/34e05a5136496126e5b1ab93d5feb693410a6b8d))
+* **deps:** update Morphe libraries, Gradle, npm tooling, and dependency automation ([688652a](https://github.com/Parideboy/morphe-patch-bundle/commit/688652ad99e1f9120bd8a3b8cd9efeb5fdf3bd41))
+
+### ✨ New Features
+
+* **qustodio:** rewrite requires_upgrade feature statuses to available ([8d0d982](https://github.com/Parideboy/morphe-patch-bundle/commit/8d0d982a86a9d04715fd7b5e8016ccda12feb36c))
+* **targapp:** support 4.10.3 ([5167cc6](https://github.com/Parideboy/morphe-patch-bundle/commit/5167cc61f4dca16a8808976e9337941e1937c724))
+
+## [1.8.2](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.8.1...v1.8.2) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **deps:** update Morphe libraries, Gradle, npm tooling, and dependency automation ([34e05a5](https://github.com/Parideboy/morphe-patch-bundle/commit/34e05a5136496126e5b1ab93d5feb693410a6b8d))
+
+## [1.9.0-dev.1](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.8.1...v1.9.0-dev.1) (2026-12-20)
+
+### ✨ New Features
+
+* **qustodio:** add Unlock Premium patch for 182.43.0 ([585105a](https://github.com/Parideboy/morphe-patch-bundle/commit/585105ab99530f8e843967bc1fed99c2af09f539))
+* **radarbot:** list premium in Morphe via a root-module notice patch ([dc5b33a](https://github.com/Parideboy/morphe-patch-bundle/commit/dc5b33a9d47af0bdbdbd8cc8ffebe4ab29edf961))
+
 ## [1.8.1](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.8.0...v1.8.1) (2026-12-18)
 
 ### 🐛 Bug Fixes

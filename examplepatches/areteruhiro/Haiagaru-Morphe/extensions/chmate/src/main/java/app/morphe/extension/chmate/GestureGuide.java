@@ -35,9 +35,11 @@ public final class GestureGuide {
     static final int DEFAULT_MIN_DIRECTIONS = 2;
     static final String INPUT_MIN_DIRECTIONS_KEY = "gestureGuideInputMinDirections";
     static final int DEFAULT_INPUT_MIN_DIRECTIONS = 1;
-    static final String HOLD_SECONDS_KEY = "gestureGuideHoldSeconds";
-    static final int DEFAULT_HOLD_SECONDS = 3;
-    static final int MAX_HOLD_SECONDS = 30;
+    private static final String LEGACY_HOLD_SECONDS_KEY = "gestureGuideHoldSeconds";
+    static final String HOLD_MILLIS_KEY = "gestureGuideHoldMillis";
+    static final int DEFAULT_HOLD_MILLIS = 1000;
+    static final int MIN_HOLD_MILLIS = 100;
+    static final int MAX_HOLD_MILLIS = 10000;
     static final int MAX_DIRECTIONS = 9;
     private static final String PRIORITY_PREFIX = "haiagaru.gesturePriority.";
     private static final String ALIAS_PREFIX = "haiagaru.multiGesture.";
@@ -53,6 +55,25 @@ public final class GestureGuide {
 
     static boolean enabled(SharedPreferences prefs, String key) {
         return prefs.getBoolean(key, prefs.getBoolean(LEGACY_KEY, false));
+    }
+
+    static int holdMillis(SharedPreferences prefs) {
+        if (prefs.contains(HOLD_MILLIS_KEY))
+            return Math.max(MIN_HOLD_MILLIS, Math.min(MAX_HOLD_MILLIS,
+                    prefs.getInt(HOLD_MILLIS_KEY, DEFAULT_HOLD_MILLIS)));
+        if (prefs.contains(LEGACY_HOLD_SECONDS_KEY))
+            return Math.max(MIN_HOLD_MILLIS, Math.min(MAX_HOLD_MILLIS,
+                    prefs.getInt(LEGACY_HOLD_SECONDS_KEY, 3) * 1000));
+        return DEFAULT_HOLD_MILLIS;
+    }
+
+    static String holdSecondsText(SharedPreferences prefs) {
+        return holdMillisText(holdMillis(prefs));
+    }
+
+    static String holdMillisText(int millis) {
+        String value = java.math.BigDecimal.valueOf(millis, 3).stripTrailingZeros().toPlainString();
+        return value.indexOf('.') >= 0 ? value : value + ".0";
     }
 
     // Bound to the native implementations by the version-specific gesture patch.
@@ -416,9 +437,8 @@ public final class GestureGuide {
                 STATES.put(view, next);
             }
         } else if (action == MotionEvent.ACTION_UP && state != null && !state.pinned) {
-            int seconds = Math.max(1, Math.min(MAX_HOLD_SECONDS,
-                    prefs.getInt(HOLD_SECONDS_KEY, DEFAULT_HOLD_SECONDS)));
-            if (candidates && event.getEventTime() - event.getDownTime() > seconds * 1000L
+            int holdMillis = GestureGuide.holdMillis(prefs);
+            if (candidates && event.getEventTime() - event.getDownTime() > holdMillis
                     && !state.choices.isEmpty() && !state.area.isEmpty()) {
                 state.end = new PointF(x, y);
                 pin(view, state);

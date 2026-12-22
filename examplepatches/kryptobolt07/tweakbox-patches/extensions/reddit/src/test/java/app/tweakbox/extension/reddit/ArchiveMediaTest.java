@@ -79,7 +79,7 @@ public class ArchiveMediaTest {
                 + "\"dead\":{\"status\":\"failed\",\"e\":\"Image\"}}}");
         assertEquals(ArchiveMedia.Kind.GALLERY, ArchiveMedia.kind(p));
         assertTrue(ArchiveMedia.media(p) == JSONObject.NULL);
-        JSONArray items = ((JSONObject) ArchiveMedia.gallery(p)).getJSONArray("items");
+        JSONArray items = ((JSONObject) ArchiveGallery.gallery(p)).getJSONArray("items");
         assertEquals(2, items.length());
         JSONObject first = items.getJSONObject(0);
         assertEquals("PostGalleryItem", first.getString("__typename"));
@@ -266,7 +266,7 @@ public class ArchiveMediaTest {
         assertEquals(ArchiveMedia.Kind.TEXT, ArchiveMedia.kind(p));
         assertNull(ArchiveMedia.cell(p, T3, false, null));
         assertTrue(ArchiveMedia.media(p) == JSONObject.NULL);
-        assertTrue(ArchiveMedia.gallery(p) == JSONObject.NULL);
+        assertTrue(ArchiveGallery.gallery(p) == JSONObject.NULL);
     }
 
     @Test
@@ -301,18 +301,18 @@ public class ArchiveMediaTest {
                 + "\"mp4\":\"https://external-preview.redd.it/g.mp4\"}},"
                 + "\"bad\":{\"status\":\"failed\",\"e\":\"Image\"},"
                 + "\"vid\":{\"status\":\"valid\",\"e\":\"RedditVideo\",\"dashUrl\":\"https://v.redd.it/x\"}}");
-        JSONObject image = ArchiveMedia.mediaElement("img1", meta);
+        JSONObject image = ArchiveGallery.mediaElement("img1", meta);
         assertEquals("img", image.getString("e"));
         assertEquals("img1", image.getString("id"));
         assertEquals(2, image.length());
-        JSONObject gif = ArchiveMedia.mediaElement("giphy%7CGG", meta);
+        JSONObject gif = ArchiveGallery.mediaElement("giphy%7CGG", meta);
         assertEquals("gif", gif.getString("e"));
         assertEquals("giphy|GG", gif.getString("id"));
-        assertNull(ArchiveMedia.mediaElement("bad", meta));
-        assertNull(ArchiveMedia.mediaElement("vid", meta));
-        assertNull(ArchiveMedia.mediaElement("missing", meta));
+        assertNull(ArchiveGallery.mediaElement("bad", meta));
+        assertNull(ArchiveGallery.mediaElement("vid", meta));
+        assertNull(ArchiveGallery.mediaElement("missing", meta));
 
-        JSONArray assets = ArchiveMedia.richtextMedia(meta, Arrays.asList("giphy|GG", "img1", "img1", "bad"));
+        JSONArray assets = ArchiveGallery.richtextMedia(meta, Arrays.asList("giphy|GG", "img1", "img1", "bad"));
         assertEquals(2, assets.length());
         JSONObject giphy = assets.getJSONObject(0);
         assertEquals("ImageAsset", giphy.getString("__typename"));
@@ -328,33 +328,33 @@ public class ArchiveMediaTest {
         assertEquals("https://i.redd.it/img1.jpg", photo.getString("url"));
         assertEquals("image/jpg", photo.getString("mimetype"));
         assertEquals("https://p/i216", photo.getJSONObject("medium").getString("url"));
-        assertEquals(2, ArchiveMedia.richtextMedia(meta).length());
+        assertEquals(2, ArchiveGallery.richtextMedia(meta).length());
     }
 
     @Test
     public void previewLinksResolveToMediaIdsAndUsedIdsReadTheDocument() throws Exception {
         JSONObject meta = new JSONObject("{\"AbC123\":{\"status\":\"valid\",\"e\":\"Image\",\"m\":\"image/png\","
                 + "\"s\":{\"x\":10,\"y\":10,\"u\":\"https://p/s\"}}}");
-        assertEquals("AbC123", ArchiveMedia.key("https://preview.redd.it/abc123.png?width=640&amp;s=z", meta));
-        assertNull(ArchiveMedia.key("https://example.com/abc123.png", meta));
-        assertEquals("img", ArchiveMedia.mediaElement("https://preview.redd.it/AbC123.png?x=1", meta).getString("e"));
+        assertEquals("AbC123", ArchiveGallery.key("https://preview.redd.it/abc123.png?width=640&amp;s=z", meta));
+        assertNull(ArchiveGallery.key("https://example.com/abc123.png", meta));
+        assertEquals("img", ArchiveGallery.mediaElement("https://preview.redd.it/AbC123.png?x=1", meta).getString("e"));
 
         String document = "{\"document\":[{\"e\":\"par\",\"c\":[{\"e\":\"gif\",\"id\":\"giphy|a\"}]},"
                 + "{\"e\":\"img\",\"id\":\"AbC123\"},{\"e\":\"list\",\"c\":[{\"e\":\"li\",\"c\":[{\"e\":\"par\","
                 + "\"c\":[{\"e\":\"img\",\"id\":\"zz\"}]}]}]}]}";
-        assertEquals(Arrays.asList("giphy|a", "AbC123", "zz"), ArchiveMedia.usedIds(document));
-        assertTrue(ArchiveMedia.usedIds("not json").isEmpty());
-        assertFalse(ArchiveMedia.richtextMedia(meta, ArchiveMedia.usedIds(document)).length() == 0);
-        assertNotNull(ArchiveMedia.asset("AbC123", meta));
-        assertNull(ArchiveMedia.asset("zz", meta));
+        assertEquals(Arrays.asList("giphy|a", "AbC123", "zz"), ArchiveGallery.usedIds(document));
+        assertTrue(ArchiveGallery.usedIds("not json").isEmpty());
+        assertFalse(ArchiveGallery.richtextMedia(meta, ArchiveGallery.usedIds(document)).length() == 0);
+        assertNotNull(ArchiveGallery.asset("AbC123", meta));
+        assertNull(ArchiveGallery.asset("zz", meta));
     }
 
     @Test
     public void emoteStickersUseTheirOwnImageUrl() throws Exception {
         JSONObject meta = new JSONObject("{\"emote|t5_abc|99\":{\"status\":\"valid\",\"e\":\"Image\",\"t\":\"sticker\","
                 + "\"m\":\"image/png\",\"s\":{\"x\":60,\"y\":60,\"u\":\"https://styles.example/emote.png\"}}}");
-        assertEquals("img", ArchiveMedia.mediaElement("emote|t5_abc|99", meta).getString("e"));
+        assertEquals("img", ArchiveGallery.mediaElement("emote|t5_abc|99", meta).getString("e"));
         assertEquals("https://styles.example/emote.png",
-                ArchiveMedia.asset("emote|t5_abc|99", meta).getString("url"));
+                ArchiveGallery.asset("emote|t5_abc|99", meta).getString("url"));
     }
 }

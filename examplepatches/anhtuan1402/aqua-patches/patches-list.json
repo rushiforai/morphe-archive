@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.21.1",
+  "version": "1.22.1",
   "patches": [
     {
-      "name": "Ad-Free & Privacy Suite",
-      "description": "Removes History ads and upsell clutter, blocks telemetry/Sentry screenshots, enables Ghost mode (Lockets & Chat), EXIF scrubbing, watermark removal, screenshot privacy, and keeping deleted Lockets (configurable in Aqua Settings).",
+      "name": "60s video recording",
+      "description": "Unlocks video recording up to 60 seconds and safely guards RECORD_AUDIO permission.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -231,33 +231,6 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Camera Pro, Film Filters & Photobooth",
-      "description": "Unlocks 60s video recording, high-quality captures, silent shutter, no-crop photo fit, GLES2 live Film & Lens filters, and iOS-style viewfinder Photobooth.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.5.2",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Android 8.1+ (universal)"
             }
           ]
         }
@@ -791,6 +764,33 @@
       "options": []
     },
     {
+      "name": "Film filters & live preview",
+      "description": "Adds iOS-style Film & Lens filters with GLES2 live viewfinder preview, silent shutter, and high-quality capture grading.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Android 8.1+ (universal)"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Gboard Signature Bypass",
       "description": "Bypasses Gboard's internal APK signature whitelist check so renamed or re-signed builds work properly.",
       "default": true,
@@ -825,8 +825,35 @@
       "options": []
     },
     {
+      "name": "Ghost mode (Lockets & Chat)",
+      "description": "Prevents sending viewed/read receipts for Lockets and group chats (configurable in Aqua Settings).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Android 8.1+ (universal)"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide Facebook ads, suggestions & Reels",
-      "description": "Filters Sponsored posts, Multi-Ads, People You May Know, Suggested Pages, Feed Reels/Stories, and provides Friends-only Focus Mode in Aqua Settings.",
+      "description": "Filters Sponsored posts (including outlined 583+ batch feed funnel), Reels/Watch video ad pools, Multi-Ads, People You May Know, Suggested Pages, Feed Reels/Stories, and provides Friends-only Focus Mode in Aqua Settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -854,6 +881,33 @@
               "isExperimental": false,
               "minSdk": 30,
               "description": "Android 11+"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Locket ads & telemetry",
+      "description": "Removes History ads and upsell clutter, and blocks Sentry screenshot/telemetry capture.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Android 8.1+ (universal)"
             }
           ]
         }
@@ -1377,6 +1431,69 @@
       "options": []
     },
     {
+      "name": "Keep custom Facebook app icon",
+      "description": "Prevents Facebook's component manager from resetting a custom launcher icon alias back to the default icon.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.facebook.katana",
+          "name": "Facebook",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0866FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "590.1.0.55.111",
+              "versionCodes": {
+                "ARM64_V8A": 708024899
+              },
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Android 11+ (480dpi, arm64-v8a)"
+            },
+            {
+              "version": "590.0.0.3.111",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": "Android 11+"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep deleted Lockets",
+      "description": "Prevents Locket from purging deleted moments from your local History cache.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Android 8.1+ (universal)"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Keep recalled messages",
       "description": "Keep and restore received messages (including live and offline/deferred recalls) with a clear recalled badge beside the sent time when enabled in Aqua Settings.",
       "default": true,
@@ -1549,6 +1666,33 @@
       "options": []
     },
     {
+      "name": "Live WebP frames & Photobooth",
+      "description": "Adds live WebP camera frame overlays (Locket.vn, iOS, Idol, Mascots) and multi-shot Photobooth mode.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Android 8.1+ (universal)"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Native signature fix",
       "description": "Allow Zalo ARM64 to start after patching and re-signing. ARMv7 is not supported.",
       "default": true,
@@ -1576,6 +1720,33 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "No-crop photo fit",
+      "description": "Allows uploading full uncropped photos with a blurred background fit instead of forcing a square crop.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Android 8.1+ (universal)"
             }
           ]
         }
@@ -1803,6 +1974,60 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove share watermarks",
+      "description": "Removes the Locket watermark from shared photos and videos (configurable in Aqua Settings).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Android 8.1+ (universal)"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Scrub EXIF metadata",
+      "description": "Strips GPS location and device EXIF metadata from photos before uploading.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.5.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Android 8.1+ (universal)"
             }
           ]
         }

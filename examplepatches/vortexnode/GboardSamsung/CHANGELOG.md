@@ -1,3 +1,39 @@
+## [4.26.0](https://github.com/vortexnode/GboardSamsung/compare/v4.25.1...v4.26.0) (2026-12-21)
+
+### ✨ New Features
+
+* **about:** simplify info card and add Vortex Node credits footer (4.26.0-test5) ([abc14dd](https://github.com/vortexnode/GboardSamsung/commit/abc14dd747f3093bc5f22797e4581456a9d58374))
+* **emoji-bar:** add One UI per-app picker for fast-access emoji bar [4.26.0-test12] ([1465eb3](https://github.com/vortexnode/GboardSamsung/commit/1465eb3b6507c907465dc2b8a9fa6a6a648ea2cc))
+* **emoji-kitchen:** add Emoji Kitchen Browse ([#84](https://github.com/vortexnode/GboardSamsung/issues/84)) and harden key effects ([#80](https://github.com/vortexnode/GboardSamsung/issues/80), [#83](https://github.com/vortexnode/GboardSamsung/issues/83)) [4.26.0-test11] ([1a0db3c](https://github.com/vortexnode/GboardSamsung/commit/1a0db3c49e7cd201868090fb4f8fa7293fb2b751))
+* **fast-access-bar,ui:** exact One UI 8 switch width, QUERY_ALL_PACKAGES, restart badge and toolbar title (4.26.0-test14) ([028f8cd](https://github.com/vortexnode/GboardSamsung/commit/028f8cdcf14d2fd1ae94c00e37ade4c8c94ac095))
+* **fast-access-bar,ui:** One UI blue, cached lazy icons, visible cursor and stable keyboard layout (4.26.0-test17) ([49222e4](https://github.com/vortexnode/GboardSamsung/commit/49222e404a0f2ee9c3a0261a8eb248d75b06bd20))
+* hook onUpdateCursorAnchorInfo for near-cursor loupe and disable conflicting center-lock (4.26.0-test19) ([09f3beb](https://github.com/vortexnode/GboardSamsung/commit/09f3bebacffab818721edbca7a4ddab0e862a832))
+* **liquid-glass:** allow Keys Cafe key effects ([#78](https://github.com/vortexnode/GboardSamsung/issues/78)) [4.26.0-test7] ([2cf6596](https://github.com/vortexnode/GboardSamsung/commit/2cf65963ad9c64dfa2b5fb86cd379724c019415e))
+* localize top emoji bar (20 locales) and add near-cursor circular magnifier option (4.26.0-test18) ([d75c692](https://github.com/vortexnode/GboardSamsung/commit/d75c69259219f57a885f0ba9693d36169534baaf))
+* **settings:** port SBrowserX-style What's New, History, About and Support UI (4.26.0-dev) ([d685e8b](https://github.com/vortexnode/GboardSamsung/commit/d685e8b7036a596fd87313d28645e34bb1a2e3b9))
+* **settings:** streamline bottom section and polish About dialog (4.26.0-test4) ([11e2fec](https://github.com/vortexnode/GboardSamsung/commit/11e2fec7146241981ac86434a4c23409c7d58688))
+* **ui,fast-access-bar:** One UI 8 switches, unified list card, stock guard and search UX (4.26.0-test13) ([8c50df0](https://github.com/vortexnode/GboardSamsung/commit/8c50df0b1a6549c533cd50e0ba122e15f2ebc3ea))
+
+### 🔧 Improvements
+
+* **fast-access-bar),fix(ui:** 120fps bitmap icons + paging and exact One UI 8 switch inset (4.26.0-test16) ([5987f01](https://github.com/vortexnode/GboardSamsung/commit/5987f01b803d69f7a2c3a3337e3dee612b3ba74a))
+
+### 🐛 Bug Fixes
+
+* add fast access bar entry to settings search index snapshot (4.26.0-test18) ([e3a6f02](https://github.com/vortexnode/GboardSamsung/commit/e3a6f02afe1383933835efe2afc0aed7c556864d))
+* **fast-access-bar:** use GboardPatchesSettings runtime contract (4.26.0-test12) ([c0e60cb](https://github.com/vortexnode/GboardSamsung/commit/c0e60cb29b1d7f1f693435cb555a13d92f996879))
+* **flag-family:** move EMOJI_KITCHEN_BROWSE to ALL_FLAG_FAMILY_RUNTIME_CALLS [4.26.0-test11] ([437cfd9](https://github.com/vortexnode/GboardSamsung/commit/437cfd9136b21db33e08ff73e9a70c226525c5b3))
+* **frosted-glass:** cap chip and key opacity by original alpha ([#71](https://github.com/vortexnode/GboardSamsung/issues/71)) (4.26.0-test6) ([c2ef1d7](https://github.com/vortexnode/GboardSamsung/commit/c2ef1d7272f19d5d1c8ccc207aa4dc6eef160132))
+* **keyeffects:** ignore empty taps ([#80](https://github.com/vortexnode/GboardSamsung/issues/80)) and add delete-hold feedback ([#81](https://github.com/vortexnode/GboardSamsung/issues/81)) ([1b50aae](https://github.com/vortexnode/GboardSamsung/commit/1b50aae5bdbbdc0339d843e3a8097009f355a6b8))
+* **liquidglass,keyeffects:** clip underlay to key gaps, keep color under glass shader, release goo on pickers ([#78](https://github.com/vortexnode/GboardSamsung/issues/78)) ([0c4ad56](https://github.com/vortexnode/GboardSamsung/commit/0c4ad568013b0922881614c5a4121d77e60714ae))
+* **settings:** fix empty UI strings and adapt dialogs to native GboardSamsung palette ([6eb39af](https://github.com/vortexnode/GboardSamsung/commit/6eb39af2335b23a19eda0d77eca6152604d032b7))
+* **settings:** restore unit test guards for SBrowserX UI overlay ([e6a720d](https://github.com/vortexnode/GboardSamsung/commit/e6a720dc50c47e3dbcd55e02cfb2eae112e8e961))
+* **top-row:** vertically center letters when number hints are hidden ([#76](https://github.com/vortexnode/GboardSamsung/issues/76)) ([d9d0818](https://github.com/vortexnode/GboardSamsung/commit/d9d08180d72bf81c1e508935f68dc0ebb39208ae))
+* **ui,fast-access-bar:** exact pixel-measured One UI 8 switch size and [#0](https://github.com/vortexnode/GboardSamsung/issues/0)B66FF accent (4.26.0-test15) ([93f8080](https://github.com/vortexnode/GboardSamsung/commit/93f80809f4228a322e7c61d50e55f422f6c2e9e8)), closes [#0B66FF](https://github.com/vortexnode/GboardSamsung/issues/0B66FF)
+* unify magnifier pill style, tighten cursor gap, refine caret (4.26.0-test20) ([824b438](https://github.com/vortexnode/GboardSamsung/commit/824b438a9d70dba8cb791955a68202a8074721ea))
+* update settings search index snapshot for near-cursor magnifier (4.26.0-test18) ([dab797b](https://github.com/vortexnode/GboardSamsung/commit/dab797be6034131ec70764ca1bfe8f162d84a789))
+* use Morphe classDefForEach API in GboardCursorAnchorInfoBytecodePatch (4.26.0-test19) ([8aaa012](https://github.com/vortexnode/GboardSamsung/commit/8aaa012199b6994970f208b51369c7c9cbdccc78))
+
 ## [4.25.1](https://github.com/vortexnode/GboardSamsung/compare/v4.25.0...v4.25.1) (2026-12-17)
 
 ### Hotfix

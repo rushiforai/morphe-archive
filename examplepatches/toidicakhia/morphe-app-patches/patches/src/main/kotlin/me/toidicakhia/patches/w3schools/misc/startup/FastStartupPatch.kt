@@ -1,7 +1,8 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/startup/FastStartupPatch.kt
 package me.toidicakhia.patches.w3schools.misc.startup
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_SYSTEM
@@ -47,7 +48,7 @@ internal fun fastStartupRules(): List<ChunkRule> {
 }
 
 @Suppress("unused")
-val fastStartupPatch = rawResourcePatch(
+val fastStartupPatch = patch(
     name = "Fast startup",
     description = "Boots immediately from cached app config and refreshes in the background instead of blocking cold startup on network. Trade-off: remote config changes apply on the next launch. Can be toggled on/off in Settings -> W3Schools patches.",
     default = true,

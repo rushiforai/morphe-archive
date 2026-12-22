@@ -8,9 +8,8 @@ Every patch is on by default. Morphe Manager groups them by category.
 
 | Category | Patch | Default | What it does |
 |---|---|---|---|
-| Ads & promotions | Hide Moovit+ banner | On | Removes the My Moovit+ banner and the Ad-Free Version item from the menu. |
+| Ads & promotions | Hide Moovit+ upsell | On | Removes the My Moovit+ banner and the Ad-Free Version item from the menu, and the Moovit+ tab from the navigation bar. |
 | Ads & promotions | Hide menu web links | On | Removes the web links the server adds to the menu, such as the eSIM offer and Improve your city. |
-| Navigation bar | Hide Moovit+ tab | On | Removes the Moovit+ tab from the navigation bar. |
 | Premium | Premium unlock | On | Unlocks Moovit Plus (ad-free and every locked feature), removes its paywall screen and promo banner and does not start the ad networks. |
 | Privacy | Disable analytics | On | Turns off analytics and tracking (Moovit's own event recorder, Firebase, Facebook App Events, AppsFlyer, Braze, the Button SDK and RevenueCat). |
 

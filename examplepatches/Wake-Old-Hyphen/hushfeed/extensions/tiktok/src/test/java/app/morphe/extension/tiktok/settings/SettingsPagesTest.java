@@ -18,6 +18,7 @@ import android.widget.TextView;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.tiktok.UiCapture;
+import app.morphe.extension.tiktok.settings.preference.RegionCheckPreference;
 import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment;
 import app.morphe.extension.tiktok.settings.preference.SettingsMenuPreference;
 import app.morphe.extension.tiktok.settings.preference.SettingsSearchEntryPreference;
@@ -117,6 +118,22 @@ public class SettingsPagesTest {
                 assertFalse(heading + " heads nothing without its patches", heading.equals("Your feed")
                         || heading.equals("Conversations") || heading.equals("Saving and sharing"));
             }
+        }
+    }
+
+    @Test public void highlightsAloneStillHasAProfileHeadingInApp() throws Exception {
+        for (Field flag : statuses.keySet()) flag.setBoolean(null, false);
+        SettingsStatus.storyHighlightsEnabled = true;
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            TikTokPreferenceFragment home = attachHome(activity);
+            assertTrue(reachableMenuTitles(home).contains("App"));
+            openMenu(activity, home, "section_behavior");
+            ListView list = home.getView().findViewById(android.R.id.list);
+            int row = positionOf(list, Settings.STORY_HIGHLIGHTS.key);
+            assertTrue(row > 0);
+            assertEquals("Profile", ((Preference) list.getItemAtPosition(row - 1)).getTitle());
         }
     }
 
@@ -491,6 +508,49 @@ public class SettingsPagesTest {
         }
     }
 
+    @Test public void everyCategoryShowsAllItsRowsInOrderUnderItsHeading() {
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            TikTokPreferenceFragment home = attachHome(activity);
+            ListView list = home.getView().findViewById(android.R.id.list);
+            int opened = 0;
+            for (var menu : menuRows(home)) {
+                String key = menu.getKey();
+                if (!key.startsWith("section_")) continue;
+                openMenu(activity, home, key);
+                int position = positionOf(list, key) + 1;
+                for (int i = 0; i < menu.getPreferenceCount(); i++) {
+                    Preference row = menu.getPreference(i);
+                    if (row instanceof RegionCheckPreference && !RegionCheckPreference.shows()) continue;
+                    assertSame(key + " row " + i, row, list.getItemAtPosition(position++));
+                }
+                assertEquals(key + " has extra rows", position, list.getCount());
+                collapseMenu(activity, home, key);
+                opened++;
+            }
+            assertEquals(15, opened);
+        }
+    }
+
+    @Test public void theFeedScreenKeepsFullScreenAndClearDisplayChoicesTogether() {
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            TikTokPreferenceFragment page = attachSection(activity, "INTERFACE");
+            ListView list = page.getView().findViewById(android.R.id.list);
+            int button = positionOf(list, Settings.HIDE_FULLSCREEN_BUTTON.key);
+            assertTrue(button > 0);
+            assertEquals(button + 1, positionOf(list, Settings.FULL_SCREEN_IN_HOLD_MENU.key));
+            assertEquals(button + 2, positionOf(list, Settings.HIDE_FEED_REPORT_BUTTON.key));
+            int keep = positionOf(list, Settings.KEEP_CLEAR_DISPLAY_SEEK_BAR.key);
+            assertTrue(keep > 0);
+            assertEquals(keep + 1, positionOf(list, Settings.HIDE_VIDEO_PROGRESS_BAR.key));
+            assertEquals(keep + 2, positionOf(list, Settings.HIDE_STATUS_BAR_IN_CLEAR_DISPLAY.key));
+            assertEquals(keep + 3, positionOf(list, Settings.REMEMBER_CLEAR_DISPLAY_ON_SCROLL.key));
+        }
+    }
+
     @Test public void aCategoryPageShowsItsRowsUnderItsHeadAndTheNextPageFoldsIt() {
         try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
             Activity activity = owner.get();
@@ -644,6 +704,47 @@ public class SettingsPagesTest {
 
     @Test @Config(sdk = 29, qualifiers = "w390dp-h844dp-notnight-mdpi")
     public void compactReferencePagesRenderInLightTheme() throws Exception { captureReferencePages("light"); }
+
+    @Test @Config(sdk = 29, qualifiers = "w390dp-h844dp-night-mdpi")
+    public void commentSheetOpacitySliderOnlyNeedsVideoOverlays() throws Exception {
+        var opacity = Settings.COMMENT_SHEET_OPACITY;
+        int before = opacity.savedValue();
+        try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            SettingsStatus.videoOverlaysEnabled = false;
+            assertNull(attachSection(activity, "COMMENTS").findPreference(opacity.key));
+            SettingsStatus.videoOverlaysEnabled = true;
+            SettingsStatus.commentToolsEnabled = false;
+            opacity.save(70);
+            TikTokPreferenceFragment page = attachSection(activity, "COMMENTS");
+            var row = (android.preference.EditTextPreference) page.findPreference(opacity.key);
+            assertNotNull(row);
+            assertTrue(row.isEnabled());
+            ListView list = page.getView().findViewById(android.R.id.list);
+            int position = positionOf(list, opacity.key);
+            assertTrue(position >= 0);
+            list.setSelection(position);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertTrue(list.performItemClick(list.getChildAt(position - list.getFirstVisiblePosition()),
+                    position, list.getAdapter().getItemId(position)));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            var dialog = (android.app.AlertDialog) row.getDialog();
+            View decor = dialog.getWindow().getDecorView();
+            var slider = (SeekBar) viewWithContentDescription(decor, row.getTitle().toString());
+            assertNotNull(slider);
+            assertEquals(60, slider.getMax());
+            assertEquals(30, slider.getProgress());
+            UiCapture.save(decor, "comment-sheet-opacity.png", 390, 844);
+            row.getEditText().setText("85");
+            assertEquals(45, slider.getProgress());
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(85, opacity.savedValue().intValue());
+        } finally {
+            opacity.save(before);
+        }
+    }
 
     @Test @Config(sdk = 29, qualifiers = "w390dp-h844dp-night-mdpi")
     public void sharePanelIsAvailableOnlyWithCommentTools() throws Exception {

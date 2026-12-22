@@ -13,7 +13,7 @@ Third-party patch source for Morphe (never use "Morphe" in project branding). Fo
 
 ## Responsibilities across the repository
 
-Keep each file focused on one job, including patch hooks, extensions, tools, build scripts, tests, documentation and skills. Before adding a behaviour, ask what owns the state, what can be tested separately and what changes for a different reason. Extract independent work behind a small interface. Keep closely related helpers together. There is no line cap. Review `code-focus` and `doc-budget` prompts during verification. See [review guidance](docs/README.md#review-prompts).
+Keep each file focused on one job, including patch hooks, extensions, tools, build scripts, tests, documentation and skills. Before adding a behaviour, ask what owns the state, what can be tested separately and what changes for a different reason. Extract independent work behind a small interface. Keep closely related helpers together. There is no line cap. Review optional `file-growth`, `code-focus` and `doc-budget` prompts during verification. See [review guidance](docs/README.md#review-prompts).
 
 ## Loops
 

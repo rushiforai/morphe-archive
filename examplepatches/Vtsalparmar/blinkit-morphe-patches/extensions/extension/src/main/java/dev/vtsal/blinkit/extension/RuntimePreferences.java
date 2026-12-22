@@ -25,6 +25,11 @@ public final class RuntimePreferences {
         // A saved false remains false after update.
         return p!=null&&applied!=null&&applied.getBoolean(PREFIX+key,false)&&p.getBoolean(key,true);
     }
+    public static boolean amoledEnabled(){
+        SharedPreferences p=prefs;
+        Bundle applied=installed;
+        return p!=null&&applied!=null&&applied.getBoolean(PREFIX+"amoled",false)&&p.getBoolean("amoled",false);
+    }
     public static void set(Context c,String key,boolean value) {
         if(prefs==null&&c.getApplicationContext() instanceof Application)install((Application)c.getApplicationContext());
         SharedPreferences p=prefs;

@@ -80,7 +80,7 @@ jobs:
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    permissions: { contents: read, packages: read }
+    permissions: { contents: read }
     outputs:
       artifact: ${{ steps.check.outputs.artifact }}
       sha256: ${{ steps.check.outputs.sha256 }}
@@ -98,9 +98,6 @@ jobs:
       # No signing key here, so the Gradle plugin leaves the bundle unsigned; morphe-sign signs it.
       - run: ./gradlew --no-build-cache "-Pversion=$VERSION" check :patches:buildAndroid
         working-directory: ecosystems/morphe
-        env:
-          ORG_GRADLE_PROJECT_githubPackagesUsername: ${{ github.actor }}
-          ORG_GRADLE_PROJECT_githubPackagesPassword: ${{ github.token }}
       - id: check
         name: Check the bundle
         run: |

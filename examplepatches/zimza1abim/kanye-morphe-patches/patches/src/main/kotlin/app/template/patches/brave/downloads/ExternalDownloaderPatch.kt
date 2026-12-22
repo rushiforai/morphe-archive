@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -13,7 +14,17 @@ import app.template.patches.brave.PreferenceSetSummaryFingerprint
 import app.template.patches.brave.BRAVE_PACKAGE_NAME
 import app.template.patches.brave.addStrings
 import app.template.patches.brave.ensureActivity
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import java.io.File
 
 private const val RUNTIME = "Lapp/fontism/extension/brave/BraveExternalDownloader;"
@@ -22,6 +33,9 @@ private const val DOWNLOAD_ITEM = "Lorg/chromium/chrome/browser/download/Downloa
 private const val GURL = "Lorg/chromium/url/GURL;"
 private const val PREFERENCE = "Landroidx/preference/Preference;"
 private const val SETTINGS = "Lorg/chromium/chrome/browser/download/settings/BraveDownloadSettings;"
+private const val CONTEXT_MENU_PARAMS =
+    "Lorg/chromium/components/embedder_support/contextmenu/ContextMenuParams;"
+private const val JNI_NATIVES = "LJ/N;"
 
 /** This patch is verified only against Brave 1.102.72. Other Brave patches keep the shared list. */
 private fun braveExternalDownloaderCompatibility() = Compatibility(
@@ -45,12 +59,59 @@ private object AndroidDownloadFingerprint : Fingerprint(
     parameters = listOf(GURL, "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", GURL),
 )
 
+/**
+ * Native code calls this when a download starts from a tab that has nothing else to show, such as
+ * a link opened from another app. The downloads screen it opens would cover the picker.
+ */
+private object OpenDownloadsPageFingerprint : Fingerprint(
+    definingClass = "Lorg/chromium/chrome/browser/download/DownloadManagerService;",
+    name = "openDownloadsPage",
+    returnType = "V",
+    parameters = listOf("Lorg/chromium/chrome/browser/profiles/OtrProfileId;", "I"),
+)
+
+/** Brave's "Download again?" prompt for a file it already has. Native code waits for the answer. */
+private object DuplicateDialogFingerprint : Fingerprint(
+    definingClass = "Lorg/chromium/chrome/browser/download/DuplicateDownloadDialogBridge;",
+    name = "showDialog",
+    returnType = "V",
+)
+
 private object DownloadSettingsCreateFingerprint : Fingerprint(
     definingClass = SETTINGS,
     returnType = "V",
     parameters = listOf("Landroid/os/Bundle;"),
     strings = listOf("automatically_open_when_possible", "enable_parallel_downloading"),
 )
+
+/**
+ * The context menu populator's click handler. The populator is the class that reads a
+ * ContextMenuParams field and whose (int)boolean handler reaches the JNI dispatcher for the native
+ * download of a saved link, image or video. Identifying it by structure keeps the obfuscated class
+ * name out of the patch.
+ */
+private fun BytecodePatchContext.contextMenuClickMethod(): MutableMethod {
+    val matches = mutableListOf<MutableMethod>()
+    classDefForEach { classDef ->
+        if (classDef.fields.none { it.type == CONTEXT_MENU_PARAMS }) return@classDefForEach
+        classDef.methods.forEach { method ->
+            if (AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "Z") return@forEach
+            if (method.parameterTypes.map(CharSequence::toString) != listOf("I")) return@forEach
+            val startsNativeDownload = method.implementation?.instructions?.any { instruction ->
+                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                reference?.definingClass == JNI_NATIVES && reference.name == "VJOOZ"
+            } == true
+            if (!startsNativeDownload) return@forEach
+            val mutable = mutableClassDefBy(classDef.type)
+            matches += mutable.methods.single {
+                it.name == method.name && it.returnType == method.returnType &&
+                    it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
+            }
+        }
+    }
+    return matches.singleOrNull()
+        ?: throw PatchException("Context menu download click not found: ${matches.size} matches")
+}
 
 private val externalDownloaderHooksPatch = bytecodePatch {
     compatibleWith(braveExternalDownloaderCompatibility())
@@ -92,6 +153,102 @@ private val externalDownloaderHooksPatch = bytecodePatch {
             """,
         )
 
+        // Brave asks "Download again?" before it creates a download whose file already exists.
+        // While the external downloader is on, answer yes for Brave so the download reaches
+        // onDownloadItemCreated, where the picker or the chosen app takes it. The answer uses the
+        // same native callback Brave's own early exit in showDialog uses, found by its shape.
+        val duplicate = DuplicateDialogFingerprint.match().method
+        val duplicateImpl = duplicate.implementation ?: throw PatchException("showDialog has no code")
+        val duplicateInstructions = duplicateImpl.instructions.toList()
+        fun methodRef(i: com.android.tools.smali.dexlib2.iface.instruction.Instruction) =
+            (i as? ReferenceInstruction)?.reference as? MethodReference
+        val answerIndex = duplicateInstructions.indices.singleOrNull { index ->
+            val ref = methodRef(duplicateInstructions[index]) ?: return@singleOrNull false
+            duplicateInstructions[index].opcode in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE) &&
+                ref.definingClass == JNI_NATIVES &&
+                ref.returnType == "V" && ref.parameterTypes.map { it.toString() } == listOf("I", "J", "J", "Z")
+        } ?: throw PatchException("showDialog native answer not found")
+        val answer = duplicateInstructions[answerIndex]
+        // The selector reaches the call's first register directly or through register moves.
+        var selectorRegister = when (answer) {
+            is RegisterRangeInstruction -> answer.startRegister
+            is FiveRegisterInstruction -> answer.registerC
+            else -> throw PatchException("showDialog native answer has an unexpected format")
+        }
+        var selector: NarrowLiteralInstruction? = null
+        for (index in answerIndex - 1 downTo 0) {
+            val instruction = duplicateInstructions[index]
+            if (instruction !is OneRegisterInstruction || instruction.registerA != selectorRegister) continue
+            if (instruction is NarrowLiteralInstruction) {
+                selector = instruction
+                break
+            }
+            if (instruction.opcode in setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16) &&
+                instruction is TwoRegisterInstruction
+            ) {
+                selectorRegister = instruction.registerB
+                continue
+            }
+            break
+        }
+        if (selector == null) throw PatchException("showDialog native selector not found")
+        val pointer = duplicateInstructions.subList(0, answerIndex).lastOrNull { instruction ->
+            val ref = methodRef(instruction)
+            instruction.opcode == Opcode.INVOKE_STATIC && ref != null && ref.returnType == "J" &&
+                ref.parameterTypes.size == 1 && ref.parameterTypes[0].toString().startsWith("Lorg/jni_zero/Jni")
+        }?.let { methodRef(it) } ?: throw PatchException("showDialog native pointer not found")
+        val pointerField = duplicateInstructions.subList(0, answerIndex).lastOrNull { instruction ->
+            val ref = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.IGET_OBJECT && ref?.type == "Lorg/jni_zero/JniRawPtr;"
+        }?.let { (it as ReferenceInstruction).reference as FieldReference }
+            ?: throw PatchException("showDialog bridge pointer not found")
+        // this, window, path, page URL, size (2), exists, profile, callback (2).
+        if (duplicate.parameterTypes.size != 7 || duplicateImpl.registerCount < 10 + 6) {
+            throw PatchException("Unexpected showDialog registers: ${duplicateImpl.registerCount}")
+        }
+        val answerRef = methodRef(answer)!!
+        duplicate.addInstructions(
+            0,
+            """
+                move-object/from16 v0, p7
+                move-wide/from16 v1, p4
+                invoke-static {v0, v1, v2}, $RUNTIME->acceptDuplicate(Ljava/lang/Object;J)Z
+                move-result v0
+                if-eqz v0, :brave_external_duplicate
+                const v0, ${selector.narrowLiteral}
+                move-object/from16 v1, p0
+                iget-object v1, v1, ${pointerField.definingClass}->${pointerField.name}:${pointerField.type}
+                invoke-static {v1}, ${pointer.definingClass}->${pointer.name}(${pointer.parameterTypes[0]})J
+                move-result-wide v1
+                move-wide/from16 v3, p8
+                const/4 v5, 0x1
+                invoke-static/range {v0 .. v5}, ${answerRef.definingClass}->${answerRef.name}(IJJZ)V
+                return-void
+                :brave_external_duplicate
+                nop
+            """,
+        )
+
+        val downloadsPage = OpenDownloadsPageFingerprint.match().method
+        val downloadsPageImpl = downloadsPage.implementation
+            ?: throw PatchException("openDownloadsPage has no code")
+        if (!AccessFlags.STATIC.isSet(downloadsPage.accessFlags) ||
+            downloadsPageImpl.registerCount <= downloadsPage.parameterTypes.size
+        ) {
+            throw PatchException("Unexpected openDownloadsPage shape: ${downloadsPageImpl.registerCount} registers")
+        }
+        downloadsPage.addInstructions(
+            0,
+            """
+                invoke-static {}, $RUNTIME->skipDownloadsPage()Z
+                move-result v0
+                if-eqz v0, :brave_external_page
+                return-void
+                :brave_external_page
+                nop
+            """,
+        )
+
         val settings = DownloadSettingsCreateFingerprint.match().method
         val settingsImpl = settings.implementation ?: throw PatchException("BraveDownloadSettings create has no code")
         val returns = settingsImpl.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_VOID }
@@ -102,7 +259,29 @@ private val externalDownloaderHooksPatch = bytecodePatch {
             "invoke-static {p0}, $RUNTIME->bindSettings(Ljava/lang/Object;)V",
         )
 
-        val symbols = resolveDownloadSymbols()
+        // Context menu "save link as", "save image" and "save video" start the native download
+        // from this click handler; handling the click here keeps Brave's download from starting.
+        val menuClick = contextMenuClickMethod()
+        val menuImpl = menuClick.implementation ?: throw PatchException("Context menu click has no code")
+        if (menuImpl.registerCount < menuClick.parameterTypes.size + 2) {
+            throw PatchException("Unexpected context menu click registers: ${menuImpl.registerCount}")
+        }
+        menuClick.addInstructions(
+            0,
+            """
+                move-object/from16 v0, p0
+                move/from16 v1, p1
+                invoke-static {v0, v1}, $RUNTIME->onContextMenu(Ljava/lang/Object;I)Z
+                move-result v1
+                if-eqz v1, :brave_external_menu
+                const/4 v1, 0x1
+                return v1
+                :brave_external_menu
+                nop
+            """,
+        )
+
+        val symbols = resolveDownloadSymbols() + ";" + resolveContextMenuSymbols()
         val runtime = mutableClassDefBy(RUNTIME)
         val symbolsMethod = runtime.methods.singleOrNull { it.name == "symbols" }
             ?: throw PatchException("symbols() not found")
@@ -157,6 +336,7 @@ val braveExternalDownloaderPatch = resourcePatch(
             Triple("brave_external_downloader_size_save", "Save", "저장"),
             Triple("brave_external_downloader_none", "No downloader app found", "다운로더 앱이 없습니다"),
             Triple("brave_external_downloader_chooser", "Download with", "다운로드 앱 선택"),
+            Triple("brave_external_downloader_keep", "Download in Brave", "Brave에서 다운로드"),
         )
 
         decode("res/xml")
@@ -212,6 +392,7 @@ val braveExternalDownloaderPatch = resourcePatch(
             }
         }
 
-        ensureActivity(ACTIVITY, "@android:style/Theme.Material.Light.NoActionBar")
+        // Translucent: the activity draws its own Brave-styled dialog card over the current screen.
+        ensureActivity(ACTIVITY, "@android:style/Theme.Translucent.NoTitleBar")
     }
 }

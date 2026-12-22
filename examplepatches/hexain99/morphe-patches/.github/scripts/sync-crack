@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# Brings the Crack patches from the repository they are developed in into the current branch,
+# as one commit for everything the source gained since the last sync.
+#
+# Josh rewrites that repository's history with the filter in .github/crack.josh: it keeps only
+# the paths this repository builds, moves them into this repository's layout, and replaces
+# every commit's author and committer. The rewritten commits stay in refs/crack/ and are not
+# part of this branch: the sync commits the difference between two of them.
+#
+# .github/crack.HEAD records the source commit the last sync brought. A sync applies what the
+# filter gives for the source's tip against what it gave for that commit, then moves the record
+# to the tip. Without the file, the sync brings everything.
+#
+#   CRACK_SOURCE_URL=<git URL> .github/scripts/sync-crack           fetch, filter, and commit
+#   CRACK_SOURCE_URL=<git URL> .github/scripts/sync-crack --check   fetch and filter, then list what a sync would bring
+#
+# CRACK_SOURCE_BRANCH names the branch to take (default main). CRACK_SYNC_MESSAGE sets the
+# commit's subject. Its body lists the subjects of the source's commits.
+#
+# The files the filter brings are owned by the source, so where one differs on both sides
+# the sync takes the source's version. The commit carries the rewritten commits' identity.
+#
+# Afterwards refs/crack/base..refs/crack/filtered holds the rewritten commits the sync brought.
+# refs/crack/base is missing when it brought everything.
+#
+# Exits 0 when the branch is up to date or the sync succeeded.
+set -euo pipefail
+
+source_url="${CRACK_SOURCE_URL:?Set CRACK_SOURCE_URL to the Git URL of the Crack patches repository}"
+source_branch="${CRACK_SOURCE_BRANCH:-main}"
+filter_file=.github/crack.josh
+head_file=.github/crack.HEAD
+source_ref=refs/crack/source
+filtered_ref=refs/crack/filtered
+base_ref=refs/crack/base
+previous_ref=refs/crack/previous
+
+cd "$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
+
+command -v josh-filter >/dev/null || { echo "josh-filter not found; run .agents/bin/install-josh" >&2; exit 2; }
+
+# Rewrites the history of a source commit with a filter file and points a ref at the result.
+filter() {
+  local file="$1" input="$2" ref="$3" output
+  git update-ref -d "$ref"
+  # With --file the first argument, the filter, is ignored but must be there for the second, the input.
+  output="$(josh-filter --file "$file" :/ "$input" --update "$ref" 2>&1)" || {
+    echo "$output" >&2
+    exit 2
+  }
+  git rev-parse --quiet --verify "$ref^{commit}" >/dev/null || {
+    echo "The filter in $file matched nothing in the source." >&2
+    exit 2
+  }
+}
+
+# Git names the URL when a fetch fails, without its credential, so a log would not mask it.
+git fetch --quiet --no-tags "$source_url" "+refs/heads/$source_branch:$source_ref" 2>/dev/null || {
+  echo "Could not fetch the Crack patches repository; check CRACK_SOURCE_URL and its credential." >&2
+  exit 2
+}
+filter "$filter_file" "$source_ref" "$filtered_ref"
+
+# The filter must leave no trace of who wrote the source commits.
+identities="$(git log --format='%an <%ae>%n%cn <%ce>' "$filtered_ref" | sort -u)"
+expected="$(git log -1 --format='%an <%ae>' "$filtered_ref")"
+if [[ "$identities" != "$expected" ]]; then
+  echo "Filtered history has more than one identity; fix $filter_file:" >&2
+  echo "$identities" >&2
+  exit 2
+fi
+
+if [[ -f "$head_file" ]]; then
+  last_source="$(<"$head_file")"
+  git cat-file -e "$last_source^{commit}" 2>/dev/null || {
+    echo "$head_file names $last_source, which the source's $source_branch branch no longer has." >&2
+    exit 2
+  }
+  filter "$filter_file" "$last_source" "$base_ref"
+  # The last sync may have used another filter. Its own result is the base to merge on, so a
+  # path the filter has taken up or dropped since then arrives or leaves with this sync.
+  last_sync="$(git log -1 --format=%H -- "$head_file")"
+  [[ -n "$last_sync" ]] || { echo "$head_file is not committed." >&2; exit 2; }
+  last_filter="$(mktemp)"
+  trap 'rm -f "$last_filter"' EXIT
+  git show "$last_sync:$filter_file" > "$last_filter"
+  filter "$last_filter" "$last_source" "$previous_ref"
+  merge=(--merge-base="$previous_ref")
+  range="$base_ref..$filtered_ref"
+else
+  git update-ref -d "$base_ref"
+  merge=(--allow-unrelated-histories)
+  range="$filtered_ref"
+fi
+
+merged="$(git merge-tree --write-tree -X theirs "${merge[@]}" HEAD "$filtered_ref")" || {
+  echo "The source's changes do not apply to this branch:" >&2
+  echo "$merged" >&2
+  exit 2
+}
+
+if [[ "$merged" == "$(git rev-parse 'HEAD^{tree}')" ]]; then
+  echo "Up to date with source commit $(git rev-parse --short "$source_ref")."
+  exit 0
+fi
+
+echo "New commits from source commit $(git rev-parse --short "$source_ref"):"
+git log --reverse --format='  %h %s' "$range"
+
+if [[ "${1:-}" == --check ]]; then exit 0; fi
+
+if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
+  echo "Working tree has changes; commit or stash them before syncing." >&2
+  exit 2
+fi
+
+export GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
+GIT_AUTHOR_NAME="$(git log -1 --format=%an "$filtered_ref")"
+GIT_AUTHOR_EMAIL="$(git log -1 --format=%ae "$filtered_ref")"
+GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME"
+GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+
+git read-tree -u -m HEAD "$merged"
+git rev-parse "$source_ref" > "$head_file"
+git add "$head_file"
+{
+  echo "${CRACK_SYNC_MESSAGE:-chore(Crack): Sync patch changes from upstream}"
+  echo
+  git log --reverse --format='- %s' "$range"
+} | git commit --quiet -F -
+git log -1 --format='Committed %h %s'

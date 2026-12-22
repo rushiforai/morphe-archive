@@ -6,6 +6,7 @@ package app.morphe.patches.pinedrama.promobanners
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patches.pinedrama.misc.settings.configurableBytecodePatch as bytecodePatch
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.pinedrama.misc.extension.sharedExtensionPatch
@@ -82,13 +83,12 @@ val hideProfileShortcutsPatch = bytecodePatch(
             println("[$PATCH_NAME] Left out Hide thoughts on profiles on ${packageMetadata.buildName}: ${problem.message}")
             null
         }
-        // Turn on Thoughts (#186), the other way round from hiding them: PineDrama's Thoughts
-        // gates answer yes behind a switch that starts off. Held by SwitchedReturnFixturesTest
-        // and ProfileThoughtsAnchorsTest.
+        // Turn on Thoughts (#186), the other way round from hiding them: PineDrama 48.3.3 stripped
+        // both story_note_enable_publish and story_note_enable_consumption from the base APK, so
+        // this sub-hook stays optional and logs when absent.
         val thoughtsGates = try {
             resolveThoughtsGates()
         } catch (problem: Exception) {
-            if (packageMetadata.buildName in declaredVersions()) throw problem
             println("[$PATCH_NAME] Left out Turn on Thoughts on ${packageMetadata.buildName}: ${problem.message}")
             null
         }

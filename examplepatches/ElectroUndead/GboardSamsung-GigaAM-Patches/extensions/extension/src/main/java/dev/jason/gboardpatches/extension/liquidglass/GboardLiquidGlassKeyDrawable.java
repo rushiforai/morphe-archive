@@ -315,7 +315,8 @@ public final class GboardLiquidGlassKeyDrawable extends Drawable {
         keyColorMode = mode;
         keyColorC1 = c1;
         keyColorC2 = c2;
-        keyColorAlphaScale = Math.max(0.2f, Math.min(1.0f, intensity / 100f));
+        float themeScale = dark ? 0.88f : 0.68f;
+        keyColorAlphaScale = Math.max(0.2f, Math.min(1.0f, (intensity / 100f) * themeScale));
         keyColorStartMs = SystemClock.uptimeMillis();
         keyColorSeed = keyColorStartMs ^ (c1 * 31L);
         keyColorActive = true;
@@ -483,17 +484,16 @@ public final class GboardLiquidGlassKeyDrawable extends Drawable {
             accentPaint.setColor(0x6E0E1118);
             canvas.drawRoundRect(cap, radius, radius, accentPaint);
         }
+        drawKeyColorOverlay(canvas, radius);
         if (Build.VERSION.SDK_INT >= 33
                 && GboardLiquidGlassShader.isShaderAvailable()
                 && canvas.isHardwareAccelerated()) {
             if (drawShaderApi33(canvas, radius)) {
                 GboardLiquidGlassShader.consecutiveFailures = 0;
-                drawKeyColorOverlay(canvas, radius);
                 return;
             }
         }
         drawFallbackPaints(canvas, radius);
-        drawKeyColorOverlay(canvas, radius);
     }
 
     @RequiresApi(33)

@@ -99,6 +99,62 @@ def _write_minimal_valid_repo(root: Path) -> None:
 
 
 class ProvenanceAttributionGateTest(unittest.TestCase):
+    def test_registry_and_source_must_agree(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_minimal_valid_repo(root)
+            path = root / "docs/provenance-registry.json"
+            data = json.loads(path.read_text(encoding="utf8"))
+            entry = data["upstreamDerivedFiles"][0]
+            for entries, count, expected in (
+                ([], 0, "not registered"),
+                ([entry, entry], 1, "Duplicate derived file"),
+                ([entry], 2, "upstreamDerivedSourceFiles"),
+                ([dict(entry, path="")], 0, "Missing derived file path"),
+                ([dict(entry, path="missing.java")], 1, "not found on disk"),
+            ):
+                with self.subTest(expected=expected):
+                    data["upstreamDerivedFiles"] = entries
+                    data["summary"] = {"upstreamDerivedSourceFiles": count}
+                    path.write_text(json.dumps(data), encoding="utf8")
+                    result = gate.audit_repository(root, review_only=True)
+                    self.assertEqual(result["status"], "FAIL")
+                    self.assertTrue(any(expected in e for e in result["errors"]), result)
+
+    def test_review_mode_keeps_distribution_blocked(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_minimal_valid_repo(root)
+            path = root / "docs/provenance-registry.json"
+            data = json.loads(path.read_text(encoding="utf8"))
+            app = dict(data["applications"][0], packageName="com.locket.Locket",
+                       classification="UNVERIFIED", historicalAttribution={
+                           "repository": "https://github.com/toidicakhia/morphe-app-patches"})
+            data["applications"].append(app)
+            path.write_text(json.dumps(data), encoding="utf8")
+            self.assertEqual(gate.audit_repository(root)["status"], "FAIL")
+            result = gate.audit_repository(root, review_only=True)
+            self.assertEqual(result["status"], "PASS")
+            self.assertEqual(result["release_holds"], ["com.locket.Locket"])
+            for key, value in (("classification", "LICENSE_CONFLICT"),
+                               ("packageName", "another.app"), ("historicalAttribution", {})):
+                original = app[key]
+                app[key] = value
+                path.write_text(json.dumps(data), encoding="utf8")
+                self.assertEqual(gate.audit_repository(root, review_only=True)["status"], "FAIL")
+                app[key] = original
+
+    def test_missing_intermediate_source(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_minimal_valid_repo(root)
+            path = root / "docs/provenance-registry.json"
+            data = json.loads(path.read_text(encoding="utf8"))
+            data["upstreamDerivedFiles"][0]["upstreamRepos"].append("https://github.com/owner/source")
+            path.write_text(json.dumps(data), encoding="utf8")
+            result = gate.audit_repository(root, review_only=True)
+            self.assertTrue(any("Missing registered upstream" in msg for msg in result["errors"]))
+
     def test_valid_repository_passes(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)

@@ -1,64 +1,7 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "patches": [
-    {
-      "name": "AdBlocker turbo & userscript bundle",
-      "description": "Updates the built-in ad blocker automatically in seconds instead of minutes, and can add a shortlink bypass userscript.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "idm.internet.download.manager",
-          "name": "1DM",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#43A047",
-          "signatures": [
-            "9f48b6b2741fe7e4f78ea7375f469e99086c07f45a6c7f38407f0483d2451ce7"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "20.0",
-              "versionCodes": {
-                "ARM64_V8A": 30257,
-                "ARMEABI_V7A": 30257,
-                "X86_64": 30257,
-                "X86": 30257
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": "Universal APKM (160-640 dpi, Android 7.0+), build 30257"
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "adblockerMode",
-          "title": "AdBlocker engine mode",
-          "description": "Cloud downloads ready-made filters in seconds (recommended). Local Turbo builds them on your device, faster than stock. Stock leaves 1DM unchanged.",
-          "required": true,
-          "type": "kotlin.String",
-          "default": "cloud_sync",
-          "values": {
-            "Cloud Pre-Built + Auto-Sync (Recommended)": "cloud_sync",
-            "Local Turbo Parser + Auto-Rebuild": "local_turbo",
-            "Stock 1DM": "stock"
-          }
-        },
-        {
-          "key": "bundleBypassShortlinks",
-          "title": "Bundle Bypass All Shortlinks userscript",
-          "description": "Installs and auto-updates a mobile shortlink bypass userscript. Keeps your on/off choice, and never returns if you delete it.",
-          "required": true,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        }
-      ]
-    },
     {
       "name": "Add fullscreen back button",
       "description": "Adds a fullscreen back button and hides the embedded back arrow along with the player controls.",
@@ -204,40 +147,6 @@
               "isExperimental": false,
               "minSdk": 24,
               "description": "Standalone APK (arm64-v8a / armeabi-v7a, Android 7.0+), build 2001003591"
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Browser setup prompts only once",
-      "description": "Shows the one-time browser setup prompts only once, even if you close the browser early.",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "idm.internet.download.manager",
-          "name": "1DM",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#43A047",
-          "signatures": [
-            "9f48b6b2741fe7e4f78ea7375f469e99086c07f45a6c7f38407f0483d2451ce7"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "20.0",
-              "versionCodes": {
-                "ARM64_V8A": 30257,
-                "ARMEABI_V7A": 30257,
-                "X86_64": 30257,
-                "X86": 30257
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": "Universal APKM (160-640 dpi, Android 7.0+), build 30257"
             }
           ]
         }
@@ -1290,40 +1199,6 @@
       "options": []
     },
     {
-      "name": "Optimize cold start and battery",
-      "description": "Makes the app open faster, use less battery in the background, and stay in Recents when you press Back.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "idm.internet.download.manager",
-          "name": "1DM",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#43A047",
-          "signatures": [
-            "9f48b6b2741fe7e4f78ea7375f469e99086c07f45a6c7f38407f0483d2451ce7"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "20.0",
-              "versionCodes": {
-                "ARM64_V8A": 30257,
-                "ARMEABI_V7A": 30257,
-                "X86_64": 30257,
-                "X86": 30257
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": "Universal APKM (160-640 dpi, Android 7.0+), build 30257"
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Pin FalconCast categories",
       "description": "Long-press a category to pin it, move it, or unpin it. The order is saved.",
       "default": true,
@@ -1647,16 +1522,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "20.0",
+              "version": "21.0",
               "versionCodes": {
-                "ARM64_V8A": 30257,
-                "ARMEABI_V7A": 30257,
-                "X86_64": 30257,
-                "X86": 30257
+                "ARM64_V8A": 30271,
+                "ARMEABI_V7A": 30271,
+                "X86_64": 30271,
+                "X86": 30271
               },
               "isExperimental": false,
               "minSdk": 24,
-              "description": "Universal APKM (160-640 dpi, Android 7.0+), build 30257"
+              "description": "Universal APKM (160-640 dpi, Android 7.0+), build 30271"
             }
           ]
         }
@@ -2554,7 +2429,7 @@
     },
     {
       "name": "Remove ads and promotions",
-      "description": "Removes banner and popup ads, upgrade offers, and sponsored shortcuts.",
+      "description": "Suppresses ads, promotions and server notifications while retaining download notifications.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2570,16 +2445,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "20.0",
+              "version": "21.0",
               "versionCodes": {
-                "ARM64_V8A": 30257,
-                "ARMEABI_V7A": 30257,
-                "X86_64": 30257,
-                "X86": 30257
+                "ARM64_V8A": 30271,
+                "ARMEABI_V7A": 30271,
+                "X86_64": 30271,
+                "X86": 30271
               },
               "isExperimental": false,
               "minSdk": 24,
-              "description": "Universal APKM (160-640 dpi, Android 7.0+), build 30257"
+              "description": "Universal APKM (160-640 dpi, Android 7.0+), build 30271"
             }
           ]
         }
@@ -2749,6 +2624,40 @@
               "isExperimental": false,
               "minSdk": 24,
               "description": "Standalone APK, Android 7+ — two per-ABI builds: armeabi-v7a 32-bit (build 111040001) & arm64-v8a 64-bit (build 211040001)"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Suppress browser setup prompts",
+      "description": "Suppresses browser setup prompts and add-to-home suggestions without changing saved settings.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "idm.internet.download.manager",
+          "name": "1DM",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#43A047",
+          "signatures": [
+            "9f48b6b2741fe7e4f78ea7375f469e99086c07f45a6c7f38407f0483d2451ce7"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.0",
+              "versionCodes": {
+                "ARM64_V8A": 30271,
+                "ARMEABI_V7A": 30271,
+                "X86_64": 30271,
+                "X86": 30271
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Universal APKM (160-640 dpi, Android 7.0+), build 30271"
             }
           ]
         }

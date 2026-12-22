@@ -123,7 +123,7 @@ final class ActivityRows {
                 if (post != null) seen.add(post.optString("id"));
             }
             if (!isSortEdge(node) && filter != null && filter.filtersItems()
-                    && !ActivityFilters.matchesNode(filter, node, comments, true, null)) {
+                    && !ActivityMatching.matchesNode(filter, node, comments, true, null)) {
                 filteredOutNative = true;
                 continue;
             }
@@ -149,6 +149,7 @@ final class ActivityRows {
         }
         java.util.List<JSONObject> addedEdges = new java.util.ArrayList<>();
         java.util.List<Long> addedTimes = new java.util.ArrayList<>();
+        java.util.List<Double> addedRanks = new java.util.ArrayList<>();
         List<JSONObject> sorted = rows;
         if (badge == ActivityBadges.Kind.HIDDEN) {
             sorted = new java.util.ArrayList<>(rows);
@@ -162,7 +163,7 @@ final class ActivityRows {
             ActivityBadges.Kind effectiveBadge = badge == null ? null : removed ? ActivityBadges.Kind.REMOVED
                     : historical ? ActivityBadges.Kind.ARCHIVE : badge;
             if (filter != null && filter.filtersItems()
-                    && !ActivityFilters.matchesRecord(filter, row, comments, effectiveBadge)) {
+                    && !ActivityMatching.matchesRecord(filter, row, comments, effectiveBadge)) {
                 continue;
             }
             JSONObject node = comments ? ProfileRecovery.node(row, null)
@@ -180,6 +181,7 @@ final class ActivityRows {
             if (!comments) edge.put("__typename", "FeedElementEdge");
             addedEdges.add(edge);
             addedTimes.add(row.optLong("created_utc", 0));
+            addedRanks.add(order.ranked() ? order.rank(row) : 0);
         }
         if (addedEdges.isEmpty() && !filteredOutNative && !(hadBanner && !nativeEdges.isEmpty())) {
             // Rows Reddit already showed are not the end of the stream: keep paging from our cursor.
@@ -190,10 +192,12 @@ final class ActivityRows {
         }
         JSONArray edges = new JSONArray();
         int ni = 0, ai = 0;
+        double rank = Double.POSITIVE_INFINITY;
         while (ni < nativeEdges.size() && ai < addedEdges.size()) {
             long nt = nativeTimes.get(ni);
             long at = addedTimes.get(ai);
-            if (nt > 0 && at > nt) {
+            if (order.ranked()) rank = order.nativeRank(nativeEdges.get(ni).optJSONObject("node"), comments, rank);
+            if (order.ranked() ? addedRanks.get(ai) > rank : nt > 0 && at > nt) {
                 edges.put(addedEdges.get(ai++));
             } else {
                 edges.put(nativeEdges.get(ni++));

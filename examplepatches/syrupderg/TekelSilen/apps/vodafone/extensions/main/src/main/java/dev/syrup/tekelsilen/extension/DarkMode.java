@@ -34,6 +34,8 @@ import android.widget.ImageView;
 
 import app.reseam.runtime.Export;
 
+import dev.syrup.tekelsilen.vodafone.settings.AppearanceSettings;
+
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -109,21 +111,31 @@ public final class DarkMode {
 
     /** Whether the app may be dark. Since Android 12, the system takes care of that instead. */
     static boolean isAllowed() {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S || Settings.darkMode() != Settings.DARK_NEVER;
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S || !LIGHT.equals(selectedMode());
+    }
+
+    /** Values of the dark mode setting, as the settings module declares them. */
+    private static final String LIGHT = "light";
+    private static final String DARK = "dark";
+
+    private static String selectedMode() {
+        return AppearanceSettings.darkMode.getValue();
     }
 
     /** Called when the theme is changed in the settings. Android remembers it and updates all open screens. */
-    static void apply(Context context, int mode) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
+    @Export
+    public static void applySetting(Context context) {
+        if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
+        String mode = selectedMode();
         context.getSystemService(UiModeManager.class).setApplicationNightMode(
-                mode == Settings.DARK_NEVER ? UiModeManager.MODE_NIGHT_NO
-                        : mode == Settings.DARK_ALWAYS ? UiModeManager.MODE_NIGHT_YES : UiModeManager.MODE_NIGHT_AUTO);
+                LIGHT.equals(mode) ? UiModeManager.MODE_NIGHT_NO
+                        : DARK.equals(mode) ? UiModeManager.MODE_NIGHT_YES
+                        : UiModeManager.MODE_NIGHT_AUTO);
     }
 
     /** Whether this screen is shown dark. */
     static boolean isDark(Context context) {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && Settings.isOffered(Settings.DARK_MODE)
-                && isAllowed() && isNight(context.getResources());
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && isAllowed() && isNight(context.getResources());
     }
 
     private static boolean isNight(Resources resources) {

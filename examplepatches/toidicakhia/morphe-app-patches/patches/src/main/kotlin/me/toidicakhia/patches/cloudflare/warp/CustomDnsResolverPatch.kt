@@ -1,0 +1,120 @@
+package me.toidicakhia.patches.cloudflare.warp
+
+import app.morphe.patcher.patch.*
+
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.PatchException
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
+import me.toidicakhia.patches.shared.option.textOption
+
+private const val PATCH = "Custom DNS resolver host"
+private const val DOH_HOST_KEY = "dohResolverHost"
+private const val DOT_HOST_KEY = "dotResolverHost"
+private const val DEFAULT_DOT_HOST = "cloudflare-dns.com"
+
+private fun parseHostname(value: String?): String? {
+    val host = value?.trim()?.lowercase() ?: return null
+    if (host.isEmpty() || host.length > 253) return null
+    val labels = host.split('.')
+    if (labels.any { label ->
+            label.isEmpty() ||
+                label.length > 63 ||
+                label.first() == '-' ||
+                label.last() == '-' ||
+                label.any { ch -> ch !in 'a'..'z' && ch !in '0'..'9' && ch != '-' }
+        }
+    ) {
+        return null
+    }
+    return host
+}
+
+@Suppress("unused")
+val customDnsResolverPatch = patch(
+    name = PATCH,
+    description = "Routes DoH and DoT queries to custom resolver hostnames instead of the Cloudflare resolver address provider.",
+    default = false,
+) {
+    compatibleWith(WARP_COMPATIBILITY)
+
+    val dohResolverHost by textOption(
+        key = DOH_HOST_KEY,
+        default = "",
+        title = "DoH resolver hostname",
+        description = "Hostname used as the HTTPS DNS endpoint (https://<host>/dns-query). Blank keeps the built-in resolver address.",
+        fallback = "",
+        validator = { it == null || it.isBlank() || parseHostname(it) != null },
+    )
+    val dotResolverHost by textOption(
+        key = DOT_HOST_KEY,
+        default = DEFAULT_DOT_HOST,
+        title = "DoT resolver hostname",
+        description = "Hostname used for DNS-over-TLS resolution and TLS hostname verification.",
+        fallback = DEFAULT_DOT_HOST,
+        validator = { it == null || it.isBlank() || parseHostname(it) != null },
+    )
+
+    execute {
+        val dohHost = dohResolverHost.trim()
+        val dotHost = dotResolverHost.trim().ifEmpty { DEFAULT_DOT_HOST }
+        val normalizedDot = parseHostname(dotHost)
+            ?: throw PatchException("$PATCH: invalid DoT hostname")
+
+        if (dohHost.isNotEmpty()) {
+            val normalizedDoh = parseHostname(dohHost)
+                ?: throw PatchException("$PATCH: invalid DoH hostname")
+
+            val dohClass = mutableClassDefBy(
+                "Lcom/cloudflare/app/vpnservice/resolvers/overhttps/HttpsCallHandler\$dnsCall\$1;",
+            )
+            val dohMethod = dohClass.methods.firstOrNull { it.name == "invoke" }
+                ?: throw PatchException("$PATCH: HttpsCallHandler\$dnsCall\$1.invoke not found")
+            val instructions = dohMethod.implementation!!.instructions
+            val schemeIndex = instructions.indexOfFirst { instruction ->
+                instruction is ReferenceInstruction &&
+                    (instruction.reference as? StringReference)?.string == "https://"
+            }
+            if (schemeIndex < 0) {
+                throw PatchException("$PATCH: DoH URL builder not found")
+            }
+            val register = (instructions[schemeIndex] as OneRegisterInstruction).registerA
+            val fullUrl = "https://$normalizedDoh/dns-query"
+            dohMethod.replaceInstruction(schemeIndex, "const-string v$register, \"$fullUrl\"")
+            // Drop the address append and the "/dns-query" suffix append; the full URL is already in the builder.
+            for (offset in listOf(4, 3, 2)) {
+                dohMethod.replaceInstruction(schemeIndex + offset, "nop")
+            }
+        }
+
+        val dotClass = mutableClassDefBy(
+            "Lcom/cloudflare/app/vpnservice/resolvers/overtls/TlsSocketCallHandler;",
+        )
+        val dotMethod = dotClass.methods.firstOrNull {
+            it.name == "d" && it.returnType == "Ljava/io/Closeable;" && it.parameterTypes.isEmpty()
+        } ?: throw PatchException("$PATCH: TlsSocketCallHandler.d() not found")
+        val dotInstructions = dotMethod.implementation!!.instructions
+
+        // Replace the provider InetAddress lookup with InetAddress.getByName(custom host).
+        dotMethod.replaceInstruction(0, "const-string v0, \"$normalizedDot\"")
+        dotMethod.replaceInstruction(
+            1,
+            "invoke-static {v0}, Ljava/net/InetAddress;->getByName(Ljava/lang/String;)Ljava/net/InetAddress;",
+        )
+        dotMethod.replaceInstruction(2, "move-result-object v0")
+        // Keep the check-cast at index 3; it still casts InetAddress to InetAddress.
+
+        val verifyIndex = dotInstructions.indexOfFirst { instruction ->
+            instruction is ReferenceInstruction &&
+                (instruction.reference as? StringReference)?.string == "cloudflare-dns.com"
+        }
+        if (verifyIndex < 0) {
+            throw PatchException("$PATCH: DoT hostname verification literal not found")
+        }
+        val verifyRegister = (dotInstructions[verifyIndex] as OneRegisterInstruction).registerA
+        dotMethod.replaceInstruction(verifyIndex, "const-string v$verifyRegister, \"$normalizedDot\"")
+    }
+}

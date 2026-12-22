@@ -51,6 +51,7 @@ final class ChatSpeedSettings {
         page.onFinish(dialog::dismiss);
         if (Diagnostics.RECORDING) Diagnostics.watch(row, "speed.timeout");
         row.setOnClickListener(v -> {
+            SoftKeyboard.hide(page.activity);
             dialog.show();
             if (Diagnostics.RECORDING) Diagnostics.dialog(dialog);
         });

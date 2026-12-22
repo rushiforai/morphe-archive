@@ -9,12 +9,15 @@ package app.morphe.extension.pinedrama.settings.preference.categories;
 import android.content.Context;
 import android.preference.PreferenceScreen;
 
+import app.morphe.extension.pinedrama.foldable.FoldableSplitView;
 import app.morphe.extension.pinedrama.privacy.StoreIdentity;
+import app.morphe.extension.pinedrama.settings.L10n;
 import app.morphe.extension.pinedrama.settings.Settings;
 import app.morphe.extension.pinedrama.settings.SettingsStatus;
 import app.morphe.extension.pinedrama.settings.preference.ChoicePreference;
 import app.morphe.extension.pinedrama.settings.preference.ImportedFontPreference;
 import app.morphe.extension.pinedrama.settings.preference.InputTextPreference;
+import app.morphe.extension.pinedrama.settings.preference.NumberInputPreference;
 import app.morphe.extension.pinedrama.settings.preference.ProfileShortcutChecklistPreference;
 import app.morphe.extension.pinedrama.settings.preference.SectionHeadingPreference;
 import app.morphe.extension.pinedrama.settings.preference.TogglePreference;
@@ -42,7 +45,9 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
      * next to the rows it is a list of.
      */
     public static boolean isAvailable() {
-        return SettingsStatus.systemFontEnabled
+        return SettingsStatus.foldableSplitViewEnabled
+                || SettingsStatus.amoledDarkModeEnabled
+                || SettingsStatus.systemFontEnabled
                 || SettingsStatus.turnOffHapticsEnabled
                 || SettingsStatus.screenTransitionsEnabled
                 || SettingsStatus.nonPersonalizedSearchEnabled
@@ -55,6 +60,8 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                 || SettingsStatus.promotionalBannersEnabled
                 || SettingsStatus.profileShortcutsEnabled
                 || SettingsStatus.profileBackgroundEnabled
+                || SettingsStatus.copyIdsEnabled
+                || SettingsStatus.followStatusEnabled
                 || SettingsStatus.aiCastEntranceEnabled
                 || SettingsStatus.refreshRateEnabled
                 || SettingsStatus.launcherShortcutsEnabled
@@ -82,9 +89,47 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
 
     @Override
     public void addPreferences(Context context) {
-        if (SettingsStatus.systemFontEnabled || SettingsStatus.turnOffHapticsEnabled
+        if (SettingsStatus.foldableSplitViewEnabled) {
+            addPreference(new SectionHeadingPreference(context, "Layout"));
+            addPreference(new TogglePreference(context, "Comments beside the video",
+                    "Use the split layout on wider screens. Restart PineDrama to apply this. If the old layout is still there, unfold again.", Settings.FOLDABLE_SPLIT_VIEW));
+            addPreference(new NumberInputPreference(context,
+                    "Split comment minimum width", "Window width needed to enable the layout. Restart PineDrama to apply this.",
+                    Settings.FOLDABLE_SPLIT_VIEW_MIN_WIDTH_DP, "%1$s dp", "%1$s dp"));
+            // Each row only with the hook behind it.
+            if (SettingsStatus.splitPanelSideEnabled) {
+                addPreference(new ChoicePreference(context, "Comment panel side", Settings.FOLDABLE_SPLIT_VIEW_PANEL_SIDE,
+                        new String[]{"PineDrama default", "Right", "Left"},
+                        new String[]{FoldableSplitView.SIDE_PINEDRAMA, FoldableSplitView.SIDE_RIGHT, FoldableSplitView.SIDE_LEFT})
+                        .withNote("Where the comments sit while they're beside the video."));
+            }
+            if (SettingsStatus.splitPanelWidthEnabled) {
+                // 1 left an 18 px panel and 80 a video too narrow for the top tabs, so the row
+                // saves a share past 0 only inside the range its summary gives.
+                addPreference(new NumberInputPreference(context,
+                        "Comment panel width", L10n.f(context, "How much of the window's width the comments take "
+                                + "while they're beside the video. Use 0 for PineDrama's width, or %1$d to %2$d percent. "
+                                + "Restart PineDrama to apply this.",
+                                FoldableSplitView.LEAST_PANEL_PERCENT, FoldableSplitView.MOST_PANEL_PERCENT),
+                        Settings.FOLDABLE_SPLIT_VIEW_PANEL_WIDTH, "%1$s%%") {
+                    @Override protected int clamp(int value) { return FoldableSplitView.panelShare(value); }
+                }.zeroMeans("PineDrama's width"));
+            }
+        }
+        if (SettingsStatus.amoledDarkModeEnabled
+                || SettingsStatus.systemFontEnabled || SettingsStatus.turnOffHapticsEnabled
                 || SettingsStatus.screenTransitionsEnabled) {
             addPreference(new SectionHeadingPreference(context, "Appearance"));
+        }
+        if (SettingsStatus.amoledDarkModeEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "AMOLED dark mode",
+                    "Fills dark mode with the color picked while patching, pure black unless another "
+                            + "was chosen. Turn it off for PineDrama's own dark grays. Light mode "
+                            + "doesn't change. Restart PineDrama to see the change.",
+                    Settings.AMOLED_DARK_MODE
+            ));
         }
         if (SettingsStatus.systemFontEnabled) {
             addPreference(new TogglePreference(
@@ -180,8 +225,20 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
         }
         if (SettingsStatus.keepFavoritesTabEnabled || SettingsStatus.keepListPositionEnabled
                 || SettingsStatus.listToolsEnabled || SettingsStatus.promotionalBannersEnabled
-                || SettingsStatus.profileShortcutsEnabled || SettingsStatus.profileBackgroundEnabled) {
+                || SettingsStatus.profileShortcutsEnabled || SettingsStatus.profileBackgroundEnabled
+                || SettingsStatus.copyIdsEnabled
+                || SettingsStatus.followStatusEnabled) {
             addPreference(new SectionHeadingPreference(context, "Profile"));
+        }
+        if (SettingsStatus.followStatusEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Show follow status",
+                    "Under the @username on a profile, say whether it follows you or doesn't follow "
+                            + "you back. Follower and following lists mark the accounts you follow "
+                            + "that don't follow you back.",
+                    Settings.SHOW_FOLLOW_STATUS
+            ));
         }
         if (SettingsStatus.keepListPositionEnabled) {
             addPreference(new TogglePreference(
@@ -269,6 +326,16 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                             + "backgrounds other profiles have set. PineDrama's servers may still refuse "
                             + "to save one for an account PineDrama hasn't offered it to yet.",
                     Settings.PROFILE_BACKGROUND
+            ));
+        }
+        if (SettingsStatus.copyIdsEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Copy bio and IDs",
+                    "Long-press a bio to copy it. A profile's share sheet gets buttons that copy its "
+                            + "name, username and user ID, and a video's share sheet one that copies "
+                            + "the video ID.",
+                    Settings.COPY_IDS
             ));
         }
         if (SettingsStatus.aiCastEntranceEnabled) {

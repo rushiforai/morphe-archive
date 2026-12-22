@@ -64,7 +64,8 @@ internal fun BytecodePatchContext.resolveCarouselItems(): String {
     val body = toJson.instructionList()
     val key = body.indexOfFirst { it.stringRef() == CAROUSEL_ITEMS_KEY }
     if (key < 0) throw PatchException("$PATCH: $CAROUSEL_ADAPTER doesn't write \"$CAROUSEL_ITEMS_KEY\"")
-    val call = body.drop(key + 1).firstNotNullOfOrNull { instruction ->
+    // Only up to the next key: past it, a call on the carousel writes another field.
+    val call = body.drop(key + 1).takeWhile { it.stringRef() == null }.firstNotNullOfOrNull { instruction ->
         instruction.methodRef()?.takeIf {
             instruction.opcode == Opcode.INVOKE_VIRTUAL && it.definingClass == CAROUSEL
         }

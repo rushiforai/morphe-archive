@@ -52,11 +52,12 @@ return streams without ads.
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.14.0](https://github.com/Troupster/Twitchster/releases/tag/v1.14.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**13 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.26.10](https://github.com/Troupster/Twitchster/releases/tag/v1.26.10)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**26 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Twitch**](PATCHES.md#twitch-tvtwitchandroidapp) | 13 | `32.5.0`, `32.4.0`, `32.0.0`, `31.9.0`, `30.7.2` | [`tv.twitch.android.app`](https://play.google.com/store/apps/details?id=tv.twitch.android.app) |
+| 1 | [**PurpleTV**](PATCHES.md#purpletv-tvorange) | 9 | `18.2.0` | [`tv.orange`](https://play.google.com/store/apps/details?id=tv.orange) |
+| 2 | [**Twitch**](PATCHES.md#twitch-tvtwitchandroidapp) | 17 | `32.5.0` | [`tv.twitch.android.app`](https://play.google.com/store/apps/details?id=tv.twitch.android.app) |
 <!-- PATCHES_END -->
 
 ## Building
@@ -73,3 +74,9 @@ The patch file is written to `patches/build/libs/patches-<version>.mpp`. Pushing
 ## License
 
 GPLv3, see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+## PurpleTV
+
+The player-screen patches can also be applied to PurpleTV 2.4_r2 (package `tv.orange`, a modified Twitch 18.2.0):
+Black fullscreen side bars, Hide chat mode popup, Hide content warnings, Use full width in landscape,
+Keep top edge swipes for the system and Home screen in landscape. The home screen patches are for current Twitch only.

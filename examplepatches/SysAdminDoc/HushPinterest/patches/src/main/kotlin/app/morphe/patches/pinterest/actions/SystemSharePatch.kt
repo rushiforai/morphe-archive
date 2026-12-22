@@ -7,10 +7,11 @@
 package app.morphe.patches.pinterest.actions
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.enableCapability
@@ -48,7 +49,7 @@ private const val SENDABLE = "Lcom/pinterest/sendshare/model/SendableObject;"
 private val SYSTEM_SHARE_STUBS = listOf("sendableId", "sendableType")
 
 @Suppress("unused")
-val systemSharePatch = bytecodePatch(
+val systemSharePatch = patch(
     name = PATCH,
     description = "Uses Android's own share menu when you share a pin link. Screenshot and download actions work as" +
         " before. Good if you want your usual share targets. Starts off. Turn it on in HushPinterest " +
@@ -136,7 +137,7 @@ val systemSharePatch = bytecodePatch(
             iget v0, p0, ${sendable.second}
             return v0
         """)
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 move-object/from16 v0, $model
@@ -148,7 +149,7 @@ val systemSharePatch = bytecodePatch(
             """,
             ExternalLabel("hush_original_share", method.getInstruction(0)),
         )
-        fragment.addInstructionsWithLabels(
+        fragment.addInstructions(
             superCall + 1,
             """
                 invoke-static { v$sendableValue, v$sourceValue }, $SYSTEM_SHARE->openSendable(Ljava/lang/Object;Ljava/lang/Object;)Z

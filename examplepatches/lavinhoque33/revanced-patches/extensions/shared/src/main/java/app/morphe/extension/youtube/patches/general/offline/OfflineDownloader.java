@@ -73,6 +73,7 @@ import java.util.regex.Pattern;
 
 import app.morphe.extension.music.patches.downloads.AudioTagger;
 import app.morphe.extension.shared.requests.Requester;
+import app.morphe.extension.shared.spoof.SpoofVideoStreamsPatch;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
 import app.morphe.extension.youtube.patches.general.offline.OfflineDownloadTransfer.Endpoint;
@@ -1297,7 +1298,7 @@ public final class OfflineDownloader {
         private OfflineHls.Premium refreshPlaylist(Endpoint rejected) throws IOException {
             OfflineHls.Premium fresh = refreshMetadata(task, rejected, attempt -> {
                 OfflineHls.Premium resolved = OfflineHls.fetchPremium(
-                        task.videoId, OfflineFormats.requestHeaders(), attempt);
+                        task.videoId, SpoofVideoStreamsPatch.getDownloadRequestHeaders(), attempt);
                 if (resolved == null) {
                     throw OfflineDownloadTransfer.unavailableMetadata(attempt, "Could not refresh HLS download metadata");
                 }

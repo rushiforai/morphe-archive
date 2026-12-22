@@ -432,7 +432,7 @@ public final class AndroidAutoPatch {
      */
     public static synchronized void setPhoneBrowseClient(PhoneBrowseClient client) {
         streamPlayback.begin();
-        OfflineStreamBrowse.onPlaybackRequested();
+        OfflineStreamBrowse.onServiceStarted();
         phoneBrowseClient = client;
         AndroidAutoPlaylistFolder.monitorConnectivity();
         settingsSubscriptions.clear();

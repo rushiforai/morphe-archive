@@ -11,7 +11,7 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.misc.extension.PatchLogCapture
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
@@ -88,7 +88,7 @@ class LandingTabFixtureTest {
 
             val context = PatchContexts.of(ExtensionDex.classes() + host.classes)
             val warnings = PatchLogCapture.warnings {
-                optionalTarget("Hide navigation buttons", "Opening tab") { context.landingTab() }
+                optionalTarget("Hide navigation buttons", "Opening tab") { context.asCurrent { landingTab() } }
             }
             assertEquals("$name warnings", emptyList<String>(), warnings)
             assertEquals("$name: landingTab", 1, flag(context, "landingTab"))
@@ -162,7 +162,7 @@ class LandingTabFixtureTest {
             val context = PatchContexts.of(input)
             val readerBefore = context.mutableClassDefBy(host.reader.definingClass).methods.singleOrNull { it.name == host.reader.name &&
                 it.parameterTypes == host.reader.parameterTypes }?.implementation?.instructions?.map { it.opcode }
-            val thrown = assertThrows(reason, PatchException::class.java) { context.landingTab() }
+            val thrown = assertThrows(reason, PatchException::class.java) { context.asCurrent { landingTab() } }
             assertTrue("$reason: ${thrown.message}", thrown.message.orEmpty().contains(message))
             if (context.mutableClassDefBy(SETTINGS_STATUS).methods.any { it.name == "landingTab" }) {
                 assertEquals("$reason left landingTab set", 0, flag(context, "landingTab"))
@@ -173,7 +173,7 @@ class LandingTabFixtureTest {
         }
         // The patch turns a refusal into one warning and carries on with its other switches.
         val context = PatchContexts.of(extension + without(host.classes, host.screen.type) { it == host.reader })
-        val warnings = PatchLogCapture.warnings { optionalTarget("Hide navigation buttons", "Opening tab") { context.landingTab() } }
+        val warnings = PatchLogCapture.warnings { optionalTarget("Hide navigation buttons", "Opening tab") { context.asCurrent { landingTab() } } }
         assertEquals(1, warnings.size)
         assertTrue(warnings.single(), warnings.single().startsWith("Hide navigation buttons: Opening tab left out ("))
     }
@@ -237,15 +237,15 @@ class LandingTabFixtureTest {
             })
     }
 
-    private fun stub(context: BytecodePatchContext, name: String) =
+    private fun stub(context: TestPatchContext, name: String) =
         context.mutableClassDefBy(LANDING_TAB).methods.single { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) }
 
     private fun kind(opcode: Opcode) = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
 
-    private fun flag(context: BytecodePatchContext, name: String) =
+    private fun flag(context: TestPatchContext, name: String) =
         (context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.implementation!!.instructions.first() as NarrowLiteralInstruction).narrowLiteral
 
-    private fun patched(context: BytecodePatchContext, method: Method) =
+    private fun patched(context: TestPatchContext, method: Method) =
         context.mutableClassDefBy(method.definingClass).methods.single {
             it.name == method.name && it.parameterTypes == method.parameterTypes && it.returnType == method.returnType
         }.implementation!!.instructions.toList()

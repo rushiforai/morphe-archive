@@ -1,8 +1,8 @@
 # Strava patches
 
-**App:** Strava (`com.strava`) · targets **480.15 / 485.12 / 486.9 / 486.11 / 490.15 /
-494.14** · XAPK / APKS split bundle (arm64-v8a only; no x86_64 libs → cannot run on an
-x86_64 emulator unless it also has an arm64-v8a image and the ABI split is included).
+**App:** Strava (`com.strava`) · targets **486.9 / 486.11 / 490.15 / 494.14** · XAPK /
+APKS split bundle (arm64-v8a only; no x86_64 libs → cannot run on an x86_64 emulator unless
+it also has an arm64-v8a image and the ABI split is included).
 
 ## Patches
 
@@ -10,9 +10,52 @@ x86_64 emulator unless it also has an arm64-v8a image and the ABI split is inclu
 |---|---|---|
 | **Unlock Premium** | ✅ | Rewrites `SubscriptionDetail.<init>` to force `isPremium=true`, far-future expiry and `state=PAID`, and forces the three `StravaProductAccess` gate statics. Also re-enables password login after OTP. |
 | **Remove upsells & promos** | ✅ | Modular-UI upsells (upsell-shape predicate), subscription bottom-sheet upsells (one chokepoint), and the dedicated upsell screens. See below. |
+| **Google Sign-In support** | ✅ | Classic `SignInHubActivity` Google sign-in through MicroG/GmsCore: original certificate `0B2B63B14D04BD13FC14C75AADC1B1FA0E446337`, package visibility, account permissions and GoogleApiAvailability success. Requires an installed MicroG/gmsCore fork with a signed-in account. |
 | **Remove telemetry** | ✅ | GA4 + first-party Room analytics + Mapbox telemetry. |
 | **Extra settings screen / resources** | ✅ | Native-style in-app screen (accent, upsell toggles, touch lock, share-overlay unlock). |
 | **AMOLED dark theme**, **Custom app name** | ✅ | Theme/branding resources. |
+
+
+## Google Sign-In (494.14, 2026-12-20)
+
+Strava 494.14 uses classic Play Services Sign-In (`SignInHubActivity`), building
+`GoogleSignInOptions` with `idTokenRequested=true` and `serverAuthRequested=true` for
+server client id `541588808765.apps.googleusercontent.com`, then posting both tokens to
+`LoginApi.googleLogin`. After Morphe re-signing, real GMS validates the package and
+signing certificate out-of-process and rejects the new identity. The shared GmsCore
+patch supplies MicroG identity metadata (`SPOOFED_PACKAGE_NAME`,
+`SPOOFED_PACKAGE_SIGNATURE`), package visibility, account permissions and action/package
+DEX rewrites; `GoogleSignInPatch.kt` also makes the public
+`GoogleApiAvailability.isGooglePlayServicesAvailable(Context)` and `(Context, I)`
+overloads return `SUCCESS` so the classic flow can open MicroG's account picker.
+Strava's server still validates the Google ID token and server auth code, and MicroG
+must return both.
+
+## Location fix: MicroG-namespaced fused-location action (2026-12-22)
+
+**Symptom (494.14, after the 1.3.x Google Sign-In/MicroG support):** the map rendered
+tiles but Strava never received a location and a run recorded 0 distance.
+
+**Evidence:** logcat showed the location client binding to the Google literal on the
+MicroG package, which MicroG-RE does not declare:
+
+```
+W ActivityManager: Unable to start service Intent { act=com.google.android.location.internal.GoogleLocationManagerService.START pkg=app.revanced.android.gms } not found
+W GmsClient: unable to connect to service: com.google.android.location.internal.GoogleLocationManagerService.START on app.revanced.android.gms
+E Mapbox: [common\DeviceLocationProvider]: Failed to start: qa2: 17: API: LocationServices.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_UNAVAILABLE}
+```
+
+MicroG-RE's manifest declares only its namespaced action
+(`app.revanced.android.location.internal.GoogleLocationManagerService.START`), while the
+Play Services client bundled in Strava hardcodes Google's literal. The GmsCore patch
+rewrote the package but not this action, so the intent could not resolve. Official
+MicroG and stock GMS keep the Google literal, which is why the rewrite is limited to
+fork vendors (`app.*`) in `gmsLocationManagerActionReplacement`.
+
+**Device verification (Strava 494.14, ZTE Z2473, Android 15, MicroG-RE 7.6.2):** after
+the shared-patch fix, no `GmsClient`/`API_UNAVAILABLE` errors; MicroG registered a
+high-accuracy GPS request and a mock-GPS walk recorded 0.13 km, the Mapbox map rendered
+and suggested routes appeared under "From your location".
 
 ## The upsell leak (v4, 2026-11-11) — root cause and fix
 
@@ -210,14 +253,12 @@ them — and the data peek moved into the view-based suggested-routes bottom she
 (`com/strava/mapstab/view/bottomSheets/u`, fed by
 `com/strava/subscriptions/ui/datapeek/`). There is no single-method renderer left to
 gate, and gating the presenter or the shared sheet behavior would hide legitimate
-route browsing, so the anchor stays 490.15-only. **Consequence: "Remove upsells &
-promos" fails closed on 494.14** with
-`Strava maps data-peek renderer resolved to 0 matches; expected exactly one.` — it
-does not silently mis-apply. The server-driven modular dispatcher gate (the main
-upsell protection, including the data-peek-upsell converter that now lives in
-`com/strava/subscriptionsdatapeek/modularui/.../DataPeekUpsellConverter`) runs before
-that failure, so with Morphe's "continue on error" the dispatcher gate and every
-other patch still apply.
+route browsing, so the anchor stays 490.15-only. On 494.14+ the missing legacy
+renderer is skipped with a patch-log note instead of aborting the default patch run;
+the server-driven modular dispatcher gate (the main upsell protection, including the
+data-peek-upsell converter that now lives in
+`com/strava/subscriptionsdatapeek/modularui/.../DataPeekUpsellConverter`) still
+applies, so 494.14 default patching completes.
 
 ### Feature-switch overrides: types are now derived, not hardcoded
 

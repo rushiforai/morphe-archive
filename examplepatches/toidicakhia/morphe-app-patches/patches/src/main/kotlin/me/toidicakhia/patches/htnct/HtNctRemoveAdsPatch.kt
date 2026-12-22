@@ -1,12 +1,13 @@
 package me.toidicakhia.patches.htnct
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.HTNCT_COMPATIBILITY
 
 @Suppress("unused")
-val htNctRemoveAdsPatch = bytecodePatch(name = "Remove ads",
+val htNctRemoveAdsPatch = patch(name = "Remove ads",
     description = "Removes cold and hot splash ads and in-app banner ads, including Facebook and mediation banners.",
     default = true) {
     compatibleWith(HTNCT_COMPATIBILITY)

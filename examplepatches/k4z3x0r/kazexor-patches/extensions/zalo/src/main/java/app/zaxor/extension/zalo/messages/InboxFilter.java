@@ -171,11 +171,11 @@ public final class InboxFilter {
     private static volatile boolean pinStoreLookupFailed;
 
     public static boolean isEnabled(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.INBOX_FILTER_CHIPS, true);
+        return ZaxorPrefs.bool(context, ZaxorPrefs.INBOX_FILTER_CHIPS, false);
     }
 
     public static boolean isShowCountsEnabled(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.INBOX_FILTER_SHOW_COUNTS, true);
+        return ZaxorPrefs.bool(context, ZaxorPrefs.INBOX_FILTER_SHOW_COUNTS, false);
     }
 
     public static void setShowCountsEnabled(Context context, boolean enabled) {
@@ -185,8 +185,8 @@ public final class InboxFilter {
     }
 
     public static boolean isGlassBarEnabled(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.INBOX_FILTER_GLASS, true)
-            && ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, true);
+        return ZaxorPrefs.bool(context, ZaxorPrefs.INBOX_FILTER_GLASS, false)
+            && ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, false);
     }
 
     public static void setGlassBarEnabled(Context context, boolean enabled) {
@@ -196,7 +196,7 @@ public final class InboxFilter {
     }
 
     public static boolean isSwipeTabsEnabled(Context context) {
-        return isEnabled(context) && ZaxorPrefs.bool(context, ZaxorPrefs.INBOX_FILTER_SWIPE_TABS, true);
+        return isEnabled(context) && ZaxorPrefs.bool(context, ZaxorPrefs.INBOX_FILTER_SWIPE_TABS, false);
     }
 
     public static void setSwipeTabsEnabled(Context context, boolean enabled) {

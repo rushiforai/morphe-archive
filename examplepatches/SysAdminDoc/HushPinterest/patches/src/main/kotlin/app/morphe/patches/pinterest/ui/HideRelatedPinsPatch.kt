@@ -6,11 +6,13 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
@@ -54,7 +56,7 @@ internal class RelatedPinsAdd(val presenter: Method, val addAt: Int, val scratch
  * is the list a related getter just returned, or the one its refinement delegate just built.
  * Skipping those calls leaves the grid out of the page, so it never loads.
  */
-internal fun BytecodePatchContext.relatedPinsAdds(): List<RelatedPinsAdd> {
+internal fun relatedPinsAdds(): List<RelatedPinsAdd> {
     val presenters = mutableListOf<Method>()
     classDefForEach { owner ->
         if (owner.methods.none { it.name in RELATED_PIN_GETTERS && it.implementation != null }) return@classDefForEach
@@ -115,7 +117,7 @@ internal const val RELATED_LOADING_HOOK = "$UI_HOOKS->relatedPinsLoading()Z"
  */
 internal class RelatedPinsLoading(val watch: Method, val states: List<FieldReference>, val refresh: Method, val sections: FieldReference)
 
-internal fun BytecodePatchContext.relatedPinsLoading(): RelatedPinsLoading {
+internal fun relatedPinsLoading(): RelatedPinsLoading {
     val owner = classDefByStrings(LOADING_INDICATOR_CHECK).singleOrNull()
         ?: throw PatchException("$PATCH: no single pin page loading indicator")
     val watch = owner.methods.filter {
@@ -146,7 +148,7 @@ internal fun BytecodePatchContext.relatedPinsLoading(): RelatedPinsLoading {
 }
 
 @Suppress("unused")
-val hideRelatedPinsPatch = bytecodePatch(
+val hideRelatedPinsPatch = patch(
     name = PATCH,
     description = "Leaves the grid of related pins out from under a pin you open, so it doesn't load. " +
         "The pin, its comments and its buttons stay. Starts off. Turn it on in HushPinterest settings > Interface.",
@@ -165,7 +167,7 @@ val hideRelatedPinsPatch = bytecodePatch(
         val watch = mutable(loading.watch)
         // Four bits, since the iget and iput carry it.
         val scratch = watch.freeLocalsAt("$PATCH: the loading indicator's start", 0, 1, listOf(0)).single()
-        watch.addInstructionsWithLabels(
+        watch.addInstructions(
             0,
             loading.states.joinToString("\n", prefix = """
                 invoke-static {}, $RELATED_LOADING_HOOK
@@ -186,7 +188,7 @@ val hideRelatedPinsPatch = bytecodePatch(
         for (add in adds.sortedByDescending { it.addAt }) {
             val method = mutable(add.presenter)
             val after = method.getInstruction(add.addAt + 1)
-            method.addInstructionsWithLabels(
+            method.addInstructions(
                 add.addAt,
                 """
                     invoke-static {}, $RELATED_PINS_HOOK

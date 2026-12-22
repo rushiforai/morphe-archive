@@ -27,6 +27,8 @@ import app.morphe.patches.telegram.misc.messagemenu.isSelectionCanCopy
 import app.morphe.patches.telegram.misc.messagemenu.messageMenuPatch
 import app.morphe.patches.telegram.misc.messagemenu.MessageMenuFixtureTest
 import app.morphe.patches.telegram.misc.messagemenu.VIEW_THREAD_HOOK
+import app.morphe.patches.telegram.misc.messagemenu.VIEW_THREAD_ROOT_HOOK
+import app.morphe.patches.telegram.misc.messagemenu.VIEW_THREAD_SCROLL_HOOK
 import app.morphe.util.ControlFlow
 import app.morphe.util.namedRegisters
 import app.morphe.util.superclassChain
@@ -370,7 +372,9 @@ class OutsideTranslateFixtureTest {
                 built.takeLast(3).dropLast(1).map { it.controlRef() }.toSet())
 
             val chosen = site.choose.controlBody().filter { it.opcode != Opcode.NOP }
-            assertEquals("$name: both choice calls and nothing else", chosenBefore.size + 2, chosen.size)
+            assertEquals("$name: View Thread open-thread hooks", 1, chosen.count { it.controlRef() == VIEW_THREAD_SCROLL_HOOK })
+            assertEquals("$name: View Thread root hook", 1, chosen.count { it.controlRef() == VIEW_THREAD_ROOT_HOOK })
+            assertEquals("$name: both choice calls, View Thread's 8-instruction open hook and nothing else", chosenBefore.size + 2 + 8, chosen.size)
             assertEquals("$name: both choice calls come first", setOf(CHOSEN, "$OUTSIDE_TRANSLATE->chosen(Ljava/lang/Object;I)V"),
                 chosen.take(2).map { it.controlRef() }.toSet())
 

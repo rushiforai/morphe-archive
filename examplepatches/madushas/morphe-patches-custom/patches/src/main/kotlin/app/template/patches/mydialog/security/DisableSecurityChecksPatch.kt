@@ -6,7 +6,6 @@ import app.template.patches.shared.indexOfFirstInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.mydialog.isRebuiltNative
 import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY
-import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY_PROD
 import app.template.patches.shared.returnEarly
 import app.template.patches.shared.clearBody
 import app.template.patches.shared.ensureRegisters
@@ -44,7 +43,7 @@ val myDialogDisableSecurityChecksPatch = bytecodePatch(
     default = true,
 ) {
     category("Security")
-    compatibleWith(MYDIALOG_COMPATIBILITY, MYDIALOG_COMPATIBILITY_PROD)
+    compatibleWith(MYDIALOG_COMPATIBILITY)
 
     execute {
         if (isRebuiltNative()) {

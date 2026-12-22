@@ -15,10 +15,10 @@
  */
 package app.morphe.patches.pinterest.misc.extension
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -43,7 +43,7 @@ internal const val SETTINGS_STATUS = "$EXTENSION_PACKAGE/settings/SettingsStatus
  * settings screen shows its switch. Call it from the feature patch's execute block; the patch must
  * depend on the Pinterest extension patch, which is what merges `SettingsStatus` into the APK.
  */
-internal fun BytecodePatchContext.enableStatus(name: String) {
+internal fun enableStatus(name: String) {
     val method = statusMethod(name)
     method.returnEarly(true)
 }
@@ -52,7 +52,7 @@ internal fun BytecodePatchContext.enableStatus(name: String) {
  * Records one successfully inserted target hook in the extension's immutable build facts. Kept
  * separate from [enableStatus] so wiring checks distinguish a family from its individual targets.
  */
-internal fun BytecodePatchContext.enableCapability(name: String) {
+internal fun enableCapability(name: String) {
     statusMethod(name).returnEarly(true)
 }
 
@@ -62,11 +62,11 @@ internal fun BytecodePatchContext.enableCapability(name: String) {
  * should call this first, so a missing method refuses before anything is mutated rather than after,
  * through [enableStatus], once the patch's own hooks are already in.
  */
-internal fun BytecodePatchContext.requireStatusMethod(name: String) {
+internal fun requireStatusMethod(name: String) {
     statusMethod(name)
 }
 
-private fun BytecodePatchContext.statusMethod(name: String): MutableMethod {
+private fun statusMethod(name: String): MutableMethod {
     val owner = mutableClassDefBy(SETTINGS_STATUS)
     val method = owner.methods.singleOrNull {
         it.name == name && it.returnType == "Z" && it.parameterTypes.isEmpty()
@@ -86,7 +86,7 @@ private fun BytecodePatchContext.statusMethod(name: String): MutableMethod {
  * source because what it calls is one of the app's obfuscated names, found when you patch. It keeps
  * its name, signature and access, so the extension's calls to it run [smali] from then on.
  */
-internal fun BytecodePatchContext.writeStub(type: String, name: String, registers: Int, smali: String) {
+internal fun writeStub(type: String, name: String, registers: Int, smali: String) {
     val classDef = mutableClassDefBy(type)
     val stub = classDef.methods.singleOrNull { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) }
         ?: throw PatchException("$type has no single static stub named $name")
@@ -101,7 +101,7 @@ internal fun BytecodePatchContext.writeStub(type: String, name: String, register
         stub.annotations,
         stub.hiddenApiRestrictions,
         MutableMethodImplementation(registers),
-    ).toMutable().apply { addInstructionsWithLabels(0, smali) }
+    ).toMutable().apply { addInstructions(0, smali) }
     classDef.methods.remove(stub)
     classDef.methods.add(body)
 }
@@ -110,7 +110,7 @@ internal fun BytecodePatchContext.writeStub(type: String, name: String, register
  * Throws naming [name] unless [type] has the single static stub [writeStub] would fill, so a patch
  * can refuse before its own hooks go in rather than after.
  */
-internal fun BytecodePatchContext.requireStub(type: String, name: String) {
+internal fun requireStub(type: String, name: String) {
     mutableClassDefBy(type).methods.singleOrNull { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) }
         ?: throw PatchException("$type has no single static stub named $name")
 }
@@ -133,7 +133,7 @@ internal data class HookTarget(val id: String, val hooked: Int, val expected: In
 }
 
 /** Fills the [HOOK_TARGETS] stub [name] with [targets], one `id=hooked/expected` entry each, `;` between them. */
-internal fun BytecodePatchContext.recordTargets(name: String, targets: List<HookTarget>) {
+internal fun recordTargets(name: String, targets: List<HookTarget>) {
     val text = targets.joinToString(";") { it.encode() }
     writeStub(HOOK_TARGETS, name, 1, """
         const-string v0, "$text"
@@ -327,7 +327,7 @@ internal fun Method.requireFreeAt(
 internal fun MutableMethod.returnEarlyWhen(what: String, hook: String, returnSmali: String) {
     requireLocals(what, 1)
     val first = getInstruction(0)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static {}, $hook

@@ -1,3 +1,15 @@
+## [1.3.0](https://github.com/nm-nvan/Neil-Morphe-Patches/compare/v1.2.0...v1.3.0) (2026-12-21)
+
+### ✨ New Features
+
+* support theScore 26.17.0 ([e8a06b6](https://github.com/nm-nvan/Neil-Morphe-Patches/commit/e8a06b6fb352633532dad7cdcbff500803a42dc1))
+
+## [1.3.0-dev.1](https://github.com/nm-nvan/Neil-Morphe-Patches/compare/v1.2.0...v1.3.0-dev.1) (2026-12-21)
+
+### ✨ New Features
+
+* support theScore 26.17.0 ([e8a06b6](https://github.com/nm-nvan/Neil-Morphe-Patches/commit/e8a06b6fb352633532dad7cdcbff500803a42dc1))
+
 ## [1.2.0](https://github.com/nm-nvan/Neil-Morphe-Patches/compare/v1.1.0...v1.2.0) (2026-12-04)
 
 ### ✨ New Features

@@ -150,14 +150,8 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
     /** The Choose a font file row's key. What it chose is {@link TextSettings#APP_FONT_FILE}. */
     static final String FONT_FILE_ROW = "action_font_file";
     static final String PHONE_FONT_ROW = "action_phone_font";
-    /** The font picker's request. The settings file's two are in {@link SettingsBackupPreference}. */
-    static final int FONT_FILE = 7313;
-    /**
-     * One font file change at a time. Picks share the staged file, and a pick that ran alongside
-     * another, or alongside going back to the phone's font, could leave a name saved over a mixed
-     * or missing file. A second pick waits for the first, and the later one stays.
-     */
-    private static final Object FONT_FILES = new Object();
+    /** The font picker's request. The settings file's actions are 7311..7313 in {@link SettingsBackupPreference}. */
+    static final int FONT_FILE = 7314;
 
     /** Thrown by the next initialize() and then cleared: how a test reaches the recovery page. */
     static volatile RuntimeException failNextInitialization;
@@ -174,26 +168,20 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
 
     /** Where a settings file waiting on the person's answer is kept across the page being rebuilt. */
     static final String PENDING_IMPORT_STATE = "hushtumblr_pending_import";
-    private static final String WORDS_DRAFT_STATE = "hushtumblr_words_draft";
-    private static final String TAB_DRAFT_STATE = "hushtumblr_tab_draft";
-    @Nullable private String tabOrderDraft;
-    /** The saved order when {@link #tabOrderDraft} was tried, to tell a newer save apart. */
-    @Nullable private String tabOrderDraftBase;
-    @Nullable private String tabOrderFocused;
-    @Nullable private AlertDialog tabOrderDialog;
-    private boolean restoreTabOrderEditor;
-    @Nullable private AlertDialog wordsDialog;
-    @Nullable private EditText wordsField;
-    @Nullable private String wordsDraft;
-    private int wordsSelectionStart;
-    private int wordsSelectionEnd;
-    private boolean restoreWordsEditor;
-    private boolean editingAllowedWords;
+    static final long TAB_ORDER_WAIT_STEP = TabOrderEditor.WAIT_STEP;
+    static final long TAB_ORDER_WAIT_LIMIT = TabOrderEditor.WAIT_LIMIT;
+
+    private final WordListEditor wordListEditor = new WordListEditor(this);
+    private final AppFontController appFontController = new AppFontController(this);
+    private final TabOrderEditor tabOrderEditor = new TabOrderEditor(this);
 
     @Nullable static Consumer<Runnable> editWorkerForTests;
     private static final java.util.concurrent.atomic.AtomicInteger pendingEdits =
             new java.util.concurrent.atomic.AtomicInteger();
+    /** Stop rescheduling saved-change refreshes if the worker pool stays full. */
+    static final int MAX_SAVED_REFRESH_RETRIES = 16;
     private static volatile boolean savedRefreshRetryScheduled;
+    private static int savedRefreshRetries;
 
     static boolean hasPendingEdits() {
         return pendingEdits.get() != 0 || savedRefreshRetryScheduled;
@@ -255,18 +243,31 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
 
     /** Wait for external writes and rollback off main before refreshing an app-owned row. */
     static void scheduleSavedChangeRefresh() {
-        if (hasPendingEdits()) return;
-        if (!submitEdit(() -> {
+        if (pendingEdits.get() != 0) {
+            savedRefreshRetries = 0;
+            return;
+        }
+        if (savedRefreshRetryScheduled) return;
+        if (submitEdit(() -> {
             synchronized (app.hushtumblr.extension.shared.settings.Setting.class) {
                 // The transaction that sent the notification must release its rollback lock.
             }
         }, false)) {
-            savedRefreshRetryScheduled = true;
-            Utils.runOnMainThreadDelayed(() -> {
-                savedRefreshRetryScheduled = false;
-                scheduleSavedChangeRefresh();
-            }, 250);
+            savedRefreshRetries = 0;
+            return;
         }
+        if (savedRefreshRetries >= MAX_SAVED_REFRESH_RETRIES) {
+            Logger.printInfo(() -> "Settings refresh skipped after " + savedRefreshRetries + " rejected attempts");
+            savedRefreshRetries = 0;
+            SettingsBackupPreference.refreshCurrentPage();
+            return;
+        }
+        savedRefreshRetries++;
+        savedRefreshRetryScheduled = true;
+        Utils.runOnMainThreadDelayed(() -> {
+            savedRefreshRetryScheduled = false;
+            scheduleSavedChangeRefresh();
+        }, 250);
     }
 
     /**
@@ -288,7 +289,7 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
     AlertDialog importPreview;
 
     /** The page's other dialogs that may still be on screen: the sections and Licenses. */
-    private final List<Dialog> shownDialogs = new ArrayList<>();
+    final List<Dialog> shownDialogs = new ArrayList<>();
 
     /**
      * Where the list was before the last section jump, as its first visible position and that row's
@@ -445,15 +446,8 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         if (savedInstanceState != null) {
             pendingImport = savedInstanceState.getBundle(PENDING_IMPORT_STATE);
             importRetained = savedInstanceState.getBoolean(PENDING_IMPORT_STATE + "_retained");
-            wordsDraft = savedInstanceState.getString(WORDS_DRAFT_STATE);
-            editingAllowedWords = savedInstanceState.getBoolean(WORDS_DRAFT_STATE + "_allowed");
-            wordsSelectionStart = savedInstanceState.getInt(WORDS_DRAFT_STATE + "_start");
-            wordsSelectionEnd = savedInstanceState.getInt(WORDS_DRAFT_STATE + "_end");
-            restoreWordsEditor = wordsDraft != null;
-            tabOrderDraft = savedInstanceState.getString(TAB_DRAFT_STATE);
-            tabOrderDraftBase = savedInstanceState.getString(TAB_DRAFT_STATE + "_base");
-            tabOrderFocused = savedInstanceState.getString(TAB_DRAFT_STATE + "_focus");
-            restoreTabOrderEditor = savedInstanceState.getBoolean(TAB_DRAFT_STATE + "_open");
+            wordListEditor.restoreState(savedInstanceState);
+            tabOrderEditor.restoreState(savedInstanceState);
         }
         super.onCreate(savedInstanceState);
     }
@@ -483,14 +477,8 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         showSupportedLinks();
         // A result that came back while Tumblr was in the background shows now that settings is back.
         showUnseenResults();
-        if (restoreWordsEditor && getContext() != null) {
-            Preference row = findPreference(editingAllowedWords ? ALLOWED_WORDS_ROW : HIDDEN_WORDS_ROW);
-            if (row != null) showWords(themed(getContext()), row);
-        } else if (restoreTabOrderEditor && getContext() != null) {
-            // Once per rebuilt screen: a list that can't open now isn't reopened on every resume.
-            restoreTabOrderEditor = false;
-            Preference row = findPreference(TAB_ORDER_ROW);
-            if (row != null) showTabOrder(themed(getContext()), row);
+        if (!wordListEditor.resumeIfPending()) {
+            tabOrderEditor.resumeIfPending();
         }
     }
 
@@ -507,19 +495,8 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             forEachFeedback(getPreferenceScreen(), (key, feedback) -> feedback.save(results, key));
             if (!results.isEmpty()) outState.putBundle(FEEDBACK_STATE, results);
         }
-        rememberWordsDraft();
-        if (wordsDraft != null) {
-            outState.putString(WORDS_DRAFT_STATE, wordsDraft);
-            outState.putBoolean(WORDS_DRAFT_STATE + "_allowed", editingAllowedWords);
-            outState.putInt(WORDS_DRAFT_STATE + "_start", wordsSelectionStart);
-            outState.putInt(WORDS_DRAFT_STATE + "_end", wordsSelectionEnd);
-        }
-        if (tabOrderDraft != null) {
-            outState.putString(TAB_DRAFT_STATE, tabOrderDraft);
-            outState.putString(TAB_DRAFT_STATE + "_base", tabOrderDraftBase);
-        }
-        outState.putString(TAB_DRAFT_STATE + "_focus", tabOrderFocused);
-        outState.putBoolean(TAB_DRAFT_STATE + "_open", tabOrderDialog != null && tabOrderDialog.isShowing());
+        wordListEditor.saveState(outState);
+        tabOrderEditor.saveState(outState);
     }
 
     @Override
@@ -541,12 +518,12 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         if (guide instanceof SetupGuidancePreference) ((SetupGuidancePreference) guide).closeDialog();
         if (manageMutedPosts != null) manageMutedPosts.closeDialogs();
         manageMutedPosts = null;
-        rememberWordsDraft();
+        wordListEditor.close();
+        tabOrderEditor.close();
         // The page's other dialogs are drawn over its window too, and would outlive it.
+        DescriptionInfo.dismissOpen();
         for (Dialog dialog : new ArrayList<>(shownDialogs)) dialog.dismiss();
         shownDialogs.clear();
-        wordsDialog = null;
-        wordsField = null;
     }
 
     /** A release check ended: the card and the Check now row say what it found. */
@@ -570,7 +547,7 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             navigation.focusOnReturn(requestCode == FONT_FILE ? FONT_FILE_ROW : SettingsBackupPreference.rowFor(requestCode));
         }
         if (requestCode == FONT_FILE) {
-            onFontFilePicked(resultCode, data);
+            appFontController.onFontFilePicked(resultCode, data);
             return;
         }
         SettingsBackupPreference.onResult(this, requestCode, resultCode, data);
@@ -591,7 +568,7 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         if (textSize != null) textSize.setSummary(textSizeSummary(TextSettings.TEXT_SIZE_PERCENT.savedValue()));
         String font = TextSettings.APP_FONT_FILE.savedValue();
         Preference fontFile = findPreference(FONT_FILE_ROW);
-        if (fontFile != null) fontFile.setSummary(fontFileSummary(font));
+        if (fontFile != null) fontFile.setSummary(AppFontController.fontFileSummary(font));
         Preference phoneFont = findPreference(PHONE_FONT_ROW);
         if (phoneFont != null) phoneFont.setEnabled(!font.isEmpty());
         onRestartPendingChanged();
@@ -690,6 +667,9 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             patchToggle(feed, context, build, PatchFamily.HIDE_OWN_REBLOGS, Settings.HIDE_OWN_REBLOGS,
                     L10n.t("Hide your own reblogs"), L10n.t("Takes the reblogs you made out of your dashboard. "
                         + "Your blog and the rest of Tumblr still show them."), SettingsIcons.BLOCK);
+            patchToggle(feed, context, build, PatchFamily.HIDE_OWN_REBLOGS, Settings.HIDE_OWN_POSTS,
+                    L10n.t("Hide your own posts"), L10n.t("Takes all of your own posts, originals and reblogs, out of your dashboard. "
+                        + "Your blog, Drafts, Queue and single-post views still show them."), SettingsIcons.BLOCK);
             patchToggle(feed, context, build, PatchFamily.HIDE_REBLOGS_OF_YOURS, Settings.HIDE_REBLOGS_OF_YOURS,
                     L10n.t("Hide reblogs of your posts"), L10n.t("Takes other people's reblogs of your posts out of your dashboard. "
                         + "Your blog and the rest of Tumblr still show them."), SettingsIcons.BLOCK);
@@ -766,6 +746,10 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             patchToggle(posts, context, build, PatchFamily.SHARPER_IMAGES, Settings.SHARPER_IMAGES,
                     L10n.t("Sharper images"),
                     L10n.t("Loads images in posts at a higher resolution. Uses more data."), SettingsIcons.SEARCH);
+            patchToggle(posts, context, build, PatchFamily.SHARPER_IMAGES, Settings.PAUSE_FEED_GIFS,
+                    L10n.t("Pause feed GIFs"),
+                    L10n.t("Loads a still frame for animated GIFs in feeds when Tumblr has one. Full-screen view still animates."),
+                    SettingsIcons.POSTS);
             patchToggle(posts, context, build, PatchFamily.COLLAPSE_LONG_POSTS, Settings.COLLAPSE_LONG_POSTS,
                     L10n.t("Collapse long posts"),
                     L10n.t("Cuts long posts with a Read more row, at the length below. Tap it to open the whole post."),
@@ -805,6 +789,10 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             patchToggle(posts, context, build, PatchFamily.HIDE_NOTE_COUNTS, Settings.HIDE_NOTE_COUNTS,
                     L10n.t("Hide note counts"), L10n.t("Takes the like, reblog and comment counts off the footer "
                         + "under posts and off a post's notes, and keeps the buttons."), SettingsIcons.BLOCK);
+            // Read as each footer is built (PostFooter), so it shows on the next post that scrolls in.
+            patchToggle(posts, context, build, PatchFamily.HIDE_NOTE_COUNTS, Settings.ONE_NOTES_COUNT,
+                    L10n.t("One notes count"), L10n.t("Shows a post's notes as one count beside the comment "
+                        + "button, in place of the separate reply, reblog and like counts."), SettingsIcons.POSTS);
             patchToggle(posts, context, build, PatchFamily.HIDE_LIKE_BUTTON, Settings.HIDE_LIKE_BUTTON,
                     L10n.t("Hide the like button"), L10n.t("Takes the like button out of the footer under posts, "
                         + "and the reactions off community posts."),
@@ -1171,7 +1159,7 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
      * window that's gone. Answers the dialog, or null when none showed.
      */
     @Nullable
-    private AlertDialog show(AlertDialog.Builder builder) {
+    AlertDialog show(AlertDialog.Builder builder) {
         Activity activity = getActivity();
         if (getView() == null || activity == null || activity.isFinishing() || activity.isDestroyed()) return null;
         AlertDialog dialog = builder.show();
@@ -1406,204 +1394,12 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         return row;
     }
 
-    /**
-     * The list Hide posts with these words looks for. A tap opens it in a box, one entry a line, and
-     * Save keeps it for the next page that loads. Under the box, {@link WordPreviewSection} tries
-     * the list on a post typed there.
-     */
     private Preference wordsRow(Context context) {
-        Row row = new Row(context);
-        row.setKey(HIDDEN_WORDS_ROW);
-        row.setTitle(L10n.t("Words to hide"));
-        row.setPersistent(false);
-        row.setSummary(wordsSummary(TextSettings.HIDDEN_WORDS.savedValue()));
-        row.setOnPreferenceClickListener(p -> {
-            showWords(context, p);
-            return true;
-        });
-        return row;
+        return wordListEditor.wordsRow(context);
     }
 
     private Preference allowedWordsRow(Context context) {
-        Row row = new Row(context);
-        row.setKey(ALLOWED_WORDS_ROW);
-        row.setTitle(L10n.t("Allowed words"));
-        row.setPersistent(false);
-        row.setSummary(wordsSummary(TextSettings.ALLOWED_WORDS.savedValue()));
-        row.setOnPreferenceClickListener(p -> {
-            showWords(context, p);
-            return true;
-        });
-        return row;
-    }
-
-    private void showWords(Context context, Preference row) {
-        if (wordsDialog != null && wordsDialog.isShowing()) return;
-        editingAllowedWords = ALLOWED_WORDS_ROW.equals(row.getKey());
-        StringSetting setting = editingAllowedWords ? TextSettings.ALLOWED_WORDS : TextSettings.HIDDEN_WORDS;
-        EditText field = new EditText(context);
-        field.setId(android.R.id.edit);
-        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        field.setImeOptions(EditorInfo.IME_FLAG_NO_FULLSCREEN | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-        int editorHeight = context.getResources().getDisplayMetrics().heightPixels / 4;
-        field.setMinHeight(Math.min(editorHeight,
-                Math.round(96 * context.getResources().getDisplayMetrics().density)));
-        field.setMaxHeight(editorHeight);
-        field.setVerticalScrollBarEnabled(true);
-        field.setOnTouchListener((view, event) -> {
-            int action = event.getActionMasked();
-            boolean finished = action == android.view.MotionEvent.ACTION_UP
-                    || action == android.view.MotionEvent.ACTION_CANCEL;
-            // The draft scrolls under a finger before the surrounding help and error text does.
-            view.getParent().requestDisallowInterceptTouchEvent(!finished
-                    && (view.canScrollVertically(-1) || view.canScrollVertically(1)));
-            return false;
-        });
-        field.setHint(L10n.t("One word or phrase a line"));
-        field.setText(wordsDraft == null ? setting.savedValue() : wordsDraft);
-        if (wordsDraft != null) field.setSelection(Math.min(wordsSelectionStart, field.length()),
-                Math.min(wordsSelectionEnd, field.length()));
-        LinearLayout editor = new LinearLayout(context);
-        editor.setOrientation(LinearLayout.VERTICAL);
-        int inset = Math.round(24 * context.getResources().getDisplayMetrics().density);
-        editor.setPaddingRelative(inset, 0, inset, 0);
-        TextView explanation = new TextView(context);
-        explanation.setText(editingAllowedWords
-                ? L10n.t("Allowed words keep a post when the word filter would hide it. Other filters still apply.")
-                : L10n.t("Match whole words or phrases in the fields you chose. Case doesn't matter."));
-        explanation.setTextSize(14);
-        explanation.setTextColor(ScreenColors.DEFAULT.summary);
-        explanation.setPaddingRelative(0, 0, 0, Math.round(12 * context.getResources().getDisplayMetrics().density));
-        editor.addView(explanation);
-        TextView label = new TextView(context);
-        label.setText(L10n.t("One word or phrase a line"));
-        label.setTextSize(13);
-        label.setTextColor(ScreenColors.DEFAULT.heading);
-        label.setLabelFor(android.R.id.edit);
-        label.setPaddingRelative(0, 0, 0, Math.round(6 * context.getResources().getDisplayMetrics().density));
-        editor.addView(label);
-        editor.addView(field, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        TextView feedback = new TextView(context);
-        feedback.setText(L10n.t("Changes are saved only when you tap Save."));
-        feedback.setTextSize(14);
-        feedback.setTextColor(ScreenColors.DEFAULT.summary);
-        feedback.setPaddingRelative(0, Math.round(8 * context.getResources().getDisplayMetrics().density), 0, 0);
-        SpokenLine spoken = new SpokenLine(feedback);
-        editor.addView(feedback);
-        editor.addView(WordPreviewSection.build(context, editingAllowedWords, field));
-        ScreenColors.startSide(label);
-        ScreenColors.startSide(field);
-        ScreenColors.startSide(feedback);
-        // While a save runs. The field stays on, as a field switched off lets go of focus and the
-        // caret leaves the draft. It takes no edits instead, and the buttons check this.
-        boolean[] saving = {false};
-        // The line under the field says why the last Save didn't keep the words, until an edit.
-        boolean[] lineSaysWhy = {false};
-        android.text.InputFilter[] filters = field.getFilters();
-        android.text.InputFilter[] held = java.util.Arrays.copyOf(filters, filters.length + 1);
-        held[filters.length] = (source, start, end, dest, dstart, dend) ->
-                saving[0] ? dest.subSequence(dstart, dend) : null;
-        field.setFilters(held);
-        field.addTextChangedListener(new android.text.TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) { }
-            @Override public void onTextChanged(CharSequence text, int start, int before, int count) {
-                if (lineSaysWhy[0]) {
-                    lineSaysWhy[0] = false;
-                    spoken.show(L10n.t("Changes are saved only when you tap Save."));
-                }
-            }
-            @Override public void afterTextChanged(android.text.Editable text) { }
-        });
-        android.widget.ScrollView body = new android.widget.ScrollView(context);
-        body.addView(editor, new android.widget.ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        AlertDialog dialog = show(new AlertDialog.Builder(context)
-                .setTitle(row.getTitle())
-                .setView(body)
-                .setPositiveButton(L10n.t("Save"), null)
-                .setNegativeButton(L10n.t("Cancel"), null));
-        if (dialog == null) return;
-        // With no mode of its own the dialog pans for the keyboard: it slid up to the cursor and
-        // left Save and Cancel under the Samsung keyboard at twice the text size. Resized, the
-        // body scrolls and the buttons stay above the keyboard.
-        android.view.Window window = dialog.getWindow();
-        if (window != null) window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        wordsDialog = dialog;
-        wordsField = field;
-        restoreWordsEditor = false;
-        dialog.setOnDismissListener(ignored -> {
-            shownDialogs.remove(dialog);
-            spoken.cancel();
-            if (wordsDialog == dialog) {
-                wordsDialog = null;
-                wordsField = null;
-            }
-        });
-        dialog.setOnCancelListener(ignored -> {
-            if (wordsDialog == dialog) clearWordsDraft();
-        });
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(ignored -> {
-            if (saving[0] || wordsDialog != dialog || !isAdded()) return;
-            clearWordsDraft();
-            dialog.dismiss();
-        });
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(ignored -> {
-            if (saving[0] || wordsDialog != dialog || !dialog.isShowing() || !isAdded()) return;
-            String words = field.getText().toString().trim();
-            rememberWordsDraft();
-            saving[0] = true;
-            setEditorBusy(dialog, true);
-            lineSaysWhy[0] = false;
-            spoken.busy(L10n.t("Saving changes"));
-            if (!submitEdit(() -> {
-                String error = null;
-                try {
-                    if (!SettingsBackup.saveText(setting, words)) {
-                        error = L10n.t("Couldn't save the words. Your earlier list is unchanged. Try again.");
-                    }
-                } catch (SettingsBackup.Rejected refused) {
-                    error = refused.reason == SettingsBackup.Reason.SIZE
-                            ? L10n.t("This list is too large for a settings backup. Shorten it before saving. Your draft is still here.")
-                            : L10n.t("Couldn't save the words. Your earlier list is unchanged. Try again.");
-                } catch (RuntimeException unavailable) {
-                    Logger.printInfo(() -> "Word list save failed", unavailable);
-                    error = L10n.t("Couldn't save the words. Your earlier list is unchanged. Try again.");
-                }
-                String outcome = error;
-                Utils.runOnMainThreadNowOrLater(() -> {
-                    SettingsBackupPreference.refreshCurrentPage();
-                    if (wordsDialog != dialog || !dialog.isShowing() || !isAdded()) return;
-                    saving[0] = false;
-                    setEditorBusy(dialog, false);
-                    if (outcome != null) {
-                        showRefusal(spoken, feedback, outcome, lineSaysWhy);
-                        return;
-                    }
-                    spoken.cancel();
-                    row.setSummary(wordsSummary(setting.savedValue()));
-                    clearWordsDraft();
-                    dialog.dismiss();
-                    Utils.showToastShort(L10n.t("Words saved"));
-                });
-            })) {
-                saving[0] = false;
-                setEditorBusy(dialog, false);
-                showRefusal(spoken, feedback, L10n.t("Couldn't start that. Try again in a moment."), lineSaysWhy);
-            }
-        });
-    }
-
-    /**
-     * Says [message] on the line under the words field and scrolls the line into view, as the
-     * keyboard can cover it. That line is the one place it's said: an error on the field and a
-     * toast each had a screen reader read it again.
-     */
-    private static void showRefusal(SpokenLine spoken, TextView feedback, String message, boolean[] lineSaysWhy) {
-        spoken.say(message);
-        lineSaysWhy[0] = true;
-        feedback.post(() -> feedback.requestRectangleOnScreen(
-                new android.graphics.Rect(0, 0, feedback.getWidth(), feedback.getHeight()), true));
+        return wordListEditor.allowedWordsRow(context);
     }
 
     /**
@@ -1611,72 +1407,25 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
      * switched off lets go of keyboard focus and Android hands it to the next one. Their listeners
      * check the save instead.
      */
-    private static void setEditorBusy(AlertDialog dialog, boolean busy) {
+    static void setEditorBusy(AlertDialog dialog, boolean busy) {
         dialog.setCancelable(!busy);
         dialog.setCanceledOnTouchOutside(!busy);
     }
 
-    private void rememberWordsDraft() {
-        if (wordsField == null || wordsDialog == null || !wordsDialog.isShowing()) return;
-        wordsDraft = wordsField.getText().toString();
-        wordsSelectionStart = Math.max(0, wordsField.getSelectionStart());
-        wordsSelectionEnd = Math.max(0, wordsField.getSelectionEnd());
-        restoreWordsEditor = true;
+    static void noteRestartPending(Map<Setting<?>, Object> previous) {
+        recordRestartPendingChanges(previous);
     }
 
-    private void clearWordsDraft() {
-        wordsDraft = null;
-        restoreWordsEditor = false;
+    static String restartMessageText(@Nullable Context context) {
+        return String.valueOf(restartMessage(context));
     }
 
-    /** The row that opens the file picker for a font. Its summary names the file in use. */
     private Preference fontFileRow(Context context) {
-        Row row = new Row(context);
-        row.setKey(FONT_FILE_ROW);
-        row.setTitle(L10n.t("Choose a font file"));
-        row.setPersistent(false);
-        row.setSummary(fontFileSummary(TextSettings.APP_FONT_FILE.savedValue()));
-        row.setOnPreferenceClickListener(p -> {
-            pickFontFile();
-            return true;
-        });
-        return row;
+        return appFontController.fontFileRow(context);
     }
 
-    private static String fontFileSummary(String saved) {
-        return saved.isEmpty() ? L10n.t("Uses your phone's font. Tap to pick a .ttf or .otf file.")
-                : L10n.f("Using %1$s. Tap to pick another.", AppFont.shownName(saved));
-    }
-
-    /** The row that goes back to the phone's font, with nothing to do until a file is chosen. */
     private Preference phoneFontRow(Context context) {
-        Row row = new Row(context);
-        row.actsAtOnce = true;
-        row.setKey(PHONE_FONT_ROW);
-        row.setTitle(L10n.t("Use the phone's font"));
-        row.setSummary(L10n.t("Forgets the chosen font file."));
-        row.setPersistent(false);
-        row.setEnabled(!TextSettings.APP_FONT_FILE.savedValue().isEmpty());
-        row.setOnPreferenceClickListener(p -> {
-            forgetFontFile();
-            return true;
-        });
-        return row;
-    }
-
-    /** Every file is offered, as a font's type depends on the app holding it. The file itself gets checked. */
-    private void pickFontFile() {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
-        clearFontResults();
-        try {
-            startActivityForResult(intent, FONT_FILE);
-        } catch (ActivityNotFoundException missing) {
-            Logger.printInfo(() -> "No file picker for the font file");
-            rowResult(FONT_FILE_ROW, L10n.t("This phone has no file picker, so there's no way to choose a file here."));
-        } catch (RuntimeException error) {
-            Logger.printInfo(() -> "Could not open the file picker: " + error.getClass().getSimpleName());
-            rowResult(FONT_FILE_ROW, L10n.t("Couldn't open the file picker. Try again."));
-        }
+        return appFontController.phoneFontRow(context);
     }
 
     /**
@@ -1684,7 +1433,7 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
      * clears it when [message] is null. With the screen closed, the row shows it when settings
      * next opens.
      */
-    private void rowResult(String key, @Nullable String message) {
+    void rowResult(String key, @Nullable String message) {
         if (message != null) {
             // On this page when it's in view, and otherwise kept for the row's page.
             unseenResult(key, message);
@@ -1742,144 +1491,6 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         if (FONT_FILE_ROW.equals(rowKey) || PHONE_FONT_ROW.equals(rowKey)) return TextSettings.APP_FONT_FILE.key;
         if (TEXT_SIZE_ROW.equals(rowKey)) return TextSettings.TEXT_SIZE_PERCENT.key;
         return app.hushtumblr.extension.shared.settings.Setting.getSettingFromPath(rowKey) == null ? null : rowKey;
-    }
-
-    /** Either font row's last result is about a file that a new pick or a forget replaces. */
-    private void clearFontResults() {
-        rowResult(FONT_FILE_ROW, null);
-        rowResult(PHONE_FONT_ROW, null);
-    }
-
-    private void onFontFilePicked(int resultCode, Intent data) {
-        Uri uri = resultCode == Activity.RESULT_OK && data != null ? data.getData() : null;
-        if (uri == null) return; // Cancelled.
-        Context app = getContext().getApplicationContext();
-        String[] outcome = new String[1];
-        boolean[] saved = new boolean[1];
-        if (!submitEdit(() -> outcome[0] = installFontFile(app, uri, saved),
-                () -> showFontOutcome(FONT_FILE_ROW, outcome[0], saved[0]))) {
-            rowResult(FONT_FILE_ROW, L10n.t("Couldn't start that. Try again in a moment."));
-        }
-    }
-
-    /**
-     * Takes the picked file and says how that went, with [saved] set once it's kept. A failure
-     * logs its class alone, as its message can name the file.
-     */
-    private static String installFontFile(Context context, Uri uri, boolean[] saved) {
-        synchronized (FONT_FILES) {
-            return installFontFileNow(context, uri, saved);
-        }
-    }
-
-    private static String installFontFileNow(Context context, Uri uri, boolean[] saved) {
-        ContentResolver resolver = context.getContentResolver();
-        try {
-            String value;
-            try (InputStream source = resolver.openInputStream(uri)) {
-                if (source == null) throw new IOException("no stream");
-                value = AppFont.stage(context, source, fontFileName(resolver, uri));
-            } catch (AppFont.Refused refused) {
-                return refused.getMessage();
-            } catch (AppFont.Unwritable unwritable) {
-                Logger.printInfo(() -> "Could not copy the font file: " + unwritable.getClass().getSimpleName());
-                return L10n.t("Couldn't change the font. Try again.");
-            } catch (IOException | RuntimeException failure) {
-                Logger.printInfo(() -> "Could not take the font file: " + failure.getClass().getSimpleName());
-                return L10n.t("Couldn't read that file. Try again.");
-            }
-            try {
-                keepFontFile(context, value);
-            } catch (IOException | RuntimeException failure) {
-                Logger.printInfo(() -> "Could not keep the font file: " + failure.getClass().getSimpleName());
-                return L10n.t("Couldn't change the font. Try again.");
-            }
-            saved[0] = true;
-            return Settings.APP_FONT.savedValue() ? L10n.t("Font file saved.") : L10n.t("Font file saved. Turn on App font to use it.");
-        } finally {
-            AppFont.discard(context);
-        }
-    }
-
-    /**
-     * Saves the staged file's [value], then puts the file in place. A refused save leaves the font
-     * in use alone. Anything that fails once the value is saved takes the earlier value back, so a
-     * name never stays saved over another file.
-     */
-    private static void keepFontFile(Context context, String value) throws IOException {
-        synchronized (app.hushtumblr.extension.shared.settings.Setting.class) {
-            String before = TextSettings.APP_FONT_FILE.persistedValue();
-            try {
-                saveFontFile(value);
-                AppFont.place(context);
-            } catch (IOException | RuntimeException failure) {
-                if (!before.equals(TextSettings.APP_FONT_FILE.persistedValue())) {
-                    try {
-                        saveFontFile(before);
-                    } catch (IOException | RuntimeException undone) {
-                        Logger.printInfo(() -> "Could not take the font file's name back: " + undone.getClass().getSimpleName());
-                    }
-                }
-                throw failure;
-            }
-        }
-    }
-
-    /** What the picked file is called, or null when the app holding it won't say. */
-    @Nullable
-    private static String fontFileName(ContentResolver resolver, Uri uri) {
-        try (Cursor cursor = resolver.query(uri, new String[] {OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-            return cursor != null && cursor.moveToFirst() && !cursor.isNull(0) ? cursor.getString(0) : null;
-        } catch (RuntimeException unsupported) {
-            return null;
-        }
-    }
-
-    private void forgetFontFile() {
-        clearFontResults();
-        Context app = getContext().getApplicationContext();
-        String[] outcome = new String[1];
-        boolean[] saved = new boolean[1];
-        if (!submitEdit(() -> {
-            synchronized (FONT_FILES) {
-                try {
-                    // An empty value stops the file being read, so a delete that fails does no harm.
-                    saveFontFile("");
-                    AppFont.forget(app);
-                    saved[0] = true;
-                    outcome[0] = L10n.t("Back to the phone's font.");
-                } catch (IOException | RuntimeException failure) {
-                    Logger.printInfo(() -> "Could not forget the font file: " + failure.getClass().getSimpleName());
-                    outcome[0] = L10n.t("Couldn't change the font. Try again.");
-                }
-            }
-        }, () -> showFontOutcome(PHONE_FONT_ROW, outcome[0], saved[0]))) {
-            rowResult(PHONE_FONT_ROW, L10n.t("Couldn't start that. Try again in a moment."));
-        }
-    }
-
-    /** A new file only needs a restart while the switch is on. With it off, Tumblr isn't reading one. */
-    private static void saveFontFile(String value) throws IOException {
-        synchronized (app.hushtumblr.extension.shared.settings.Setting.class) {
-            String before = TextSettings.APP_FONT_FILE.persistedValue();
-            if (!TextSettings.APP_FONT_FILE.save(value)) throw new IOException("not saved");
-            if (Settings.APP_FONT.savedValue()) {
-                recordRestartPendingChanges(Collections.singletonMap(TextSettings.APP_FONT_FILE, before));
-            }
-        }
-    }
-
-    /**
-     * Says how a font change went under its row. A saved one that waits for a restart says that
-     * after it. A refused one doesn't, even with an earlier change still waiting.
-     */
-    private void showFontOutcome(String key, @Nullable String message, boolean saved) {
-        boolean restart = isAdded() && saved && restartPending.contains(TextSettings.APP_FONT_FILE.key);
-        if (restart) restartOwed(key, message == null ? String.valueOf(restartMessage(getContext())) : afterResult(message));
-        else if (message != null) rowResult(key, message);
-        if (!isAdded()) return;
-        refreshSwitches();
-        onRestartPendingChanged();
     }
 
     /**
@@ -2033,315 +1644,32 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         }
     }
 
-    /** The row that opens the tab order list. Its summary names the order chosen. */
     private Preference tabOrderRow(Context context) {
-        Row row = new Row(context);
-        row.setKey(TAB_ORDER_ROW);
-        row.setTitle(L10n.t("Tab order"));
-        row.setPersistent(false);
-        row.setSummary(tabOrderSummary(TextSettings.TAB_ORDER.savedValue()));
-        row.setOnPreferenceClickListener(p -> {
-            showTabOrder(context, p);
-            return true;
-        });
-        return row;
+        return tabOrderEditor.row(context);
     }
 
-    static final long TAB_ORDER_WAIT_STEP = 250;
-    static final long TAB_ORDER_WAIT_LIMIT = 10_000;
-    /** When a Tab order tap started waiting for a save, or 0. */
-    private long tabOrderWaitStarted;
-
-    private void openTabOrderAfterSave(Context context, Preference row) {
-        boolean sameRow = isAdded() && findPreference(TAB_ORDER_ROW) == row;
-        if (sameRow && hasPendingEdits() && SystemClock.uptimeMillis() - tabOrderWaitStarted < TAB_ORDER_WAIT_LIMIT) {
-            Utils.runOnMainThreadDelayed(() -> openTabOrderAfterSave(context, row), TAB_ORDER_WAIT_STEP);
-            return;
-        }
-        tabOrderWaitStarted = 0;
-        row.setSummary(tabOrderSummary(TextSettings.TAB_ORDER.savedValue()));
-        if (!sameRow) return;
-        if (hasPendingEdits()) {
-            // The reader may have opened another page during the wait.
-            rowResult(TAB_ORDER_ROW, L10n.t("Couldn't start that. Try again in a moment."));
-        } else if (isResumed() && tabOrderDialog == null) {
-            showTabOrder(context, row);
-        }
-    }
-
-    /**
-     * The tabs on the bar in the order chosen. A tap on one moves it a place up and saves the order
-     * at once, keeping the list open, so a tab can be walked to the top. Tumblr's order clears the
-     * choice. The bar is built as Tumblr starts, so it shows after a restart.
-     */
-    private void showTabOrder(Context context, Preference row) {
-        if (hasPendingEdits()) {
-            // The list reads the saved order, so it waits for the save in flight and then opens.
-            if (tabOrderWaitStarted == 0) {
-                tabOrderWaitStarted = SystemClock.uptimeMillis();
-                row.setSummary(L10n.t("Saving changes"));
-                Utils.runOnMainThreadDelayed(() -> openTabOrderAfterSave(context, row), TAB_ORDER_WAIT_STEP);
-            }
-            return;
-        }
-        String savedOrder = TextSettings.TAB_ORDER.savedValue();
-        // A draft is done with once it's saved, or once another order was saved since it failed,
-        // such as by an import or Tumblr's order: Retry would put the older choice back over it.
-        if (tabOrderDraft != null && (tabOrderDraft.equals(savedOrder)
-                || (tabOrderDraftBase != null && !tabOrderDraftBase.equals(savedOrder)))) {
-            tabOrderDraft = null;
-            tabOrderDraftBase = null;
-        }
-        List<String> order = new ArrayList<>(BottomBarTabs.choices(TextSettings.TAB_ORDER.savedValue()));
-        String[] focusedTab = {tabOrderFocused != null && order.contains(tabOrderFocused) ? tabOrderFocused : order.get(0)};
-        SettingsFeedback feedback = new SettingsFeedback();
-        LinearLayout feedbackRegion = new LinearLayout(context);
-        feedbackRegion.setOrientation(LinearLayout.VERTICAL);
-        int inset = Math.round(24 * context.getResources().getDisplayMetrics().density);
-        feedbackRegion.setPaddingRelative(inset, 0, inset, inset / 2);
-        // Room for two lines from the start, so a result coming and going under the list doesn't
-        // resize the dialog and slide the tabs out from under a finger. A longer one still fits.
-        android.widget.FrameLayout feedbackRoom = new android.widget.FrameLayout(context);
-        TextView lineProbe = new TextView(context);
-        lineProbe.setTextSize(14);
-        lineProbe.setText("A\nA");
-        lineProbe.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
-        feedbackRoom.setMinimumHeight(Math.round(8 * context.getResources().getDisplayMetrics().density)
-                + lineProbe.getMeasuredHeight() + inset / 2);
-        feedbackRoom.addView(feedbackRegion, new android.widget.FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        ArrayAdapter<String> labels = new ArrayAdapter<String>(context,
-                android.R.layout.simple_list_item_1, tabLabels(order)) {
-            @Override public View getView(int position, View recycled, ViewGroup parent) {
-                TextView label = (TextView) super.getView(position, recycled, parent);
-                float density = label.getResources().getDisplayMetrics().density;
-                android.graphics.drawable.Drawable glyph = SettingsIcons.icon(context, SettingsIcons.BACK,
-                        position == 0 ? ScreenColors.DEFAULT.summary : ScreenColors.DEFAULT.accent);
-                // Up has the same direction in every language, unlike the source Back arrow.
-                glyph.setAutoMirrored(false);
-                android.graphics.drawable.RotateDrawable up = new android.graphics.drawable.RotateDrawable();
-                up.setDrawable(glyph);
-                up.setFromDegrees(90);
-                up.setToDegrees(90);
-                up.setLevel(10000);
-                int size = Math.round(24 * density);
-                up.setBounds(0, 0, size, size);
-                label.setCompoundDrawablesRelative(null, null, up, null);
-                label.setCompoundDrawablePadding(Math.round(16 * density));
-                return label;
-            }
-        };
-        AlertDialog dialog = show(new AlertDialog.Builder(context)
-                .setTitle(L10n.t("Tap a tab to move it up"))
-                .setAdapter(labels, null)
-                .setNeutralButton(L10n.t("Tumblr's order"), null)
-                .setNegativeButton(L10n.t("Retry"), null)
-                .setPositiveButton(L10n.t("Done"), null));
-        if (dialog == null) return;
-        // A "try again" from a tap that waited too long is done with once the list is open.
-        if (row instanceof Row && ((Row) row).feedback.message() != null) ((Row) row).feedback.clear();
-        placeUnderList(dialog, feedbackRoom);
-        tabOrderDialog = dialog;
-        restoreTabOrderEditor = false;
-        dialog.setOnDismissListener(closed -> {
-            shownDialogs.remove(dialog);
-            if (tabOrderDialog == dialog) tabOrderDialog = null;
-        });
-        feedback.bind(feedbackRegion, () -> dialog.isShowing() && isAdded() && shownDialogs.contains(dialog));
-        Button retry = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
-        retry.setVisibility(tabOrderDraft == null ? View.GONE : View.VISIBLE);
-        if (tabOrderDraft != null) feedback.show(L10n.t("Couldn't save the tab order. Your earlier order is unchanged. Try again."));
-        boolean[] saving = {false};
-        // Only a save that moved a tab says where it went. Putting Tumblr's order back moves nothing.
-        boolean[] moving = {false};
-        Consumer<Boolean> refreshed = saved -> {
-            saving[0] = false;
-            order.clear();
-            order.addAll(BottomBarTabs.choices(TextSettings.TAB_ORDER.savedValue()));
-            // One change, never an empty list in between: an empty list can't hold focus, and the
-            // keyboard's focus would go to the buttons.
-            labels.setNotifyOnChange(false);
-            labels.clear();
-            labels.addAll(tabLabels(order));
-            labels.notifyDataSetChanged();
-            row.setSummary(tabOrderSummary(TextSettings.TAB_ORDER.savedValue()));
-            retry.setVisibility(tabOrderDraft == null ? View.GONE : View.VISIBLE);
-            // A failure already said so under the list. A save says where the tab went and what a
-            // restart still owes, there too, and the list reads it once.
-            if (saved) {
-                String moved = moving[0] && order.contains(focusedTab[0])
-                        ? L10n.f("%1$s moved to position %2$d of %3$d.", tabLabel(focusedTab[0]),
-                        order.indexOf(focusedTab[0]) + 1, order.size()) : null;
-                boolean restart = restartPending.contains(TextSettings.TAB_ORDER.key);
-                if (moved != null) feedback.show(restart ? afterResult(moved) : moved);
-                else if (restart) feedback.show(String.valueOf(restartMessage(context)));
-                else feedback.clear();
-            }
-            focusTab(dialog, order, focusedTab[0]);
-        };
-        retry.setOnClickListener(ignored -> {
-            if (saving[0] || tabOrderDraft == null || !dialog.isShowing() || !isAdded()) return;
-            saving[0] = true;
-            moving[0] = !tabOrderDraft.isEmpty();
-            saveTabOrder(tabOrderDraft, dialog, feedback, refreshed);
-        });
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(ignored -> {
-            if (saving[0] || !dialog.isShowing() || !isAdded()) return;
-            saving[0] = true;
-            moving[0] = false;
-            saveTabOrder("", dialog, feedback, refreshed);
-        });
-        // A click listener of its own, so a tap moves the tab without closing the list.
-        dialog.getListView().setOnItemClickListener((parent, view, position, id) -> {
-            if (saving[0] || !dialog.isShowing() || !isAdded()) return;
-            String movedTab = order.get(position);
-            if (position == 0) {
-                // Under the list, where a long translation at large text isn't cut off as a toast's
-                // would be. A failed save still waiting on Retry keeps its next step under it.
-                String first = L10n.f("%1$s is already first.", tabLabel(movedTab));
-                feedback.show(tabOrderDraft == null ? first : first + "\n"
-                        + L10n.t("Couldn't save the tab order. Your earlier order is unchanged. Try again."));
-                return;
-            }
-            focusedTab[0] = movedTab;
-            tabOrderFocused = movedTab;
-            List<String> moved = BottomBarTabs.movedUp(order, position);
-            saving[0] = true;
-            moving[0] = true;
-            saveTabOrder(BottomBarTabs.join(moved), dialog, feedback, refreshed);
-        });
-    }
-
-    /**
-     * Puts [region] under a list dialog's list, in the list's own panel. A custom view beside a list
-     * stops Android's dialog layout from shrinking the list, which pushes the buttons off a small
-     * screen at large text. Here the list gives up the height the region needs instead.
-     */
     static void placeUnderList(AlertDialog dialog, View region) {
-        ListView list = dialog.getListView();
-        if (list == null || !(list.getParent() instanceof ViewGroup)) return;
-        ViewGroup panel = (ViewGroup) list.getParent();
-        int index = panel.indexOfChild(list);
-        ViewGroup.LayoutParams params = list.getLayoutParams();
-        panel.removeViewAt(index);
-        LinearLayout column = new LinearLayout(list.getContext());
-        column.setOrientation(LinearLayout.VERTICAL);
-        column.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        column.addView(region, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        panel.addView(column, index, params);
+        TabOrderEditor.placeUnderList(dialog, region);
     }
 
-    /** Keeps focus on [tab] in its new place, where a screen reader gives its position in the list. */
-    private void focusTab(AlertDialog dialog, List<String> order, String tab) {
-        ListView list = dialog.getListView();
-        list.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
-            @Override public void onGlobalLayout() {
-                list.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-                if (!dialog.isShowing() || !isAdded()) return;
-                View target = list.getChildAt(order.indexOf(tab) - list.getFirstVisiblePosition());
-                if (target != null) {
-                    target.requestFocus();
-                    target.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
-                }
-            }
-        });
-        list.setSelection(order.indexOf(tab));
-        list.requestLayout();
-    }
-
-    private void saveTabOrder(String value, AlertDialog dialog, SettingsFeedback feedback, Consumer<Boolean> done) {
-        tabOrderDraft = value;
-        tabOrderDraftBase = TextSettings.TAB_ORDER.savedValue();
-        setEditorBusy(dialog, true);
-        // The list stays on, as a list switched off lets go of keyboard focus and Android hands it
-        // to the buttons. The tab taps check `saving` instead.
-        // Under the list until the save answers. A save done within the frame replaces it unread.
-        feedback.show(L10n.t("Saving changes"));
-        if (!submitEdit(() -> {
-            boolean saved = false;
-            try {
-                synchronized (app.hushtumblr.extension.shared.settings.Setting.class) {
-                    String before = TextSettings.TAB_ORDER.persistedValue();
-                    saved = SettingsBackup.saveText(TextSettings.TAB_ORDER, value);
-                    if (saved) recordRestartPendingChanges(Collections.singletonMap(TextSettings.TAB_ORDER, before));
-                }
-            } catch (SettingsBackup.Rejected | RuntimeException refused) {
-                // No draft or tab names belong in the log.
-            }
-            boolean outcome = saved;
-            Utils.runOnMainThreadNowOrLater(() -> {
-                if (outcome && value.equals(tabOrderDraft)) {
-                    tabOrderDraft = null;
-                    tabOrderDraftBase = null;
-                }
-                SettingsBackupPreference.refreshCurrentPage();
-                if (!dialog.isShowing() || !isAdded() || !shownDialogs.contains(dialog)) return;
-                setEditorBusy(dialog, false);
-                if (!outcome) feedback.show(L10n.t("Couldn't save the tab order. Your earlier order is unchanged. Try again."));
-                else onRestartPendingChanged();
-                done.accept(outcome);
-            });
-        })) {
-            setEditorBusy(dialog, false);
-            feedback.show(L10n.t("Couldn't start that. Try again in a moment."));
-            done.accept(false);
-        }
-    }
-
-    /** What the tab order [saved] does, for its row's summary. */
     static String tabOrderSummary(String saved) {
-        if (BottomBarTabs.parse(saved).isEmpty()) return L10n.t("The bottom bar keeps Tumblr's order.");
-        return L10n.f("Tabs go in this order: %1$s.", tabsShown(saved));
+        return TabOrderEditor.summary(saved);
     }
 
-    /**
-     * The tabs of the order [saved] by their labels, joined the way the text's language writes a
-     * list. The row's summary and the settings file preview both say the order this way.
-     */
     static String tabsShown(String saved) {
-        List<String> labels = new ArrayList<>();
-        for (String name : BottomBarTabs.choices(saved)) labels.add(L10n.isolate(tabLabel(name)));
-        return L10n.join(labels);
+        return TabOrderEditor.tabsShown(saved);
     }
 
-    /** What the tab order list calls the tab named [name] in Tumblr's tab enum. */
     static String tabLabel(String name) {
-        switch (name) {
-            case "Search":
-                return L10n.t("Explore");
-            case "TumblrTV":
-                return L10n.t("Tumblr TV");
-            case "Communities":
-                return L10n.t("Communities");
-            case "Notifications":
-                return L10n.t("Notifications");
-            case "Account":
-                return L10n.t("Account");
-            default:
-                return L10n.t("Dashboard");
-        }
+        return TabOrderEditor.tabLabel(name);
     }
 
-    private static List<String> tabLabels(List<String> names) {
-        List<String> labels = new ArrayList<>(names.size());
-        for (String name : names) labels.add(tabLabel(name));
-        return labels;
-    }
-
-    /** The words row's summary: the saved entries, or how to add the first. */
     static String wordsSummary(String saved) {
-        List<String> words = PostRules.wordList(saved);
-        if (words.isEmpty()) return L10n.t("The list is empty. Tap to add words or phrases.");
-        return L10n.f("Looks for: %1$s", wordsShown(words));
+        return WordListEditor.summary(saved);
     }
 
-    /**
-     * The person's own [words] as one isolated run, comma separated as they'd type them. The row's
-     * summary and the settings file preview both show the list this way.
-     */
     static String wordsShown(List<String> words) {
-        return L10n.isolate(String.join(", ", words));
+        return WordListEditor.shown(words);
     }
 
     /** Fixed project pages. Neither a release's body nor its html_url can choose the destination. */
@@ -2762,6 +2090,7 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                 saving = true;
                 super.setEnabled(false);
                 setSummary(L10n.t("Saving the setting"));
+                boolean[] success = {false};
                 boolean accepted = submitEdit(() -> {
                     boolean saved = false;
                     try {
@@ -2775,26 +2104,24 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                     } catch (RuntimeException failure) {
                         Logger.printInfo(() -> "Settings switch save failed", failure);
                     }
-                    boolean success = saved;
-                    Utils.runOnMainThreadNowOrLater(() -> {
-                        saving = false;
-                        setSummary(summary);
-                        super.setEnabled(available);
-                        SettingsBackupPreference.refreshCurrentPage();
-                        if (!success) {
-                            String failed = String.valueOf(owner.preferenceChangeRecoveredMessage(getContext()));
-                            // Under the switch when its page is in view. Closed settings, or another
-                            // page, show the saved value and say this under it once it's back.
-                            unseenResult(getKey(), failed);
-                        }
-                        if (!ownsVisibleRow()) return;
-                        setChecked(setting.savedValue());
-                        owner.updateUIAvailability();
-                        owner.onRestartPendingChanged();
-                        if (success && restartPending.contains(setting.key)) {
-                            owner.restartOwed(getKey(), String.valueOf(restartMessage(getContext())));
-                        }
-                    });
+                    success[0] = saved;
+                }, () -> {
+                    saving = false;
+                    setSummary(summary);
+                    super.setEnabled(available);
+                    if (!success[0]) {
+                        String failed = String.valueOf(owner.preferenceChangeRecoveredMessage(getContext()));
+                        // Under the switch when its page is in view. Closed settings, or another
+                        // page, show the saved value and say this under it once it's back.
+                        unseenResult(getKey(), failed);
+                    }
+                    if (!ownsVisibleRow()) return;
+                    setChecked(setting.savedValue());
+                    owner.updateUIAvailability();
+                    owner.onRestartPendingChanged();
+                    if (success[0] && restartPending.contains(setting.key)) {
+                        owner.restartOwed(getKey(), String.valueOf(restartMessage(getContext())));
+                    }
                 });
                 if (!accepted) {
                     saving = false;

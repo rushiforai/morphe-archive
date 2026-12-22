@@ -20,10 +20,11 @@
 
 package me.toidicakhia.patches.locket.chat
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
@@ -40,7 +41,7 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 @Suppress("unused")
-val locketUnsendMessagePatch = bytecodePatch(
+val locketUnsendMessagePatch = patch(
     name = "Enable unsend message",
     description = "Shows Undo Send for your own chat messages within Locket's 24-hour window. " +
         "A Locket Extra switch can turn it off. Experimental: the server must accept the unsend.",

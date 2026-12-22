@@ -41,8 +41,7 @@ import org.junit.Test
 class OriginNoticeMirrorsTest {
     @Test
     fun `every mirror cited by a source notice answers 200`() {
-        val root = generateSequence(File("").absoluteFile) { it.parentFile }
-            .first { File(it, "extensions").isDirectory && File(it, "provenance.json").isFile }
+        val root = RepoFiles.root
         val mirrors = listOf(File(root, "extensions"), File(root, "patches/src")).asSequence()
             .flatMap { tree -> tree.walkTopDown().onEnter { it.name != "build" } }
             .filter { it.isFile && (it.extension == "java" || it.extension == "kt") }

@@ -1149,4 +1149,42 @@ public class SettingsTest {
                 org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
         }
     }
+
+    @Test public void crossThreadFieldsAreVolatileAndShallowCloneIsThreadSafe() throws Exception {
+        assertTrue("Settings.preview must be volatile",
+            java.lang.reflect.Modifier.isVolatile(Settings.class.getDeclaredField("preview").getModifiers()));
+        assertTrue("Settings.bubbleRoutes must be volatile",
+            java.lang.reflect.Modifier.isVolatile(Settings.class.getDeclaredField("bubbleRoutes").getModifiers()));
+        assertTrue("Settings.allocateMethod must be volatile",
+            java.lang.reflect.Modifier.isVolatile(Settings.class.getDeclaredField("allocateMethod").getModifiers()));
+        java.lang.reflect.Method clone = Settings.class.getDeclaredMethod("shallowClone", Object.class);
+        clone.setAccessible(true);
+        org.robolectric.util.ReflectionHelpers.setStaticField(Settings.class, "allocateMethod", null);
+        org.robolectric.util.ReflectionHelpers.setStaticField(Settings.class, "unsafeInstance", null);
+        class Sample { int n = 42; String label = "ok"; }
+        Sample source = new Sample();
+        java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+        java.util.List<Throwable> errors = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        Thread[] threads = new Thread[8];
+        for (int i = 0; i < threads.length; i++) {
+            threads[i] = new Thread(() -> {
+                try {
+                    start.await();
+                    for (int k = 0; k < 20; k++) {
+                        Sample copy = (Sample) clone.invoke(null, source);
+                        assertNotNull(copy);
+                        assertNotSame(source, copy);
+                        assertEquals(42, copy.n);
+                        assertEquals("ok", copy.label);
+                    }
+                } catch (Throwable error) {
+                    errors.add(error);
+                }
+            });
+            threads[i].start();
+        }
+        start.countDown();
+        for (Thread thread : threads) thread.join(5000);
+        assertTrue("concurrent shallowClone failed: " + errors, errors.isEmpty());
+    }
 }

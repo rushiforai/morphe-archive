@@ -27,6 +27,8 @@ import androidx.annotation.Nullable;
 
 import java.util.Objects;
 
+import app.hushtumblr.extension.shared.Logger;
+
 @SuppressWarnings("unused")
 public class BooleanSetting extends Setting<Boolean> {
     public BooleanSetting(String key, Boolean defaultValue) {
@@ -68,7 +70,14 @@ public class BooleanSetting extends Setting<Boolean> {
         setting.value = Objects.requireNonNull(newValue);
 
         if (setting.isSetToDefault()) {
-            setting.removeFromPreferences();
+            try {
+                setting.removeFromPreferences();
+            } catch (RuntimeException failure) {
+                // The switch already stored the default it was turned to. Leaving that explicit
+                // value is correct, even if the cleanup that normally removes it failed, and a
+                // failed commit here used to throw out of the switch's change on the main thread.
+                Logger.printException(() -> "Could not clear explicit default: " + setting.key, failure);
+            }
         }
     }
 

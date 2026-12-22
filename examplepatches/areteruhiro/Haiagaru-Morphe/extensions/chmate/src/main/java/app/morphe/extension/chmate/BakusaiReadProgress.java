@@ -33,21 +33,24 @@ final class BakusaiReadProgress implements AutoCloseable {
     private static long lastListAdviceAt;
 
     private final Runnable tick = this::render;
-    private final boolean paced;
     private final String authority;
     private final String path;
     private final boolean boardList;
     private final Uri original;
-    private final long destinationDeadline = SystemClock.elapsedRealtime() + DESTINATION_TIMEOUT_MS;
+    private final long destinationDeadline;
+    private final long timeoutDeadline;
 
-    BakusaiReadProgress(String authority, String board, String thread, String originalUrl, boolean paced) {
+    BakusaiReadProgress(String authority, String board, String thread, String originalUrl, int timeoutMs) {
+        long now = SystemClock.elapsedRealtime();
+        destinationDeadline = now + DESTINATION_TIMEOUT_MS;
+        timeoutDeadline = timeoutMs > 0 ? now + timeoutMs : 0;
         this.authority = authority;
         boardList = thread == null;
         path = boardList ? "/" + board + "/" : "/test/read.cgi/" + board + "/" + thread + "/";
-        this.paced = paced;
         original = Uri.parse(originalUrl);
     }
-    private volatile long estimatedEnd;
+    private volatile long waitUntil;
+    private volatile int pendingPages;
     private volatile boolean closed;
     private WeakReference<Activity> owner;
     private PopupWindow popup;
@@ -70,13 +73,22 @@ final class BakusaiReadProgress implements AutoCloseable {
     }
 
     void remaining(int pages) {
-        if (pages <= 0 || closed) return;
-        waiting(pages * SiteBoardGateway.BAKUSAI_READ_INTERVAL_MS);
+        pendingPages = pages;
     }
 
     void waiting(long delay) {
         if (delay <= 0 || closed) return;
-        estimatedEnd = SystemClock.elapsedRealtime() + delay;
+        waitUntil = SystemClock.elapsedRealtime() + delay;
+        refresh();
+    }
+
+    void requesting() {
+        if (waitUntil == 0 || closed) return;
+        waitUntil = 0;
+        refresh();
+    }
+
+    private void refresh() {
         MAIN.removeCallbacks(tick);
         MAIN.post(tick);
     }
@@ -93,8 +105,7 @@ final class BakusaiReadProgress implements AutoCloseable {
             else close();
             return;
         }
-        long seconds = Math.max(0, (estimatedEnd - SystemClock.elapsedRealtime() + 999) / 1000);
-        String status = seconds == 0 ? "取得中…" : "残り約 " + seconds + " 秒";
+        String status = message();
         if (popup == null) {
             if (visible != null && visible != this) visible.close();
             owner = new WeakReference<>(activity);
@@ -113,7 +124,7 @@ final class BakusaiReadProgress implements AutoCloseable {
             popup.setElevation(dp(activity, 4));
             View anchor = activity.getWindow().getDecorView();
             try {
-                label.setText(message(status));
+                label.setText(status);
                 popup.showAtLocation(anchor, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, dp(activity, 64));
                 visible = this;
             } catch (RuntimeException unavailable) {
@@ -121,7 +132,7 @@ final class BakusaiReadProgress implements AutoCloseable {
                 return;
             }
         } else {
-            label.setText(message(status));
+            label.setText(status);
         }
         renderPreview(activity);
         MAIN.postDelayed(tick, 1000);
@@ -288,9 +299,25 @@ final class BakusaiReadProgress implements AutoCloseable {
         return base.equals(actual) || base.equals(actual + "/") || !boardList && actual.startsWith(base);
     }
 
-    private String message(String status) {
-        if (!paced) return "爆サイのスレ一覧を取得中…";
-        return "レート制限にならないようにゆっくり読み込みしています。\n" + status;
+    private String message() {
+        long now = SystemClock.elapsedRealtime();
+        long waitMs = Math.max(0, waitUntil - now);
+        String title = boardList ? "爆サイのスレ一覧" : "爆サイのスレ本文";
+        String status = waitMs > 0 ? "次の通信まで " + seconds(waitMs) + " 秒" : "取得中…";
+        int pages = pendingPages;
+        if (pages > 0) {
+            long estimate = waitMs + (pages - 1L) * SiteBoardGateway.BAKUSAI_READ_INTERVAL_MS;
+            status += "\n取得予定の残り " + pages + " ページ";
+            if (estimate > 0) status += "（待機の目安 約 " + seconds(estimate) + " 秒、通信時間を除く）";
+        }
+        if (timeoutDeadline > now) {
+            status += "\n設定したタイムアウトまで 約 " + seconds(timeoutDeadline - now) + " 秒";
+        }
+        return title + "\n" + status;
+    }
+
+    private static long seconds(long millis) {
+        return (millis + 999) / 1000;
     }
 
     private static int dp(Context context, int value) {

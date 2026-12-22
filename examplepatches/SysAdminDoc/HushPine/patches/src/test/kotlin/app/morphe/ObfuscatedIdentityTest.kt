@@ -12,7 +12,7 @@ import org.junit.Test
  * <p>The ROADMAP's first gate for this was a grep for `LX/xxxx;` class names, and it missed
  * nearly everything of the same kind: method and field names passed as strings (`"LIZ"`,
  * `"LJFF"`), short member names compared by `name ==`, prefixes (`startsWith("LX/")`), merged
- * lambda groups (`LY/...;`), Java binary names (`X.0Mhk`) and shortened resource entry names
+ * lambda groups (`LY/...;`), Java binary names (`X.0S8S`) and shortened resource entry names
  * (`o1k`, `a3y`, `kzj`). Each of them is right on 46.2.3 and means something else, or nothing,
  * on the next build, and a patch that applies with one of them in it can do nothing or do the
  * wrong thing without a word.
@@ -28,8 +28,8 @@ class ObfuscatedIdentityTest {
     @Test
     fun `java binary class names are inventoried as exact tokens`() {
         assertEquals(
-            setOf("X.0IZ8"),
-            identitiesIn("""Class.forName("X.0IZ8")""", extensionTree = true),
+            setOf("X.0LkP"),
+            identitiesIn("""Class.forName("X.0LkP")""", extensionTree = true),
         )
         assertTrue(
             identitiesIn("""Class.forName("LX.0Lze")""", extensionTree = true).isEmpty(),
@@ -122,9 +122,12 @@ class ObfuscatedIdentityTest {
 
         val found = sortedSetOf<String>()
         for ((root, extensionTree) in listOf(patches to false, extension to true)) {
-            // The generated catalogs are data read off the build, with base64 that can look like a name.
+            // Generated catalogs and compressed L10n blob tables carry base64 chunks that can
+            // accidentally match R8 prefixes like `"LX/"`.
             root.walkTopDown().filter {
-                (it.extension == "kt" || it.extension == "java") && !it.name.startsWith("Generated")
+                (it.extension == "kt" || it.extension == "java") &&
+                    !it.name.startsWith("Generated") &&
+                    !(it.name.startsWith("L10nTranslations") && it.name != "L10nTranslations.java")
             }.forEach { file ->
                 val path = file.relativeTo(repo).invariantSeparatorsPath
                 file.readLines().forEach { raw ->
@@ -157,10 +160,10 @@ class ObfuscatedIdentityTest {
         /** A whole name of the shape [MEMBER_LITERAL] finds: `LIZ`, `LJFF`, `LL`. */
         val MEMBER_NAME = Regex("""L[IJLZF]{1,19}""")
 
-        /** A class R8 named for one build: `LX/0cBc;`, or a merged lambda group `LY/...;`. */
+        /** A class R8 named for one build: `LX/0W3X;`, or a merged lambda group `LY/...;`. */
         val OBFUSCATED_TYPE = Regex("""L[XY]/[0-9A-Za-z_$]+;""")
 
-        /** The Java binary spelling of an R8 class name: `X.0Mhk`. */
+        /** The Java binary spelling of an R8 class name: `X.0S8S`. */
         val JAVA_BINARY_TYPE = Regex("""(?<![0-9A-Za-z_$])X\.[0-9A-Za-z]{4}(?![0-9A-Za-z_$])""")
 
         /** A member name of the shape R8 gives PineDrama's: `"LIZ"`, `"LJFF"`, `"LLJJIJIIJIL"`. */

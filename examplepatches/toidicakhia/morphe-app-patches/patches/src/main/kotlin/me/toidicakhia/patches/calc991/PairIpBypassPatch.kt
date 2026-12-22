@@ -1,7 +1,7 @@
 package me.toidicakhia.patches.calc991
 
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.util.proxy.mutableTypes.encodedValue.MutableStringEncodedValue
 import com.android.tools.smali.dexlib2.immutable.value.ImmutableStringEncodedValue
 import java.util.*
@@ -37,7 +37,7 @@ private fun readVmStrings(): List<VmString> {
  * Bakes the VM-populated strings into their dex fields as initial values.
  * This is what lets the app run without the PairIP startup VM.
  */
-private fun BytecodePatchContext.bakeVmStrings() {
+private fun bakeVmStrings() {
     readVmStrings().groupBy { it.type }.forEach { (type, entries) ->
         val mutableClass = mutableClassDefByOrNull(type)
             ?: error("VM string holder not found: $type")
@@ -52,7 +52,7 @@ private fun BytecodePatchContext.bakeVmStrings() {
 }
 
 @Suppress("unused")
-val pairIpBypassPatch = bytecodePatch(
+val pairIpBypassPatch = patch(
     name = "Bypass PairIP",
     description = "Removes the PairIP VM so the repacked app starts without its signature, installer and Play redirect checks.",
     default = true,

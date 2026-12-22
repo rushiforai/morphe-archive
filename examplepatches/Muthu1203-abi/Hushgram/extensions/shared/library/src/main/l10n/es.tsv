@@ -2801,6 +2801,8 @@ Ask for VP9 instead of AV1	Pedir VP9 en vez de AV1
 Tells Instagram your phone has no AV1 decoder, which takes a restart. A public post or reel is saved from Instagram's website when that copy is VP9 where the app has AV1, or sharper or smoother, up to 1440p at 60 fps. Stories can still be AV1, and Convert to keep the full size turns those into H.264.	Le dice a Instagram que tu teléfono no tiene decodificador AV1, lo que requiere reiniciar. Una publicación o un reel público se guarda desde la web de Instagram cuando esa copia es VP9 en lugar del AV1 de la app, o más nítida o más fluida, hasta 1440p a 60 fps. Las historias pueden seguir en AV1, y Convertir para mantener el tamaño completo las pasa a H.264.
 # context: Summary of Show the skip arrows under Double tap to skip on feed videos in Feed settings (#562)
 Two arrows flash on the side you double tapped, with the seconds skipped under them.	Dos flechas aparecen un momento en el lado donde tocaste dos veces, con los segundos saltados debajo.
+Hold and slide to seek	Mantén y desliza para avanzar
+Hold the video playing in a feed, then slide left to go back or right to go ahead, and let go to play from there. Hold for 2x doesn't speed up feed videos while it's on.	Mantén pulsado el video que se reproduce en el feed y desliza a la izquierda para retroceder o a la derecha para avanzar; suelta para seguir desde ahí. Mantener para 2x no acelera los videos del feed mientras esté activado.
 # context: Feed settings: choice under Seek bar shape that gives the seek bar on feed videos a shape of its own (#567)
 Feed seek bar shape	Forma de la barra de reproducción en el feed
 # context: Choice in Feed seek bar shape: feed videos follow the shape picked in Seek bar shape (#567)

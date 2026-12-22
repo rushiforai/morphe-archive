@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketSettings.java
-// Java / Android API 26+ / Independent live-toggleable preference store for Locket 2.6.0 with strict isApplied gating
+// Java / Android API 26+ / live-toggleable preference store for Locket 2.6.0 with strict isApplied gating
 
 package app.zaxor.extension.locket;
 
@@ -84,6 +84,67 @@ public final class LocketSettings {
         return featureId != null && APPLIED_IDS.contains(featureId);
     }
 
+    static boolean hasProTuning() {
+        return isApplied(LocketPatchFeature.HQ_MEDIA)
+                || isApplied(LocketPatchFeature.CUSTOM_FONT)
+                || isApplied(LocketPatchFeature.REFRESH_AWAKE)
+                || isApplied(LocketPatchFeature.FRIEND_DND);
+    }
+
+    // A marker only records patch selection. Expose switches with a connected consumer.
+    static boolean hasLiveControl(LocketPatchFeature feature) {
+        if (!isApplied(feature)) return false;
+        switch (feature) {
+            case WIDGET_BATTERY:
+            case WIDGET_PRIVACY:
+            case GALLERY_IMPORT:
+            case REAR_UNMIRROR:
+            case EXPOSURE_FOCUS:
+            case FILM_FILTERS:
+            case LUT_GRADING:
+            case DUAL_PHOTOBOOTH:
+            case DATE_STAMP:
+            case DOODLE_STICKER:
+            case DRAFTS_VAULT:
+            case VIDEO_FX:
+            case FAST_SHUTTER:
+            case LANDSCAPE_POCKET:
+            case CATCHUP_REWIND:
+            case CAPTIONS_OVERLAYS:
+            case QUICK_REACTIONS:
+            case CLEAN_SAVE:
+            case ZOOM_BAR:
+            case FLAG_LAB:
+            case VOLUME_TIMER:
+            case SILENT_SHUTTER:
+            case GRID_HORIZON:
+            case SELFIE_FLASH:
+            case HQ_MEDIA:
+            case AD_SHIELD:
+            case CAPTION_PACKS:
+            case TIMESTAMPS_COPY:
+            case TELEMETRY_SHIELD:
+            case APP_LOCK:
+            case RECENTS_PUSH:
+            case EXIF_SCRUBBER:
+            case FRIEND_DND:
+            case AMOLED_THEME:
+            case CUSTOM_FONT:
+            case REFRESH_AWAKE:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    static int liveControlCount() {
+        int count = 0;
+        for (LocketPatchFeature feature : LocketPatchFeature.values()) {
+            if (hasLiveControl(feature)) count++;
+        }
+        return count;
+    }
+
     public static int appliedCount() {
         return APPLIED_IDS.size();
     }
@@ -124,9 +185,8 @@ public final class LocketSettings {
     }
 
     public static boolean isActive(LocketPatchFeature feature) {
-        if (feature == null) return false;
-        if (isMasterPaused() && feature != LocketPatchFeature.AURORA_HUB) return false;
-        return isApplied(feature) && isEnabled(feature);
+        // Saved settings from older builds must not activate invisible controls.
+        return hasLiveControl(feature) && !isMasterPaused() && isEnabled(feature);
     }
 
     public static boolean isActiveById(String featureId) {
@@ -213,8 +273,22 @@ public final class LocketSettings {
         return getString(KEY_QUICK_REACTIONS, "❤️,🔥,😂,😍,😮,👏");
     }
 
+    static boolean validReactions(String csv) {
+        if (csv == null || csv.length() > 520) return false;
+        String[] items = csv.split(",", -1);
+        if (items.length > 8) return false;
+        Set<String> unique = new java.util.HashSet<>();
+        for (String item : items) {
+            String value = item.trim();
+            if (value.isEmpty() || value.length() > 64 || !unique.add(value)
+                    || value.codePoints().noneMatch(c -> c >= 0x1f000 && c <= 0x1faff
+                        || c >= 0x2300 && c <= 0x2bff || c == 0x20e3 || c == 0xfe0f)) return false;
+        }
+        return true;
+    }
+
     public static void setQuickReactions(String csv) {
-        if (csv != null && !csv.trim().isEmpty()) {
+        if (validReactions(csv)) {
             setString(KEY_QUICK_REACTIONS, csv.trim());
         }
     }
@@ -237,6 +311,35 @@ public final class LocketSettings {
         if (preset != null && !preset.trim().isEmpty()) {
             setString(KEY_FILM_PRESET, preset.trim().toLowerCase(Locale.ROOT));
         }
+    }
+
+    enum UiFlag {
+        QUALITY("android_camera_quality_setting_enabled", "Camera quality setting", "Tùy chọn chất lượng ảnh"),
+        SELFIE("android_camera_selfie_setting_enabled", "Selfie camera setting", "Tùy chọn camera trước"),
+        ROTATE("android_orientation_rotation_enabled", "Camera rotation", "Xoay camera"),
+        HAPTICS("android_haptics_enabled", "Haptic feedback", "Phản hồi rung"),
+        CATCH_UP("android_catch_up_enabled", "Catch Up", "Xem nhanh"),
+        FRIEND_CARD("android_history_friend_card_enabled", "Friend cards in history", "Thẻ bạn bè trong lịch sử"),
+        QR("android_qr_code_discovery_tooltips_enabled", "QR tips", "Gợi ý mã QR"),
+        FRAME("android_widget_frame_event_enabled", "Seasonal widget frame", "Khung tiện ích theo mùa"),
+        HORSE("android_year_of_the_horse_icon_enabled", "Year of the Horse icon", "Biểu tượng năm Ngọ");
+
+        final String key, en, vi;
+
+        UiFlag(String key, String en, String vi) {
+            this.key = key;
+            this.en = en;
+            this.vi = vi;
+        }
+    }
+
+    private static final Set<String> UI_KEYS = new java.util.HashSet<>();
+    static {
+        for (UiFlag flag : UiFlag.values()) UI_KEYS.add(flag.key);
+    }
+
+    static boolean supportsUiFlag(String key) {
+        return UI_KEYS.contains(key);
     }
 
     public static Map<String, String> getRemoteFlagOverrides() {
@@ -285,9 +388,24 @@ public final class LocketSettings {
             root.put("widget_interval_min", getWidgetIntervalMinutes());
             root.put("zoom_stops", getZoomStops());
             root.put("film_preset", getFilmPreset());
+            if (isApplied(LocketPatchFeature.FRIEND_DND)) {
+                root.put("dnd_start_hour", getDndStartHour());
+                root.put("dnd_end_hour", getDndEndHour());
+            }
+            if (isApplied(LocketPatchFeature.FLAG_LAB)) {
+                JSONObject flags = new JSONObject();
+                for (Map.Entry<String, String> entry : getRemoteFlagOverrides().entrySet()) {
+                    String value = entry.getValue();
+                    if (supportsUiFlag(entry.getKey()) && ("true".equals(value) || "false".equals(value))) {
+                        flags.put(entry.getKey(), Boolean.parseBoolean(value));
+                    }
+                }
+                root.put("ui_flags", flags);
+            }
+            if (isApplied(LocketPatchFeature.QUICK_REACTIONS)) root.put("quick_reactions", getQuickReactions());
             JSONObject feats = new JSONObject();
             for (LocketPatchFeature f : LocketPatchFeature.values()) {
-                if (isApplied(f)) {
+                if (hasLiveControl(f) && f != LocketPatchFeature.APP_LOCK) {
                     feats.put(f.id, isEnabled(f));
                 }
             }
@@ -298,10 +416,59 @@ public final class LocketSettings {
         }
     }
 
+    private static boolean inRange(JSONObject obj, String key, int min, int max) {
+        if (!obj.has(key)) return true;
+        Object value = obj.opt(key);
+        return value instanceof Integer && (Integer) value >= min && (Integer) value <= max;
+    }
+
+    private static boolean validProfile(JSONObject root) {
+        if (root.has("app") && !"com.locket.Locket".equals(root.opt("app"))) return false;
+        if (root.has("schema") && !"kazexor.locket.native.v1".equals(root.opt("schema"))) return false;
+        if (root.has("floating_pill") && !(root.opt("floating_pill") instanceof Boolean)) return false;
+        if (root.has("quick_reactions") && (!(root.opt("quick_reactions") instanceof String)
+                || !validReactions(root.optString("quick_reactions")))) return false;
+        if (root.has("dnd_start_hour") != root.has("dnd_end_hour")
+                || !inRange(root, "dnd_start_hour", 0, 23) || !inRange(root, "dnd_end_hour", 0, 23)
+                || !inRange(root, "jpeg_quality_pct", 75, 100) || !inRange(root, "font_scale_pct", 80, 140)
+                || !inRange(root, "widget_interval_min", 15, 240)) return false;
+        if (root.has("refresh_hz")) {
+            Object hz = root.opt("refresh_hz");
+            if (!Integer.valueOf(60).equals(hz) && !Integer.valueOf(90).equals(hz)
+                    && !Integer.valueOf(120).equals(hz)) return false;
+        }
+        if (root.has("accent_hex") && !root.optString("accent_hex").matches("#?[0-9A-Fa-f]{6}")) return false;
+        for (String key : new String[]{"accent_hex", "zoom_stops", "film_preset"}) {
+            if (root.has(key) && (!(root.opt(key) instanceof String) || root.optString(key).trim().isEmpty())) return false;
+        }
+        for (String group : new String[]{"features", "ui_flags"}) {
+            if (!root.has(group)) continue;
+            JSONObject values = root.optJSONObject(group);
+            if (values == null) return false;
+            Iterator<String> keys = values.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                if (!(values.opt(key) instanceof Boolean)) return false;
+                if ("ui_flags".equals(group) && !supportsUiFlag(key)) return false;
+            }
+        }
+        return true;
+    }
+
     public static boolean importProfileJson(String raw) {
         if (raw == null || raw.trim().isEmpty()) return false;
         try {
             JSONObject root = new JSONObject(raw);
+            if (!validProfile(root)) return false;
+            if (root.has("quick_reactions") && isApplied(LocketPatchFeature.QUICK_REACTIONS)) {
+                setQuickReactions(root.getString("quick_reactions"));
+            }
+            if (root.has("dnd_start_hour") && isApplied(LocketPatchFeature.FRIEND_DND)) {
+                setDndWindow(root.getInt("dnd_start_hour"), root.getInt("dnd_end_hour"));
+            }
+            if (root.has("ui_flags") && isApplied(LocketPatchFeature.FLAG_LAB)) {
+                setString(KEY_FLAG_OVERRIDES_JSON, root.getJSONObject("ui_flags").toString());
+            }
             if (root.has("floating_pill")) setFloatingPillEnabled(root.optBoolean("floating_pill", false));
             if (root.has("jpeg_quality_pct")) setJpegQualityPct(root.optInt("jpeg_quality_pct", 92));
             if (root.has("accent_hex")) setAccentHex(root.optString("accent_hex", "#FFB800"));
@@ -316,7 +483,7 @@ public final class LocketSettings {
                 while (it.hasNext()) {
                     String k = it.next();
                     LocketPatchFeature f = LocketPatchFeature.fromId(k);
-                    if (f != null) {
+                    if (hasLiveControl(f) && f != LocketPatchFeature.APP_LOCK) {
                         setEnabled(f, feats.optBoolean(k, f.defaultEnabled));
                     }
                 }

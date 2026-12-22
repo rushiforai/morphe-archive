@@ -4,14 +4,25 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.app.Person;
+import android.app.RemoteInput;
 import android.app.Service;
+import android.app.UiModeManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.graphics.drawable.Icon;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -21,19 +32,24 @@ import android.os.SystemClock;
 /**
  * Battery-conscious foreground location service for Watcher Mode.
  * Keeps intelligent road-matched speed-trap monitoring alive when Google Maps is backgrounded or
- * the screen is off. Never posts Android alert notifications — on approach, directly wakes the
- * display and brings Maps to the front showing the approaching trap.
+ * the screen is off. On approach, wakes the display and brings Maps to the front on phone, or
+ * posts silent Android Auto MessagingStyle/CarExtender alert cards when connected to a head unit.
  *
  * Uses named static classes exclusively (zero lambdas / anonymous classes) for D8 safety.
  */
 public final class MobileWatcherService extends Service {
     static final String ACTION_START = "org.ungoogled.ui.watcher.START";
     static final String ACTION_STOP = "org.ungoogled.ui.watcher.STOP";
+    static final String ACTION_DISMISS_AA_ALERT = "org.ungoogled.ui.watcher.DISMISS_AA_ALERT";
     static final String EXTRA_TRAP_ID = "org.ungoogled.ui.watcher.TRAP_ID";
+    private static final String EXTRA_AA_REPLY = "org.ungoogled.ui.watcher.AA_REPLY";
 
     private static final String MAPS_ACTIVITY = "com.google.android.maps.MapsActivity";
     private static final String CHANNEL_STATUS = "ua_watcher_fg";
+    private static final String CHANNEL_AA_ALERTS = "ua_aa_alerts";
     private static final int NOTIF_STATUS_ID = 41007;
+    private static final int NOTIF_AA_ALERT_ID = 41008;
+    private static final long AA_ALERT_TIMEOUT_MS = 20_000L;
     private static final long WATCHDOG_ACTIVE_MS = 60_000L;
     private static final long WATCHDOG_SLEEP_MS = 180_000L;
 
@@ -146,6 +162,246 @@ public final class MobileWatcherService extends Service {
         }
     }
 
+    static boolean isCarMode(Context c) {
+        if (c == null) return false;
+        try {
+            UiModeManager um = (UiModeManager) c.getSystemService(Context.UI_MODE_SERVICE);
+            return um != null && um.getCurrentModeType() == Configuration.UI_MODE_TYPE_CAR;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    static boolean hasPostNotificationPermission(Context c) {
+        if (c == null) return false;
+        if (Build.VERSION.SDK_INT < 33) return true;
+        try {
+            return c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                    == PackageManager.PERMISSION_GRANTED;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
+     * Posts a silent, Android Auto compatible MessagingStyle + CarExtender alert card.
+     * Audio stays owned by Chime (USAGE_ASSISTANCE_NAVIGATION_GUIDANCE) so there is no double-ding.
+     */
+    static boolean postAaAlert(Context c, MobileSpeedCameras.MobileCamera cam, double distM, String reason) {
+        if (c == null || cam == null) return false;
+        Context app = c.getApplicationContext();
+        if (app == null) app = c;
+        if (!hasPostNotificationPermission(app)) {
+            return false;
+        }
+        try {
+            ensureChannels(app);
+            NotificationManager nm = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return false;
+
+            long nowWall = System.currentTimeMillis();
+            int roundedDist = (int) Math.max(0L, Math.round(distM / 10.0) * 10L);
+            String speedNum = (!cam.vmax.isEmpty() && !"?".equals(cam.vmax))
+                    ? cam.vmax.replace(" km/h", "").trim()
+                    : "";
+            String trapName = trapTypeTitle(cam.kind);
+            String senderTitle = !speedNum.isEmpty()
+                    ? (trapName + " \u00B7 " + speedNum + " km/h")
+                    : trapName;
+
+            StringBuilder body = new StringBuilder();
+            if (roundedDist > 0) {
+                body.append(roundedDist).append(" m ahead");
+            } else {
+                body.append("Ahead now");
+            }
+            if (!cam.street.isEmpty()) {
+                body.append(" \u00B7 ").append(cam.street);
+            } else if (reason != null && !reason.isEmpty()) {
+                body.append(" \u00B7 ").append(reason);
+            }
+            String bodyText = body.toString();
+
+            int accentColor = MobileSpeedCameras.badgeRingColor(cam.kind);
+            Icon badgeIcon = Icon.createWithBitmap(renderAaBadgeBitmap(speedNum, cam.kind, accentColor));
+
+            Intent openIntent = new Intent();
+            openIntent.setClassName(app.getPackageName(), MAPS_ACTIVITY);
+            openIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                    | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            openIntent.putExtra(EXTRA_TRAP_ID, cam.id);
+            PendingIntent openPi = PendingIntent.getActivity(
+                    app, 41010, openIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+            Intent dismissIntent = new Intent(app, MobileWatcherService.class)
+                    .setAction(ACTION_DISMISS_AA_ALERT);
+            PendingIntent markReadPi = PendingIntent.getService(
+                    app, 41011, dismissIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+            int replyFlags = PendingIntent.FLAG_UPDATE_CURRENT
+                    | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+            Intent replyIntent = new Intent(app, MobileWatcherService.class)
+                    .setAction(ACTION_DISMISS_AA_ALERT);
+            PendingIntent replyPi = PendingIntent.getService(
+                    app, 41012, replyIntent, replyFlags);
+
+            RemoteInput remoteInput = new RemoteInput.Builder(EXTRA_AA_REPLY)
+                    .setLabel("OK")
+                    .build();
+
+            Bundle noUiExtras = new Bundle();
+            noUiExtras.putBoolean("android.support.action.showsUserInterface", false);
+
+            Notification.Action markReadAction = new Notification.Action.Builder(
+                    null, "Dismiss", markReadPi)
+                    .setSemanticAction(Notification.Action.SEMANTIC_ACTION_MARK_AS_READ)
+                    .addExtras(noUiExtras)
+                    .build();
+
+            Notification.Action replyAction = new Notification.Action.Builder(
+                    null, "OK", replyPi)
+                    .addRemoteInput(remoteInput)
+                    .setSemanticAction(Notification.Action.SEMANTIC_ACTION_REPLY)
+                    .addExtras(noUiExtras)
+                    .build();
+
+            Person me = new Person.Builder()
+                    .setName("Driver")
+                    .setKey("ua_driver")
+                    .build();
+            Person trapSender = new Person.Builder()
+                    .setName(senderTitle)
+                    .setIcon(badgeIcon)
+                    .setKey("ua_trap_" + cam.kind)
+                    .build();
+
+            Notification.MessagingStyle style = new Notification.MessagingStyle(me)
+                    .setGroupConversation(false)
+                    .addMessage(bodyText, nowWall, trapSender);
+
+            Bundle conv = new Bundle();
+            conv.putStringArray("messages", new String[]{bodyText});
+            conv.putString("author", senderTitle);
+            conv.putStringArray("participants", new String[]{senderTitle});
+            conv.putParcelable("on_read", markReadPi);
+            conv.putParcelable("on_reply", replyPi);
+            conv.putParcelable("remote_input", remoteInput);
+            conv.putLong("timestamp", nowWall);
+
+            Bundle carExt = new Bundle();
+            carExt.putInt("app_color", accentColor);
+            carExt.putBundle("car_conversation", conv);
+
+            Bundle extras = new Bundle();
+            extras.putBundle("android.car.EXTENSIONS", carExt);
+
+            Notification.Builder nb = Build.VERSION.SDK_INT >= 26
+                    ? new Notification.Builder(app, CHANNEL_AA_ALERTS)
+                    : new Notification.Builder(app);
+            nb.setSmallIcon(resolveAppIcon(app))
+                    .setLargeIcon(badgeIcon)
+                    .setColor(accentColor)
+                    .setContentTitle(senderTitle)
+                    .setContentText(bodyText)
+                    .setStyle(style)
+                    .setCategory(Notification.CATEGORY_MESSAGE)
+                    .setVisibility(Notification.VISIBILITY_PUBLIC)
+                    .setWhen(nowWall)
+                    .setShowWhen(true)
+                    .setAutoCancel(true)
+                    .setOngoing(false)
+                    .setOnlyAlertOnce(false)
+                    .setTimeoutAfter(AA_ALERT_TIMEOUT_MS)
+                    .setContentIntent(openPi)
+                    .addAction(markReadAction)
+                    .addAction(replyAction)
+                    .addExtras(extras);
+            if (Build.VERSION.SDK_INT < 26) {
+                nb.setPriority(Notification.PRIORITY_HIGH);
+            }
+
+            nm.cancel(NOTIF_AA_ALERT_ID);
+            nm.notify(NOTIF_AA_ALERT_ID, nb.build());
+            return true;
+        } catch (Throwable t) {
+            android.util.Log.w("UA", "aa alert notify error", t);
+            return false;
+        }
+    }
+
+    static void cancelAaAlert(Context c) {
+        if (c == null) return;
+        try {
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) {
+                nm.cancel(NOTIF_AA_ALERT_ID);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static String trapTypeTitle(int kind) {
+        switch (kind) {
+            case MobileSpeedCameras.KIND_TRAILER:
+                return "Enforcement trailer";
+            case MobileSpeedCameras.KIND_MOBILE_REDLIGHT:
+                return "Red-light camera";
+            case MobileSpeedCameras.KIND_MOBILE_DISTANCE:
+                return "Distance check";
+            case MobileSpeedCameras.KIND_POLICE:
+                return "Police checkpoint";
+            case MobileSpeedCameras.KIND_FIXED_SPEED:
+                return "Fixed speed camera";
+            default:
+                return "Mobile speed trap";
+        }
+    }
+
+    private static Bitmap renderAaBadgeBitmap(String speedNum, int kind, int ringColor) {
+        int size = 192;
+        Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(bmp);
+        float cx = size * 0.5f;
+        float cy = size * 0.5f;
+        float r = size * 0.46f;
+
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(Color.WHITE);
+        cv.drawCircle(cx, cy, r, p);
+
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(22f);
+        p.setColor(ringColor);
+        cv.drawCircle(cx, cy, r - 11f, p);
+
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(Color.rgb(20, 20, 20));
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+
+        String text;
+        if (!speedNum.isEmpty()) {
+            text = speedNum;
+            p.setTextSize(text.length() >= 3 ? 68f : 82f);
+        } else {
+            switch (kind) {
+                case MobileSpeedCameras.KIND_TRAILER: text = "TR"; break;
+                case MobileSpeedCameras.KIND_MOBILE_REDLIGHT: text = "RL"; break;
+                case MobileSpeedCameras.KIND_MOBILE_DISTANCE: text = "DS"; break;
+                case MobileSpeedCameras.KIND_POLICE: text = "POL"; break;
+                default: text = "!"; break;
+            }
+            p.setTextSize(text.length() >= 3 ? 52f : (text.length() == 2 ? 64f : 88f));
+        }
+        Paint.FontMetrics fm = p.getFontMetrics();
+        float baseline = cy - (fm.ascent + fm.descent) * 0.5f;
+        cv.drawText(text, cx, baseline, p);
+        return bmp;
+    }
+
     private static boolean hasLocationPermission(Context c) {
         try {
             return c.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -160,7 +416,7 @@ public final class MobileWatcherService extends Service {
         return icon != 0 ? icon : android.R.drawable.ic_menu_compass;
     }
 
-    private static void ensureSilentChannel(Context c) {
+    private static void ensureChannels(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
         try {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -173,11 +429,20 @@ public final class MobileWatcherService extends Service {
             status.enableVibration(false);
             status.enableLights(false);
             nm.createNotificationChannel(status);
+
+            NotificationChannel aaAlerts = new NotificationChannel(
+                    CHANNEL_AA_ALERTS, "Android Auto speed trap alerts", NotificationManager.IMPORTANCE_HIGH);
+            aaAlerts.setDescription("Visual speed trap alert cards shown on Android Auto (audio comes from Alert sound)");
+            aaAlerts.setShowBadge(true);
+            aaAlerts.setSound(null, null);
+            aaAlerts.enableVibration(false);
+            aaAlerts.enableLights(true);
+            nm.createNotificationChannel(aaAlerts);
         } catch (Throwable ignored) {}
     }
 
     private static Notification buildStatusNotification(Context c, String sub) {
-        ensureSilentChannel(c);
+        ensureChannels(c);
 
         Intent openIntent = new Intent();
         openIntent.setClassName(c.getPackageName(), MAPS_ACTIVITY);
@@ -212,7 +477,7 @@ public final class MobileWatcherService extends Service {
         activeInstance = this;
         handler = new Handler(Looper.getMainLooper());
         watchdog = new WatchdogRunnable(this);
-        ensureSilentChannel(this);
+        ensureChannels(this);
 
         screenReceiver = new ScreenReceiver();
         IntentFilter f = new IntentFilter();
@@ -229,8 +494,16 @@ public final class MobileWatcherService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && ACTION_DISMISS_AA_ALERT.equals(intent.getAction())) {
+            cancelAaAlert(this);
+            if (!running) {
+                stopSelf();
+            }
+            return running ? START_STICKY : START_NOT_STICKY;
+        }
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
             running = false;
+            cancelAaAlert(this);
             MobileSpeedCameras.setWatcher(this, false);
             stopForegroundCompat();
             stopSelf();
@@ -275,6 +548,7 @@ public final class MobileWatcherService extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        cancelAaAlert(this);
         if (activeInstance == this) {
             activeInstance = null;
         }

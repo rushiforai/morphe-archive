@@ -1289,11 +1289,11 @@ public final class GboardCustomHoldPopupsRuntime {
         int itemCount = newKeyDatas.size();
         int[] newPopupIcons = new int[itemCount];
         if (includeEditIcon) {
+            // ActionDef requires one popup label for every key data, even when an icon is set.
+            newPopupLabels.add(GboardCustomHoldPopupsSettings.PENCIL_SYMBOL);
             int editIconResId = resolveEditIconResId(cachedContext);
             if (editIconResId != 0) {
                 newPopupIcons[itemCount - 1] = editIconResId;
-            } else {
-                newPopupLabels.add(GboardCustomHoldPopupsSettings.PENCIL_SYMBOL);
             }
         }
         Object keyDatasImmutable = toImmutableList(newKeyDatas.toArray(new Object[0]));

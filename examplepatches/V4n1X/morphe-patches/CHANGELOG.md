@@ -1,3 +1,21 @@
+## [1.8.4](https://github.com/V4n1X/morphe-patches/compare/v1.8.3...v1.8.4) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **chargeprice:** route product list branches through premium injection ([99aeed3](https://github.com/V4n1X/morphe-patches/commit/99aeed372348211151b8ae4e0a3bf7a984172627))
+
+## [1.8.3](https://github.com/V4n1X/morphe-patches/compare/v1.8.2...v1.8.3) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **chargeprice:** store premium product value in settings setter ([081c6ab](https://github.com/V4n1X/morphe-patches/commit/081c6abbc0ee066ae0dd4e1bd93587a6009f0ee1))
+
+## [1.8.2](https://github.com/V4n1X/morphe-patches/compare/v1.8.1...v1.8.2) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **chargeprice:** keep premium product through settings sync ([99de9c3](https://github.com/V4n1X/morphe-patches/commit/99de9c3e7c07ae5c3731e498a327a4ec92ef1257))
+
 ## [1.8.1](https://github.com/V4n1X/morphe-patches/compare/v1.8.0...v1.8.1) (2026-12-21)
 
 ### 🐛 Bug Fixes

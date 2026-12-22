@@ -4,7 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
- * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches.lyrics;
@@ -70,6 +70,9 @@ public final class SectionDetector {
             texts.add(line.text());
         }
         final String source = lyrics.providerName();
+        // The sections of the lyrics of a downloaded song are saved with them.
+        final String videoId = DownloadLyricsSync.isEnabled()
+                ? LyricsManager.getInstance().getActiveVideoId() : null;
 
         executor.execute(() -> {
             try {
@@ -78,6 +81,9 @@ public final class SectionDetector {
                     return;
                 }
                 List<String> cached = LyricsCache.getSectionAI(track, source, texts);
+                if (!hasAnySection(cached)) {
+                    cached = DownloadLyricsSync.savedSections(videoId, texts.size());
+                }
                 if (hasAnySection(cached)) {
                     final List<String> result = cached;
                     Utils.runOnMainThread(() -> callback.onSections(result));
@@ -91,6 +97,7 @@ public final class SectionDetector {
                         baseUrl, apiToken, model);
                 if (hasAnySection(detected)) {
                     LyricsCache.putSectionAI(track, source, texts, detected);
+                    DownloadLyricsSync.keepSections(videoId, texts, detected);
                 } else {
                     detected = null;
                 }

@@ -7,3 +7,11 @@
 # These are Windows script files and should use crlf
 *.bat           text eol=crlf
 
+
+/licenses/morphe-*.txt text eol=lf
+/licenses/upstream-*.txt text eol=lf
+# Preserve the exact bytes embedded in META-INF on every platform.
+/LICENSE text eol=lf
+/NOTICE text eol=lf
+/THIRD_PARTY_NOTICES.md text eol=lf
+/licenses/Liquid-Glass-Android-MIT.txt text eol=lf

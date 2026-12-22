@@ -11,10 +11,13 @@ import android.os.Build;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.widget.AbsSeekBar;
+import android.widget.ProgressBar;
 
 import androidx.annotation.RequiresApi;
 
@@ -34,11 +37,15 @@ import java.util.WeakHashMap;
  * Nothing over the video (#15). Three things PineDrama keeps on screen go when the switch is on.
  *
  * <p>In the full screen viewer, the "Up next in N" countdown over a video's last seconds and the
- * title and uploader that show for three seconds as each episode starts. Both are asked for at
- * one place each, and the hooks there answer from the switch.
+ * title and uploader that show for three seconds as each episode starts. The countdown is asked
+ * for at one place and the hook there answers from the switch. The title is asked for as an
+ * episode starts, and the viewer's one clean mode setter also swaps the title-only mode for the
+ * fully clean one, so it can't come in by any other path either.
  *
- * <p>In clear display, the bottom bar (close, episode picker, pause and speed) and Android's
- * status and navigation bars. PineDrama builds the bar once and adds it to the page each time
+ * <p>In clear display, the bottom bar (close, episode picker, pause and speed), each video's
+ * progress bar and Android's status and navigation bars. With those bars gone the window is
+ * taller than PineDrama sized the video for, so the video is fitted whole through Fit the video
+ * to the screen's hook. PineDrama builds the bar once and adds it to the page each time
  * clear display starts, so the bar joining the window is clear display starting and the bar
  * leaving it is clear display ending. While it is in the window the bar is kept out of sight, a
  * tap on the video brings it back for a few seconds so clear display can still be left, and the
@@ -48,11 +55,18 @@ public final class CleanFullScreen {
     private static final String FAMILY = "clean full screen";
     /** How long the bar stays once a tap has brought it back. */
     static final long REVEAL_MILLIS = 3000;
+    /** The name of the full screen viewer's clean mode that shows the title and uploader only. */
+    static final String TITLE_MODE = "TITLE_CLEAN";
 
     /** Windows whose taps are already watched, so a page built twice doesn't stack a watcher. */
     private static final Map<Window, Boolean> WATCHED = Collections.synchronizedMap(new WeakHashMap<>());
-    /** The bar of the clear display that is on right now, or null. Main thread only. */
-    private static Bar current;
+    /**
+     * The bar of the clear display that is on right now, or null. Written on the main thread
+     * only; volatile because Fit the video to the screen reads it wherever the feed sizes a video.
+     */
+    private static volatile Bar current;
+    /** A finger is on the window's screen right now. Main thread only. */
+    private static boolean fingerDown;
 
     private CleanFullScreen() {}
 
@@ -76,6 +90,29 @@ public final class CleanFullScreen {
         return shown != 0 && !on();
     }
 
+    /**
+     * The full screen viewer is about to take a clean mode. Every mode it takes goes through one
+     * setter, so this catches the title-only mode whatever path asked for it.
+     *
+     * @param mode PineDrama's clean mode, an enum whose names it keeps
+     * @return true to put the viewer fully clean instead
+     */
+    public static boolean dropTitleMode(Enum<?> mode) {
+        HookStatus.bound(FAMILY, "landscape clean mode");
+        if (mode == null || !TITLE_MODE.equals(mode.name()) || !on()) return false;
+        Logger.printDebug(() -> "Clean full screen: the title-only view goes fully clean");
+        return true;
+    }
+
+    /**
+     * True while clear display runs with Android's status and navigation bars hidden. The window
+     * is then taller than the shape PineDrama sizes its videos for, and its own sizing stretches
+     * a portrait video to cover it, so Fit the video to the screen fits it whole instead.
+     */
+    public static boolean keepsClearDisplay() {
+        return current != null && on();
+    }
+
     /** PineDrama has just built a clear display bottom bar. */
     public static void clearBar(View bar) {
         try {
@@ -92,6 +129,7 @@ public final class CleanFullScreen {
     /** A fresh process's state, for tests that share these statics. */
     static void resetForTests() {
         current = null;
+        fingerDown = false;
         WATCHED.clear();
     }
 
@@ -106,7 +144,8 @@ public final class CleanFullScreen {
 
     /** One clear display bar, followed for as long as PineDrama keeps it. */
     private static final class Bar implements View.OnAttachStateChangeListener,
-            ViewTreeObserver.OnPreDrawListener, ViewTreeObserver.OnWindowFocusChangeListener, Runnable {
+            ViewTreeObserver.OnPreDrawListener, ViewTreeObserver.OnGlobalLayoutListener,
+            ViewTreeObserver.OnWindowFocusChangeListener, Runnable {
         private final View bar;
         /** The window's observer while the bar is in it. */
         private ViewTreeObserver observer;
@@ -115,6 +154,12 @@ public final class CleanFullScreen {
         /** A tap has the bar out for now. */
         private boolean revealed;
         private SystemBars systemBars;
+        /**
+         * The videos' progress bars seen in the window during this clear display, each with
+         * whether this class is the one keeping it hidden. Every video in the feed has its own,
+         * and PineDrama shows the next one as a swipe brings its video in.
+         */
+        private final Map<View, Boolean> progressBars = new WeakHashMap<>();
 
         Bar(View bar) {
             this.bar = bar;
@@ -162,7 +207,10 @@ public final class CleanFullScreen {
         private void start() {
             keeping = true;
             revealed = false;
-            if (observer != null && observer.isAlive()) observer.addOnPreDrawListener(this);
+            if (observer != null && observer.isAlive()) {
+                observer.addOnPreDrawListener(this);
+                observer.addOnGlobalLayoutListener(this);
+            }
             Activity activity = activityOf(bar);
             Window window = activity == null ? null : activity.getWindow();
             if (window != null) {
@@ -171,6 +219,7 @@ public final class CleanFullScreen {
                 systemBars.hide();
             }
             current = this;
+            findProgressBars();
             hideBar();
         }
 
@@ -179,10 +228,15 @@ public final class CleanFullScreen {
             keeping = false;
             revealed = false;
             bar.removeCallbacks(this);
-            if (observer != null && observer.isAlive()) observer.removeOnPreDrawListener(this);
+            if (observer != null && observer.isAlive()) {
+                observer.removeOnPreDrawListener(this);
+                observer.removeOnGlobalLayoutListener(this);
+            }
             if (current == this) current = null;
             // Hidden is this class's own state; PineDrama's is shown, or gone on a photo post.
             if (bar.getVisibility() == View.INVISIBLE) bar.setVisibility(View.VISIBLE);
+            showProgressBars();
+            progressBars.clear();
             SystemBars bars = systemBars;
             systemBars = null;
             if (bars != null) bars.restore();
@@ -194,8 +248,58 @@ public final class CleanFullScreen {
             return true;
         }
 
+        /** A swipe lays out the next video, and its progress bar with it. */
+        @Override public void onGlobalLayout() {
+            try {
+                findProgressBars();
+                if (keeping && !revealed) hideBar();
+            } catch (Throwable error) {
+                Logger.printException(() -> "Clean full screen could not find the progress bars", error);
+            }
+        }
+
         private void hideBar() {
             if (bar.getVisibility() == View.VISIBLE) bar.setVisibility(View.INVISIBLE);
+            for (Map.Entry<View, Boolean> entry : progressBars.entrySet()) {
+                View progress = entry.getKey();
+                if (progress.getVisibility() == View.VISIBLE) {
+                    progress.setVisibility(View.INVISIBLE);
+                    entry.setValue(Boolean.TRUE);
+                }
+            }
+        }
+
+        /** Puts back the progress bars this class hid, leaving any PineDrama has hidden since. */
+        private void showProgressBars() {
+            for (Map.Entry<View, Boolean> entry : progressBars.entrySet()) {
+                View progress = entry.getKey();
+                if (entry.getValue() && progress.getVisibility() == View.INVISIBLE) {
+                    progress.setVisibility(View.VISIBLE);
+                }
+                entry.setValue(Boolean.FALSE);
+            }
+        }
+
+        private void findProgressBars() {
+            if (!keeping || !bar.isAttachedToWindow()) return;
+            collectProgressBars(bar.getRootView());
+        }
+
+        private void collectProgressBars(View view) {
+            if (view == bar) return;
+            // PineDrama carries both an AbsSeekBar (0FiY) and a thin determinate VideoPlayerProgressbar
+            // (0FfP, extends ProgressBar directly). Hide both, but leave indeterminate loading spinners.
+            if (view instanceof AbsSeekBar
+                    || (view instanceof ProgressBar && !((ProgressBar) view).isIndeterminate())) {
+                if (!progressBars.containsKey(view)) progressBars.put(view, Boolean.FALSE);
+                return;
+            }
+            if (view instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) view;
+                for (int index = 0; index < group.getChildCount(); index++) {
+                    collectProgressBars(group.getChildAt(index));
+                }
+            }
         }
 
         /** A tap landed somewhere in the window while clear display is on. */
@@ -207,21 +311,35 @@ public final class CleanFullScreen {
             }
             revealed = true;
             if (bar.getVisibility() == View.INVISIBLE) bar.setVisibility(View.VISIBLE);
+            showProgressBars();
             bar.removeCallbacks(this);
             bar.postDelayed(this, REVEAL_MILLIS);
         }
 
         /** The bar's time is up, or a tap away from it sent it back. */
         @Override public void run() {
-            revealed = false;
             bar.removeCallbacks(this);
+            // A finger still on the screen may be dragging the progress bar; it goes once that ends.
+            if (keeping && revealed && fingerDown) {
+                bar.postDelayed(this, REVEAL_MILLIS);
+                return;
+            }
+            revealed = false;
             if (keeping) hideBar();
         }
 
         private boolean covers(float x, float y) {
+            if (holds(bar, x, y)) return true;
+            for (View progress : progressBars.keySet()) {
+                if (progress.getVisibility() == View.VISIBLE && holds(progress, x, y)) return true;
+            }
+            return false;
+        }
+
+        private static boolean holds(View view, float x, float y) {
             int[] at = new int[2];
-            bar.getLocationOnScreen(at);
-            return x >= at[0] && x < at[0] + bar.getWidth() && y >= at[1] && y < at[1] + bar.getHeight();
+            view.getLocationOnScreen(at);
+            return x >= at[0] && x < at[0] + view.getWidth() && y >= at[1] && y < at[1] + view.getHeight();
         }
     }
 
@@ -270,6 +388,12 @@ public final class CleanFullScreen {
         }
 
         private void before(MotionEvent event) {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
+                fingerDown = true;
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                fingerDown = false;
+            }
             Bar bar = current;
             if (bar == null) {
                 down = false;

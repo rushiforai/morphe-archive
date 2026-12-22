@@ -18,6 +18,37 @@ final class ChatPreferences {
     private static final String FILE = "tweakbox_chat_search_prefs";
     private static final String KEEP = "keep_history";
 
+    static final String MEDIA_QUALITY = "media_quality";
+    /** {@link ChatMediaRows#LABEL_NONE} to {@link ChatMediaRows#LABEL_BOTH}. */
+    static final String MEDIA_LABELS = "media_labels";
+    /** {@link ChatMediaRows#IDENTITY_CHAT} (default) or {@link ChatMediaRows#IDENTITY_SENDER}. */
+    static final String MEDIA_IDENTITY = "media_identity";
+    /** {@link ChatMediaRows#PLACE_BELOW} (default) to {@link ChatMediaRows#PLACE_ABOVE}. */
+    static final String MEDIA_PLACE = "media_place";
+    /** Earlier choice: 0 date only, 1 sender and message above, 2 below. Read once to carry the choice over. */
+    private static final String MEDIA_DETAILS = "media_details";
+
+    static int media(Context context, String key) {
+        SharedPreferences preferences = preferences(context);
+        if (MEDIA_LABELS.equals(key)) {
+            int fallback = !preferences.contains(MEDIA_DETAILS) ? ChatMediaRows.LABEL_BOTH
+                    : preferences.getInt(MEDIA_DETAILS, 0) == 0 ? ChatMediaRows.LABEL_NONE : ChatMediaRows.LABEL_BOTH;
+            int value = preferences.getInt(key, fallback);
+            return value >= ChatMediaRows.LABEL_NONE && value <= ChatMediaRows.LABEL_BOTH ? value : fallback;
+        }
+        if (MEDIA_IDENTITY.equals(key)) {
+            int value = preferences.getInt(key, ChatMediaRows.IDENTITY_CHAT);
+            return value == ChatMediaRows.IDENTITY_CHAT || value == ChatMediaRows.IDENTITY_SENDER
+                    ? value : ChatMediaRows.IDENTITY_CHAT;
+        }
+        int value = preferences.getInt(key, 0);
+        return value >= 0 && value <= 2 ? value : 0;
+    }
+
+    static void media(Context context, String key, int value) {
+        preferences(context).edit().putInt(key, value).apply();
+    }
+
     private static final String MEGABYTES = "saved_megabytes";
     private static final String DAYS = "saved_days";
     private static final String COPIES = "save_cached";

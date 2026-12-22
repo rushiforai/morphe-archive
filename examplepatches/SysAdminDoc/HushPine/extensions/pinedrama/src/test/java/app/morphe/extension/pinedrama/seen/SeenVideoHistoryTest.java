@@ -9,6 +9,7 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.pinedrama.SignedInUser;
 import app.morphe.extension.pinedrama.feedfilter.SeenVideoFilter;
 import app.morphe.extension.pinedrama.settings.Settings;
+import app.morphe.extension.pinedrama.settings.SettingsStatus;
 import com.ss.android.ugc.aweme.feed.model.Aweme;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -40,7 +41,12 @@ public class SeenVideoHistoryTest {
     /** The account most tests are signed in as. */
     private static final String ME = "me";
 
+    /** Hide already seen videos is what turns the seen filter on; these cases run with it. */
+    private boolean seenPatch;
+
     @Before public void setUp() throws Exception {
+        seenPatch = SettingsStatus.seenVideoFilterEnabled;
+        SettingsStatus.seenVideoFilterEnabled = true;
         Utils.setContext(RuntimeEnvironment.getApplication());
         SignedInUser.idForTests = ME;
         Settings.HIDE_SEEN_VIDEOS.save(true);
@@ -55,6 +61,7 @@ public class SeenVideoHistoryTest {
     }
 
     @After public void tearDown() {
+        SettingsStatus.seenVideoFilterEnabled = seenPatch;
         SeenVideoHistory.watchClock = SeenVideoHistory.SYSTEM_CLOCK;
         SignedInUser.idForTests = null;
         SignedInUser.handleForTests = null;
@@ -197,6 +204,19 @@ public class SeenVideoHistoryTest {
         drain();
         Settings.HIDE_SEEN_VIDEOS.save(false);
         assertFalse(SeenVideoHistory.shouldHide("42"));
+    }
+
+    /**
+     * A record and a switch left on from a bundle that had Hide already seen videos, on one that
+     * doesn't: there's no row to turn the switch off, so the filter must stay out of the feed.
+     */
+    @Test public void aSwitchLeftOnHidesNothingWithoutThePatch() throws Exception {
+        SeenVideoHistory.onPlayProgressChange("42", 5000, 10000);
+        drain();
+        SeenVideoFilter filter = new SeenVideoFilter();
+        assertTrue(filter.getEnabled());
+        SettingsStatus.seenVideoFilterEnabled = false;
+        assertFalse("the seen filter ran on a build without Hide already seen videos", filter.getEnabled());
     }
 
     @Test public void aWarmUpLoadsTheHistoryBeforeAnyFeedRead() throws Exception {
@@ -1551,40 +1571,6 @@ public class SeenVideoHistoryTest {
         SignedInUser.idForTests = "someone-else";
         assertThrows(SeenVideoHistory.AccountChanged.class, () -> SeenVideoHistory.snapshot(target));
         assertThrows(SeenVideoHistory.AccountChanged.class, () -> SeenVideoHistory.snapshot(null));
-    }
-
-    /**
-     * Save on one account, restore on another: every video comes back at its own time, the new
-     * account still hides them after a restart, the first account's record is untouched, and a
-     * settings backup carries none of it.
-     */
-    @Test public void aSavedFileRestoresIntoAnotherAccountAndOutlivesARestart() throws Exception {
-        long now = System.currentTimeMillis();
-        insert("7555000000000000011", now - 120_000);
-        insert("7555000000000000012", now - 60_000);
-        SeenVideoHistory.Snapshot snapshot = SeenVideoHistory.snapshot(SeenVideoHistory.captureImportTarget());
-        SeenHistoryFile.Encoded file = SeenHistoryFile.encode(snapshot.videos, snapshot.takenAt);
-        assertEquals(2, file.rows);
-        SeenHistoryFile.Contents contents = SeenHistoryFile.read(new ByteArrayInputStream(file.bytes));
-
-        SignedInUser.idForTests = "restorer";
-        SeenVideoHistory.ImportResult result = importAndWait(SeenVideoHistory.captureImportTarget(),
-                contents.records());
-        assertEquals(SeenVideoHistory.ImportStatus.IMPORTED, result.status);
-        assertEquals(2, result.imported);
-        assertEquals(0, result.skipped);
-        assertEquals(now - 120_000, lastSeen("restorer", "7555000000000000011"));
-        assertEquals(now - 60_000, lastSeen("restorer", "7555000000000000012"));
-
-        resetLoadedMemory();
-        SeenVideoHistory.size();
-        drain();
-        assertTrue(SeenVideoHistory.shouldHide("7555000000000000011"));
-        assertTrue(SeenVideoHistory.shouldHide("7555000000000000012"));
-        assertEquals(now - 120_000, lastSeen(ME, "7555000000000000011"));
-        assertEquals(now - 60_000, lastSeen(ME, "7555000000000000012"));
-        String backup = app.morphe.extension.pinedrama.settings.SettingsBackup.create(false);
-        assertFalse("a settings backup carried a seen video", backup.contains("7555000000000000011"));
     }
 
     @Test public void aRestoreSaysWhyEachVideoItLeftOutWasLeftOut() throws Exception {

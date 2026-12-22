@@ -2,23 +2,21 @@ package app.tweakbox.extension.reddit;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.Typeface;
-import android.util.Log;
-import android.util.TypedValue;
+import android.os.SystemClock;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
 
-/** The signed-out view's stored preference and its row in {@link TweakboxSettings}. */
+/** The signed-out view's stored preferences and their rows in {@link TweakboxSettings}. */
 @SuppressWarnings("unused")
 public final class SignedOutSettings {
-    private static final String LOG_TAG = "TweakboxSignedOut";
     private static final String PREFS_NAME = "tweakbox_signed_out_prefs";
     private static final String KEY_AUTO_OPEN_MATURE = "auto_open_mature_signed_out";
 
-    private static volatile Boolean cachedAutoOpenMature;
+    private static final String KEY_SEARCH = "search_signed_out";
+    private static final long SEARCH_CACHE_MS = 5 * 60_000L;
+
+    private static volatile Boolean cachedAutoOpenMature, cachedSearch;
+    private static volatile long searchChangedAt;
 
     private SignedOutSettings() {}
 
@@ -52,27 +50,34 @@ public final class SignedOutSettings {
         if (Diagnostics.RECORDING) Diagnostics.event("Set auto_open_mature_signed_out=" + enabled);
     }
 
-    static View label(Context activity) {
-        int tone1 = ChatSearchUi.color(activity, "rdt_ds_color_tone1");
-        int tone2 = ChatSearchUi.color(activity, "rdt_ds_color_tone2");
-        LinearLayout textCol = new LinearLayout(activity);
-        textCol.setOrientation(LinearLayout.VERTICAL);
-        TextView rowTitle = ChatSearchUi.text(activity, "Body");
-        rowTitle.setText(SignedOutEntry.stringId(activity, "auto_mature_title"));
-        rowTitle.setTextColor(tone1);
-        rowTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        rowTitle.setTypeface(rowTitle.getTypeface(), Typeface.BOLD);
-        textCol.addView(rowTitle);
+    /** True when searches go out without the account. */
+    static boolean searchesSignedOut(Context context) {
+        Boolean cached = cachedSearch;
+        if (cached != null) return cached;
+        if (context == null) return false;
+        boolean enabled = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_SEARCH, false);
+        cachedSearch = enabled;
+        return enabled;
+    }
 
-        TextView rowSummary = ChatSearchUi.text(activity, "Body.Small");
-        rowSummary.setText(SignedOutEntry.stringId(activity, "auto_mature_summary"));
-        rowSummary.setTextColor(tone2);
-        rowSummary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        LinearLayout.LayoutParams sumLp = new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        sumLp.topMargin = ChatSearchUi.dp(activity, 3);
-        textCol.addView(rowSummary, sumLp);
-        return textCol;
+    static void setSearchesSignedOut(Context context, boolean enabled) {
+        cachedSearch = enabled;
+        searchChangedAt = SystemClock.elapsedRealtime();
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putBoolean(KEY_SEARCH, enabled).apply();
+    }
+
+    /** Reddit keeps search replies for five minutes. True while one from before the last change could still show. */
+    static boolean searchChanged() {
+        long at = searchChangedAt;
+        return at != 0 && SystemClock.elapsedRealtime() - at < SEARCH_CACHE_MS;
+    }
+
+    static View label(Context context) { return label(context, "auto_mature"); }
+
+    static View searchLabel(Context context) { return label(context, "search"); }
+
+    private static View label(Context context, String name) {
+        return SettingsToggle.label(context, context.getString(SignedOutEntry.stringId(context, name + "_title")),
+                context.getString(SignedOutEntry.stringId(context, name + "_summary")));
     }
 }

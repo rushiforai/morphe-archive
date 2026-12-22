@@ -30,6 +30,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowToast;
 
 import java.util.EnumSet;
 
@@ -74,6 +75,7 @@ public class PinPageArrowsTest {
 
     @After public void tearDown() {
         Settings.PIN_PAGE_ARROWS.resetToDefault();
+        Settings.PIN_PAGE_FULL_SCREEN.resetToDefault();
         Settings.PLAIN_ARROWS.resetToDefault();
         PinPageArrows.PREVIOUS_SPOT.resetToDefault();
         PinPageArrows.NEXT_SPOT.resetToDefault();
@@ -388,6 +390,124 @@ public class PinPageArrowsTest {
         PatchFamilyForTests.capabilities(EnumSet.noneOf(PatchFamily.Capability.class));
         opened(holder, 3);
         assertEquals(1, holder.getChildCount());
+    }
+
+    /** The build has the full screen button too, and its switch is on. */
+    private static void withFullScreen() {
+        PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.PIN_PAGE_ARROWS,
+                PatchFamily.Capability.PIN_PAGE_FULL_SCREEN));
+        Settings.PIN_PAGE_FULL_SCREEN.save(true);
+    }
+
+    @Test
+    public void theFullScreenButtonSitsJustUnderTheNextArrow() {
+        withFullScreen();
+        opened(holder, 3);
+        relay();
+        assertEquals(4, holder.getChildCount());
+        ArrowMark next = arrow(holder, 2);
+        View full = holder.getChildAt(3);
+        assertTrue(full instanceof FullScreenMark);
+        assertEquals("Full screen", String.valueOf(full.getContentDescription()));
+        assertEquals(View.VISIBLE, full.getVisibility());
+        assertEquals("in line with the arrow", next.getLeft(), full.getLeft());
+        assertEquals("a margin under it", next.getBottom() + 8, full.getTop());
+        assertEquals(next.getHeight(), full.getHeight());
+    }
+
+    @Test
+    public void theFullScreenButtonFollowsADraggedNextArrow() {
+        withFullScreen();
+        PinPageArrows.NEXT_SPOT.save("0.5000,0.2500");
+        opened(holder, 3);
+        relay();
+        ArrowMark next = arrow(holder, 2);
+        View full = holder.getChildAt(3);
+        assertEquals(next.getLeft(), full.getLeft());
+        assertEquals(next.getBottom() + 8, full.getTop());
+
+        PinPageArrows.NEXT_SPOT.save("0.5000,1.0000");
+        relay();
+        assertEquals("the arrow is at the bottom edge", 800, next.getBottom());
+        assertEquals("so the button goes above it", next.getTop() - 8, full.getBottom());
+
+        PinPageArrows.putBack();
+        lay();
+        assertEquals(next.getBottom() + 8, full.getTop());
+    }
+
+    @Test
+    public void onlyTheFullScreenButtonShowsWithTheArrowsOff() {
+        withFullScreen();
+        Settings.PIN_PAGE_ARROWS.save(false);
+        opened(holder, 3);
+        relay();
+        assertEquals(View.GONE, arrow(holder, 1).getVisibility());
+        assertEquals(View.GONE, arrow(holder, 2).getVisibility());
+        View full = holder.getChildAt(3);
+        assertEquals(View.VISIBLE, full.getVisibility());
+        assertTrue("laid out where the hidden arrow would have it", full.getRight() > 380 && full.getTop() > 400);
+    }
+
+    @Test
+    public void aSinglePinStillGetsTheFullScreenButton() {
+        withFullScreen();
+        opened(holder, 1);
+        assertEquals(View.GONE, arrow(holder, 2).getVisibility());
+        assertEquals(View.VISIBLE, holder.getChildAt(3).getVisibility());
+    }
+
+    @Test
+    public void withoutItsSwitchOrItsHookThereIsNoFullScreenButton() {
+        opened(holder, 3);
+        assertEquals("the hook is missing", 3, holder.getChildCount());
+        holder.removeAllViews();
+        settle();
+        withFullScreen();
+        Settings.PIN_PAGE_FULL_SCREEN.save(false);
+        opened(holder, 3);
+        assertEquals("the switch is off", 3, holder.getChildCount());
+        assertFalse(PinPageArrows.fullScreen());
+    }
+
+    @Test
+    public void pausedAfterItShowedTheFullScreenButtonGoesToo() {
+        withFullScreen();
+        LockablePager pager = opened(holder, 3);
+        View full = holder.getChildAt(3);
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        holder.getViewTreeObserver().dispatchOnGlobalLayout();
+        assertEquals(View.GONE, full.getVisibility());
+        assertFalse(PinPageArrows.fullScreen());
+
+        PauseForTests.resume();
+        holder.getViewTreeObserver().dispatchOnGlobalLayout();
+        assertEquals(View.VISIBLE, full.getVisibility());
+        holder.removeView(pager);
+        settle();
+        assertEquals("it leaves with the pager", 0, holder.getChildCount());
+    }
+
+    @Test
+    public void plainArrowsDrawTheFullScreenButtonPlainToo() {
+        withFullScreen();
+        opened(holder, 3);
+        FullScreenMark full = (FullScreenMark) holder.getChildAt(3);
+        assertFalse(full.plain());
+        Settings.PLAIN_ARROWS.save(true);
+        holder.getViewTreeObserver().dispatchOnGlobalLayout();
+        assertTrue(full.plain());
+    }
+
+    /** With no pin page to read, the tap says so and changes nothing. */
+    @Test
+    public void aTapOnTheFullScreenButtonReachesTheViewer() {
+        withFullScreen();
+        LockablePager pager = opened(holder, 3);
+        assertTrue(holder.getChildAt(3).performClick());
+        assertTrue(counted("full screen button tapped"));
+        assertEquals("Couldn't open this pin.", ShadowToast.getTextOfLatestToast());
+        assertEquals(0, pager.getCurrentItem());
     }
 
     @Test

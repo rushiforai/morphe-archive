@@ -103,12 +103,12 @@ class LocketExtraDialogSearchTest {
                 "Expected buildMasterAndPillSection before buildToolsSection");
         String masterSection = dialogSrc.substring(start, end);
 
-        assertTrue(masterSection.contains("\"Pause Locket Extra\""),
-                "buildMasterAndPillSection must contain Pause Locket Extra");
-        assertTrue(masterSection.contains("\"Viewfinder icons\""),
-                "buildMasterAndPillSection must contain Viewfinder icons");
-        assertTrue(masterSection.contains("\"Quick-action pill\""),
-                "buildMasterAndPillSection must contain Quick-action pill");
+        assertTrue(masterSection.contains("LocketStrings.t(\"locket.pause_locket_extra\")"),
+                "buildMasterAndPillSection must contain Pause Locket Extra ID");
+        assertTrue(masterSection.contains("LocketStrings.t(\"locket.viewfinder_icons\")"),
+                "buildMasterAndPillSection must contain Viewfinder icons ID");
+        assertTrue(masterSection.contains("LocketStrings.t(\"locket.quick_action_pill\")"),
+                "buildMasterAndPillSection must contain Quick-action pill ID");
 
         String[] expectedRowVars = {"pauseRow", "vfRow", "pillRow"};
         int entryCount = 0;

@@ -50,6 +50,7 @@ final class HostPages {
         boolean imo = pkg.startsWith("com.imo.android.imoimhd");
         boolean chatgpt = pkg.startsWith("com.openai.chatgpt");
         boolean gboard = pkg.startsWith("com.google.android.inputmethod.latin");
+        boolean gemini = pkg.startsWith("com.google.android.googlequicksearchbox");
         boolean chess = pkg.startsWith("com.chess");
 
         if (on(context, "app.jigar.menu.premium")) pages.add(premium(splitwise, truecaller, docScanner, tasker));
@@ -68,6 +69,9 @@ final class HostPages {
             for (SettingsActivity.Page page : new SettingsActivity.Page[] {chatgptPrivacy(context), chatgptChats(context)}) {
                 if (page != null) pages.add(page);
             }
+        }
+        if (gemini) {
+            pages.add(geminiPage(context));
         }
         if (gboard) {
             for (SettingsActivity.Page page : new SettingsActivity.Page[] {gboardPage(context)}) {
@@ -592,6 +596,27 @@ final class HostPages {
                 () -> app.jigar.extension.ChessPages.copyPgn(context));
         page.act("Reset HUD position", "Moves the floating readout back to its default corner.",
                 () -> app.jigar.extension.ChessPages.resetHudPos(context));
+        return page;
+    }
+
+    /** Gemini: live switches for web tools, all-region unlocks, media generation, mode picker, and clean UI. */
+    private static SettingsActivity.Page geminiPage(Context context) {
+        SettingsActivity.Page page = new SettingsActivity.Page("Gemini", IconDrawable.EXTENSION);
+        imoToggle(context, page, "app.jigar.menu.geminiweb", "Web features",
+                "Canvas, Deep Research, Deep Zoom, Scheduled Actions, Projects, Storybook, Learning Mode, Temp Chat & Agent Mode.",
+                app.jigar.extension.GeminiFlags.GROUP_WEB, true);
+        imoToggle(context, page, "app.jigar.menu.geminiregion", "All-region unlock",
+                "Personal Context, Memory Page, Saved Info, Imports, Notebooks, Gems & Skills, Live Translation, Likeness & no upload caps.",
+                app.jigar.extension.GeminiFlags.GROUP_REGION, true);
+        imoToggle(context, page, "app.jigar.menu.geminimedia", "Media generation tools",
+                "Image templates & styles, Video Gen, Music Gen, Audio Overview, Podcasts & Video Trimmer.",
+                app.jigar.extension.GeminiFlags.GROUP_MEDIA, true);
+        imoToggle(context, page, "app.jigar.menu.geminimodepicker", "Mode picker",
+                "Shows the model/mode picker in both the chat header and composer bar on mobile.",
+                app.jigar.extension.GeminiFlags.GROUP_MODE_PICKER, true);
+        imoToggle(context, page, "app.jigar.menu.geminiclean", "Hide disclaimers & upsells",
+                "Hides bottom AI disclaimer banners, upgrade prompts, and deprecation banners.",
+                app.jigar.extension.GeminiFlags.GROUP_CLEAN, true);
         return page;
     }
 }

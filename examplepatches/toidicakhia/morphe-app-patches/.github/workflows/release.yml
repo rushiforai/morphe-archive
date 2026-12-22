@@ -48,9 +48,6 @@ jobs:
         run: python3 .github/scripts/carry_patch_version.py
 
       - name: Run patch and extension unit tests
-        env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:test :extensions:extension:testDebugUnitTest --no-daemon
 
       # A workflow_dispatch pins the SHA from dispatch time. If main moved
@@ -96,7 +93,4 @@ jobs:
       # This covers non-main branches, chore commits, docs commits, etc.
       - name: Verify project compiles
         if: steps.release.outputs.new_release_published != 'true'
-        env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew clean :patches:buildAndroid --no-daemon

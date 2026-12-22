@@ -1,0 +1,14 @@
+{
+  "name": "crack-bridge-nitro",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The CrackBridge Nitro module's definition, and the Nitro Modules sources libpalace.so is built against.",
+  "type": "module",
+  "scripts": {
+    "generate": "nitrogen src --out ../src/main/nitrogen/generated"
+  },
+  "devDependencies": {
+    "nitrogen": "0.33.9",
+    "react-native-nitro-modules": "0.33.9"
+  }
+}

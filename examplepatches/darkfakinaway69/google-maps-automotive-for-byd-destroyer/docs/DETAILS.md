@@ -268,16 +268,59 @@ hybrids (DM-i, such as the BYD Destroyer 05). Only Maps' own screens and element
   far below 0%. Every battery-on-arrival percentage Maps shows (guidance card, stops, search and place rows) comes from
   one value (BatteryOnArrivalInfo); at the end of its constructor the text passes through `HybridBattery.arrivalText`:
   Maps' figure, but never below the level the car keeps, or below the battery now when that is already lower. Sentences
-  such as "Arrive with 79%" don't go through this value and stay Maps'.
+  such as "Arrive with 79%" don't go through this value: the place card's "Arrive with" and "Return with" sentences
+  are written by one helper (getString with the sentence and the percentage, found by those two string ids), whose
+  result passes through `HybridBattery.arrivalSentence` (same floor, plus the fuel).
 - **The level the car keeps** follows the car's energy mode. In **Save** (the driver sets a level in the car) it is the
   car's own level, read from BYD Destroyer Services (API 10: `drive_mode` "keep" and `battery_hold`). In **Auto** (the
-  car's own choice), or with an older Services, it is the level chosen in BYD Settings → Battery (15 to 50%, 25% at
+  car's own choice), or with an older Services, it is the level chosen in BYD Settings → EV/Hybrid (15 to 50%, 25% at
   first), until drive logs show what Auto keeps. Not yet checked while driving.
 - **Hybrid, charging stops**: Maps adds charging stops by itself on a route longer than the battery, when one Google flag
   is on. The flag's getter passes its value through `HybridBattery.daisyChain`: with **Don't add** (the default) it is
   off, Google's own state without automatic stops; chargers can still be searched and added.
-- **BYD Settings → Battery**: **Off** (stock Maps), **EV** (Maps' planner as it is) or **Hybrid**; Off until you choose, the
-  kept level and the charging stops. On/off and the charging stops apply after Maps restarts (Maps reads the vehicle
+- **Hybrid, fuel on arrival**: in the same battery-on-arrival text, before the battery: "⛽ 62% · 25%" (Maps draws its
+  battery icon right after the text, so the battery comes last; owner's photo, 2026-12-20). The pump is Maps' own
+  local_gas_station icon in the text's colour (`FuelIcon`, a ReplacementSpan over "⛽︎", which shows where spans are lost).
+  Above the kept level the engine still helps at times while the car counts the km as electric (owner's drive log,
+  2026-12-20); with Services' `learned_ev_fuel_use` (API 13) that fuel is taken off too, for the km the battery covers.
+  Older wording: after the battery, " · ⛽ 62%" (BYD Settings →
+  Battery → Fuel on arrival, Show at first). The battery Maps' figure goes below the kept level (or below the battery
+  now, when lower) is what the engine makes. It becomes kilometres at the car's own Wh per km (the battery above the kept
+  level over the car's electric range, `range_electric`; only while that range is 10 km or more) and fuel at the car's
+  own km per fuel percent (`range_fuel` over `fuel`), all from `get_car_info`; the last good figures are kept for
+  readings without them. When Maps' figure stays above the kept level, the fuel on arrival is the fuel now. Assumes
+  the car's electric range counts down to the kept level; check against real trips.
+- **Learned from driving** (BYD Destroyer Services API 12, `Learning.kt` there): `learned_wh_per_km` and
+  `learned_ev_speed` (on electricity, from 20 km), `learned_fuel_use` (L/100 km in hybrid, from 30 km) and `tank`. The
+  model's road load (rolling and drag) is scaled so its Wh per km at the learned average speed (force / 3.6) matches the
+  learned Wh/km (× 0.5 to 3; logged as "road load × …"); Maps may add losses of its own on top. Fuel on arrival uses the
+  learned Wh/km and L/100 km (with the tank) in place of the range-based figures when they are there.
+- **Google's full model from the learned formula** (Services API 15, `EnergyFeed.Car.model`). Google's
+  `VehicleEnergyModel` (the proto BYD's DiCarServer carries, `com.google.maps.automotive.proto`), as Maps 26.11 parses
+  it (`afhe`) and sends it to Google with the route request (`dlp`): 1 vehicle {2 mass, 3 battery Wh, 4 capacity Wh,
+  5 HVAC 1 off / 2 on (only when Services reports `ac_on`), 6 reference air density, 7 outside °C, 9 motor W, 10
+  charging W}; 2 road load {1 constant N, 2 per m/s (0), 3 per (m/s)²}; 3 drivetrain losses, 7 per speed 0-50 m/s
+  {1 m/s, 2 per power {1 W, sint32 zigzag, −100…150 kW; 2 loss W}}; 7 drain by outside temperature, −10…45 °C every 5
+  {1 °C, 2 HVAC W, 4 total W}. Speeds are **m/s**: MG4Link's model (Cd 0.287 → ~0.4 N per (m/s)²) predicted within a
+  few % with Maps, and BYD's own 128 and 420 files agree (their 81, 215 and 251 have ~13× too small a drag).
+  From Services: `road_constant_n` = 3.6 × (ROAD + traffic Wh/km), `road_quadratic_n` = 46.656 × SPEED, `aux_base_w`
+  = BASE, `aux_ac_w_per_c` = AC; HVAC row = AC × max(1, T − set) when the A/C cools (as reported; unknown: from 24 °C up),
+  total = BASE + HVAC. The learned figures are at the battery, so driving loses 0 and braking 30%. Air density
+  101325 / (287.05 · (T + 273.15)) at the sent outside temperature (last known, else 30 °C), so Google's drag stays as
+  learned. Force × km / 3.6 + watts × hours equals Services' formula exactly (Services' LearningTest checks it).
+  Older Services: API 14 `road_rolling_n` / `road_drag_n`, or API 12 scaled, both with no drain table. Nothing learned:
+  the published figures with 12% losses, 250 W and 100 W per °C. Fuel on arrival: with `learned_wh_per_litre` (the kept
+  level's), litres = the Wh Maps' figure goes below the floor / that.
+- **Station shortcut**: the search card's shortcut row comes from one of three lists in Maps' server settings, the
+  electric car's (charging stations), the plug-in hybrid's or everyone else's (fuel stations), picked by two questions to
+  the vehicle: electric only? plug-in hybrid? With the planner on, Maps sees its demo electric car and shows charging
+  stations. In the places that pick the row and its number of shortcuts (three in 26.11, found as the methods asking the
+  hybrid question right where the electric-only question, answered no, branches to, all reading the same settings),
+  both answers pass through `HybridBattery.shortcutElectric` / `shortcutHybrid`: **Fuel** answers no to both (the
+  regular row), **Charging** yes to the first, **Automatic** (the default) keeps Maps' answers. Nothing else Maps asks
+  the vehicle changes. Applies the next time the search card opens or Maps starts.
+- **BYD Settings → EV/Hybrid**: **Off** (stock Maps), **EV** (Maps' planner as it is) or **Hybrid**; Off until you choose, the
+  kept level and the charging stops, and the **Station shortcut** (Automatic, Fuel or Charging, in every mode). On/off and the charging stops apply after Maps restarts (Maps reads the vehicle
   when it starts).
 - Don't apply it together with another patch that feeds Maps the battery. Logcat tags `MapsEnergyFeed` and
   `MapsHybridBattery`.

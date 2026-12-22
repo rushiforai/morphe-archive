@@ -1,3 +1,6 @@
+import app.hushpinterest.tables.GenerateL10nTables
+import com.android.build.api.variant.LibraryAndroidComponentsExtension
+
 plugins {
     alias(libs.plugins.android.library)
 }
@@ -30,6 +33,17 @@ android {
         error += "ObsoleteSdkInt"
         abortOnError = true
     }
+}
+
+// The translations are tab tables in src/main/l10n. The class that carries them is written here on
+// every build, so a table can't be edited and forgotten.
+val generateL10nTables = tasks.register<GenerateL10nTables>("generateL10nTables") {
+    tables.set(layout.projectDirectory.dir("src/main/l10n"))
+    outputDir.set(layout.buildDirectory.dir("generated/source/l10n"))
+}
+
+extensions.getByType<LibraryAndroidComponentsExtension>().onVariants { variant ->
+    variant.sources.java?.addGeneratedSourceDirectory(generateL10nTables) { it.outputDir }
 }
 
 dependencies {

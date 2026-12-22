@@ -1,5 +1,7 @@
 package me.toidicakhia.patches.gnav.integrity
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags

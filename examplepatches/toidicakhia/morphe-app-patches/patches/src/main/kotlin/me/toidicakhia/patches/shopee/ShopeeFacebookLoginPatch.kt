@@ -1,7 +1,8 @@
 package me.toidicakhia.patches.shopee
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import app.morphe.util.indexOfFirstInstructionOrThrow
@@ -20,7 +21,7 @@ private const val FB_BEHAVIOR_WEB_ONLY = "WEB_ONLY"
  * which works with the re-signed package.
  */
 @Suppress("unused")
-val shopeeFacebookLoginPatch = bytecodePatch(
+val shopeeFacebookLoginPatch = patch(
     name = "Fix Facebook login",
     description = "Forces Facebook Login to use the web-view flow so login works after repackaging with a different signing key.",
     default = true,

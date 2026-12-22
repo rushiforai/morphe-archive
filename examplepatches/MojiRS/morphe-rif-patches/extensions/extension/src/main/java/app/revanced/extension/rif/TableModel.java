@@ -280,21 +280,209 @@ final class TableModel {
     /** Extra px on a long word's column minimum, so rounding can't push its second half to a third line. */
     static final int WORD_SLACK = 2;
 
+    /** A long word's break leaves at least this many code points on each side. */
+    static final int MIN_FRAGMENT_CHARS = 3;
+    /** Hyphen drawn after the first fragment of a word broken with no punctuation to break at. */
+    static final char HYPHEN = '\u2010';
+    /** Zero-width space: a line-break opportunity that draws nothing. */
+    static final char ZWSP = '\u200B';
+
+    /** Punctuation a word may break after (the break goes after it, so the mark stays on the first line). */
+    static boolean isBreakChar(int cp) {
+        switch (cp) {
+            case '-': case 0x2010: case 0x2013: case 0x2014:
+            case '/': case '\\': case '_': case '.': case ',': case ';': case ':':
+            case '?': case '!': case '&': case '=': case '|': case '@':
+            case ')': case ']': case '}':
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /** Han, kana and their extensions: text the platform breaks between any two characters of. */
+    static boolean isCjk(int cp) {
+        return (cp >= 0x3040 && cp <= 0x30FF) // hiragana, katakana
+                || (cp >= 0x31F0 && cp <= 0x31FF) // katakana extension
+                || (cp >= 0x3400 && cp <= 0x4DBF) // Han extension A
+                || (cp >= 0x4E00 && cp <= 0x9FFF) // Han
+                || (cp >= 0xF900 && cp <= 0xFAFF) // compatibility ideographs
+                || (cp >= 0x20000 && cp <= 0x2FA1F); // Han extensions B and on
+    }
+
+    /** Punctuation that must stay on the line of the character before it. */
+    private static boolean noBreakBefore(int cp) {
+        if (isBreakChar(cp)) return true;
+        int type = Character.getType(cp);
+        return type == Character.END_PUNCTUATION || type == Character.FINAL_QUOTE_PUNCTUATION
+                || type == Character.OTHER_PUNCTUATION;
+    }
+
+    /** Opening punctuation that must stay with the character after it. */
+    private static boolean noBreakAfter(int cp) {
+        int type = Character.getType(cp);
+        return type == Character.START_PUNCTUATION || type == Character.INITIAL_QUOTE_PUNCTUATION;
+    }
+
+    /** Combining marks, joiners and modifiers: never a place to cut. */
+    private static boolean isMark(int cp) {
+        int type = Character.getType(cp);
+        return type == Character.NON_SPACING_MARK || type == Character.ENCLOSING_MARK
+                || type == Character.COMBINING_SPACING_MARK || cp == 0x200D
+                || (cp >= 0xFE00 && cp <= 0xFE0F) || (cp >= 0x1F3FB && cp <= 0x1F3FF);
+    }
+
     /**
-     * Where a word of [t] from [from] to [to] may break to keep a column narrow: the offset after
-     * the first ceil(n/2) characters (code points, so a surrogate pair stays whole), or -1 if the
-     * word is short ({@link #WHOLE_WORD_CHARS}) and stays whole.
+     * The places inside the word [from, to) of [t] where a line may break (offsets, ascending):
+     * after punctuation ({@link #isBreakChar}) in a word of {@link #WHOLE_WORD_CHARS} or more
+     * characters (not before its first letter or digit, not before more punctuation), and next
+     * to every CJK character in any word.
      */
-    static int splitPoint(CharSequence t, int from, int to) {
+    static int[] boundaries(CharSequence t, int from, int to) {
+        return boundaries(t, from, to, true);
+    }
+
+    /** {@link #boundaries(CharSequence, int, int)}; with [punctuation] false, only the CJK ones. */
+    static int[] boundaries(CharSequence t, int from, int to, boolean punctuation) {
+        boolean longWord = punctuation && Character.codePointCount(t, from, to) >= WHOLE_WORD_CHARS;
+        int[] out = new int[8];
+        int n = 0;
+        boolean sawBody = false;
+        int i = from;
+        while (i < to) {
+            int a = Character.codePointAt(t, i);
+            int j = i + Character.charCount(a);
+            if (!isBreakChar(a)) sawBody = true;
+            if (j < to) {
+                int b = Character.codePointAt(t, j);
+                boolean candidate = isCjk(a) || isCjk(b) || (longWord && isBreakChar(a) && sawBody);
+                if (candidate && !noBreakBefore(b) && !noBreakAfter(a)) {
+                    if (n == out.length) out = java.util.Arrays.copyOf(out, n * 2);
+                    out[n++] = j;
+                }
+            }
+            i = j;
+        }
+        return java.util.Arrays.copyOf(out, n);
+    }
+
+    /**
+     * Where a word of [t] from [from] to [to] breaks to keep a column narrow, or -1 if it is
+     * short ({@link #WHOLE_WORD_CHARS}) and stays whole. Of the word's [bounds] (see
+     * {@link #boundaries}) the one nearest the middle that leaves {@link #MIN_FRAGMENT_CHARS} code
+     * points on each side (the earlier on a tie); with none, the middle (ceil(n/2) code points
+     * in, kept at least {@link #MIN_FRAGMENT_CHARS} from either end, and not inside a combining
+     * sequence), which {@link #isBoundary} says is not a boundary: the caller shows a hyphen there.
+     */
+    static int breakPoint(CharSequence t, int from, int to, int[] bounds) {
         int chars = Character.codePointCount(t, from, to);
         if (chars < WHOLE_WORD_CHARS) return -1;
-        return Character.offsetByCodePoints(t, from, (chars + 1) / 2);
+        int best = -1;
+        int bestDist = Integer.MAX_VALUE;
+        for (int b : bounds) {
+            int idx = Character.codePointCount(t, from, b);
+            if (idx < MIN_FRAGMENT_CHARS || chars - idx < MIN_FRAGMENT_CHARS) continue;
+            int dist = Math.abs(2 * idx - chars);
+            if (dist < bestDist) {
+                best = b;
+                bestDist = dist;
+            }
+        }
+        if (best >= 0) return best;
+        int idx = Math.max(MIN_FRAGMENT_CHARS, Math.min(chars - MIN_FRAGMENT_CHARS, (chars + 1) / 2));
+        int at = Character.offsetByCodePoints(t, from, idx);
+        while (idx < chars - MIN_FRAGMENT_CHARS && at < to
+                && (isMark(Character.codePointAt(t, at)) || Character.codePointBefore(t, at) == 0x200D)) {
+            at += Character.charCount(Character.codePointAt(t, at));
+            idx++;
+        }
+        return at;
+    }
+
+    static int breakPoint(CharSequence t, int from, int to) {
+        return breakPoint(t, from, to, boundaries(t, from, to));
+    }
+
+    static boolean isBoundary(int[] bounds, int at) {
+        for (int b : bounds) if (b == at) return true;
+        return false;
+    }
+
+    /** Measures text of the cell in px, in the cell's own style (its spans: bold and the like). */
+    interface Measure {
+        /** Width of t[from, to). */
+        int width(int from, int to);
+
+        /** Width of t[from, to) followed by {@link #HYPHEN}, which takes the style of the text around it. */
+        int widthWithHyphen(int from, int to);
+    }
+
+    /**
+     * What a word needs: [full] its width on one line, which is also [whole], what it needs to
+     * not break at all (except CJK, where the platform breaks anywhere: the widest piece between
+     * CJK characters); [minimum] what it needs to wrap at most once, at [split] (-1: the word
+     * is short or CJK, whole is all it needs). [fallback]: the split is not a boundary (no
+     * punctuation to break at), so the break shows a hyphen.
+     */
+    static final class WordPlan {
+        final int from;
+        final int to;
+        final int full;
+        final int whole;
+        final int minimum;
+        final int split;
+        final boolean fallback;
+
+        WordPlan(int from, int to, int full, int whole, int minimum, int split, boolean fallback) {
+            this.from = from;
+            this.to = to;
+            this.full = full;
+            this.whole = whole;
+            this.minimum = minimum;
+            this.split = split;
+            this.fallback = fallback;
+        }
+    }
+
+    /** Plans the word [from, to) of [t], measured by [m]. */
+    static WordPlan planWord(CharSequence t, int from, int to, Measure m) {
+        int full = m.width(from, to);
+        int[] cjk = boundaries(t, from, to, false);
+        if (cjk.length > 0) { // the platform breaks between these anyway: a column needs one piece
+            int widest = 0;
+            int prev = from;
+            for (int b : cjk) {
+                widest = Math.max(widest, m.width(prev, b));
+                prev = b;
+            }
+            widest = Math.max(widest, m.width(prev, to));
+            return new WordPlan(from, to, full, widest, widest, -1, false);
+        }
+        int[] bounds = boundaries(t, from, to);
+        int split = breakPoint(t, from, to, bounds);
+        boolean fallback = split >= 0 && !isBoundary(bounds, split);
+        int minimum = full;
+        if (split >= 0) {
+            int first = fallback ? m.widthWithHyphen(from, split) : m.width(from, split);
+            minimum = wordMinimum(Character.codePointCount(t, from, to), full, first, m.width(split, to));
+        }
+        return new WordPlan(from, to, full, full, minimum, split, fallback);
+    }
+
+    /**
+     * Where the layout is given a break for the word in a column [w] px wide inside (a
+     * zero-width space there, after a hyphen if {@link WordPlan#fallback}), or -1: nowhere if it
+     * fits on a line of its own, is short or is CJK.
+     */
+    static int breakAt(WordPlan p, int w) {
+        return p.split >= 0 && p.full > w ? p.split : -1;
     }
 
     /**
      * The least width a word needs: its whole width if it has fewer than {@link #WHOLE_WORD_CHARS}
-     * characters, else the wider of its two halves' widths (split at {@link #splitPoint}) plus
-     * {@link #WORD_SLACK}, so it wraps at most once.
+     * characters, else the wider of its two fragments' widths (split at {@link #breakPoint}, the
+     * first with its hyphen if it needs one) plus {@link #WORD_SLACK}, so it wraps at most once;
+     * never more than [whole].
      */
     static int wordMinimum(int chars, int whole, int firstHalf, int secondHalf) {
         if (chars < WHOLE_WORD_CHARS) return whole;

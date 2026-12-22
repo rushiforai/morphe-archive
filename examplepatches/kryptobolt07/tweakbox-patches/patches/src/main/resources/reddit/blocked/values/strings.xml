@@ -3,5 +3,5 @@
     <string name="tweakbox_reddit_blocked_settings_section">Blocked profiles</string>
     <string name="tweakbox_reddit_blocked_always_open">Always open blocked profiles</string>
     <string name="tweakbox_reddit_settings_open_blocked">Open blocked profiles directly</string>
-    <string name="tweakbox_reddit_settings_open_blocked_summary">Skip the “You have blocked” screen before a profile you blocked</string>
+    <string name="tweakbox_reddit_settings_open_blocked_summary">Skip the “You have blocked” screen</string>
 </resources>

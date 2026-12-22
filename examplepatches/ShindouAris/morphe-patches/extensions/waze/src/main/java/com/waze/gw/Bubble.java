@@ -44,8 +44,11 @@ import android.widget.TextView;
 final class Bubble {
 
     private static final String PREFS = "waze_hud_gw";
-    private static final int COLOR_BUBBLE_GLASS = 0xBF0E0E14; // 75% opacity
-    private static final int COLOR_BRAND_GLASS = COLOR_BUBBLE_GLASS;
+    static final String PREF_OPACITY = "bub_opacity";
+    static final int DEFAULT_OPACITY = 75;
+    private static int opacity = DEFAULT_OPACITY;
+    private static boolean overspeedBackground;
+    private static final int COLOR_BUBBLE_GLASS = 0xBF0E0E14;
     private static final int COLOR_BUBBLE_BORDER = 0xFF364258;
     private static View view;                       // overlay root (null when hidden)
     /** Window content: the bubble itself, or the speed report panel while one is open. */
@@ -232,6 +235,7 @@ final class Bubble {
             wm = (WindowManager) c.getSystemService(Context.WINDOW_SERVICE);
             dens = c.getResources().getDisplayMetrics().density;
             android.content.SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            opacity = Math.max(0, Math.min(100, p.getInt(PREF_OPACITY, DEFAULT_OPACITY)));
             int bs = p.getInt("bub_size", 100);
             scale = Math.max(0.8f, Math.min(2.0f, bs / 100f));
             FloatMap.migrate(c);                             // old layout 4 (floating map) became a switch
@@ -839,7 +843,7 @@ final class Bubble {
 
         LinearLayout body = new LinearLayout(c);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setBackground(roundBorder(COLOR_BUBBLE_GLASS, px(22)));
+        body.setBackground(bubblePanel(px(22)));
         body.setPadding(px(8), px(8), px(8), px(6));
         bubbleBody = body;
         root.addView(brandTabHorizontal(c), new LinearLayout.LayoutParams(
@@ -850,9 +854,9 @@ final class Bubble {
         // Lane guidance on a blue panel (hidden until Waze reports lanes).
         FrameLayout lane = new FrameLayout(c);
         GradientDrawable laneBg = new GradientDrawable();
-        laneBg.setColor(0xFF2389E3);
+        laneBg.setColor(backgroundColor(0xFF2389E3));
         laneBg.setCornerRadius(px(12));
-        laneBg.setStroke(Math.max(1, px(2)), 0xFF63A9F0);
+        laneBg.setStroke(Math.max(1, px(2)), backgroundColor(0xFF63A9F0));
         lane.setBackground(laneBg);
         lane.setPadding(px(8), px(3), px(8), px(3));
         lane.setVisibility(View.GONE);
@@ -899,7 +903,7 @@ final class Bubble {
         body.addView(infoRow, rowLp);
 
         infoLine = new View(c);
-        infoLine.setBackgroundColor(0xB3FFFFFF);
+        infoLine.setBackgroundColor(backgroundColor(0xB3FFFFFF));
         infoLine.setVisibility(View.GONE);
         body.addView(infoLine, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, (int) (1.5f * scale))));
@@ -909,7 +913,7 @@ final class Bubble {
         bottom.setGravity(Gravity.CENTER_VERTICAL);
         bottom.addView(infoTurnCell(c), new LinearLayout.LayoutParams(0, px(88), 1f));
         View vline = new View(c);
-        vline.setBackgroundColor(0xB3FFFFFF);
+        vline.setBackgroundColor(backgroundColor(0xB3FFFFFF));
         bottom.addView(vline, new LinearLayout.LayoutParams(
                 Math.max(1, (int) (1.5f * scale)), ViewGroup.LayoutParams.MATCH_PARENT));
         bottom.addView(infoSpeedCell(c), new LinearLayout.LayoutParams(0, px(88), 1f));
@@ -1078,6 +1082,7 @@ final class Bubble {
         sideRow = null;
         alertRailV2 = null;
         bubbleBody = null;
+        overspeedBackground = false;
         gpsSignal = null;
         infoRow = null;
         noticeGroup = null;
@@ -1137,11 +1142,10 @@ final class Bubble {
 
     /** Only the body turns red while over the limit; the WAZE MOD brand tab always stays black. */
     private static void updateOverspeedBackground(boolean active) {
-        int bodyColor = active ? 0xD9A9151C : COLOR_BUBBLE_GLASS;
-        if (bubbleBody != null) {
-            int radius = verticalLayout ? px(22) : px(basicLayout ? 30 : 22);
-            bubbleBody.setBackground(roundBorder(bodyColor, radius));
-        }
+        if (bubbleBody == null || active == overspeedBackground) return;
+        overspeedBackground = active;
+        GradientDrawable panel = (GradientDrawable) bubbleBody.getBackground();
+        panel.setColor(backgroundColor(active ? 0xD9A9151C : COLOR_BUBBLE_GLASS));
     }
 
     /** Minimal style: current speed and the current maximum/minimum limit only. */
@@ -1149,14 +1153,14 @@ final class Bubble {
         LinearLayout body = new LinearLayout(c);
         body.setOrientation(LinearLayout.HORIZONTAL);
         body.setGravity(Gravity.CENTER_VERTICAL);
-        body.setBackground(roundBorder(COLOR_BUBBLE_GLASS, px(30)));
+        body.setBackground(bubblePanel(px(30)));
         bubbleBody = body;
         body.setPadding(px(3), px(3), px(3), px(3));
 
         FrameLayout logoBadge = new FrameLayout(c);
         GradientDrawable logoBorder = new GradientDrawable();
         logoBorder.setShape(GradientDrawable.OVAL);
-        logoBorder.setColor(COLOR_BUBBLE_BORDER);
+        logoBorder.setColor(backgroundColor(COLOR_BUBBLE_BORDER));
         logoBadge.setBackground(logoBorder);
         ImageView logo = new ImageView(c);
         logo.setScaleType(ImageView.ScaleType.FIT_XY);
@@ -1260,7 +1264,7 @@ final class Bubble {
         LinearLayout body = new LinearLayout(c);
         body.setOrientation(LinearLayout.HORIZONTAL);
         body.setGravity(Gravity.CENTER_VERTICAL);
-        body.setBackground(roundBorder(COLOR_BUBBLE_GLASS, px(22)));
+        body.setBackground(bubblePanel(px(22)));
         bubbleBody = body;
 
         int padH = px(14);
@@ -1281,7 +1285,7 @@ final class Bubble {
 
         // Vạch kẻ chia cách
         View sep = new View(c);
-        sep.setBackgroundColor(0x80FFFFFF); // Giảm opacity một chút cho đỡ chói
+        sep.setBackgroundColor(backgroundColor(0x80FFFFFF)); // Giảm opacity một chút cho đỡ chói
         LinearLayout.LayoutParams sepP = new LinearLayout.LayoutParams(
                 Math.max(1, (int) (1.5f * scale)), px(34));
         sepP.leftMargin = px(12);
@@ -1325,7 +1329,7 @@ final class Bubble {
         LinearLayout tab = new LinearLayout(c);
         tab.setOrientation(LinearLayout.HORIZONTAL);
         tab.setGravity(Gravity.CENTER_VERTICAL);
-        tab.setBackground(brandTopRoundBorder(COLOR_BRAND_GLASS, brandPx(10)));
+        tab.setBackground(brandTopRoundBorder(backgroundColor(COLOR_BUBBLE_GLASS), brandPx(10)));
         int padH = brandPx(11), padV = brandPx(4);
         tab.setPadding(padH, padV, padH, padV);
 
@@ -1469,7 +1473,7 @@ final class Bubble {
         navWrap.addView(stack);
 
         View sep = new View(c);
-        sep.setBackgroundColor(0x80FFFFFF);
+        sep.setBackgroundColor(backgroundColor(0x80FFFFFF));
         LinearLayout.LayoutParams sepP = new LinearLayout.LayoutParams(
                 Math.max(1, (int) (1.5f * scale)), px(34));
         sepP.leftMargin = px(8);
@@ -1490,7 +1494,7 @@ final class Bubble {
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
-        col.setBackground(roundBorder(COLOR_BUBBLE_GLASS, px(22)));
+        col.setBackground(bubblePanel(px(22)));
         bubbleBody = col;
         int pad = px(7);
         col.setPadding(pad, px(9), pad, px(9));
@@ -1499,7 +1503,7 @@ final class Bubble {
         col.addView(speedBlockVertical(c), gapTop(6));
 
         View sep = new View(c);
-        sep.setBackgroundColor(0xFFFFFFFF);
+        sep.setBackgroundColor(backgroundColor(0xFFFFFFFF));
         LinearLayout.LayoutParams sepP = new LinearLayout.LayoutParams(
                 px(44), Math.max(1, (int) (2 * scale)));
         sepP.topMargin = (int) (15 * scale);
@@ -1530,7 +1534,7 @@ final class Bubble {
         sideRow.setClipToPadding(false);
 
         FrameLayout panel = new FrameLayout(c);
-        panel.setBackground(roundBorder(COLOR_BUBBLE_GLASS, px(17)));
+        panel.setBackground(bubblePanel(px(17)));
         panel.setPadding(px(7), px(5), px(7), px(5));
         panel.setVisibility(View.GONE);
         laneStrip = new LaneGuidanceStrip(c);
@@ -1558,14 +1562,14 @@ final class Bubble {
         // VietMap uses a wide, mostly off-layout wrapper and only paints the thin strip at its
         // right edge.  The negative leading margin makes that strip contribute just its visible
         // width to the horizontal LinearLayout, so it joins the bubble without overlapping the
-        // translucent body (an overlap would show through the 75% body background).
+        // translucent body (an overlap would show through the body background).
         final int wrapperWidth = brandPx(112);
         final int visibleWidth = brandPx(30);
         final int tabHeight = brandPx(132);
 
         FrameLayout wrapper = new FrameLayout(c);
         FrameLayout tab = new FrameLayout(c);
-        tab.setBackground(brandLeftRoundBorder(COLOR_BRAND_GLASS, brandPx(10)));
+        tab.setBackground(brandLeftRoundBorder(backgroundColor(COLOR_BUBBLE_GLASS), brandPx(10)));
         // Only the visible 30dp strip carries the glass background. The wrapper is mostly
         // off-layout and overlaps the body, so it must stay transparent.
         FrameLayout.LayoutParams panelLp = new FrameLayout.LayoutParams(visibleWidth, tabHeight);
@@ -1720,7 +1724,7 @@ final class Bubble {
         navWrap.addView(navStreet);
 
         View sep = new View(c);
-        sep.setBackgroundColor(0x80FFFFFF);
+        sep.setBackgroundColor(backgroundColor(0x80FFFFFF));
         LinearLayout.LayoutParams sepP = new LinearLayout.LayoutParams(
                 px(44), Math.max(1, (int) (1.5f * scale)));
         sepP.topMargin = px(7);
@@ -2148,6 +2152,18 @@ final class Bubble {
         return g;
     }
 
+    // Scale only the panel artwork. At 75% preserve the original alpha of each layer.
+    private static int backgroundColor(int color) {
+        int alpha = Math.min(255, Math.round((color >>> 24) * opacity / (float) DEFAULT_OPACITY));
+        return (color & 0x00FFFFFF) | (alpha << 24);
+    }
+
+    private static GradientDrawable bubblePanel(float radius) {
+        GradientDrawable g = round(backgroundColor(COLOR_BUBBLE_GLASS), radius);
+        g.setStroke(Math.max(1, px(1)), backgroundColor(COLOR_BUBBLE_BORDER));
+        return g;
+    }
+
     private static GradientDrawable roundBorder(int color, float radius) {
         GradientDrawable g = round(color, radius);
         g.setStroke(Math.max(1, px(1)), COLOR_BUBBLE_BORDER);
@@ -2168,7 +2184,7 @@ final class Bubble {
         g.setShape(GradientDrawable.RECTANGLE);
         g.setColor(color);
         g.setCornerRadii(new float[]{radius, radius, radius, radius, 0, 0, 0, 0});
-        g.setStroke(Math.max(1, brandPx(1)), COLOR_BUBBLE_BORDER);
+        g.setStroke(Math.max(1, brandPx(1)), backgroundColor(COLOR_BUBBLE_BORDER));
         return g;
     }
 
@@ -2187,7 +2203,7 @@ final class Bubble {
         g.setShape(GradientDrawable.RECTANGLE);
         g.setColor(color);
         g.setCornerRadii(new float[]{radius, radius, 0, 0, 0, 0, radius, radius});
-        g.setStroke(Math.max(1, brandPx(1)), COLOR_BUBBLE_BORDER);
+        g.setStroke(Math.max(1, brandPx(1)), backgroundColor(COLOR_BUBBLE_BORDER));
         return g;
     }
 

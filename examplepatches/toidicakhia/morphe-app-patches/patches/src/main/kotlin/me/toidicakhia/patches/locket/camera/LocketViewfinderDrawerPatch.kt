@@ -21,11 +21,12 @@
 
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -52,10 +53,10 @@ private const val COMPOSER_END_GROUP = "Lso6;->r(Z)V"
 private const val MODE_SELECTOR_CALL = "Lsfa;->c("
 
 @Suppress("unused")
-val locketViewfinderDrawerPatch = bytecodePatch(
+val locketViewfinderDrawerPatch = patch(
     name = "Viewfinder tool drawer",
     description = "Adds a collapsible bottom-right camera viewfinder tool drawer " +
-        "(Grid, Timer, Drafts) rendered natively in Jetpack Compose.",
+        "(Grid, Timer, Mic, Drafts) rendered natively in Jetpack Compose.",
     default = true,
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

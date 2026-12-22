@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-02T23:15:13",
-  "description": "**Requires Patcheddit 2.6.0.**\n\n### New\n- **Fix random subreddit**: optional r/randnsfw row in the sidebar (off by default). With Patcheddit's Fix random subreddit selected, this patch only adds that row.\n- **Inline comment images** (without Patcheddit's Inline media): images, videos and tables switch on and off independently; a link on its own is replaced by its image or video; a thin progress bar along the bottom of playing videos.\n\n### Removed (now in Patcheddit)\nFix share links.\n\n### Changes\n- Settings categories are sorted alphabetically.",
-  "download_url": "https://github.com/MojiRS/morphe-rif-patches/releases/download/v1.10.1/patches-1.10.1.mpp",
+  "created_at": "2026-12-21T17:03:19",
+  "description": "**Requires Patcheddit 2.6.0.**\n\n### Fixes\n- **Inline comment images**: inline tables no longer break long words at odd points.\n- **Inline comment images** (without Patcheddit's Inline media): improved performance of image-heavy threads; tall images fill the width at full height (cap them with \"Limit inline media height\", now up to 300%), and text after an image starts on a new line.",
+  "download_url": "https://github.com/MojiRS/morphe-rif-patches/releases/download/v1.10.2/patches-1.10.2.mpp",
   "public_key": "WdMhrpPUFiLcKzKttCmc0ecGsrf2YvabgV/CqgYp1Z8=",
-  "version": "1.10.1"
+  "version": "1.10.2"
 }

@@ -4,7 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
- * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches.lyrics;
@@ -172,6 +172,9 @@ public final class LyricsManager {
 
     @Nullable
     private volatile Lyrics currentLyrics;
+    /** The lyrics on screen as their provider gave them, which is what a downloaded song keeps. */
+    @Nullable
+    private volatile Lyrics currentRawLyrics;
 
     @Nullable
     private volatile List<SkipSegments.Seg> displaySegs;
@@ -994,6 +997,9 @@ public final class LyricsManager {
         cancelPendingFetches();
         Lyrics current = currentLyrics;
         setState(State.LOADING, keepLyrics ? current : null);
+        if (!keepLyrics) {
+            currentRawLyrics = null;
+        }
 
         synchronized (candidateQueue) {
             candidateQueue.clear();
@@ -1354,6 +1360,8 @@ public final class LyricsManager {
                 setState(State.NOT_FOUND, null);
                 return;
             }
+            // A remembered lyric went through the display filters before it was stored.
+            currentRawLyrics = null;
             setState(State.LOADED, display);
             shownFingerprints.add(LyricsMatch.fingerprint(display));
             if (storedFingerprint != null) {
@@ -1508,7 +1516,7 @@ public final class LyricsManager {
 
         LyricsPanelInstaller.enableLyricsTab();
         Utils.runOnMainThreadDelayed(LyricsPanelInstaller::onLyricsPanelDetected, 300);
-        rememberPreference(display);
+        rememberPreference(display, injected);
     }
 
     /**
@@ -1556,19 +1564,45 @@ public final class LyricsManager {
         return fingerprints;
     }
 
-    private void rememberPreference(Lyrics shown) {
+    /**
+     * The video that plays, when the track that was committed and the lyrics on screen both belong to it. Null
+     * while a track change is under way, so nothing is stored for a video under the lyrics of another one.
+     */
+    @Nullable
+    public String getActiveVideoId() {
+        final String videoId = preferenceVideoId;
+        if (videoId == null || videoId.isEmpty() || !videoId.equals(currentVideoId)
+                || !videoId.equals(lyricsVideoId)) {
+            return null;
+        }
+        return videoId;
+    }
+
+    /**
+     * @param rawSource The shown lyrics as their provider gave them, or null when {@code shown} is the lyric that
+     *                  was already on screen.
+     */
+    private void rememberPreference(Lyrics shown, @Nullable Lyrics rawSource) {
         final TrackInfo track = currentTrack;
         if (track == null || shown == null || shown == Lyrics.NOT_FOUND || shown.isEmpty()) {
             return;
         }
+        if (rawSource != null && rawSource != Lyrics.NOT_FOUND && !rawSource.isEmpty()) {
+            currentRawLyrics = rawSource;
+        }
+        final Lyrics downloadedSource = currentRawLyrics;
+        final String downloadedVideoId = getActiveVideoId();
+
         final String videoId = preferenceVideoId;
         final String queryTitle = searchQueryTitle;
         final String queryArtist = searchQueryArtist;
         final String fingerprint = LyricsMatch.fingerprint(shown);
         final List<String> queue = orderedQueueFingerprints();
         preferredFingerprint = fingerprint;
-        runOnLookupThread(() -> LyricsCache.putPreference(videoId, track,
-                queryTitle, queryArtist, shown, queue, fingerprint));
+        runOnLookupThread(() -> {
+            LyricsCache.putPreference(videoId, track, queryTitle, queryArtist, shown, queue, fingerprint);
+            DownloadLyricsSync.keepShown(downloadedVideoId, downloadedSource);
+        });
     }
 
     private void resnapshotPreference(int id) {
@@ -1576,7 +1610,7 @@ public final class LyricsManager {
             if (id != requestId.get()) {
                 return;
             }
-            rememberPreference(currentLyrics);
+            rememberPreference(currentLyrics, null);
         });
     }
 
@@ -1799,6 +1833,24 @@ public final class LyricsManager {
                 notFoundCached++;
             }
         }
+
+        // Custom terms ask for another lyric than the one saved with the downloaded song.
+        if (queryTrack == null) {
+            Lyrics downloaded = DownloadLyricsSync.saved(preferenceVideoId);
+            if (downloaded == null) {
+                if (suppressed) {
+                    DownloadLyricsSync.keepRemembered(preferenceVideoId, track);
+                }
+            } else if (!wantWordSync || LyricsRequests.syncRank(downloaded) == 2) {
+                publishFromLookup(id, downloaded);
+                if (!suppressed) {
+                    return;
+                }
+            } else if (cachedFallback == null) {
+                cachedFallback = downloaded;
+            }
+        }
+
         if (queryTrack == null && notFoundCached >= providers.size()) {
             if (cachedFallback != null) {
                 publishFromLookup(id, cachedFallback);
@@ -2410,7 +2462,7 @@ public final class LyricsManager {
             setState(State.LOADED, prepared);
             LyricsPanelInstaller.enableLyricsTab();
             Utils.runOnMainThreadDelayed(LyricsPanelInstaller::onLyricsPanelDetected, 300);
-            rememberPreference(prepared);
+            rememberPreference(prepared, raw);
         }
     }
 

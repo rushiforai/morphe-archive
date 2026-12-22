@@ -125,7 +125,9 @@ public final class PinTransfer {
             if (status >= 500 || status == 429) throw new IOException("The media host couldn't answer now: " + status);
             if (status != HttpURLConnection.HTTP_OK) return false;
             String type = head.getContentType();
-            return type != null && type.split(";", 2)[0].trim().equalsIgnoreCase(source.mime);
+            String normalized = type == null ? null : type.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
+            if ("image/jpg".equals(normalized)) normalized = "image/jpeg";
+            return source.mime.equalsIgnoreCase(normalized);
         });
     }
 
@@ -254,8 +256,10 @@ public final class PinTransfer {
                 return new java.io.FileOutputStream(into);
             }
 
+            // A part a delete missed is the caller's folder's to sweep.
             @Override public void discard() {
-                if (!into.delete() && into.exists()) into.deleteOnExit();
+                //noinspection ResultOfMethodCallIgnored
+                into.delete();
             }
         }, maxBytes, typeOk, factory, clock, budgetMs);
     }

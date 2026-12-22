@@ -9,7 +9,10 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.SystemClock;
 
-import java.util.IdentityHashMap;
+import java.lang.ref.Reference;
+import java.lang.ref.ReferenceQueue;
+import java.lang.ref.WeakReference;
+import java.util.HashMap;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
@@ -37,10 +40,11 @@ public final class AllowedMatureContent {
             KEEPING = "answers keeping covers", UNUSABLE = "answers that were not readable",
             LATE = "answers too late to use", LIFTED = "covers lifted", SAVED = "saved answers used";
     private static final String MEMORY_FILE = "hushtumblr_mature", MEMORY_KEY = "last_allowing_answer";
-    private static final Object LOCK = new Object();
-    // Identity matters: a missing JSON field must not equal an explicitly parsed false value.
-    private static final IdentityHashMap<Object, Boolean> ageGates = new IdentityHashMap<>();
-    private static final IdentityHashMap<Object, Boolean> permissions = new IdentityHashMap<>();
+    private static final Object LOCK = new Object(), STORE_LOCK = new Object();
+    // Identity matters: a missing JSON field must not equal an explicitly parsed false value. Keys are weak, so an
+    // entry lasts exactly as long as Tumblr keeps the parsed object: a long session can't push the signed-in
+    // account's gate out, and a dropped object isn't kept alive here.
+    private static final ParsedObjects ageGates = new ParsedObjects(), permissions = new ParsedObjects();
     private static HushMatureService service;
     private static Request pending;
     private static Evidence evidence;
@@ -48,6 +52,9 @@ public final class AllowedMatureContent {
     private static boolean memoryRead;
     static LongSupplier clockForTests, wallClockForTests;
     static Consumer<Runnable> workerForTests;
+    /** An account switch or logout drops the answer and any check in flight at once, not at the next card. */
+    private static final Runnable ACCOUNT_CHANGED = () -> { synchronized (LOCK) { pending = null; evidence = null; } };
+    static { RootPostMutes.addAccountObserver(ACCOUNT_CHANGED); }
 
     private static final class Request {
         final AccountSnapshot account;
@@ -65,16 +72,34 @@ public final class AllowedMatureContent {
             this.account = account; this.allowed = allowed; this.expires = expires;
         }
     }
+    /** Identity-keyed, weakly held parsed objects. Callers hold LOCK. */
+    private static final class ParsedObjects {
+        private final HashMap<Key, Boolean> entries = new HashMap<>();
+        private final ReferenceQueue<Object> collected = new ReferenceQueue<>();
+        private static final class Key extends WeakReference<Object> {
+            final int hash;
+            Key(Object value, ReferenceQueue<Object> queue) { super(value, queue); hash = System.identityHashCode(value); }
+            @Override public int hashCode() { return hash; }
+            @Override public boolean equals(Object other) {
+                if (other == this) return true;
+                Object value = get();
+                return value != null && other instanceof Key && ((Key) other).get() == value;
+            }
+        }
+        Boolean get(Object value) { expunge(); return entries.get(new Key(value, null)); }
+        void put(Object value, Boolean flag) { expunge(); entries.put(new Key(value, collected), flag); }
+        void remove(Object value) { expunge(); entries.remove(new Key(value, null)); }
+        void clear() { entries.clear(); expunge(); }
+        private void expunge() { for (Reference<?> dead; (dead = collected.poll()) != null;) entries.remove(dead); }
+    }
 
     /** Called on both successful JSON constructor paths, preserving the native default mask. */
     public static void ageGateParsed(Object value, int defaultMask) {
         synchronized (LOCK) {
             ageGates.remove(value);
             if ((defaultMask & 1) != 0 || !(value instanceof HushAgeVerification)) return;
-            try {
-                if (ageGates.size() >= 128) ageGates.clear();
-                ageGates.put(value, ((HushAgeVerification) value).hushBlockApp());
-            } catch (Throwable unreadable) { /* An unreadable gate stays unknown. */ }
+            try { ageGates.put(value, ((HushAgeVerification) value).hushBlockApp()); }
+            catch (Throwable unreadable) { /* An unreadable gate stays unknown. */ }
         }
     }
 
@@ -83,7 +108,6 @@ public final class AllowedMatureContent {
         synchronized (LOCK) {
             permissions.remove(value);
             if ((defaultMask & 0x30) != 0 || !(value instanceof HushMaturePermission)) return;
-            if (permissions.size() >= 128) permissions.clear();
             permissions.put(value, true);
         }
     }
@@ -122,7 +146,7 @@ public final class AllowedMatureContent {
             if (!adult(account)) return true;
             Request request = null;
             long now = now();
-            boolean keep = true;
+            boolean keep = true, recall = false;
             synchronized (LOCK) {
                 if (evidence != null && same(account, evidence.account) && now < evidence.expires) {
                     keep = !evidence.allowed || !RootPostMutes.isCurrent(account);
@@ -142,11 +166,13 @@ public final class AllowedMatureContent {
                     } else if (pending == null && service != null && RootPostMutes.isCurrent(account)) {
                         request = pending = new Request(account, service, now);
                     }
-                    if (evidence == null && remembered(account)) {
-                        keep = false;
-                        HookStatus.counted(FamilyNames.REVEAL_ALLOWED_MATURE_CONTENT, SAVED);
-                    }
+                    recall = evidence == null;
                 }
+            }
+            // The saved answer is read outside LOCK: its first read can wait on the disk, and this runs on the UI thread.
+            if (recall && remembered(account)) {
+                keep = false;
+                HookStatus.counted(FamilyNames.REVEAL_ALLOWED_MATURE_CONTENT, SAVED);
             }
             if (request != null) fetch(request);
             return keep;
@@ -177,32 +203,50 @@ public final class AllowedMatureContent {
         Context context = Utils.getContext();
         return context == null ? null : context.getSharedPreferences(MEMORY_FILE, Context.MODE_PRIVATE);
     }
-    /** Caller holds LOCK. Only an allowing answer for this same account, saved less than REMEMBER_MS ago. */
+    /** Caller doesn't hold LOCK. Only an allowing answer for this same account, saved less than REMEMBER_MS ago. */
     private static boolean remembered(AccountSnapshot account) {
-        if (!memoryRead) {
-            try {
-                SharedPreferences store = memoryStore();
-                memory = store == null ? null : store.getString(MEMORY_KEY, null);
-                memoryRead = store != null;
-            } catch (Throwable unreadable) { memory = null; }
-        }
-        int at = memory == null ? -1 : memory.lastIndexOf('@');
-        if (at <= 0 || !memory.substring(0, at).equals(account.accountKey)) return false;
+        String saved = savedAnswer();
+        int at = saved == null ? -1 : saved.lastIndexOf('@');
+        if (at <= 0 || !saved.substring(0, at).equals(account.accountKey)) return false;
         try {
-            long age = wallNow() - Long.parseLong(memory.substring(at + 1));
+            long age = wallNow() - Long.parseLong(saved.substring(at + 1));
             return age >= 0 && age < REMEMBER_MS;
         } catch (NumberFormatException unreadable) { return false; }
     }
-    /** Caller holds LOCK. Null erases the saved answer. */
-    private static void remember(String value) {
-        if (value == null && memoryRead && memory == null) return;
-        memory = value; memoryRead = true;
+    /** The saved answer, read from the store once per process with LOCK released during the read. */
+    private static String savedAnswer() {
+        synchronized (LOCK) { if (memoryRead) return memory; }
+        String loaded = null;
+        boolean read = false;
         try {
             SharedPreferences store = memoryStore();
-            if (store == null) return;
-            if (value == null) store.edit().remove(MEMORY_KEY).apply();
-            else store.edit().putString(MEMORY_KEY, value).apply();
-        } catch (Throwable unwritable) { /* The copy in this process still applies. */ }
+            loaded = store == null ? null : store.getString(MEMORY_KEY, null);
+            read = store != null;
+        } catch (Throwable unreadable) { loaded = null; }
+        synchronized (LOCK) {
+            // An answer that arrived during the read is newer than what the store held.
+            if (!memoryRead && read) { memory = loaded; memoryRead = true; }
+            return memoryRead ? memory : loaded;
+        }
+    }
+    /** Caller holds LOCK. Null erases the saved answer. True when the store needs {@link #persist()} after LOCK. */
+    private static boolean remember(String value) {
+        if (value == null && memoryRead && memory == null) return false;
+        memory = value; memoryRead = true;
+        return true;
+    }
+    /** Writes the newest answer outside LOCK. STORE_LOCK keeps two writers from landing in the wrong order. */
+    private static void persist() {
+        synchronized (STORE_LOCK) {
+            String value;
+            synchronized (LOCK) { value = memory; }
+            try {
+                SharedPreferences store = memoryStore();
+                if (store == null) return;
+                if (value == null) store.edit().remove(MEMORY_KEY).apply();
+                else store.edit().putString(MEMORY_KEY, value).apply();
+            } catch (Throwable unwritable) { /* The copy in this process still applies. */ }
+        }
     }
 
     private static void fetch(Request request) {
@@ -242,29 +286,33 @@ public final class AllowedMatureContent {
             }
         } catch (Throwable unreadable) { valid = false; allowed = false; }
         String outcome = response == null ? FAILED : allowed ? ALLOWING : valid ? KEEPING : UNUSABLE;
+        if (publish(request, outcome, valid, allowed, response != null)) persist();
+    }
+    /** True when the saved answer changed and needs writing. */
+    private static boolean publish(Request request, String outcome, boolean valid, boolean allowed, boolean answered) {
         synchronized (LOCK) {
-            if (pending != request) { HookStatus.counted(FamilyNames.REVEAL_ALLOWED_MATURE_CONTENT, LATE); return; }
+            if (pending != request) { HookStatus.counted(FamilyNames.REVEAL_ALLOWED_MATURE_CONTENT, LATE); return false; }
             pending = null;
             if (service != request.service || !RootPostMutes.isCurrent(request.account) || !enabled()) {
                 HookStatus.counted(FamilyNames.REVEAL_ALLOWED_MATURE_CONTENT, LATE);
                 evidence = null;
-                return;
+                return false;
             }
             HookStatus.counted(FamilyNames.REVEAL_ALLOWED_MATURE_CONTENT, outcome);
             evidence = new Evidence(request.account, allowed, now() + (valid ? CACHE_MS : RETRY_MS));
             // A failed check says nothing about the setting, so it leaves the saved answer alone.
-            if (allowed) remember(request.account.accountKey + "@" + wallNow());
-            else if (response != null) remember(null);
+            if (allowed) return remember(request.account.accountKey + "@" + wallNow());
+            return answered && remember(null);
         }
     }
 
     static void resetForTests() {
-        synchronized (LOCK) {
-            ageGates.clear(); permissions.clear(); service = null; pending = null; evidence = null;
-            remember(null); memory = null; memoryRead = false;
-        }
+        synchronized (LOCK) { ageGates.clear(); permissions.clear(); service = null; pending = null; evidence = null; memory = null; memoryRead = true; }
+        persist();
+        synchronized (LOCK) { memoryRead = false; }
         clockForTests = null; wallClockForTests = null; workerForTests = null;
     }
+    static boolean answerHeldForTests() { synchronized (LOCK) { return pending != null || evidence != null; } }
 
     /** A process restart: the saved answer and parsed account stay, everything else in memory goes. */
     static void restartForTests() {

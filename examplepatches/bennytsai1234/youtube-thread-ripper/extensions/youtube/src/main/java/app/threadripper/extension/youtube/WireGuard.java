@@ -16,7 +16,7 @@ import javax.crypto.spec.SecretKeySpec;
 
 /**
  * Minimal WireGuard initiator for a single peer (Cloudflare WARP), following the WireGuard paper
- * and the wireguard-go timers that matter for a client: handshake on start, retry every 5 s,
+ * and the wireguard-go timers that matter for a client: handshake on start, one early port change then retry every 5 s,
  * rekey after 120 s, drop a session after 180 s, keepalive after 10 s of receiving without sending
  * and every 25 s otherwise (WARP sits behind carrier NAT). Cookie replies (sent by a peer under
  * load) are not handled; the handshake is simply retried. No pre-shared key.
@@ -70,6 +70,41 @@ final class WireGuard {
     private final byte[] mac1Key;
     private final InetSocketAddress peer;
     private final Tun tun;
+    private volatile byte[] query;
+    private boolean verified;
+    private final PathHealth health = new PathHealth(PlaybackBuffer::playbackBlocked);
+
+    boolean unresponsive() {
+        return health.failed(System.nanoTime());
+    }
+
+    boolean verifyPath(byte[] source) throws IOException, GeneralSecurityException, InterruptedException {
+        if (!awaitSession(4000)) return false;
+        query = WarpProbe.probe(source, random.nextInt());
+        for (int i = 0; i < 2 && running; i++) {
+            send(current, query, 45);
+            long deadline = System.nanoTime() + 1_000_000_000L;
+            synchronized (this) {
+                while (running && !verified) {
+                    long left = deadline - System.nanoTime();
+                    if (left <= 0) break;
+                    wait(1 + left / 1_000_000L);
+                }
+                if (verified) return running;
+            }
+        }
+        return false;
+    }
+
+    synchronized boolean awaitSession(long timeoutMs) throws InterruptedException {
+        long deadline = System.nanoTime() + timeoutMs * 1_000_000L;
+        while (running && !connected()) {
+            long remaining = deadline - System.nanoTime();
+            if (remaining <= 0) return false;
+            wait(1 + remaining / 1_000_000L);
+        }
+        return running && connected();
+    }
     private final Socket socket;
     private final SecureRandom random = new SecureRandom();
 
@@ -85,6 +120,8 @@ final class WireGuard {
     private long lastInitiationMs;
     private int initiations;
     private Handshake pending;
+    private int verifiedPort;
+    private boolean triedAlternate;
     private final ArrayDeque<byte[]> queue = new ArrayDeque<>();
     private final Object sendLock = new Object();
     private final Cipher sendCipher = newCipher();
@@ -105,9 +142,9 @@ final class WireGuard {
     }
 
     void start() throws IOException {
-        running = true;
         startedMs = System.currentTimeMillis();
         channel = socket.open(peer);
+        running = true;
         threads = new Thread[]{
                 new Thread(this::outbound, "TR-WARP-out"),
                 new Thread(this::inbound, "TR-WARP-in"),
@@ -116,10 +153,11 @@ final class WireGuard {
         for (Thread t : threads) t.start();
     }
 
-    void stop() {
+    synchronized void stop() {
         running = false;
+        notifyAll();
         try {
-            channel.close();
+            if (channel != null) channel.close();
         } catch (IOException ignored) {
         }
         if (threads != null) {
@@ -131,6 +169,10 @@ final class WireGuard {
     boolean connected() {
         Session s = current;
         return s != null && System.currentTimeMillis() - s.createdMs < REJECT_AFTER_MS;
+    }
+
+    synchronized int connectedPort() {
+        return running && connected() && channel.isOpen() ? verifiedPort : 0;
     }
 
     long handshakes() {
@@ -145,6 +187,7 @@ final class WireGuard {
             try {
                 int n = tun.read(buf);
                 if (n <= 0) continue;
+                health.sent(System.nanoTime());
                 Session s = current;
                 if (s == null || System.currentTimeMillis() - s.createdMs >= REJECT_AFTER_MS) {
                     synchronized (queue) {
@@ -207,15 +250,11 @@ final class WireGuard {
     private void timer() {
         while (running) {
             try {
-                Thread.sleep(250);
-            } catch (InterruptedException ex) {
-                return;
-            }
-            try {
                 long now = System.currentTimeMillis();
                 Session s = current;
                 if (s != null && now - s.createdMs >= REJECT_AFTER_MS) current = null;
                 if (s == null || now - s.createdMs >= REKEY_AFTER_MS) initiate(false);
+                if (health.probe(System.nanoTime()) && s != null && query != null) send(s, query, 45);
                 s = current;
                 if (s != null) {
                     long sinceSent = now - lastSentMs;
@@ -225,7 +264,12 @@ final class WireGuard {
                     }
                 }
             } catch (Exception ex) {
-                Log.e("WARP: timer failure", ex);
+                if (running) Log.e("WARP: timer failure", ex);
+            }
+            try {
+                Thread.sleep(250);
+            } catch (InterruptedException ex) {
+                return;
             }
         }
     }
@@ -278,7 +322,16 @@ final class WireGuard {
         lastReceivedMs = System.currentTimeMillis();
         if (len == 0) return; // keepalive
         int ipLen = ipLength(plain, len);
-        if (ipLen > 0) tun.write(plain, 0, ipLen);
+        if (ipLen <= 0) return;
+        health.answered();
+        if (query != null && WarpProbe.probeReply(plain, ipLen, query)) {
+            synchronized (this) {
+                verified = true;
+                notifyAll();
+            }
+            return;
+        }
+        tun.write(plain, 0, ipLen);
     }
 
     /** Total length from the IP header; the decrypted payload is zero padded to 16 bytes. */
@@ -298,7 +351,17 @@ final class WireGuard {
         byte[] msg;
         synchronized (this) {
             long now = System.currentTimeMillis();
-            if (!force && pending != null && now - pending.sentMs < REKEY_TIMEOUT_MS) return;
+            if (!running) return;
+            if (!force && pending != null && now - pending.sentMs < REKEY_TIMEOUT_MS) {
+                // A silently dropped first exchange need not consume the whole 5 s timeout.
+                // Only once before the first session. Never disturb an established session.
+                if (handshakes != 0 || triedAlternate || now - pending.sentMs < 1250) return;
+                triedAlternate = true;
+                DatagramChannel old = channel;
+                channel = socket.open(peer);
+                pending = null;
+                old.close();
+            }
             if (!force && now - lastInitiationMs < MIN_INITIATION_INTERVAL_MS) return;
             lastInitiationMs = now;
             initiations++;
@@ -366,7 +429,9 @@ final class WireGuard {
             pending = null;
             previous = current;
             current = session;
+            verifiedPort = channel.socket().getLocalPort();
             handshakes++;
+            notifyAll();
             if (handshakes == 1) {
                 Log.i("WARP: connected to " + peer + " at handshake " + initiations + ", "
                         + (System.currentTimeMillis() - startedMs) + " ms after start (last handshake " + rtt + " ms)");
@@ -418,6 +483,7 @@ final class WireGuard {
     /** Replaces a failed socket and lets the next handshake go out at once. */
     private synchronized void reopen(DatagramChannel failed, IOException cause) {
         if (!running || channel != failed) return;
+        verifiedPort = 0;
         pending = null;
         try {
             failed.close();
@@ -429,7 +495,7 @@ final class WireGuard {
         } catch (IOException ex) {
             Log.e("WARP: socket reopen failure", ex);
             try {
-                Thread.sleep(500);
+                wait(500); // Release the monitor so stop() can interrupt the backoff.
             } catch (InterruptedException ignored) {
             }
         }

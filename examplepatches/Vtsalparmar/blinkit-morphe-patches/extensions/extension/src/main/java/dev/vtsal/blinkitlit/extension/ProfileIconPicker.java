@@ -31,8 +31,10 @@ public final class ProfileIconPicker {
     // duplicate patch-selected DEFAULT or synthetic seasonal aliases.
     private static final String[] LEGACY={"DEFAULT","DEFAULT","HFS","DIWALI",
         "PATCH_MIDNIGHT","PATCH_GROCERY","PATCH_ROSE","PATCH_FESTIVE"};
-    private static final String[] COMMUNITY={"PATCH_MIDNIGHT","PATCH_GROCERY","PATCH_ROSE","PATCH_FESTIVE"};
-    private static final String[] COMMUNITY_LABEL={"Midnight Gold","Grocery Classic","Rose Minimal","Festive Glow"};
+    private static final String[] COMMUNITY={"PATCH_MIDNIGHT","PATCH_GROCERY","PATCH_ROSE","PATCH_FESTIVE",
+        "PATCH_EMERALD_SPEED","PATCH_ELECTRIC_BLACK","PATCH_WINKING_B","PATCH_WORDMARK_3D","PATCH_EMERALD_GLOW"};
+    private static final String[] COMMUNITY_LABEL={"Midnight Gold","Grocery Classic","Rose Minimal","Festive Glow",
+        "Emerald Speed","Electric Black","Winking B","3D Wordmark","Emerald Glow"};
     private static final String HOME="com.blinkit.home.HomeActivity";
     private static final class Choice {
         final String alias,label;

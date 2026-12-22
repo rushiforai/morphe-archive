@@ -71,7 +71,7 @@ public class BaseSettings {
 
     /**
      * The language of HushPinterest's own text: {@link AppLanguage#DEFAULT} follows Pinterest, and
-     * {@link AppLanguage#EN} reads English whatever Pinterest is in. Only {@code L10n} reads it, so
+     * any other reads in that language whatever Pinterest is in. Only {@code L10n} reads it, so
      * Pinterest's own language and {@link #MORPHE_LANGUAGE}, which changes the context Pinterest's
      * strings are read from, are left alone. It takes effect on the next string built, so no
      * restart, and it stays out of settings files: a file carries switches.
@@ -80,19 +80,18 @@ public class BaseSettings {
             new EnumSetting<>("hushpinterest_language", AppLanguage.DEFAULT, false, false);
 
     /**
-     * Whether the Quick setups row is off the settings home page. A long press on that row hides
-     * it, and a row on the Pause, backup and diagnostics page brings it back. Like the language,
-     * it's the screen's own state: no restart, and it stays out of settings files and Quick setups.
+     * Whether Got it took the About your account notice off the top of the settings. Like the
+     * language, it's the screen's own state: no restart, and it stays out of settings files.
      */
-    public static final BooleanSetting HIDE_QUICK_SETUPS =
-            new BooleanSetting("hushpinterest_hide_quick_setups", FALSE, false, false, null, null);
+    public static final BooleanSetting RISK_NOTICE_DISMISSED =
+            new BooleanSetting("hushpinterest_risk_notice_dismissed", FALSE, false, false, null, null);
 
     static {
         // HushPinterest's own state and its diagnostics, which keep working while it is paused.
         Setting.keepWhenPaused(DEBUG, DEBUG_LOG_FILTERS, CAPTURE_JAVA_CRASHES, DEBUG_STACKTRACE,
                 DEBUG_TOAST_ON_ERROR, CHECK_ENVIRONMENT_WARNINGS_ISSUED, MORPHE_LANGUAGE, SHOW_MENU_ICONS,
                 FIRST_TIME_APP_LAUNCHED, EXPERIMENTAL_APP_CONFIRMED, PAUSED, SAFE_MODE, HUSH_LANGUAGE,
-                HIDE_QUICK_SETUPS);
+                RISK_NOTICE_DISMISSED);
 
         final long now = System.currentTimeMillis();
 

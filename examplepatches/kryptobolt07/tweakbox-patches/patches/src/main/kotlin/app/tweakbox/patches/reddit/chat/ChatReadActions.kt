@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.opcode
 import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.string
@@ -47,6 +48,23 @@ private object UnreadBadgeFingerprint : Fingerprint(
     filters = listOf(literal(-1378474063), fieldAccess(opcode = Opcode.IGET_OBJECT), fieldAccess(opcode = Opcode.IGET_BOOLEAN)),
 )
 
+private object ChatAvatarInsetFingerprint : Fingerprint(
+    filters = listOf(
+        literal(0x41400000), // 12 dp avatar start padding
+        methodCall(parameters = listOf("L", "F", "F", "F", "F", "I")),
+        string("chat_row_avatar"),
+        opcode(Opcode.MOVE_OBJECT),
+        methodCall(parameters = listOf("L", "L", "Z", "L", "L", "L", "I"), returnType = "V"),
+        // Reddit's own `peek ? false : hasUnread` boolean drives both name and preview weight.
+        fieldAccess(
+            definingClass = "Lorg/matrix/android/sdk/api/session/room/model/Membership;",
+            name = "PEEK", opcode = Opcode.SGET_OBJECT,
+        ),
+        fieldAccess(type = "Z", opcode = Opcode.IGET_BOOLEAN),
+        string("chat_row_metadata"),
+    ),
+)
+
 private object MessageDividerFingerprint : Fingerprint(
     strings = listOf("com.reddit.persistent_messaging_settings"),
     filters = listOf(
@@ -59,13 +77,7 @@ private object MessageDividerFingerprint : Fingerprint(
     ),
 )
 
-private object IncomingReadFingerprint : Fingerprint(
-    parameters = listOf("Lorg/matrix/android/sdk/internal/database/RoomSessionDatabase;", "Ljava/lang/String;", "Ljava/util/Map;", "Z", "L"),
-    strings = listOf("m.read", "thread_id"),
-)
-
 internal fun installReadActions(message: String) {
-    IncomingReadFingerprint.method.addInstruction(0, "invoke-static/range {p2 .. p2}, $MARKS->received(Ljava/lang/String;)V")
     MessageSheetFingerprint.method.addInstruction(0,
         "invoke-static/range {p0 .. p0}, $MARKS->sheet(Ljava/lang/Object;)V")
     val close = (DismissMessageFingerprint.match().instructionMatches.single().instruction as ReferenceInstruction).reference
@@ -122,10 +134,42 @@ internal fun installReadActions(message: String) {
             return-object p0
         """
     }
-    val temp = badge.method.findFreeRegister(flag.index + 1)
+    replaceBridge(MARKS, "counted", 0) {
+        """
+            check-cast p0, ${room.definingClass}
+            iget-object p0, p0, $room
+            iget-boolean p0, p0, ${flag.fieldReference}
+            return p0
+        """
+    }
+    val avatar = ChatAvatarInsetFingerprint.match()
+    val points = avatar.instructionMatches
+    val composerRow = (points[3].instruction as TwoRegisterInstruction).registerB
+    val inset = points[1].instruction.registersUsed[1]
+    val item = points[4].instruction.registersUsed.first()
+    check(((points[4].instruction as ReferenceInstruction).reference as MethodReference)
+        .parameterTypes.first().toString() == room.definingClass)
+    val unread = points[6]
+    check((unread.fieldReference.definingClass == room.type) && unread.fieldReference != flag.fieldReference)
+    val weight = (unread.instruction as TwoRegisterInstruction).registerA
+    check(item <= 15 && weight <= 15)
+    // Insert later points first: an earlier insertion shifts every index after it. The row item register still
+    // holds the row item here, and the flag is the freshly loaded boolean of the non-peek branch.
+    avatar.method.addInstructions(unread.index + 1, """
+        invoke-static {v$item, v$weight}, $MARKS->bold(Ljava/lang/Object;Z)Z
+        move-result v$weight
+    """)
+    avatar.method.addInstructions(points[1].index, """
+        invoke-static {v$item, v$composerRow, v$inset}, $MARKS->leading(Ljava/lang/Object;Ljava/lang/Object;F)F
+        move-result v$inset
+    """)
+    // The row item is the object the summary field was read from; keep it intact until the dot flag is loaded.
+    val read = badge.instructionMatches[1].instruction as TwoRegisterInstruction
+    check(read.registerA != read.registerB)
+    val owner = badge.method.findFreeRegister(flag.index + 1, read.registerB, value)
     badge.method.addInstructions(flag.index + 1, """
-        move-object/from16 v$temp, p0
-        invoke-static {v$temp, v$value}, $MARKS->unread(Ljava/lang/Object;Z)Z
+        move-object/from16 v$owner, v${read.registerB}
+        invoke-static {v$owner, v$value}, $MARKS->trailing(Ljava/lang/Object;Z)Z
         move-result v$value
     """)
     // At the start of Reddit's message column, after its optional day separator.
@@ -144,13 +188,6 @@ internal fun installReadActions(message: String) {
             return-void
         """
     }
-    val end = steps[4]
-    val composer = end.instruction.registersUsed.first()
-    val tempRow = column.method.findFreeRegister(end.index + 1)
-    column.method.addInstructions(end.index + 1, """
-        move-object/from16 v$tempRow, p0
-        invoke-static {v$tempRow, v$composer}, $MARKS->footer(Ljava/lang/Object;Ljava/lang/Object;)V
-    """)
     val event = (steps[2].instruction as TwoRegisterInstruction).registerB
     val start = steps[1].instruction.registersUsed.first()
     column.method.addInstruction(steps[2].index,

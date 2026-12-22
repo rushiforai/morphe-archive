@@ -42,7 +42,7 @@ body:
     attributes:
       label: Its version
       description: Morphe Manager shows its version in its own settings. If you picked "Something else", name the program too.
-      placeholder: Morphe Manager 2.11.0
+      placeholder: Morphe Manager 2.12.0
     validations:
       required: true
   - type: dropdown
@@ -91,6 +91,7 @@ body:
         - Hide ads
         - Hide ghost post bubbles
         - Hide interest prompts
+        - Hide live chats
         - Hide notification prompts
         - Hide post buttons
         - Hide suggested users
@@ -110,6 +111,7 @@ body:
         - Spoof SIM region
         - Save photos and videos
         - Show exact post times
+        - Skip analytics batch alarm
         - Strip photo location and camera data
         - Trust user-added certificates
     validations:

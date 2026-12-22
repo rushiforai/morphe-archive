@@ -24,7 +24,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
-/** What survives the Friends tab, which arrives as its own response rather than a feed list. */
+/** What survives the Reposts list, which arrives as its own response rather than a feed list. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 28)
 public class FriendsFeedFilterTest {
@@ -39,7 +39,7 @@ public class FriendsFeedFilterTest {
         @Override public boolean isWithPromotionalMusic() { return false; }
     }
 
-    /** Stands in for FriendsFeed: the video, or a room when the card is a LIVE one. */
+    /** Stands in for RepostFeed: the video, or a room when the card is a LIVE one. */
     public static final class Entry {
         public Aweme aweme;
         public Object roomStruct;
@@ -51,18 +51,16 @@ public class FriendsFeedFilterTest {
         }
     }
 
-    /** Stands in for FriendsFeedResponse, whose list field kept its name. */
-    public static final class Response {
-        public List<Entry> friendFeedData;
-        Response(Entry... entries) { friendFeedData = new ArrayList<>(List.of(entries)); }
+    /** Stands in for RepostFeedResponse, whose list field kept its name. */
+    public static final class RepostResponse {
+        public List<Entry> repostFeedData;
+        RepostResponse(Entry... entries) { repostFeedData = new ArrayList<>(List.of(entries)); }
     }
 
     private final Map<BooleanSetting, Boolean> saved = new LinkedHashMap<>();
 
     @Before public void setUp() {
         Utils.setContext(RuntimeEnvironment.getApplication());
-        // Built here, not in a static field: reading a Setting runs the Settings class
-        // initializer, which needs the context that was set on the line above.
         BooleanSetting[] others = {
                 Settings.HIDE_STORY, Settings.HIDE_IMAGE, Settings.HIDE_SHOP,
                 Settings.HIDE_BLOCKED_SOUNDS, Settings.HIDE_PAID_PARTNERSHIP,
@@ -77,25 +75,23 @@ public class FriendsFeedFilterTest {
         }
         saved.put(Settings.REMOVE_ADS, Settings.REMOVE_ADS.get());
         saved.put(Settings.HIDE_LIVE, Settings.HIDE_LIVE.get());
-        saved.put(Settings.FRIENDS_MUTUALS_ONLY, Settings.FRIENDS_MUTUALS_ONLY.get());
-        Settings.FRIENDS_MUTUALS_ONLY.save(false);
     }
 
     @After public void tearDown() {
         for (var entry : saved.entrySet()) entry.getKey().save(entry.getValue());
     }
 
-    @Test public void anAdvertAndALiveCardAreBothDroppedFromTheFriendsTab() {
+    @Test public void anAdvertAndALiveCardAreBothDroppedFromTheRepostsList() {
         Settings.REMOVE_ADS.save(true);
         Settings.HIDE_LIVE.save(true);
 
         Entry ordinary = new Entry(new Video(false));
-        Response response = new Response(ordinary, new Entry(new Video(true)), Entry.live());
+        RepostResponse response = new RepostResponse(ordinary, new Entry(new Video(true)), Entry.live());
 
-        FeedItemsFilter.filterFriendsFeed(response);
+        FeedItemsFilter.filterRepostFeed(response);
 
-        assertEquals(1, response.friendFeedData.size());
-        assertSame(ordinary, response.friendFeedData.get(0));
+        assertEquals(1, response.repostFeedData.size());
+        assertSame(ordinary, response.repostFeedData.get(0));
     }
 
     /** A room as a selling LIVE sends it. */
@@ -103,7 +99,7 @@ public class FriendsFeedFilterTest {
         public boolean hasCommerceGoods = true;
     }
 
-    /** A Friends card for a LIVE that is selling goes with Hide TikTok Shop (#46), others stay. */
+    /** A LIVE card that is selling goes with Hide Shop, others stay. */
     @Test public void aSellingLiveCardGoesWithTheShopSwitchAlone() {
         Settings.REMOVE_ADS.save(false);
         Settings.HIDE_LIVE.save(false);
@@ -112,159 +108,57 @@ public class FriendsFeedFilterTest {
         selling.roomStruct = new SellingRoom();
         Entry ordinary = Entry.live();
 
-        Response response = new Response(selling, ordinary);
-        FeedItemsFilter.filterFriendsFeed(response);
+        RepostResponse response = new RepostResponse(selling, ordinary);
+        FeedItemsFilter.filterRepostFeed(response);
 
-        assertEquals(1, response.friendFeedData.size());
-        assertSame(ordinary, response.friendFeedData.get(0));
+        assertEquals(1, response.repostFeedData.size());
+        assertSame(ordinary, response.repostFeedData.get(0));
     }
 
     @Test public void aLiveCardStaysWhenThatSwitchIsOff() {
         Settings.REMOVE_ADS.save(true);
         Settings.HIDE_LIVE.save(false);
 
-        Response response = new Response(new Entry(new Video(false)), Entry.live());
-        FeedItemsFilter.filterFriendsFeed(response);
-        assertEquals(2, response.friendFeedData.size());
+        RepostResponse response = new RepostResponse(new Entry(new Video(false)), Entry.live());
+        FeedItemsFilter.filterRepostFeed(response);
+        assertEquals(2, response.repostFeedData.size());
     }
 
     @Test public void nothingIsTouchedWhenEveryFilterIsOff() {
         Settings.REMOVE_ADS.save(false);
         Settings.HIDE_LIVE.save(false);
 
-        Response response = new Response(new Entry(new Video(true)));
-        List<Entry> before = response.friendFeedData;
+        RepostResponse response = new RepostResponse(new Entry(new Video(true)));
+        List<Entry> before = response.repostFeedData;
 
-        FeedItemsFilter.filterFriendsFeed(response);
-        assertSame("the list is left exactly as it arrived", before, response.friendFeedData);
+        FeedItemsFilter.filterRepostFeed(response);
+        assertSame("the list is left exactly as it arrived", before, response.repostFeedData);
     }
 
     @Test public void aResponseWithNothingToReadIsSurvivable() {
         Settings.REMOVE_ADS.save(true);
         Settings.HIDE_LIVE.save(false);
 
-        Response empty = new Response();
-        List<Entry> before = empty.friendFeedData;
-        FeedItemsFilter.filterFriendsFeed(empty);
-        assertSame(before, empty.friendFeedData);
+        RepostResponse empty = new RepostResponse();
+        List<Entry> before = empty.repostFeedData;
+        FeedItemsFilter.filterRepostFeed(empty);
+        assertSame(before, empty.repostFeedData);
 
-        // A shape the filter cannot read is left alone rather than throwing.
-        FeedItemsFilter.filterFriendsFeed(null);
-        FeedItemsFilter.filterFriendsFeed(new Object());
-
-        // An entry carrying neither a video nor a room is kept: nothing says to drop it.
-        Response odd = new Response(new Entry(null));
-        FeedItemsFilter.filterFriendsFeed(odd);
-        assertEquals(1, odd.friendFeedData.size());
-    }
-
-    /** Stands in for RepostFeedResponse, the Friends tab's Reposts list on 47.4.3. */
-    public static final class RepostResponse {
-        public List<Entry> repostFeedData;
-        RepostResponse(Entry... entries) { repostFeedData = new ArrayList<>(List.of(entries)); }
-    }
-
-    @Test public void theRepostsListDropsAnAdvertAndKeepsTheRest() {
-        Settings.REMOVE_ADS.save(true);
-        Settings.HIDE_LIVE.save(true);
-        Entry ordinary = new Entry(new Video(false));
-        RepostResponse response = new RepostResponse(ordinary, new Entry(new Video(true)));
-
-        FeedItemsFilter.filterRepostFeed(response);
-
-        assertEquals(List.of(ordinary), response.repostFeedData);
         FeedItemsFilter.filterRepostFeed(null);
         FeedItemsFilter.filterRepostFeed(new Object());
-    }
 
-    /** Stands in for PineDrama's User: its uid and its follow status toward the reader. */
-    public static final class Person {
-        public final String uid;
-        public final int followStatus;
-        Person(String uid, int followStatus) { this.uid = uid; this.followStatus = followStatus; }
-    }
-
-    /** A video with an author. */
-    public static final class Post extends Video {
-        public final Object author;
-        Post(Person author) { super(false); this.author = author; }
-    }
-
-    /** A repost card: the video, naming whoever reposted it as 47.4.3's JSON reader does. */
-    static Entry repost(Person reposter, Person author) {
-        Post video = new Post(author);
-        video.repostUser = reposter;
-        return new Entry(video);
-    }
-
-    static Entry live(Person owner) {
-        Entry entry = Entry.live();
-        entry.roomStruct = new RoomCell(owner);
-        return entry;
-    }
-
-    /** LiveRoomStruct, read through RoomFeedCellStruct.getNewLiveRoomData(). */
-    public static final class Room {
-        public final Object owner;
-        Room(Person owner) { this.owner = owner; }
-    }
-    public static final class RoomCell {
-        private final Room room;
-        RoomCell(Person owner) { this.room = new Room(owner); }
-        public Room getNewLiveRoomData() { return room; }
-    }
-
-    @Test public void mutualsOnlyKeepsFriendsTheirRepostsAndYourOwnPosts() {
-        Settings.REMOVE_ADS.save(false);
-        Settings.HIDE_LIVE.save(false);
-        Settings.FRIENDS_MUTUALS_ONLY.save(true);
-        app.morphe.extension.pinedrama.SignedInUser.idForTests = "me";
-        try {
-            Person friend = new Person("friend", 2);
-            Person followed = new Person("followed", 1);
-            Person stranger = new Person("stranger", 0);
-            Person me = new Person("me", 0);
-
-            Entry friendsPost = new Entry(new Post(friend));
-            Entry friendsRepost = repost(friend, stranger);
-            Entry ownPost = new Entry(new Post(me));
-            Entry ownRepost = repost(me, followed);
-            Entry friendsLive = live(friend);
-            Entry unreadable = new Entry(new Video(false));
-            Response response = new Response(friendsPost, new Entry(new Post(followed)),
-                    friendsRepost, repost(stranger, friend), new Entry(new Post(stranger)), ownPost,
-                    ownRepost, friendsLive, live(stranger), unreadable);
-
-            FeedItemsFilter.filterFriendsFeed(response);
-
-            assertEquals(List.of(friendsPost, friendsRepost, ownPost, ownRepost, friendsLive, unreadable),
-                    response.friendFeedData);
-
-            // The Reposts list holds only reposts, so one that doesn't name its reposter stays
-            // instead of being judged by the author of the video.
-            Entry unnamed = new Entry(new Post(stranger));
-            Entry friendsOnList = repost(friend, stranger);
-            RepostResponse reposts = new RepostResponse(friendsOnList, repost(followed, friend), unnamed);
-            FeedItemsFilter.filterRepostFeed(reposts);
-            assertEquals(List.of(friendsOnList, unnamed), reposts.repostFeedData);
-
-            Settings.FRIENDS_MUTUALS_ONLY.save(false);
-            Response off = new Response(new Entry(new Post(stranger)));
-            List<Entry> before = off.friendFeedData;
-            FeedItemsFilter.filterFriendsFeed(off);
-            assertSame("the switch off leaves the list alone", before, off.friendFeedData);
-        } finally {
-            app.morphe.extension.pinedrama.SignedInUser.idForTests = null;
-        }
+        RepostResponse odd = new RepostResponse(new Entry(null));
+        FeedItemsFilter.filterRepostFeed(odd);
+        assertEquals(1, odd.repostFeedData.size());
     }
 
     @Test public void everyEntryCanBeDroppedWhenTheyAllMatch() {
         Settings.REMOVE_ADS.save(true);
         Settings.HIDE_LIVE.save(false);
 
-        Response response = new Response(new Entry(new Video(true)), new Entry(new Video(true)));
-        FeedItemsFilter.filterFriendsFeed(response);
+        RepostResponse response = new RepostResponse(new Entry(new Video(true)), new Entry(new Video(true)));
+        FeedItemsFilter.filterRepostFeed(response);
         assertTrue("a page of adverts leaves nothing, and the next page loads",
-                response.friendFeedData.isEmpty());
+                response.repostFeedData.isEmpty());
     }
 }

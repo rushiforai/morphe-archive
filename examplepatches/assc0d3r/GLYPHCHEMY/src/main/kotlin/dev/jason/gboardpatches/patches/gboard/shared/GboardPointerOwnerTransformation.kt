@@ -67,8 +67,23 @@ private data class GboardPointerOwnerTransformationPlan(
     fun commit() {
         val fields = committedFields ?: return
         val methods = checkNotNull(committedMethods)
-        ownerClass.getMutableFields().clear()
-        ownerClass.getMutableFields().addAll(fields)
+        val mutableFields = ownerClass.getMutableFields()
+        mutableFields.clear()
+        mutableFields.addAll(fields)
+        // MutableClass caches static and instance field sets separately on first read.
+        // Sync both caches, or a preflight copy can drop an added field from the written dex.
+        ownerClass.getStaticFields().let { staticFields ->
+            staticFields.clear()
+            staticFields.addAll(fields.filter { field ->
+                AccessFlags.STATIC.isSet(field.accessFlags)
+            })
+        }
+        ownerClass.getInstanceFields().let { instanceFields ->
+            instanceFields.clear()
+            instanceFields.addAll(fields.filter { field ->
+                !AccessFlags.STATIC.isSet(field.accessFlags)
+            })
+        }
         ownerClass.getMutableMethods().clear()
         ownerClass.getMutableMethods().addAll(methods)
     }

@@ -84,6 +84,7 @@ Display settings that hide parts of the screen take effect after the app restart
 | Ads | Hide OpenChat ads | ON | Hides ads in OpenChat chats, threads, and notes. |
 | Ads | Hide unsend prompt | OFF | Hides LINE Premium sign-up prompts on the unsend confirmation screen and in the unsend history. |
 | Ads | Hide Premium in settings | OFF | Hides the Premium row on LINE's settings screen. |
+| Ads | Hide Premium prompt in font settings | OFF | Hides the pop-up introducing new fonts when you open font settings and the Premium sign-up banner above the list of exclusive fonts. When you tap Apply, a brief message about the plan requirement replaces the sign-up dialog. Font choices, usage terms and your subscription stay the same. Reopen font settings to apply the change. |
 | AI features | Hide Agent i on Home | ON | |
 | AI features | Hide Agent i in Wallet | ON | |
 | AI features | Hide Agent i in search bar | ON | The search bar widens to fill the space. |
@@ -114,7 +115,8 @@ Display settings that hide parts of the screen take effect after the app restart
 | Chats | Open links in an external browser | OFF | Opens http / https links in chat text, rich messages, rich menus, and cards in your device's browser. LINE login and payment links open as before. |
 | Appearance | Pure black dark mode | OFF | When the device is in dark mode, makes the screen background, bottom tabs, and navigation bar pure black (`#000000`). Cards and bubbles keep their original colors. Parts colored by themes don't change. Takes effect after a restart. |
 | Appearance | Enable LINE's font settings | ON | Lets you choose and use the fonts in LINE's settings even on a re-signed LINE. Only for LINE's own font providers, the signature check is skipped. Which fonts you can use depends on your LINE subscription. Takes effect after a restart. |
-| Appearance | Use a custom font | OFF | Uses a TrueType or OpenType font (up to 64 MB) imported with "Choose font file" for text on LINE screens. Takes priority over the font chosen in LINE's settings. The file is stored in LINE's private app storage and is not sent anywhere. If LINE repeatedly stops during startup, the font is no longer used. Takes effect after a restart. |
+| Appearance | Show custom font shortcut | ON | Lets you open Linimal's Appearance settings from LINE's font settings. Reopen LINE's font settings to see the change. No restart is needed. |
+| Appearance | Use a custom font | OFF | Uses a TrueType or OpenType font (up to 64 MB) imported with "Choose font file" for text on LINE screens. The imported font takes priority over the font chosen in LINE's settings. You can preview it in Linimal's Appearance settings. The file is stored in LINE's private app storage and is not sent anywhere. If LINE repeatedly stops during startup, the font is no longer used. Takes effect after a restart. |
 | Notifications & sign-in | Get notifications while closed | ON | See below. |
 | Notifications & sign-in | Google sign-in with MicroG-RE | ON | See below. |
 

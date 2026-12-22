@@ -430,11 +430,11 @@ public final class OfficialAccounts {
     }
 
     public static boolean isOAMessagesHidden(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_OA_MESSAGES, true);
+        return ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_OA_MESSAGES, false);
     }
 
     public static boolean isOAMessagesMuted(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.MUTE_OA_MESSAGES, true);
+        return ZaxorPrefs.bool(context, ZaxorPrefs.MUTE_OA_MESSAGES, false);
     }
 
     public static boolean isAllowlistModeEnabled(Context context) {

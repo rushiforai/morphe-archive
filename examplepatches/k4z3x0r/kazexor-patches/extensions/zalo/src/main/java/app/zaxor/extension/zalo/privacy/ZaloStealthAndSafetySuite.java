@@ -188,9 +188,9 @@ public final class ZaloStealthAndSafetySuite {
             snap.put(ZaxorPrefs.APP_FONT_SCALE_PERCENT, prefs.getInt(ZaxorPrefs.APP_FONT_SCALE_PERCENT, 0));
             snap.put(ZaxorPrefs.HIDE_DISCOVERY, prefs.getBoolean(ZaxorPrefs.HIDE_DISCOVERY, true));
             snap.put(ZaxorPrefs.HIDE_TIMELINE, prefs.getBoolean(ZaxorPrefs.HIDE_TIMELINE, false));
-            snap.put(ZaxorPrefs.HIDE_MESSAGE_ADS, prefs.getBoolean(ZaxorPrefs.HIDE_MESSAGE_ADS, true));
-            snap.put(ZaxorPrefs.HIDE_FEED_ADS, prefs.getBoolean(ZaxorPrefs.HIDE_FEED_ADS, true));
-            snap.put(ZaxorPrefs.HIDE_ZALO_VIDEO_ADS, prefs.getBoolean(ZaxorPrefs.HIDE_ZALO_VIDEO_ADS, true));
+            snap.put(ZaxorPrefs.HIDE_MESSAGE_ADS, prefs.getBoolean(ZaxorPrefs.HIDE_MESSAGE_ADS, false));
+            snap.put(ZaxorPrefs.HIDE_FEED_ADS, prefs.getBoolean(ZaxorPrefs.HIDE_FEED_ADS, false));
+            snap.put(ZaxorPrefs.HIDE_ZALO_VIDEO_ADS, prefs.getBoolean(ZaxorPrefs.HIDE_ZALO_VIDEO_ADS, false));
             snap.put(ZaxorPrefs.HIDE_OA_MESSAGES, prefs.getBoolean(ZaxorPrefs.HIDE_OA_MESSAGES, false));
             snap.put(ZaxorPrefs.HIDE_ZCLOUD_PROMPTS, prefs.getBoolean(ZaxorPrefs.HIDE_ZCLOUD_PROMPTS, false));
             snap.put(ZaxorPrefs.HIDE_BIRTHDAY_HUB, prefs.getBoolean(ZaxorPrefs.HIDE_BIRTHDAY_HUB, false));

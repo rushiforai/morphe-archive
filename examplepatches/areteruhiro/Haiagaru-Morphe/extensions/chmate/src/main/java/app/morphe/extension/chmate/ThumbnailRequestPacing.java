@@ -61,11 +61,21 @@ final class ThumbnailRequestPacing {
         }
 
         synchronized <T> T fetchWithInterval(long delay, Request<T> request) throws IOException {
+            return fetchWithInterval(delay, true, null, request);
+        }
+
+        synchronized <T> T fetchWithInterval(long delay, boolean keepPreviousInterval,
+                java.util.function.LongConsumer onWait, Request<T> request) throws IOException {
             long now = SystemClock.elapsedRealtime();
-            long allowedAt = lastRequest == 0 ? now : Math.max(nextRequest, lastRequest + delay);
             if (retryAt > now) throw new Deferred(retryAt);
+            long allowedAt = lastRequest == 0 ? now : lastRequest + delay;
+            if (keepPreviousInterval) allowedAt = Math.max(allowedAt, nextRequest);
+            long wait = Math.max(0, allowedAt - now);
             try {
-                if (allowedAt > now) Thread.sleep(allowedAt - now);
+                if (wait > 0) {
+                    if (onWait != null) onWait.accept(wait);
+                    Thread.sleep(wait);
+                }
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
                 throw new IOException("Thumbnail request interrupted", interrupted);

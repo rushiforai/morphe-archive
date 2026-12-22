@@ -1,7 +1,8 @@
 package me.toidicakhia.patches.vtvgo
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import app.morphe.util.indexOfFirstInstructionOrThrow
@@ -22,7 +23,7 @@ import me.toidicakhia.patches.shared.disablePlayStoreUpdatesPatch
  * Result.success(map) makes the check pass for any future minimum.
  */
 @Suppress("unused")
-val vtvgoBypassForcedUpdatesPatch = bytecodePatch(
+val vtvgoBypassForcedUpdatesPatch = patch(
     name = "Bypass forced updates",
     description = "Spoofs the app version reported to VTVGo's force-update check " +
         "(shows as 99.99.99) so the mandatory-update screen never blocks this build.",

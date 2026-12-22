@@ -41,12 +41,14 @@ final class GifAutoFetch {
         synchronized(CHANGED_URLS){urls=new HashSet<>(CHANGED_URLS);CHANGED_URLS.clear();all=changeAll;changeAll=false;changeQueued=false;}
         boolean affected=false;
         synchronized(MODELS){for(Map.Entry<Object,Source> item:MODELS.entrySet()){
-            if(item.getKey()==null)continue;Source source=item.getValue();boolean matches=all;
+            Object model = item.getKey();
+            if (model == null) continue;
+            Source source=item.getValue();boolean matches=all;
             if(!matches)synchronized(source.references){for(String url:urls)if(source.references.contains(url)){matches=true;break;}}
             if(!matches)continue;affected=true;
-            try{for(java.lang.reflect.Field field:NativeFields.all(item.getKey().getClass())){
+            try{for(java.lang.reflect.Field field:NativeFields.all(model.getClass())){
                 if(field.getType()!=CharSequence[].class||java.lang.reflect.Modifier.isStatic(field.getModifiers()))continue;
-                NativeFields.find(field.getDeclaringClass(),field.getName()).set(item.getKey(),null);
+                NativeFields.find(field.getDeclaringClass(),field.getName()).set(model,null);
             }}catch(ReflectiveOperationException ignored){ }
         }}
         if(affected||all)Haiagaru.refreshImgurAttachments();

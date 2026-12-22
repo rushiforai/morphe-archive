@@ -214,6 +214,28 @@ public class SaveDownloadsTest {
         assertTrue("the automatic copy stays off", downloads.rows.isEmpty());
     }
 
+    @Test public void saveKeptByHandCopiesWithOnlyKeepTimedMediaOnAndStopsWhenPausedOrOff() throws IOException {
+        assertFalse(Settings.MESSAGE_MENU_SAVE_PROTECTED.get());
+        assertFalse(Settings.KEEP_TIMED_MEDIA.get());
+        File file = downloaded("2_91.jpg", "view once copy");
+        assertNull("both switches off: nothing copied", SaveDownloads.saveKeptByHand(file, "2_91.jpg", "2_91.jpg"));
+        assertTrue(downloads.rows.isEmpty());
+
+        Settings.KEEP_TIMED_MEDIA.save(true);
+        try {
+            ByteArrayOutputStream body = bodyOf(1);
+            assertEquals(SaveDownloads.SAVED, SaveDownloads.saveKeptByHand(file, "2_91.jpg", "2_91.jpg"));
+            assertEquals("view once copy", body.toString(StandardCharsets.UTF_8.name()));
+            assertEquals(SaveDownloads.ALREADY_SAVED, SaveDownloads.saveKeptByHand(file, "2_91.jpg", "2_91.jpg"));
+
+            PauseForTests.pause(HushTelegramPause.Reason.SWITCH);
+            assertNull("paused must not copy", SaveDownloads.saveKeptByHand(file, "2_91.jpg", "2_91.jpg"));
+            PauseForTests.resume();
+        } finally {
+            Settings.KEEP_TIMED_MEDIA.resetToDefault();
+        }
+    }
+
     /**
      * What Telegram's background queue hands over for a file it auto-downloads while its chat is
      * closed: "sent_", the channel, the message, the chat, the message type and the size.

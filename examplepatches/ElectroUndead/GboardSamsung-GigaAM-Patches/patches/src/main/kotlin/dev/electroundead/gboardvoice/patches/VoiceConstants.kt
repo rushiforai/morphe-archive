@@ -28,6 +28,7 @@ internal object VoiceConstants {
         "$RUNTIME_CLASS->onSmartDictationStart(Ljava/lang/Object;)Z"
     const val ON_SMART_DICTATION_STOP =
         "$RUNTIME_CLASS->onSmartDictationStop(Ljava/lang/Object;)V"
+    const val ON_VOICE_BUTTON = "$RUNTIME_CLASS->onVoiceButtonPressed()Z"
     const val IS_SMART_DICTATION_ACTIVE = "$RUNTIME_CLASS->isSmartDictationActive()Z"
     const val ON_SOFT_KEYBOARD_TOUCH =
         "$RUNTIME_CLASS->onSoftKeyboardTouch(Landroid/view/View;Landroid/view/MotionEvent;)Z"

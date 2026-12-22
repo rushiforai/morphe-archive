@@ -97,7 +97,7 @@ public final class VoiceNoteTools {
     }
 
     public static boolean isVoiceSpeedMemoryEnabled(Context context) {
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.WAVE_V_VOICE_SPEED_MEMORY, true);
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.WAVE_V_VOICE_SPEED_MEMORY, false);
     }
 
     /**

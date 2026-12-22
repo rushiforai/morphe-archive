@@ -63,12 +63,13 @@ private fun Method.stickerMethodCalls(): List<MethodReference> =
 
 /**
  * StickerApiV2's im/sticker/save: type, uri, width, height, tags, source, create source, the
- * canvas text (null when there is none, new on 47.9.3) and the continuation. R8 renames it
- * (LJII on TikTok 47.9.3, LIZIZ on 48.0.2).
+ * canvas text (null when there is none, new on 47.9.3) and the continuation. 48.3.2 adds a dedup
+ * key after the canvas text (`LJIIL`). R8 renames it (LJII on TikTok 47.9.3, LIZIZ on 48.0.2).
  */
 internal fun MethodReference.isStickerSaveCall(): Boolean {
     val parameters = parameterTypes.map { it.toString() }
-    return definingClass == STICKER_API && returnType == STICKER_OBJECT && parameters.size == 9 &&
+    return definingClass == STICKER_API && returnType == STICKER_OBJECT &&
+        (parameters.size == 9 || parameters.size == 10 && parameters[8] == STICKER_STRING) &&
         parameters.subList(0, 8) ==
         listOf("I", STICKER_STRING, "I", "I", "Ljava/util/List;", STICKER_STRING, "Ljava/lang/Integer;", STICKER_STRING)
 }
@@ -241,6 +242,8 @@ internal fun stickerCreatorBridges(
     flagsFor: (String) -> Int = { AccessFlags.STATIC.value },
 ): List<MutableMethod> {
     val continuation = calls.continuation
+    // The canvas text, and on 48.3.2 the dedup key: every save argument between the seven and the continuation.
+    val nulls = calls.save.reference.parameterTypes.size - 8
     return listOf(
         stickerBridge(
             "uploadConfig", listOf(STICKER_OBJECT), STICKER_OBJECT, 1, flagsFor("uploadConfig"),
@@ -261,11 +264,12 @@ internal fun stickerCreatorBridges(
         ),
         // The save takes the canvas text between the create source and the continuation, so the
         // API object, the seven arguments, a null text and the continuation are copied into one
-        // range of ten locals ahead of the stub's eight arguments.
+        // range of ten locals ahead of the stub's eight arguments. 48.3.2's dedup key is a
+        // second null, which makes it eleven.
         stickerBridge(
             "saveSticker",
             listOf("I", STICKER_STRING, "I", "I", "Ljava/util/List;", STICKER_STRING, "Ljava/lang/Integer;", STICKER_OBJECT),
-            STICKER_OBJECT, 10, flagsFor("saveSticker"),
+            STICKER_OBJECT, 9 + nulls, flagsFor("saveSticker"),
             """
                 invoke-static { }, ${calls.stickerApi.reference.stickerDescriptor()}
                 move-result-object v0
@@ -276,10 +280,10 @@ internal fun stickerCreatorBridges(
                 move-object/from16 v5, p4
                 move-object/from16 v6, p5
                 move-object/from16 v7, p6
-                const/4 v8, 0x0
-                move-object/from16 v9, p7
-                check-cast v9, $continuation
-                ${calls.save.invoke}/range { v0 .. v9 }, ${calls.save.reference.stickerDescriptor()}
+                ${(8 until 8 + nulls).joinToString("\n                ") { "const/4 v$it, 0x0" }}
+                move-object/from16 v${8 + nulls}, p7
+                check-cast v${8 + nulls}, $continuation
+                ${calls.save.invoke}/range { v0 .. v${8 + nulls} }, ${calls.save.reference.stickerDescriptor()}
                 move-result-object v0
                 return-object v0
             """,
@@ -484,7 +488,8 @@ val createStickersPatch = bytecodePatch(
         mutableClassDefBy(STICKER_CREATOR).swapStickerStubs(calls)
         FavouriteStickerPageFingerprint.method.addStickerCreatorButton()
         ProfileStickerTabFingerprint.method.keepProfileStickerTab()
-        ProfileStickerPageFingerprint.method.keepProfileStickerPage()
+        // 48.3.2 dropped this page and the curated set page it chose between, so there is nothing to keep.
+        if (classDefByOrNull(PROFILE_STICKER_PAGE) != null) ProfileStickerPageFingerprint.method.keepProfileStickerPage()
         addOwnedShareAction(SHARE_MAKE_STICKER)
         SettingsStatusLoadFingerprint.method.addInstruction(0,
             "invoke-static {}, Lapp/czyeru/extension/tiktok/settings/SettingsStatus;->enableStickerCreator()V")

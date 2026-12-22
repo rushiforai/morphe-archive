@@ -152,8 +152,17 @@ public class MovingLifeExporter {
         }
     }
 
-    public static void shareExport(Activity act, boolean asJson) {
+    public static void shareExport(final Activity act, final boolean asJson) {
         if (act == null) return;
+        MovingLifeWidgetBridge.bootstrapAsync(act, false, new Runnable() {
+            @Override
+            public void run() {
+                if (!act.isFinishing() && !act.isDestroyed()) shareExportReady(act, asJson);
+            }
+        });
+    }
+
+    private static void shareExportReady(Activity act, boolean asJson) {
         try {
             String payload = asJson ? buildJson(act) : buildCsv(act);
             String title = asJson ? "MovingLife 2.0 Export (JSON)" : "MovingLife 2.0 Export (CSV)";

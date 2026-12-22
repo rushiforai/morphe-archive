@@ -12,7 +12,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
-/** Приложение «Дзен» (ru.zen.android). Патчи проверены на 26.12.0 и 26.11.2. */
+/** Приложение «Дзен» (ru.zen.android). Патчи проверены на 26.12.1, 26.12.0 и 26.11.2. */
 val ZEN_COMPATIBILITY = Compatibility(
     name = "Дзен",
     packageName = "ru.zen.android",
@@ -20,6 +20,7 @@ val ZEN_COMPATIBILITY = Compatibility(
     appIconColor = 0x000000,
     targets = listOf(
         // Проверенные версии: Morphe Manager не показывает предупреждение «Неподдерживаемая версия».
+        AppTarget(version = "26.12.1"),
         AppTarget(version = "26.12.0"),
         AppTarget(version = "26.11.2"),
         // Остальные версии не проверялись: перед патчингом будет предупреждение.

@@ -54,6 +54,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.ui.LocketBottomSheetChrome;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
@@ -172,7 +173,7 @@ public final class LocketBookmarksDialog extends Dialog {
         LinearLayout searchBox = LocketBottomSheetChrome.buildCard(activity, d, COLOR_CARD_BG, COLOR_STROKE);
         searchBox.setPadding(dp(d, 14), dp(d, 9), dp(d, 14), dp(d, 9));
         EditText searchInput = new EditText(activity);
-        searchInput.setHint("Search bookmarks by caption or friend...");
+        searchInput.setHint(LocketStrings.t("locket.search_bookmarks_by_caption_or_friend"));
         searchInput.setHintTextColor(COLOR_WHITE_50);
         searchInput.setTextColor(COLOR_WHITE);
         searchInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
@@ -233,14 +234,14 @@ public final class LocketBookmarksDialog extends Dialog {
         col.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView title = new TextView(activity);
-        title.setText("Bookmarks Vault");
+        title.setText(LocketStrings.t("locket.bookmarks_vault"));
         title.setTextColor(COLOR_WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
         title.setTypeface(LocketVipDialog.resolveTypeface(activity, true));
         col.addView(title);
 
         countSubtitle = new TextView(activity);
-        countSubtitle.setText("Loading...");
+        countSubtitle.setText(LocketStrings.t("locket.loading"));
         countSubtitle.setTextColor(COLOR_WHITE_60);
         countSubtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         countSubtitle.setTypeface(LocketVipDialog.resolveTypeface(activity, false));
@@ -248,7 +249,7 @@ public final class LocketBookmarksDialog extends Dialog {
         header.addView(col);
 
         TextView viewInFeedBtn = new TextView(activity);
-        viewInFeedBtn.setText("View in Feed");
+        viewInFeedBtn.setText(LocketStrings.t("locket.view_in_feed"));
         viewInFeedBtn.setTextColor(COLOR_GOLD);
         viewInFeedBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         viewInFeedBtn.setTypeface(LocketVipDialog.resolveTypeface(activity, true));
@@ -267,14 +268,14 @@ public final class LocketBookmarksDialog extends Dialog {
             Activity a = hostRef.get();
             if (!isAlive(a)) return;
             LocketHistoryFilterDialog.setBookmarksFeedMode(true);
-            toast(a, "Bookmarks feed active");
+            toast(a, LocketStrings.t("locket.bookmarks_feed_active"));
             dismiss();
             notifyChanged();
         });
         header.addView(viewInFeedBtn);
 
         header.addView(LocketBottomSheetChrome.buildCloseButton(activity, d, COLOR_WHITE_88, COLOR_WHITE_08,
-                "Close bookmarks", this::dismiss));
+                LocketStrings.t("locket.close_bookmarks"), this::dismiss));
         return header;
     }
 
@@ -319,7 +320,7 @@ public final class LocketBookmarksDialog extends Dialog {
                 }
                 allEntries = new ArrayList<>(loaded);
                 int count = allEntries.size();
-                countSubtitle.setText(count == 1 ? "1 saved moment" : count + " saved moments");
+                countSubtitle.setText(count == 1 ? LocketStrings.t("locket.1_saved_moment") : LocketStrings.t("locket.d_saved_moments", count));
                 renderList();
             });
         });
@@ -354,8 +355,8 @@ public final class LocketBookmarksDialog extends Dialog {
             TextView empty = new TextView(activity);
             empty.setText(
                     allEntries.isEmpty()
-                            ? "No bookmarked moments yet.\nTap the Bookmark ribbon in History to save moments here."
-                            : "No bookmarks match \"" + currentQuery + "\".");
+                            ? LocketStrings.t("locket.no_bookmarked_moments_yet_tap_the_bookmark_ribbon_in_history")
+                            : LocketStrings.t("locket.no_bookmarks_match_s", currentQuery));
             empty.setTextColor(COLOR_WHITE_60);
             empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             empty.setTypeface(LocketVipDialog.resolveTypeface(activity, false));
@@ -401,7 +402,7 @@ public final class LocketBookmarksDialog extends Dialog {
                     new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(d, 1))));
 
             TextView loadMoreBtn = new TextView(activity);
-            loadMoreBtn.setText("Load more (" + remaining + " remaining)");
+            loadMoreBtn.setText(LocketStrings.t("locket.load_more_d_remaining", remaining));
             loadMoreBtn.setTextColor(COLOR_GOLD);
             loadMoreBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
             loadMoreBtn.setTypeface(LocketVipDialog.resolveTypeface(activity, true));
@@ -478,7 +479,7 @@ public final class LocketBookmarksDialog extends Dialog {
         topLine.addView(senderTv);
 
         TextView badge = new TextView(activity);
-        badge.setText(entry.isVideo() ? "VIDEO" : "PHOTO");
+        badge.setText(entry.isVideo() ? LocketStrings.t("locket.video") : LocketStrings.t("locket.photo"));
         badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
         badge.setTypeface(LocketVipDialog.resolveTypeface(activity, true));
         badge.setTextColor(entry.isVideo() ? COLOR_GOLD : COLOR_WHITE_88);
@@ -494,8 +495,8 @@ public final class LocketBookmarksDialog extends Dialog {
         long tsMs = entry.dateSeconds > 0L ? entry.dateSeconds * 1000L : entry.bookmarkedAtMs;
         dateTv.setText(
                 tsMs > 0L
-                        ? new SimpleDateFormat("MMM d, yyyy · HH:mm", Locale.US).format(new Date(tsMs))
-                        : "Saved moment");
+                        ? new SimpleDateFormat("MMM d, yyyy · HH:mm", (LocketStrings.isVietnamese() ? new Locale("vi", "VN") : Locale.US)).format(new Date(tsMs))
+                        : LocketStrings.t("locket.saved_moment"));
         dateTv.setTextColor(COLOR_WHITE_50);
         dateTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         dateTv.setTypeface(LocketVipDialog.resolveTypeface(activity, false));
@@ -552,7 +553,7 @@ public final class LocketBookmarksDialog extends Dialog {
         if (!entry.senderName.isEmpty()) {
             return entry.senderName;
         }
-        return entry.userUid.isEmpty() ? "Locket Moment" : entry.userUid;
+        return entry.userUid.isEmpty() ? LocketStrings.t("locket.locket_moment") : entry.userUid;
     }
 
     private void loadThumbnailAsync(String path, int targetPx, ImageView iv, View placeholder, int gen) {
@@ -704,7 +705,9 @@ public final class LocketBookmarksDialog extends Dialog {
 
             String sender = LocketVipStore.resolveFriendDisplayName(entry.userUid, entry.senderName);
             TextView title = new TextView(activity);
-            title.setText(sender + (entry.isVideo() ? " \u00B7 Video" : " \u00B7 Photo"));
+            title.setText(sender + (entry.isVideo()
+                    ? LocketStrings.t("locket.video_2")
+                    : LocketStrings.t("locket.photo_2")));
             title.setTextColor(COLOR_WHITE);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
             title.setTypeface(LocketVipDialog.resolveTypeface(activity, true));
@@ -729,25 +732,25 @@ public final class LocketBookmarksDialog extends Dialog {
             addActionRow(
                     activity,
                     actionsCard,
-                    "Save to Gallery",
-                    "Export to " + LocketBookmarksStore.BOOKMARKS_GALLERY_DIR,
+                    LocketStrings.t("locket.save_to_gallery"),
+                    LocketStrings.t("locket.export_to_s", LocketBookmarksStore.BOOKMARKS_GALLERY_DIR),
                     COLOR_GOLD,
                     false,
                     () -> {
                         Activity a = hostRef.get();
                         if (!isAlive(a)) return;
-                        LocketBookmarksStore.saveBookmarkToGallery(a, entry, (ok, msg) -> {
+                        LocketBookmarksStore.saveBookmarkToGalleryLocalized(a, entry, (ok, msg) -> {
                             Activity cur = hostRef.get();
                             if (isAlive(cur)) toast(cur, msg);
                         });
                     });
-            addActionRow(activity, actionsCard, "Share", "Share cached media via Android Sharesheet", COLOR_WHITE,
+            addActionRow(activity, actionsCard, LocketStrings.t("locket.share"), LocketStrings.t("locket.share_cached_media_via_android_sharesheet"), COLOR_WHITE,
                     true, this::shareEntry);
             addActionRow(
                     activity,
                     actionsCard,
-                    "Remove bookmark",
-                    "Delete from Bookmarks Vault & offline cache",
+                    LocketStrings.t("locket.remove_bookmark"),
+                    LocketStrings.t("locket.delete_from_bookmarks_vault_offline_cache"),
                     COLOR_DANGER,
                     true,
                     () -> {
@@ -757,7 +760,7 @@ public final class LocketBookmarksDialog extends Dialog {
                             LocketBookmarksStore.removeBookmarkAsync(a, entry.canonicalUid, () -> {
                                 Activity cur = hostRef.get();
                                 if (isAlive(cur)) {
-                                    toast(cur, "Removed bookmark");
+                                    toast(cur, LocketStrings.t("locket.removed_bookmark"));
                                 }
                                 if (onRemoved != null) {
                                     onRemoved.run();
@@ -796,14 +799,14 @@ public final class LocketBookmarksDialog extends Dialog {
             row.setOrientation(LinearLayout.VERTICAL);
             row.setPadding(dp(d, 16), dp(d, 13), dp(d, 16), dp(d, 13));
             TextView t = new TextView(activity);
-            t.setText(titleText);
+            t.setText(LocketStrings.t(titleText));
             t.setTextColor(titleColor);
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
             t.setTypeface(LocketVipDialog.resolveTypeface(activity, true));
             row.addView(t);
 
             TextView s = new TextView(activity);
-            s.setText(subText);
+            s.setText(LocketStrings.t(subText));
             s.setTextColor(COLOR_WHITE_60);
             s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             s.setTypeface(LocketVipDialog.resolveTypeface(activity, false));
@@ -832,7 +835,7 @@ public final class LocketBookmarksDialog extends Dialog {
                             share.putExtra(Intent.EXTRA_TEXT, entry.caption);
                         }
                         share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        activity.startActivity(Intent.createChooser(share, "Share bookmark"));
+                        activity.startActivity(Intent.createChooser(share, LocketStrings.t("locket.share_bookmark")));
                         return;
                     } catch (RuntimeException ignored) {
                     }
@@ -845,12 +848,12 @@ public final class LocketBookmarksDialog extends Dialog {
                     Intent textShare = new Intent(Intent.ACTION_SEND);
                     textShare.setType("text/plain");
                     textShare.putExtra(Intent.EXTRA_TEXT, fallback);
-                    activity.startActivity(Intent.createChooser(textShare, "Share bookmark"));
+                    activity.startActivity(Intent.createChooser(textShare, LocketStrings.t("locket.share_bookmark")));
                     return;
                 } catch (RuntimeException ignored) {
                 }
             }
-            toast(activity, "Use Save to Gallery to export media first");
+            toast(activity, LocketStrings.t("locket.use_save_to_gallery_to_export_media_first"));
         }
 
         private static Uri resolveFileProviderUri(Activity activity, File file) {

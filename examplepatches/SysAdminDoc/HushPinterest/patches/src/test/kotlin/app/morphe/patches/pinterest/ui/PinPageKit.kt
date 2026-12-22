@@ -7,7 +7,7 @@
 package app.morphe.patches.pinterest.ui
 
 import app.morphe.ExtensionDex
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -22,14 +22,14 @@ internal object PinPageKit {
     private val PAYLOADS = setOf(Opcode.PACKED_SWITCH_PAYLOAD, Opcode.SPARSE_SWITCH_PAYLOAD, Opcode.ARRAY_PAYLOAD)
 
     /** The value a status stub returns: 1 once its patch turned it on. */
-    fun flag(context: BytecodePatchContext, name: String) =
+    fun flag(context: TestPatchContext, name: String) =
         (context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.implementation!!.instructions.first()
             as NarrowLiteralInstruction).narrowLiteral
 
-    fun flagOrZero(context: BytecodePatchContext, name: String) =
+    fun flagOrZero(context: TestPatchContext, name: String) =
         if (context.mutableClassDefBy(SETTINGS_STATUS).methods.any { it.name == name }) flag(context, name) else 0
 
-    fun patched(context: BytecodePatchContext, method: Method): List<Instruction> =
+    fun patched(context: TestPatchContext, method: Method): List<Instruction> =
         context.mutableClassDefBy(method.definingClass).methods.single {
             it.name == method.name && it.parameters() == method.parameters() && it.returnType == method.returnType
         }.implementation!!.instructions.toList()

@@ -27,6 +27,9 @@ public final class RootMuteDexFixture {
     private static final String POST = "Lcom/tumblr/rumblr/model/post/Post;", ADAPTER = POST.substring(0, POST.length() - 1) + "JsonAdapter;";
     private static final String ROOT = BASE + "rootmute/RootPostMutes;", MENU = BASE + "rootmute/RootPostMenu;";
     private static final String ACTION = BASE + "rootmute/RootPostMuteAction;", ROOT_BRIDGE = BASE + "timeline/HushRootPost;";
+    private static final String STATE_BRIDGE = BASE + "timeline/HushPostState;";
+    private static final String POST_STATE = "Lcom/tumblr/rumblr/model/post/PostState;";
+    private static final String POST_REPLY_PREVIEW = "Lcom/tumblr/rumblr/model/post/PostReplyPreview;";
     private static final String BLOG_BRIDGE = BASE + "rootmute/HushBlogRulePost;";
     private static final String FACTS_OWNER = BASE + "timeline/DashboardPosts;", FACTS_FACE = BASE + "timeline/HushPostFacts;";
     private static final String LOCAL_BRIDGE = BASE + "rootmute/HushLocalTimeline;", LOCAL = "Lcom/tumblr/ui/fragment/TimelineFragment;";
@@ -94,12 +97,18 @@ public final class RootMuteDexFixture {
 
     private static void models(Map<String, ClassDef> classes, boolean patched, String fault) {
         List<Field> fields = new ArrayList<>(); List<Method> methods = new ArrayList<>();
-        String[] names = {"K0", "G0", "z0", "B0", "M"}, members = {"X", "parent", "a", "W1", "b"};
+        String[] names = {"K0", "G0", "z0", "B0", "M", "x0", "V0"}, members = {"X", "parent", "a", "W1", "b", "state", "replyPreview"};
         for (int i = 0; i < names.length; i++) {
-            String result = i == 3 ? LIST : STRING;
+            String result = i == 3 ? LIST : i == 5 ? POST_STATE : i == 6 ? POST_REPLY_PREVIEW : STRING;
             fields.add(member(POST, members[i], result, AccessFlags.PRIVATE.getValue() | AccessFlags.FINAL.getValue()));
             methods.add(method(POST, names[i], result, PUBLIC | AccessFlags.FINAL.getValue(), 1,
                     code(field(Opcode.IGET_OBJECT, 0, 0, POST, members[i], result), returns(0))));
+        }
+        if (patched) {
+            methods.add(method(POST, "hushState", OBJECT, PUBLIC, 2,
+                    code(call(Opcode.INVOKE_VIRTUAL, POST, "x0", POST_STATE, new int[]{1}), result(0), returns(0))));
+            methods.add(method(POST, "hushReplyPreview", OBJECT, PUBLIC, 2,
+                    code(call(Opcode.INVOKE_VIRTUAL, POST, "V0", POST_REPLY_PREVIEW, new int[]{1}), result(0), returns(0))));
         }
         if (patched) {
             List<Instruction> blog = new ArrayList<>();
@@ -122,11 +131,11 @@ public final class RootMuteDexFixture {
             root.add(result(0)); root.add(returns(0));
             methods.add(method(POST, "hushRootId", STRING, PUBLIC, 6, root));
         }
-        classes.put(POST, clazz(POST, patched ? List.of(TIMELINEABLE, ROOT_BRIDGE, BLOG_BRIDGE) : List.of(TIMELINEABLE), fields, methods));
+        classes.put(POST, clazz(POST, patched ? List.of(TIMELINEABLE, ROOT_BRIDGE, BLOG_BRIDGE, STATE_BRIDGE) : List.of(TIMELINEABLE), fields, methods));
         List<Instruction> writer = new ArrayList<>();
-        String[] keys = {"reblogged_root_id", "reblogged_from_id", "id", "trail", "blog_name"};
+        String[] keys = {"reblogged_root_id", "reblogged_from_id", "id", "trail", "blog_name", "state", "reply_preview"};
         for (int i = 0; i < keys.length; i++) writer.addAll(code(string(0, keys[i]),
-                call(Opcode.INVOKE_VIRTUAL, POST, names[i], i == 3 ? LIST : STRING, new int[]{3})));
+                call(Opcode.INVOKE_VIRTUAL, POST, names[i], i == 3 ? LIST : i == 5 ? POST_STATE : i == 6 ? POST_REPLY_PREVIEW : STRING, new int[]{3})));
         writer.add(end());
         classes.put(ADAPTER, clazz(ADAPTER, List.of(), List.of(), List.of(
                 method(ADAPTER, "toJson", "V", PUBLIC, 4, writer, "Lslb;", OBJECT))));
@@ -318,6 +327,7 @@ public final class RootMuteDexFixture {
                 member(UNIT, "other", UNIT, PUBLIC | STATIC | AccessFlags.FINAL.getValue())), List.of()));
         if (!patched) return classes;
         classes.put(ROOT_BRIDGE, contract(ROOT_BRIDGE, new String[]{"hushRootId"}, new String[]{STRING}, new String[][]{new String[0]}));
+        classes.put(STATE_BRIDGE, contract(STATE_BRIDGE, new String[]{"hushState", "hushReplyPreview"}, new String[]{OBJECT, OBJECT}, new String[][]{new String[0], new String[0]}));
         classes.put(BLOG_BRIDGE, contract(BLOG_BRIDGE, new String[]{"hushBlogRule"}, new String[]{STRING}, new String[][]{new String[0]}));
         classes.put(FACTS_FACE, contract(FACTS_FACE, new String[]{"hushPostFacts"}, new String[]{"I"}, new String[][]{new String[0]}));
         classes.put(FACTS_OWNER, clazz(FACTS_OWNER, List.of(), List.of(), List.of(

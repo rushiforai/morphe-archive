@@ -1,3 +1,51 @@
+## [1.15.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.14.1...v1.15.0) (2026-12-22)
+
+### ✨ New Features
+
+* **Mealbird:** Unlock subscription ([2150ebc](https://github.com/HaiGH-Space/morphe-patches/commit/2150ebc76c949fb9d7b9f7a8d2a9ae7d6ea157d3))
+* **Muviz Edge:** Unlock Premium ([bb307a0](https://github.com/HaiGH-Space/morphe-patches/commit/bb307a00404f4108b5dcd691bda720df90d5375d))
+* **NodeMotion:** Unlock membership features ([bed1f47](https://github.com/HaiGH-Space/morphe-patches/commit/bed1f47b1f40921d913f0183c204841deb28c260))
+* **Overdrop:** Unlock pro features and widgets ([aa2a91d](https://github.com/HaiGH-Space/morphe-patches/commit/aa2a91dec386eab045fb0763d4a034e2f426e111))
+
+### 🐛 Bug Fixes
+
+* package extraction from sorted_packages in README generator ([08c4180](https://github.com/HaiGH-Space/morphe-patches/commit/08c4180848293266d9538e5f206edb289eac0473))
+* **pairip:** disable Remove PairIP Protection patch by default ([8556b17](https://github.com/HaiGH-Space/morphe-patches/commit/8556b17d257561811aae7a3874daa7832b08456a))
+
+### 🚀 Updated App Support
+
+* **Mealbird:** Add support any version ([29a01f9](https://github.com/HaiGH-Space/morphe-patches/commit/29a01f935174a86a1e6841bcb819beab4661e55b))
+
+## [1.15.0-dev.3](https://github.com/HaiGH-Space/morphe-patches/compare/v1.15.0-dev.2...v1.15.0-dev.3) (2026-12-22)
+
+### ✨ New Features
+
+* **Mealbird:** Unlock subscription ([2150ebc](https://github.com/HaiGH-Space/morphe-patches/commit/2150ebc76c949fb9d7b9f7a8d2a9ae7d6ea157d3))
+* **Muviz Edge:** Unlock Premium ([bb307a0](https://github.com/HaiGH-Space/morphe-patches/commit/bb307a00404f4108b5dcd691bda720df90d5375d))
+
+### 🚀 Updated App Support
+
+* **Mealbird:** Add support any version ([29a01f9](https://github.com/HaiGH-Space/morphe-patches/commit/29a01f935174a86a1e6841bcb819beab4661e55b))
+
+## [1.15.0-dev.2](https://github.com/HaiGH-Space/morphe-patches/compare/v1.15.0-dev.1...v1.15.0-dev.2) (2026-12-21)
+
+### ✨ New Features
+
+* **NodeMotion:** Unlock membership features ([bed1f47](https://github.com/HaiGH-Space/morphe-patches/commit/bed1f47b1f40921d913f0183c204841deb28c260))
+
+## [1.15.0-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.14.2-dev.1...v1.15.0-dev.1) (2026-12-21)
+
+### ✨ New Features
+
+* **Overdrop:** Unlock pro features and widgets ([aa2a91d](https://github.com/HaiGH-Space/morphe-patches/commit/aa2a91dec386eab045fb0763d4a034e2f426e111))
+
+## [1.14.2-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.14.1...v1.14.2-dev.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* package extraction from sorted_packages in README generator ([08c4180](https://github.com/HaiGH-Space/morphe-patches/commit/08c4180848293266d9538e5f206edb289eac0473))
+* **pairip:** disable Remove PairIP Protection patch by default ([8556b17](https://github.com/HaiGH-Space/morphe-patches/commit/8556b17d257561811aae7a3874daa7832b08456a))
+
 ## [1.14.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.14.0...v1.14.1) (2026-12-19)
 
 ### 🐛 Bug Fixes

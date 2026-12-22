@@ -129,7 +129,7 @@ final class SpendingDashboardActivity {
         year=SpendingLedger.totals(dated,today.withDayOfYear(1),today.plusDays(1));
         loaded=SpendingLedger.totals(records,null,null);
         monthZero=zero(first,first.plusMonths(1));previousZero=zero(first.minusMonths(1),first);yearZero=zero(today.withDayOfYear(1),today.plusDays(1));
-        ink=dark?0xfff5f5f5:0xff242722;muted=dark?0xffaaaab2:0xff71776e;surface=dark?0xff242427:0xffffffff;bg=dark?0xff151517:0xfff4f5f2;
+        ink=dark?0xfff5f5f5:0xff242722;muted=dark?0xffaaaab2:0xff71776e;surface=SettingsStyle.amoled(activity)?AmoledPalette.SURFACE:dark?0xff242427:0xffffffff;bg=SettingsStyle.amoled(activity)?AmoledPalette.BLACK:dark?0xff151517:0xfff4f5f2;
         LinearLayout root=vertical();root.setBackgroundColor(Color.TRANSPARENT);
         root.setClickable(true);root.setFocusable(true);
         mount.removeAllViews();mount.addView(root,new android.widget.FrameLayout.LayoutParams(-1,-1));

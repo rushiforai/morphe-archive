@@ -52,6 +52,8 @@ import app.hushtumblr.extension.shared.L10n;
 import app.hushtumblr.extension.shared.Logger;
 import app.hushtumblr.extension.shared.Utils;
 import app.hushtumblr.extension.shared.settings.BooleanSetting;
+import app.hushtumblr.extension.tumblr.ui.BlogViewerPages;
+import app.hushtumblr.extension.tumblr.ui.SharperImages;
 import app.hushtumblr.extension.tumblr.ui.TextSize;
 import app.hushtumblr.extension.shared.settings.preference.ReopenSettingsAfterRestart;
 
@@ -127,6 +129,10 @@ public final class SettingsEntry {
     private static volatile int publishedChoices;
     /** A check of the shortcut's place is waiting for the background thread. */
     private static final AtomicBoolean keepFirstQueued = new AtomicBoolean();
+    /** Serializes ShortcutManager updates so concurrent background runs don't interleave. */
+    private static final Object SHORTCUT_LOCK = new Object();
+    /** Cached adaptive icon bitmap so repeated shortcut updates don't re-allocate a 432x432 bitmap. */
+    private static volatile Bitmap cachedShortcutIcon;
 
     private SettingsEntry() {
     }
@@ -158,6 +164,8 @@ public final class SettingsEntry {
                 callbacksRegistered = true;
             }
             TextSize.application(context);
+            if (PatchFamily.Capability.BLOG_VIEWER.installed()) BlogViewerPages.registerMemoryCallbacks(context);
+            if (PatchFamily.Capability.IMAGE_SIZES.installed()) SharperImages.registerMemoryCallbacks(context);
             // Before the settings are ready, reading the marker would load them with no context.
             if (Utils.settingsReady()) ReopenSettingsAfterRestart.reopenIfPending(SettingsEntry::reopenOn);
         } catch (Exception ex) {
@@ -217,28 +225,30 @@ public final class SettingsEntry {
      * Package-visible for tests.
      */
     static void publishShortcutNow(Context app) {
-        try {
-            ShortcutManager manager = app.getSystemService(ShortcutManager.class);
-            if (manager == null) return;
-            String longLabel = L10n.t(app, "HushTumblr settings");
-            // Set before the attempt, so a shortcut that can't be pushed isn't tried on every screen.
-            publishedLabel = longLabel;
-            int choices = menuChoices();
-            publishedChoices = choices;
-            if ((choices & HIDE_PEOPLE) != 0) removePeople(manager);
-            if ((choices & HIDE_OURS) != 0) {
-                removeOurs(manager);
-                return;
+        synchronized (SHORTCUT_LOCK) {
+            try {
+                ShortcutManager manager = app.getSystemService(ShortcutManager.class);
+                if (manager == null) return;
+                String longLabel = L10n.t(app, "HushTumblr settings");
+                // Set before the attempt, so a shortcut that can't be pushed isn't tried on every screen.
+                publishedLabel = longLabel;
+                int choices = menuChoices();
+                publishedChoices = choices;
+                if ((choices & HIDE_PEOPLE) != 0) removePeople(manager);
+                if ((choices & HIDE_OURS) != 0) {
+                    removeOurs(manager);
+                    return;
+                }
+                ShortcutInfo existing = ours(manager);
+                // One labelled in another language, behind Tumblr's own, or published before the
+                // shortcut cleared the task, is pushed again below.
+                if (existing != null && existing.getRank() == 0 && startsAfresh(existing)
+                        && longLabel.contentEquals(existing.getLongLabel())) return;
+                push(manager, shortcut(app, longLabel), existing != null);
+                Logger.printInfo(() -> "Settings entry: launcher shortcut published");
+            } catch (Exception ex) {
+                Logger.printException(() -> "Settings entry: could not publish the shortcut", ex);
             }
-            ShortcutInfo existing = ours(manager);
-            // One labelled in another language, behind Tumblr's own, or published before the
-            // shortcut cleared the task, is pushed again below.
-            if (existing != null && existing.getRank() == 0 && startsAfresh(existing)
-                    && longLabel.contentEquals(existing.getLongLabel())) return;
-            push(manager, shortcut(app, longLabel), existing != null);
-            Logger.printInfo(() -> "Settings entry: launcher shortcut published");
-        } catch (Exception ex) {
-            Logger.printException(() -> "Settings entry: could not publish the shortcut", ex);
         }
     }
 
@@ -249,25 +259,27 @@ public final class SettingsEntry {
      * tests.
      */
     static void keepFirstNow(Context app) {
-        try {
-            ShortcutManager manager = app.getSystemService(ShortcutManager.class);
-            if (manager == null) return;
-            if ((menuChoices() & HIDE_OURS) != 0) {
-                removeOurs(manager);
-                return;
+        synchronized (SHORTCUT_LOCK) {
+            try {
+                ShortcutManager manager = app.getSystemService(ShortcutManager.class);
+                if (manager == null) return;
+                if ((menuChoices() & HIDE_OURS) != 0) {
+                    removeOurs(manager);
+                    return;
+                }
+                ShortcutInfo existing = ours(manager);
+                if (existing == null) {
+                    publishShortcutNow(app);
+                    return;
+                }
+                final int rank = existing.getRank();
+                if (rank == 0) return;
+                CharSequence label = existing.getLongLabel();
+                push(manager, shortcut(app, label != null ? label : L10n.t(app, "HushTumblr settings")), true);
+                Logger.printInfo(() -> "Settings entry: launcher shortcut moved back in front from rank " + rank);
+            } catch (Exception ex) {
+                Logger.printException(() -> "Settings entry: could not put the shortcut back in front", ex);
             }
-            ShortcutInfo existing = ours(manager);
-            if (existing == null) {
-                publishShortcutNow(app);
-                return;
-            }
-            final int rank = existing.getRank();
-            if (rank == 0) return;
-            CharSequence label = existing.getLongLabel();
-            push(manager, shortcut(app, label != null ? label : L10n.t(app, "HushTumblr settings")), true);
-            Logger.printInfo(() -> "Settings entry: launcher shortcut moved back in front from rank " + rank);
-        } catch (Exception ex) {
-            Logger.printException(() -> "Settings entry: could not put the shortcut back in front", ex);
         }
     }
 
@@ -692,23 +704,30 @@ public final class SettingsEntry {
 
     /**
      * A disc in the screen's accent blue with a white "H" on black, drawn so the shortcut needs no
-     * resource in Tumblr's APK.
+     * resource in Tumblr's APK. Cached across calls since the icon is immutable.
      */
-    private static Bitmap shortcutIcon() {
-        final int size = 432; // Adaptive icon canvas: 108dp at xxxhdpi.
-        Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(bitmap);
-        canvas.drawColor(Color.BLACK);
-        Paint disc = new Paint(Paint.ANTI_ALIAS_FLAG);
-        disc.setColor(0xFF236BE7);
-        canvas.drawCircle(size / 2f, size / 2f, size * 0.30f, disc);
-        Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
-        text.setColor(Color.WHITE);
-        text.setTextAlign(Paint.Align.CENTER);
-        text.setTypeface(Typeface.DEFAULT_BOLD);
-        text.setTextSize(size * 0.24f);
-        Paint.FontMetrics metrics = text.getFontMetrics();
-        canvas.drawText("H", size / 2f, size / 2f - (metrics.ascent + metrics.descent) / 2f, text);
-        return bitmap;
+    static Bitmap shortcutIcon() {
+        Bitmap cached = cachedShortcutIcon;
+        if (cached != null && !cached.isRecycled()) return cached;
+        synchronized (SHORTCUT_LOCK) {
+            cached = cachedShortcutIcon;
+            if (cached != null && !cached.isRecycled()) return cached;
+            final int size = 432; // Adaptive icon canvas: 108dp at xxxhdpi.
+            Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bitmap);
+            canvas.drawColor(Color.BLACK);
+            Paint disc = new Paint(Paint.ANTI_ALIAS_FLAG);
+            disc.setColor(0xFF236BE7);
+            canvas.drawCircle(size / 2f, size / 2f, size * 0.30f, disc);
+            Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
+            text.setColor(Color.WHITE);
+            text.setTextAlign(Paint.Align.CENTER);
+            text.setTypeface(Typeface.DEFAULT_BOLD);
+            text.setTextSize(size * 0.24f);
+            Paint.FontMetrics metrics = text.getFontMetrics();
+            canvas.drawText("H", size / 2f, size / 2f - (metrics.ascent + metrics.descent) / 2f, text);
+            cachedShortcutIcon = bitmap;
+            return bitmap;
+        }
     }
 }

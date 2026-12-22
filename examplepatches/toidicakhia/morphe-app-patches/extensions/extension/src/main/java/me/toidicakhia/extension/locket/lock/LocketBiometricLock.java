@@ -56,6 +56,7 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
@@ -495,7 +496,7 @@ public final class LocketBiometricLock {
             column.setPaddingRelative(basePadH, basePadV, basePadH, basePadV);
 
             TextView title = new TextView(activity);
-            title.setText("Locket is locked");
+            title.setText(LocketStrings.t("locket.locket_is_locked"));
             title.setTextColor(LocketUiKit.COLOR_TEXT_PRIMARY);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f);
             title.setTypeface(LocketFonts.brandBold(activity));
@@ -507,8 +508,8 @@ public final class LocketBiometricLock {
             hint.setTag(HINT_TAG);
             hint.setText(
                     Build.VERSION.SDK_INT >= 30
-                            ? "Unlock with fingerprint, face, or your device PIN."
-                            : "Unlock with fingerprint or face.");
+                            ? LocketStrings.t("locket.unlock_with_fingerprint_face_or_your_device_pin")
+                            : LocketStrings.t("locket.unlock_with_fingerprint_or_face"));
             hint.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
             hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
             hint.setTypeface(LocketFonts.brandRegular(activity));
@@ -519,9 +520,9 @@ public final class LocketBiometricLock {
             hintLp.topMargin = LocketUiKit.dp(activity, 8);
             column.addView(hint, hintLp);
 
-            TextView unlockBtn = LocketUiKit.buildModalButton(activity, "Unlock",
+            TextView unlockBtn = LocketUiKit.buildModalButton(activity, LocketStrings.t("locket.unlock"),
                     LocketUiKit.BUTTON_PRIMARY, () -> prompt(activity));
-            unlockBtn.setContentDescription("Unlock Locket");
+            unlockBtn.setContentDescription(LocketStrings.t("locket.unlock_locket"));
             LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT);
             buttonParams.topMargin = LocketUiKit.dp(activity, 24);
@@ -678,11 +679,11 @@ public final class LocketBiometricLock {
         }
         cancelActivePrompt();
         BiometricPrompt.Builder builder = new BiometricPrompt.Builder(activity)
-                .setTitle("Unlock Locket")
+                .setTitle(LocketStrings.t("locket.unlock_locket"))
                 .setSubtitle(
                         Build.VERSION.SDK_INT >= 30
-                                ? "Use fingerprint, face, or device PIN"
-                                : "Use fingerprint or face");
+                                ? LocketStrings.t("locket.use_fingerprint_face_or_device_pin")
+                                : LocketStrings.t("locket.use_fingerprint_or_face"));
         boolean hasStrongBiometric = true;
         if (Build.VERSION.SDK_INT >= 30) {
             BiometricManager biometricManager = activity.getSystemService(BiometricManager.class);
@@ -703,7 +704,8 @@ public final class LocketBiometricLock {
                                 "LocketBiometricLock",
                                 "Authenticator temporarily unavailable (status " + canAuth
                                         + "); keeping lock screen active");
-                        updateHint(activity, "Authentication temporarily unavailable. Tap Unlock to retry.");
+                        updateHint(activity, LocketStrings.t(
+                                "locket.authentication_temporarily_unavailable_tap_unlock_to_retry"));
                     }
                     return;
                 }
@@ -718,7 +720,8 @@ public final class LocketBiometricLock {
                     : BiometricManager.Authenticators.DEVICE_CREDENTIAL;
             builder.setAllowedAuthenticators(allowedAuthenticators);
         } else {
-            builder.setNegativeButton("Cancel", activity.getMainExecutor(), (executor, click) -> {});
+            builder.setNegativeButton(LocketStrings.t("locket.cancel"), activity.getMainExecutor(),
+                    (executor, click) -> {});
         }
 
         if (Build.VERSION.SDK_INT >= 30 && !hasStrongBiometric) {
@@ -728,7 +731,8 @@ public final class LocketBiometricLock {
                 builder.build().authenticate(signal, activity.getMainExecutor(), createAuthCallback(activity, false));
             } catch (Throwable error) {
                 LocketLogger.e("LocketBiometricLock", "Device credential prompt failed to start", error);
-                updateHint(activity, "Could not start authentication. Tap Unlock to retry.");
+                updateHint(activity, LocketStrings.t(
+                        "locket.could_not_start_authentication_tap_unlock_to_retry"));
             }
             return;
         }
@@ -738,7 +742,7 @@ public final class LocketBiometricLock {
             cipher = createAuthCipher();
         } catch (Exception e) {
             LocketLogger.w("LocketBiometricLock", "Cipher setup failed: " + e);
-            updateHint(activity, "Authentication setup failed. Tap Unlock to retry.");
+            updateHint(activity, LocketStrings.t("locket.authentication_setup_failed_tap_unlock_to_retry"));
             return;
         }
 
@@ -750,7 +754,7 @@ public final class LocketBiometricLock {
                             activity.getMainExecutor(), createAuthCallback(activity, true));
         } catch (Throwable error) {
             LocketLogger.e("LocketBiometricLock", "Biometric prompt failed to start", error);
-            updateHint(activity, "Could not start authentication. Tap Unlock to retry.");
+            updateHint(activity, LocketStrings.t("locket.could_not_start_authentication_tap_unlock_to_retry"));
         }
     }
 
@@ -768,7 +772,7 @@ public final class LocketBiometricLock {
                             || result.getCryptoObject() == null
                             || result.getCryptoObject().getCipher() == null) {
                         LocketLogger.w("LocketBiometricLock", "Auth succeeded without a crypto object; not unlocking");
-                        updateHint(activity, "Verification failed. Tap Unlock to retry.");
+                        updateHint(activity, LocketStrings.t("locket.verification_failed_tap_unlock_to_retry"));
                         return;
                     }
 
@@ -777,7 +781,7 @@ public final class LocketBiometricLock {
                         activity.runOnUiThread(() -> unlock(activity));
                     } else {
                         LocketLogger.w("LocketBiometricLock", "Empty cipher proof; not unlocking");
-                        updateHint(activity, "Verification failed. Tap Unlock to retry.");
+                        updateHint(activity, LocketStrings.t("locket.verification_failed_tap_unlock_to_retry"));
                     }
                 } catch (Exception e) {
                     if (e instanceof KeyPermanentlyInvalidatedException) {
@@ -786,7 +790,7 @@ public final class LocketBiometricLock {
                         activity.runOnUiThread(() -> prompt(activity));
                     } else {
                         LocketLogger.w("LocketBiometricLock", "Cipher proof failed: " + e);
-                        updateHint(activity, "Verification failed. Tap Unlock to retry.");
+                        updateHint(activity, LocketStrings.t("locket.verification_failed_tap_unlock_to_retry"));
                     }
                 }
             }
@@ -799,8 +803,8 @@ public final class LocketBiometricLock {
                     activity.runOnUiThread(() -> unlock(activity));
                 } else {
                     String message = (errString != null && errString.length() > 0)
-                            ? errString + " Tap Unlock to retry."
-                            : "Authentication failed. Tap Unlock to retry.";
+                            ? LocketStrings.t("locket.s_tap_unlock_to_retry", errString)
+                            : LocketStrings.t("locket.authentication_failed_tap_unlock_to_retry");
                     updateHint(activity, message);
                 }
             }

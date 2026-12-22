@@ -9,6 +9,7 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.execute
 import app.morphe.patches.pinterest.misc.extension.PINTEREST_APPLICATION
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -48,7 +49,7 @@ class SettingsIntentHooksTest {
             val original = classes.single { it.type == type }.methods.single {
                 it.name == "onNewIntent" && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Intent;")
             }.implementation!!
-            val patched = context.declaredInHierarchy(type, "onNewIntent", "Landroid/content/Intent;")
+            val patched = context.asCurrent { declaredInHierarchy(type, "onNewIntent", "Landroid/content/Intent;") }
                 .implementation!!.instructions.toList()
             val hook = patched.first()
             val where = "$label: $type.onNewIntent"

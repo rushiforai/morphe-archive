@@ -1,8 +1,9 @@
 package me.toidicakhia.patches.gnav.account
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -31,7 +32,7 @@ internal object MainActivityOnResumeForcedSignOutFingerprint : Fingerprint(
     parameters = emptyList(), strings = listOf("signed_out_elsewhere"))
 
 @Suppress("unused")
-val gnavDisableForcedSignOutPatch = bytecodePatch(
+val gnavDisableForcedSignOutPatch = patch(
     name = "Ignore single-device forced sign-out",
     description = "Prevents forced sign-out banners and local session wipes when using the same account across multiple devices.",
     default = true,

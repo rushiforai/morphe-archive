@@ -1,8 +1,9 @@
 package me.toidicakhia.patches.gnav.watch
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -23,11 +24,12 @@ private const val HAS_SIGNING_CERT_DESCRIPTOR =
     "Landroid/content/pm/PackageManager;->hasSigningCertificate(Ljava/lang/String;[BI)Z"
 private val PACKAGE_GUARD_METHODS = setOf("getPackagesForUid", "getPackageInfo",
     "getApplicationInfo", "resolveContentProvider")
+// Exclude GOTO so early-exit jumps and cert-decode loop back-edges don't mask a prior guard.
 private val UNCONDITIONAL_CONTROL_TRANSFER = setOf(Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_WIDE,
-    Opcode.RETURN_OBJECT, Opcode.THROW, Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
+    Opcode.RETURN_OBJECT, Opcode.THROW)
 
 @Suppress("unused")
-val gnavUnlockHuaweiHealthPatch = bytecodePatch(
+val gnavUnlockHuaweiHealthPatch = patch(
     name = "Unlock Huawei Health host",
     description = "Allows modded or alternate-signed Huawei Health hosts for voice reply, watch language compatibility, and notification integration while preserving package-name and installation checks.",
     default = true,
@@ -87,6 +89,12 @@ internal fun patchHuaweiHealthSigningMethod(method: MutableMethod): Int {
     if (callIndices.isEmpty()) return 0
 
     val tryRanges = impl.tryBlocks.map { it.startCodeAddress to (it.startCodeAddress + it.codeUnitCount) }
+    val codeOffsets = IntArray(insns.size)
+    var runningOffset = 0
+    for (i in insns.indices) {
+        codeOffsets[i] = runningOffset
+        runningOffset += insns[i].codeUnits
+    }
 
     for (callIdx in callIndices.asReversed()) {
         val moveResultIdx = callIdx + 1
@@ -110,8 +118,8 @@ internal fun patchHuaweiHealthSigningMethod(method: MutableMethod): Int {
         if (isGuarded) {
             method.setRegisterConstAfter(moveResultIdx, 1)
         } else {
-            val callCodeOffset = (0 until callIdx).sumOf { insns[it].codeUnits }
-            val moveResultCodeOffset = callCodeOffset + insns[callIdx].codeUnits
+            val callCodeOffset = codeOffsets[callIdx]
+            val moveResultCodeOffset = codeOffsets[moveResultIdx]
             val afterMoveResultOffset = moveResultCodeOffset + insns[moveResultIdx].codeUnits
             val inTryBlock = tryRanges.any { (start, end) ->
                 callCodeOffset in start until end &&

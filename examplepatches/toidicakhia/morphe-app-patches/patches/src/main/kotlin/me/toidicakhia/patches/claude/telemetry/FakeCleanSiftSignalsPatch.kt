@@ -4,9 +4,10 @@
  */
 package me.toidicakhia.patches.claude.telemetry
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
 
@@ -150,7 +151,7 @@ private fun serviceListDumpSmali(owner: String): String =
     """.trimIndent()
 
 @Suppress("unused")
-val claudeFakeCleanSiftSignalsPatch = bytecodePatch(
+val claudeFakeCleanSiftSignalsPatch = patch(
     name = "Fake clean Sift device signals",
     description = "Reports clean values for Sift's risk signals (no root evidence, " +
         "no emulator artefacts, no VPN/proxy/ADB/debugger, release build tags) " +

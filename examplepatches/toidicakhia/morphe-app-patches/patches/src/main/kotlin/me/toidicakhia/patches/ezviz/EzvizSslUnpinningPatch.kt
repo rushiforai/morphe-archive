@@ -1,10 +1,10 @@
 package me.toidicakhia.patches.ezviz
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.getFreeRegisterProvider
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.returnEarly
@@ -18,7 +18,7 @@ import me.toidicakhia.patches.util.addUserTrustAnchors
 private const val PATCH = "Bypass SSL pinning"
 private const val NETWORK_SECURITY_CONFIG = "res/xml/network_security_config.xml"
 
-private val trustUserCertificatesPatch = resourcePatch(description = "Trust user-added certificates") {
+private val trustUserCertificatesPatch = patch(description = "Trust user-added certificates") {
     execute {
         document(NETWORK_SECURITY_CONFIG).use { config ->
             config.addUserTrustAnchors(createIfMissing = false)
@@ -61,7 +61,7 @@ internal fun MutableMethod.injectLegacySslBeforeBuild() {
 }
 
 @Suppress("unused")
-val ezvizSslUnpinningPatch = bytecodePatch(name = PATCH,
+val ezvizSslUnpinningPatch = patch(name = PATCH,
     description = "Bypasses certificate pinning and trusts user-installed certificates for TLS inspection.",
     default = false) {
     compatibleWith(EZVIZ_COMPATIBILITY, EZVIZ_XAPK_COMPATIBILITY)

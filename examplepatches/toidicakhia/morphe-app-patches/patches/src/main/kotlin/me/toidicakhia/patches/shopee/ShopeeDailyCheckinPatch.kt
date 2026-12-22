@@ -19,11 +19,12 @@
  */
 package me.toidicakhia.patches.shopee
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.Constants
 
 @Suppress("unused")
-val shopeeDailyCheckinPatch = resourcePatch(
+val shopeeDailyCheckinPatch = patch(
     name = "Daily check-in",
     description = "Press an available daily check-in control on the live Shopee VN Coins page once per run (VI+EN). Skips already-claimed days and paid/redeem controls. Based on Nity Mods (AGPL-3.0-or-later).",
     default = true,
@@ -32,7 +33,7 @@ val shopeeDailyCheckinPatch = resourcePatch(
     dependsOn(shopeeFarmAssistantPatch)
 
     execute {
-        get("assets/shopee-farm/checkin-enabled", copy = false).apply {
+        resourceFile("assets/shopee-farm/checkin-enabled", copy = false).apply {
             parentFile?.mkdirs()
             writeText("1")
         }

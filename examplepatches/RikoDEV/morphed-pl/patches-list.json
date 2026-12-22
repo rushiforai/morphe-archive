@@ -1,7 +1,39 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "patches": [
+    {
+      "name": "Auto Shakeomat",
+      "description": "Plays the Shakeomat as soon as its screen opens, so there is no need to shake the phone or tap the button.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.jmpolska.clos0.mojabiedronka",
+          "name": "Moja Biedronka",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#E30613",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.27.0",
+              "versionCodes": {
+                "ARM64_V8A": 8411,
+                "ARMEABI_V7A": 8411,
+                "X86_64": 8411,
+                "X86": 8411
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Auto claim coupons",
       "description": "Activates every coupon that needs no article choice as soon as the coupon list loads. Each activation is the app's own \"Activate\" action, and refusals stay silent.",
@@ -179,6 +211,38 @@
               "version": "26.09.01 (G)",
               "versionCodes": {
                 "ARM64_V8A": 1037
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block telemetry",
+      "description": "Blocks Firebase Analytics, Crashlytics and Performance, Sentry, the app's own analytics event dispatcher and removes the advertising ID permissions. Push notifications are left on.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.jmpolska.clos0.mojabiedronka",
+          "name": "Moja Biedronka",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#E30613",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.27.0",
+              "versionCodes": {
+                "ARM64_V8A": 8411,
+                "ARMEABI_V7A": 8411,
+                "X86_64": 8411,
+                "X86": 8411
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1185,6 +1249,38 @@
       "options": []
     },
     {
+      "name": "Hide Wrapped",
+      "description": "Removes the yearly Wrapped summary card from the home screen.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.jmpolska.clos0.mojabiedronka",
+          "name": "Moja Biedronka",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#E30613",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.27.0",
+              "versionCodes": {
+                "ARM64_V8A": 8411,
+                "ARMEABI_V7A": 8411,
+                "X86_64": 8411,
+                "X86": 8411
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide ads",
       "description": "Removes the advertising banners from the home feed, search results, ad pages and job offers, and blocks interstitial ads, in the native and the Flutter screens.",
       "default": true,
@@ -1230,6 +1326,38 @@
               "version": "5.191.4",
               "versionCodes": {
                 "ARM64_V8A": 8529
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide extra carousels",
+      "description": "Removes the product and offer carousels from the home screen, except the first one, which holds the Shakeomat. The coupons and offers screens are unchanged.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.jmpolska.clos0.mojabiedronka",
+          "name": "Moja Biedronka",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#E30613",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.27.0",
+              "versionCodes": {
+                "ARM64_V8A": 8411,
+                "ARMEABI_V7A": 8411,
+                "X86_64": 8411,
+                "X86": 8411
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1647,6 +1775,38 @@
     },
     {
       "name": "Hide leaflets",
+      "description": "Removes the leaflets (gazetki) carousel from the home screen.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.jmpolska.clos0.mojabiedronka",
+          "name": "Moja Biedronka",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#E30613",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.27.0",
+              "versionCodes": {
+                "ARM64_V8A": 8411,
+                "ARMEABI_V7A": 8411,
+                "X86_64": 8411,
+                "X86": 8411
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide leaflets",
       "description": "Removes the leaflet (brochures and digital leaflet) carousels from the home screen.",
       "default": true,
       "category": null,
@@ -1718,6 +1878,38 @@
               "version": "17.14.25",
               "versionCodes": {
                 "ARM64_V8A": 1470410462
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide loyalty card",
+      "description": "Removes the loyalty (Moja Biedronka card and points) section from the home screen.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.jmpolska.clos0.mojabiedronka",
+          "name": "Moja Biedronka",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#E30613",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.27.0",
+              "versionCodes": {
+                "ARM64_V8A": 8411,
+                "ARMEABI_V7A": 8411,
+                "X86_64": 8411,
+                "X86": 8411
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2240,6 +2432,38 @@
       "options": []
     },
     {
+      "name": "Hide promo banners",
+      "description": "Removes the promo banners (BH banner) from the home screen.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.jmpolska.clos0.mojabiedronka",
+          "name": "Moja Biedronka",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#E30613",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.27.0",
+              "versionCodes": {
+                "ARM64_V8A": 8411,
+                "ARMEABI_V7A": 8411,
+                "X86_64": 8411,
+                "X86": 8411
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide promo banners and messages",
       "description": "Removes Lidl's promo banners, video banners and the home message from the home screen.",
       "default": true,
@@ -2463,6 +2687,38 @@
     },
     {
       "name": "Hide sponsored ads",
+      "description": "Removes the sponsored ad slot from the home screen. Its ad request and impression tracking are never made.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.jmpolska.clos0.mojabiedronka",
+          "name": "Moja Biedronka",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#E30613",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.27.0",
+              "versionCodes": {
+                "ARM64_V8A": 8411,
+                "ARMEABI_V7A": 8411,
+                "X86_64": 8411,
+                "X86": 8411
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide sponsored ads",
       "description": "Removes the sponsored brand deal slots (brandDeals_slot_a and brandDeals_slot_b) from the home screen. Their ad requests and view tracking are never made.",
       "default": true,
       "category": null,
@@ -2534,6 +2790,38 @@
               "version": "17.14.25",
               "versionCodes": {
                 "ARM64_V8A": 1470410462
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide store header",
+      "description": "Removes the store section (your store, opening hours) from the home screen.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.jmpolska.clos0.mojabiedronka",
+          "name": "Moja Biedronka",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#E30613",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.27.0",
+              "versionCodes": {
+                "ARM64_V8A": 8411,
+                "ARMEABI_V7A": 8411,
+                "X86_64": 8411,
+                "X86": 8411
               },
               "isExperimental": false,
               "minSdk": null,
@@ -2629,6 +2917,38 @@
     },
     {
       "name": "Hide stories",
+      "description": "Removes the stories row from the home screen.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.jmpolska.clos0.mojabiedronka",
+          "name": "Moja Biedronka",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#E30613",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.27.0",
+              "versionCodes": {
+                "ARM64_V8A": 8411,
+                "ARMEABI_V7A": 8411,
+                "X86_64": 8411,
+                "X86": 8411
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide stories",
       "description": "Removes the Instagram-style stories row at the top of the home screen.",
       "default": true,
       "category": null,
@@ -2649,6 +2969,38 @@
                 "ARMEABI_V7A": 87591,
                 "X86_64": 87591,
                 "X86": 87591
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide what's new",
+      "description": "Removes the What's new section from the home screen.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pl.jmpolska.clos0.mojabiedronka",
+          "name": "Moja Biedronka",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#E30613",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.27.0",
+              "versionCodes": {
+                "ARM64_V8A": 8411,
+                "ARMEABI_V7A": 8411,
+                "X86_64": 8411,
+                "X86": 8411
               },
               "isExperimental": false,
               "minSdk": null,

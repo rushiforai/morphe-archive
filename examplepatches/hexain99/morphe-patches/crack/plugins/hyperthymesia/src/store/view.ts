@@ -1,0 +1,121 @@
+// The prepared view of one room: what its chain and pinned releases select, less what links to
+// something no longer there, and an index over what is left. Readers get the view and never the rows
+// it was made from, so nothing that was filtered out can show up in a search, a count, or a label.
+import type { Attached, StoredRole } from './facts.ts';
+import type { Candidate } from './graph.ts';
+import { indexEntries, type SearchIndex } from './search.ts';
+
+export interface Entry {
+  revision: number;
+  nodeId: string;
+  kind: string;
+  title: string;
+  body: string;
+  /** Where the entry is from, for the player to read: the title of its collection, or the chat. */
+  source: string;
+  /** Words the entry is also found by. Never shown or sent. */
+  cues?: readonly string[];
+  /** The hashes of the messages a learned entry cites. */
+  cites?: readonly string[];
+  /** Whether later turns can change what the entry says: a state, or a promise still open. */
+  mutable?: boolean;
+  /** The collection a rule is from. */
+  collectionId?: string;
+}
+
+/** A row the room may show, with what it links to, for the learner to tell a model what is known. */
+export interface Known extends Candidate {
+  roles: readonly StoredRole[];
+}
+
+export interface RoomView extends SearchIndex {
+  chatId: string;
+  /** In the order the entries were first written. */
+  entries: readonly Entry[];
+  /** What the room learned from its chat and may show, whether or not it is an entry. */
+  known: readonly Known[];
+  /**
+   * The entries one role away from the entry, in either direction, in the order they were first
+   * written. A role that pins what its target said links the two only while the target still says it.
+   */
+  linked(entry: Entry): readonly Entry[];
+}
+
+export const LEARNED_SOURCE = '대화에서 배움';
+/** The phases in which a promise no longer binds. */
+export const CLOSED_PHASES: readonly string[] = ['fulfilled', 'abandoned'];
+
+const NOTHING: Attached = { roles: new Map(), cues: new Map() };
+
+/**
+ * The view of the room. A row that links to a node the room no longer holds does not pass. A promise
+ * that was kept or dropped is no entry, so its terms never read as still owed, and neither is a row
+ * that only says something about another: a promise's phase, or who is who. The index and the links
+ * between entries are built from what passed.
+ */
+export function prepareView(
+  chatId: string,
+  candidates: readonly Candidate[],
+  attached: Attached = NOTHING,
+): RoomView {
+  const shown = new Set(candidates.map((candidate) => candidate.nodeId));
+  const rolesOf = (candidate: Candidate) => attached.roles.get(candidate.revision) || [];
+  const visible = candidates.filter((candidate) =>
+    rolesOf(candidate).every((role) => shown.has(role.target)),
+  );
+  const closed = new Set(
+    visible.flatMap((candidate) =>
+      candidate.predicate === 'phase' && CLOSED_PHASES.includes(candidate.value || '')
+        ? rolesOf(candidate)
+            .filter((role) => role.name === 'subject')
+            .map((role) => role.target)
+        : [],
+    ),
+  );
+  const entries = visible
+    .filter(
+      (candidate) =>
+        candidate.predicate !== 'phase' &&
+        candidate.predicate !== 'identity' &&
+        !closed.has(candidate.nodeId),
+    )
+    .map((candidate): Entry => {
+      const authored = candidate.origin === 'authored';
+      const entry: Entry = {
+        revision: candidate.revision,
+        nodeId: candidate.nodeId,
+        kind: candidate.kind,
+        title: candidate.title,
+        body: candidate.body,
+        source: authored ? candidate.source : LEARNED_SOURCE,
+      };
+      const cues = attached.cues.get(candidate.revision);
+      if (cues?.length) entry.cues = cues;
+      const cites = attached.cites?.get(candidate.revision);
+      if (cites?.length) entry.cites = cites;
+      if (candidate.collectionId) entry.collectionId = candidate.collectionId;
+      if (!authored && (candidate.kind === 'state' || candidate.kind === 'promise'))
+        entry.mutable = true;
+      return entry;
+    });
+  const known = visible
+    .filter((candidate) => candidate.origin !== 'authored')
+    .map((candidate): Known => ({ ...candidate, roles: rolesOf(candidate) }));
+  const byNode = new Map(entries.map((entry) => [entry.nodeId, entry]));
+  const links = new Map<Entry, Set<Entry>>(entries.map((entry) => [entry, new Set()]));
+  for (const entry of entries) {
+    for (const role of attached.roles.get(entry.revision) || []) {
+      const target = byNode.get(role.target);
+      if (
+        !target ||
+        target === entry ||
+        (role.exactRev !== null && role.exactRev !== target.revision)
+      )
+        continue;
+      links.get(entry)?.add(target);
+      links.get(target)?.add(entry);
+    }
+  }
+  const linked = (entry: Entry) => entries.filter((other) => links.get(entry)?.has(other));
+  return { chatId, entries, known, linked, ...indexEntries(entries) };
+}

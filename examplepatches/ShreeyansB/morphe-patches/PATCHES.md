@@ -1,6 +1,16 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.1.0** (`main`) · **3 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.3.0** (`main`) · **4 patches** across **2 apps** · back to [README](README.md)
+
+---
+
+## Aerium (com.aeriumbrowser.android)
+
+**Supported versions:** `160.0.8195.15`
+
+| Patch | Details |
+|---|---|
+| **Restore tab groups** | Restores creating tab groups, which Aerium removed: "Open in new tab in group" when long-pressing a link, "Add tab to new group" or "Add tab to group" when long-pressing a tab in the Grid tab switcher, and dropping a tab on another tab or group in the Grid tab switcher to group them. |
 
 ---
 

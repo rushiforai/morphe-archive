@@ -1,0 +1,515 @@
+// The memory graph in the plugin's database (schema.ts): collections of authored rules, each a chain
+// of releases, and rooms, each a chain of checkpoints that pin the releases the room uses. Nothing
+// stored is updated but the two kinds of head, a collection's and a room's, and a head moves only
+// when it is still the one the writer read. What no room reads any more is deleted (sweep.ts).
+import { and, eq } from 'drizzle-orm/sql';
+import {
+  checkpoint,
+  type CheckpointCause,
+  collection,
+  extractionWork,
+  node,
+  pin,
+  revision,
+  room,
+} from '../schema.ts';
+import { chainHash } from '../learn/history.ts';
+import type { Orm } from '../../../lib/database.ts';
+
+export interface Collection {
+  id: string;
+  title: string;
+  /** Its newest release. */
+  head: number;
+}
+
+/** A rule as a release holds it. */
+export interface Rule {
+  nodeId: string;
+  revision: number;
+  title: string;
+  body: string;
+}
+
+/** What the player writes: a new rule, or with `nodeId` the next version of one. */
+export interface RuleDraft {
+  nodeId?: string;
+  title: string;
+  body: string;
+}
+
+/** A room's head as a writer read it. */
+export interface RoomHead {
+  chatId: string;
+  head: number;
+  historyRev: string;
+}
+
+/** A row the room's chain and its pinned releases select, before the view decides what is an entry. */
+export interface Candidate {
+  revision: number;
+  nodeId: string;
+  kind: string;
+  predicate: string;
+  origin: string;
+  title: string;
+  body: string;
+  /** What a state holds, or null. */
+  value: string | null;
+  /** The message position that supports the row, 0 for an authored one. */
+  pos: number;
+  /** The title of the collection the row is a rule of, or '' for a row of the room's own chain. */
+  source: string;
+  /** How many earlier revisions of the node the room's chain and pinned releases hold. */
+  earlier: number;
+  /** The collection the row is a rule of, or null. */
+  collectionId: string | null;
+  /** Whether the player changed the row by hand. */
+  edited: boolean;
+}
+
+const STALE_HEAD = 'StaleHead';
+
+/** The error of a head that was not the one the writer read: something else moved it first. */
+export function staleHead(message: string): Error {
+  return Object.assign(new Error(message), { name: STALE_HEAD });
+}
+
+/** Whether a write failed only because the head had moved. Read again and retry. */
+export const isStaleHead = (error: unknown): boolean =>
+  error instanceof Error && error.name === STALE_HEAD;
+
+/** A checkpoint of a chain, with what it holds, for the room's change history. */
+export interface Step {
+  id: number;
+  parentId: number | null;
+  /** When it was written. */
+  at: number;
+  /** What wrote it, or null for a room's empty root and a collection's release. */
+  cause: CheckpointCause | null;
+  throughPos: number;
+  /** Whether it is a batch learned from the chat. */
+  learned: boolean;
+  /** For a rewind, the head the room left. */
+  rewoundFrom: number | null;
+  /** For a learned batch, the model's summary of what it learned, or ''. */
+  summary: string;
+  /** The collections it turns on, to another release, or with null off. */
+  pins: { collectionId: string; release: number | null }[];
+}
+
+export interface Graph {
+  collections(): Promise<Collection[]>;
+  createCollection(title: string): Promise<Collection>;
+  renameCollection(id: string, title: string): Promise<void>;
+  /** The rules a release holds, whoever may see them, in the order they were first written. */
+  rules(release: number): Promise<Rule[]>;
+  /** Adds a release with the rule in it. Resolves to the collection with its new head. */
+  putRule(from: Collection, draft: RuleDraft): Promise<Collection>;
+  /** Adds a release without the rule. */
+  removeRule(from: Collection, nodeId: string): Promise<Collection>;
+  /** The room's head, or null for a room nothing was stored for. */
+  room(chatId: string): Promise<RoomHead | null>;
+  /** The release of each collection the room uses, by collection ID. */
+  pins(chatId: string): Promise<Map<string, number>>;
+  /**
+   * Makes the room use `release` of the collection, or with null stop using the collection, by
+   * adding a checkpoint to the room's chain. `from` is the head the caller read, null for a room
+   * without one. Rejects with a stale head (`isStaleHead`) when the room has moved on.
+   */
+  pin(
+    chatId: string,
+    from: RoomHead | null,
+    collectionId: string,
+    release: number | null,
+  ): Promise<RoomHead>;
+  /**
+   * Starts the room's chain again from the checkpoint `onto`, which another chain may share, or
+   * with null from nothing: after a rewrite of the chat, from the last checkpoint the chat still
+   * matches, and for a fork, from the checkpoint it verified. `from` is the head the caller read,
+   * null for a room without one. A room that had a head keeps the releases it used, as one more
+   * checkpoint; a room without one uses those of `onto`. The room gets a new history revision and
+   * loses its attempt's ticket, so nothing started on the old chain can commit. Nothing is copied
+   * or deleted, and no other room's head moves. A `rewind` adds a checkpoint after `onto` that
+   * records the head the room left, holding the kept releases if they differ. Rejects with a stale
+   * head (`isStaleHead`).
+   */
+  rebase(
+    chatId: string,
+    from: RoomHead | null,
+    onto: number | null,
+    rewind?: boolean,
+  ): Promise<RoomHead>;
+  /**
+   * Starts the room's chain again from nothing, as a root that holds the releases the room used and
+   * counts as learned through no message, so the room learns its chat from the start and never
+   * takes up a checkpoint another chat learned. `from` is the head the caller read, null for a room
+   * without one. Like `rebase`, it copies and deletes nothing and moves no other room's head.
+   * Rejects with a stale head (`isStaleHead`).
+   */
+  reset(chatId: string, from: RoomHead | null): Promise<RoomHead>;
+  /** The rows the room's chain and its pinned releases select. Only store/view.ts reads them. */
+  candidates(chatId: string): Promise<Candidate[]>;
+  /** The rows the chain that ends at the checkpoint selects, as `candidates` would for a room whose head it is. */
+  candidatesAt(checkpointId: number): Promise<Candidate[]>;
+  /** The chain that ends at the checkpoint, newest first. */
+  chain(checkpointId: number): Promise<Step[]>;
+}
+
+/** A chain, newest first from the checkpoint `start` selects, and the newest pin of each collection along it. */
+const chainPins = (start: string) => `WITH RECURSIVE
+history(cp, distance) AS (
+  ${start}
+  UNION ALL
+  SELECT c.parent_id, h.distance + 1 FROM history h JOIN checkpoint c ON c.id = h.cp WHERE c.parent_id IS NOT NULL
+),
+pins AS (
+  SELECT p.collection_id, p.release, row_number() OVER (PARTITION BY p.collection_id ORDER BY h.distance) AS n
+  FROM history h JOIN pin p ON p.checkpoint_id = h.cp
+)`;
+
+const ROOM_HEAD = 'SELECT head, 0 FROM room WHERE chat_id = ?';
+const CHECKPOINT = 'SELECT ?, 0';
+
+/** The newest pin of each collection along the chain that ends at a checkpoint. */
+const PINS_AT = `${chainPins(CHECKPOINT)} SELECT collection_id, release FROM pins WHERE n = 1 AND release IS NOT NULL`;
+
+const PINS = `${chainPins(ROOM_HEAD)} SELECT collection_id, release FROM pins WHERE n = 1 AND release IS NOT NULL`;
+
+/** The order rules read back in: the order their nodes were first written. */
+const FIRST_WRITTEN = '(SELECT min(f.id) FROM revision f WHERE f.node_id = r.node_id)';
+
+/**
+ * The newest change of each node along the room's chain and its pinned releases, the room's own
+ * first, where a removal hides what is older.
+ */
+const candidatesFrom = (start: string) => `${chainPins(start)},
+releases(cp, distance) AS (
+  SELECT release, 0 FROM pins WHERE n = 1 AND release IS NOT NULL
+  UNION ALL
+  SELECT c.parent_id, a.distance + 1 FROM releases a JOIN checkpoint c ON c.id = a.cp WHERE c.parent_id IS NOT NULL
+),
+selected(cp, distance, layer) AS (
+  SELECT cp, distance, 0 FROM history UNION ALL SELECT cp, distance, 1 FROM releases
+),
+ranked AS (
+  SELECT r.*, row_number() OVER (PARTITION BY r.node_id ORDER BY s.layer, s.distance, r.seq DESC) AS n
+  FROM selected s JOIN revision r ON r.checkpoint_id = s.cp
+)
+SELECT r.id, r.node_id, k.kind, k.predicate, r.origin, r.title, r.body, r.value, r.pos, coalesce(l.title, '') AS source,
+  (SELECT count(*) FROM ranked e WHERE e.node_id = r.node_id) - 1 AS earlier,
+  c.collection_id, c.input_hash = '' AND c.collection_id IS NULL AS edited
+FROM ranked r JOIN node k ON k.id = r.node_id
+JOIN checkpoint c ON c.id = r.checkpoint_id LEFT JOIN collection l ON l.id = c.collection_id
+WHERE r.n = 1 AND r.op = 'put'
+ORDER BY ${FIRST_WRITTEN}`;
+
+const CHAIN = `WITH RECURSIVE
+history(cp, distance) AS (
+  SELECT ?, 0
+  UNION ALL
+  SELECT c.parent_id, h.distance + 1 FROM history h JOIN checkpoint c ON c.id = h.cp WHERE c.parent_id IS NOT NULL
+)
+SELECT c.id, c.parent_id, c.created_at, c.cause, c.through_pos, c.input_hash, c.rewound_from, c.summary,
+  (SELECT json_group_array(json_object('collectionId', p.collection_id, 'release', p.release)) FROM pin p WHERE p.checkpoint_id = c.id) AS pins
+FROM history h JOIN checkpoint c ON c.id = h.cp ORDER BY h.distance`;
+
+const RELEASE_RULES = `WITH RECURSIVE
+chain(cp, distance) AS (
+  SELECT ?, 0
+  UNION ALL
+  SELECT c.parent_id, a.distance + 1 FROM chain a JOIN checkpoint c ON c.id = a.cp WHERE c.parent_id IS NOT NULL
+),
+ranked AS (
+  SELECT r.*, row_number() OVER (PARTITION BY r.node_id ORDER BY a.distance, r.seq DESC) AS n
+  FROM chain a JOIN revision r ON r.checkpoint_id = a.cp
+)
+SELECT r.id, r.node_id, r.title, r.body FROM ranked r WHERE r.n = 1 AND r.op = 'put'
+ORDER BY ${FIRST_WRITTEN}`;
+
+/** An ID that says nothing about what it names. */
+export const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+
+const text = (value: PalaceSqlValue | undefined): string =>
+  typeof value === 'string' ? value : '';
+const number = (value: PalaceSqlValue | undefined): number =>
+  typeof value === 'number' ? value : 0;
+
+/** The graph on the plugin's database. Call it once the database is ready (store/open.ts). */
+export function createGraph(db: PalaceDatabase, orm: Orm): Graph {
+  /** Adds a checkpoint after `parentId` to a collection's chain, or to a room's. Resolves to its ID. */
+  async function addCheckpoint(
+    tx: Orm,
+    parentId: number | null,
+    collectionId: string | null,
+    cause: CheckpointCause | null = null,
+    rewoundFrom: number | null = null,
+  ): Promise<number> {
+    const [added] = await tx
+      .insert(checkpoint)
+      .values({
+        parentId,
+        collectionId,
+        throughPos: 0,
+        inputHash: '',
+        createdAt: Date.now(),
+        cause,
+        rewoundFrom,
+      })
+      .returning({ id: checkpoint.id });
+    return added.id;
+  }
+
+  async function candidatesOf(sql: string, key: string | number): Promise<Candidate[]> {
+    const rows = await db.query(sql, [key]);
+    return rows.map((row) => ({
+      revision: number(row.id),
+      nodeId: text(row.node_id),
+      kind: text(row.kind),
+      predicate: text(row.predicate),
+      origin: text(row.origin),
+      title: text(row.title),
+      body: text(row.body),
+      value: typeof row.value === 'string' ? row.value : null,
+      pos: number(row.pos),
+      source: text(row.source),
+      earlier: number(row.earlier),
+      collectionId: typeof row.collection_id === 'string' ? row.collection_id : null,
+      edited: number(row.edited) === 1,
+    }));
+  }
+
+  /** Adds a release that holds one change, and moves the collection's head to it. */
+  function release(
+    from: Collection,
+    nodeId: string,
+    change: { op: 'put'; title: string; body: string; first: boolean } | { op: 'remove' },
+  ): Promise<Collection> {
+    return orm.transaction(async (tx) => {
+      const head = await addCheckpoint(tx, from.head, from.id);
+      if (change.op === 'put' && change.first)
+        await tx.insert(node).values({ id: nodeId, kind: 'rule', predicate: 'rule' });
+      const content = change.op === 'put' ? { title: change.title, body: change.body } : {};
+      await tx.insert(revision).values({
+        checkpointId: head,
+        seq: 0,
+        pos: 0,
+        nodeId,
+        op: change.op,
+        origin: 'authored',
+        audience: 'public',
+        ...content,
+      });
+      const moved = await tx
+        .update(collection)
+        .set({ head })
+        .where(and(eq(collection.id, from.id), eq(collection.head, from.head)))
+        .returning({ head: collection.head });
+      if (!moved.length)
+        throw staleHead(`Collection ${from.id} has a newer release than ${from.head}`);
+      return { ...from, head };
+    });
+  }
+
+  return {
+    collections: () => orm.select().from(collection).orderBy(collection.title, collection.id),
+
+    createCollection(title) {
+      return orm.transaction(async (tx) => {
+        const id = newId();
+        const head = await addCheckpoint(tx, null, id);
+        await tx.insert(collection).values({ id, title, head });
+        return { id, title, head };
+      });
+    },
+
+    async renameCollection(id, title) {
+      await orm.update(collection).set({ title }).where(eq(collection.id, id));
+    },
+
+    async rules(from) {
+      const rows = await db.query(RELEASE_RULES, [from]);
+      return rows.map((row) => ({
+        nodeId: text(row.node_id),
+        revision: number(row.id),
+        title: text(row.title),
+        body: text(row.body),
+      }));
+    },
+
+    putRule: (from, draft) =>
+      release(from, draft.nodeId ?? newId(), {
+        op: 'put',
+        title: draft.title,
+        body: draft.body,
+        first: !draft.nodeId,
+      }),
+
+    removeRule: (from, nodeId) => release(from, nodeId, { op: 'remove' }),
+
+    async room(chatId) {
+      const rows = await orm.select().from(room).where(eq(room.chatId, chatId));
+      return rows.length ? rows[0] : null;
+    },
+
+    async pins(chatId) {
+      const rows = await db.query(PINS, [chatId]);
+      return new Map(rows.map((row) => [text(row.collection_id), number(row.release)]));
+    },
+
+    pin(chatId, from, collectionId, to) {
+      return orm.transaction(async (tx) => {
+        let current = from;
+        if (!current) {
+          const created = {
+            chatId,
+            head: await addCheckpoint(tx, null, null),
+            historyRev: newId(),
+          };
+          const added = await tx
+            .insert(room)
+            .values(created)
+            .onConflictDoNothing()
+            .returning({ head: room.head });
+          if (!added.length) throw staleHead(`Room ${chatId} already has a head`);
+          current = created;
+        }
+        const head = await addCheckpoint(tx, current.head, null, 'pin');
+        await tx.insert(pin).values({ checkpointId: head, collectionId, release: to });
+        const moved = await tx
+          .update(room)
+          .set({ head })
+          .where(
+            and(
+              eq(room.chatId, chatId),
+              eq(room.head, current.head),
+              eq(room.historyRev, current.historyRev),
+            ),
+          )
+          .returning({ head: room.head });
+        if (!moved.length)
+          throw staleHead(`Room ${chatId} has moved on from checkpoint ${current.head}`);
+        return { ...current, head };
+      });
+    },
+
+    async rebase(chatId, from, onto, rewind = false) {
+      const pinsAt = async (head: number | null) =>
+        new Map(
+          (head === null ? [] : await db.query(PINS_AT, [head])).map((row) => [
+            text(row.collection_id),
+            number(row.release),
+          ]),
+        );
+      const kept = from ? await pinsAt(from.head) : null;
+      const base = await pinsAt(onto);
+      const changed = kept
+        ? [...new Set([...kept.keys(), ...base.keys()])]
+            .filter((id) => kept.get(id) !== base.get(id))
+            .map((id) => ({ collectionId: id, release: kept.get(id) ?? null }))
+        : [];
+      return orm.transaction(async (tx) => {
+        let head =
+          rewind && from
+            ? await addCheckpoint(tx, onto, null, 'rewind', from.head)
+            : (onto ?? (await addCheckpoint(tx, null, null)));
+        if (changed.length) {
+          if (!rewind) head = await addCheckpoint(tx, head, null, 'pin');
+          await tx.insert(pin).values(changed.map((each) => ({ checkpointId: head, ...each })));
+        }
+        const next = { chatId, head, historyRev: newId() };
+        const moved = from
+          ? await tx
+              .update(room)
+              .set({ head, historyRev: next.historyRev })
+              .where(
+                and(
+                  eq(room.chatId, chatId),
+                  eq(room.head, from.head),
+                  eq(room.historyRev, from.historyRev),
+                ),
+              )
+              .returning({ head: room.head })
+          : await tx.insert(room).values(next).onConflictDoNothing().returning({ head: room.head });
+        if (!moved.length)
+          throw staleHead(
+            `Room ${chatId} has moved on from checkpoint ${from ? from.head : 'none'}`,
+          );
+        await tx
+          .update(extractionWork)
+          .set({ ticket: null, batchKey: null })
+          .where(eq(extractionWork.chatId, chatId));
+        return next;
+      });
+    },
+
+    async reset(chatId, from) {
+      const kept = from ? await db.query(PINS_AT, [from.head]) : [];
+      return orm.transaction(async (tx) => {
+        const [added] = await tx
+          .insert(checkpoint)
+          .values({
+            parentId: null,
+            collectionId: null,
+            throughPos: 0,
+            inputHash: chainHash('', []),
+            createdAt: Date.now(),
+            cause: 'reset',
+          })
+          .returning({ id: checkpoint.id });
+        if (kept.length)
+          await tx.insert(pin).values(
+            kept.map((row) => ({
+              checkpointId: added.id,
+              collectionId: text(row.collection_id),
+              release: number(row.release),
+            })),
+          );
+        const next = { chatId, head: added.id, historyRev: newId() };
+        const moved = from
+          ? await tx
+              .update(room)
+              .set({ head: next.head, historyRev: next.historyRev })
+              .where(
+                and(
+                  eq(room.chatId, chatId),
+                  eq(room.head, from.head),
+                  eq(room.historyRev, from.historyRev),
+                ),
+              )
+              .returning({ head: room.head })
+          : await tx.insert(room).values(next).onConflictDoNothing().returning({ head: room.head });
+        if (!moved.length)
+          throw staleHead(
+            `Room ${chatId} has moved on from checkpoint ${from ? from.head : 'none'}`,
+          );
+        await tx
+          .update(extractionWork)
+          .set({ ticket: null, batchKey: null })
+          .where(eq(extractionWork.chatId, chatId));
+        return next;
+      });
+    },
+
+    candidates: (chatId) => candidatesOf(candidatesFrom(ROOM_HEAD), chatId),
+
+    candidatesAt: (checkpointId) => candidatesOf(candidatesFrom(CHECKPOINT), checkpointId),
+
+    async chain(checkpointId) {
+      const rows = await db.query(CHAIN, [checkpointId]);
+      return rows.map((row) => ({
+        id: number(row.id),
+        parentId: typeof row.parent_id === 'number' ? row.parent_id : null,
+        at: number(row.created_at),
+        cause: typeof row.cause === 'string' ? (row.cause as CheckpointCause) : null,
+        throughPos: number(row.through_pos),
+        learned: text(row.input_hash) !== '',
+        rewoundFrom: typeof row.rewound_from === 'number' ? row.rewound_from : null,
+        summary: text(row.summary),
+        pins: (
+          JSON.parse(text(row.pins) || '[]') as { collectionId: string; release: number | null }[]
+        ).map(({ collectionId, release }) => ({ collectionId, release })),
+      }));
+    },
+  };
+}

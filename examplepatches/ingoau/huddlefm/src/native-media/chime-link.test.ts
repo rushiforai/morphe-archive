@@ -15,6 +15,7 @@ type Subscribe = { duplex: string; videoDirection: string | undefined };
 function fakeChime(
   afterJoin: Uint8Array[] = [],
   subscribeAck: Promise<void> = Promise.resolve(),
+  sendIndex: boolean | "after-offer" = true,
 ) {
   const received = { audio: 0, video: 0 };
   const joins: number[] = [];
@@ -83,10 +84,17 @@ function fakeChime(
               },
             }),
           );
-          socket.send(encodeFrame("INDEX", { index: { num_participants: 2 } }));
+          if (sendIndex === true)
+            socket.send(
+              encodeFrame("INDEX", { index: { num_participants: 2 } }),
+            );
           for (const frame of afterJoin) socket.send(frame);
         }
         if (frame.type === "SUBSCRIBE") {
+          if (sendIndex === "after-offer")
+            socket.send(
+              encodeFrame("INDEX", { index: { num_participants: 2 } }),
+            );
           const offer: string = frame.sub.sdp_offer;
           sendStreams.push(frame.sub.send_streams);
           const videoSection = offer.split(/^m=/m)[2] ?? "";
@@ -212,44 +220,52 @@ test("a display toggle renegotiates video on the live connection", async () => {
   ]);
 }, 30_000);
 
-test("frames sent before media connects still reach the listener", async () => {
-  // Chime lists the attendees already in the meeting once, right after JOIN;
-  // missing it leaves their volumes unattributed, so nobody ever ducks.
-  const chime = fakeChime([
-    encodeFrame("AUDIO_STREAM_ID_INFO", {
-      audio_stream_id_info: {
-        streams: [{ audio_stream_id: 2, attendee_id: "person" }],
+for (const index of [false, "after-offer"] as const)
+  test(`joins and receives the initial attendee list with ${index ? "a late" : "no"} video index`, async () => {
+    // Chime lists the attendees already in the meeting once, right after JOIN;
+    // missing it leaves their volumes unattributed, so nobody ever ducks.
+    const chime = fakeChime(
+      [
+        encodeFrame("AUDIO_STREAM_ID_INFO", {
+          audio_stream_id_info: {
+            streams: [{ audio_stream_id: 2, attendee_id: "person" }],
+          },
+        }),
+      ],
+      undefined,
+      index,
+    );
+    cleanup.push(() => chime.stop());
+    const events: string[] = [];
+    const link = new ChimeLink(
+      { MediaPlacement: { SignalingUrl: chime.url, AudioHostUrl: "audio" } },
+      { AttendeeId: "bot", JoinToken: "token" },
+      false,
+      {
+        log: () => {},
+        onSignaling: () => events.push("signaling"),
+        onFrame: (frame) => {
+          const attendees = frame.audio_stream_id_info?.streams?.map(
+            (stream) => stream.attendee_id,
+          );
+          if (attendees) events.push(`streams ${attendees.join(",")}`);
+        },
+        onConnected: () => events.push("connected"),
+        onVideoChanged: () => {},
+        onPictureLoss: () => {},
+        onTerminal: (code, reason) => {
+          throw new Error(`terminal ${code}: ${reason}`);
+        },
       },
-    }),
-  ]);
-  cleanup.push(() => chime.stop());
-  const events: string[] = [];
-  const link = new ChimeLink(
-    { MediaPlacement: { SignalingUrl: chime.url, AudioHostUrl: "audio" } },
-    { AttendeeId: "bot", JoinToken: "token" },
-    false,
-    {
-      log: () => {},
-      onSignaling: () => events.push("signaling"),
-      onFrame: (frame) => {
-        const attendees = frame.audio_stream_id_info?.streams?.map(
-          (stream) => stream.attendee_id,
-        );
-        if (attendees) events.push(`streams ${attendees.join(",")}`);
-      },
-      onConnected: () => events.push("connected"),
-      onVideoChanged: () => {},
-      onPictureLoss: () => {},
-      onTerminal: (code, reason) => {
-        throw new Error(`terminal ${code}: ${reason}`);
-      },
-    },
-    false,
-  );
-  cleanup.push(() => link.leave());
-  await link.start();
-  expect(events).toEqual(["signaling", "streams person", "connected"]);
-}, 30_000);
+      false,
+    );
+    cleanup.push(() => link.leave());
+    const started = link.start();
+    // Chime need not publish an index before it receives the first offer.
+    await until(() => chime.subscribes.length > 0, 3_000);
+    await started;
+    expect(events).toEqual(["signaling", "streams person", "connected"]);
+  }, 30_000);
 
 test("a screen share joins as the content attendee and offers its own size", async () => {
   const chime = fakeChime();

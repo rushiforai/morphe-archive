@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "patches": [
     {
       "name": "Allow Screenshots & Screen Recording",
@@ -581,6 +581,32 @@
             },
             {
               "version": "1.0.78",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Instant Rewarded Ads",
+      "description": "Grants the AdMob reward as soon as a rewarded ad is shown and closes the ad automatically.",
+      "default": true,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.disk.linkex.and",
+          "name": "Linkex",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2.11.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

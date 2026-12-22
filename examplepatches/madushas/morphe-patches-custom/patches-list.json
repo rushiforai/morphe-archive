@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.2.0",
+  "version": "1.3.3",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -71,6 +71,37 @@
       "options": []
     },
     {
+      "name": "Allow client eligibility UI bypass",
+      "description": "Experimental client-UI-only override for VPN by Google: lets the app attempt provisioning even when cached/server account eligibility says the account is not allowed. It does not unlock or guarantee the VPN service; Google account/location eligibility, Play Integrity attestation and PPN provisioning remain server-validated. Off by default.",
+      "default": false,
+      "category": "Experimental",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.privacy.wildlife",
+          "name": "VPN by Google",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "ed0a72103a549f7a43003abd793463ed2053a617b5bfcd77030ce7805c0fd239"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.12.12.1042813214.0-release",
+              "versionCodes": {
+                "ARM64_V8A": 133474
+              },
+              "isExperimental": false,
+              "minSdk": 34,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Allow standalone install (split-less APK)",
       "description": "Removes Pdb's base-APK split requirement (requiredSplitTypes=base__abi,base__density) so the single patched APK installs. Required when patching the App Bundle's base APK.",
       "default": true,
@@ -107,6 +138,38 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block JavaScript analytics upload",
+      "description": "Statically redirects Liner's JavaScript Amplitude analytics upload URL to an .invalid endpoint inside the Hermes bundle. This is a client-side privacy trade-off and a static change (cannot be undone by Pause or the runtime telemetry switch); keep it off unless you want all Amplitude JS uploads blocked.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.getliner.liner",
+          "name": "Liner",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#3B82F6",
+          "signatures": [
+            "cf2fbd199bb91b33785eceb60793101cb016833a6ff9b68a4250f50a006e0640",
+            "410067bc96aa0db121a8c75edad887b4d59045c5c005ea8cd854d7f1d35559e6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.45.0",
+              "versionCodes": {
+                "ARM64_V8A": 10151
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -187,6 +250,182 @@
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP license check",
+      "description": "Disables DeepSeek's PairIP / Play licence verification, including the custom-trial re-arm and newer licensing-service connection path, so the app runs after Morphe re-signing. This is a launch-gate bypass only, not a subscription patch.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.deepseek.chat",
+          "name": "DeepSeek",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#3D5AFE",
+          "signatures": [
+            "c6893c5368f7b5122fecdafc6c4ecf49e0b3dc4e42bd166cdb646907788c7ffa",
+            "1eecc46fdc2173437d70140f163aaa97941d41b04d91da3eb689aec4f339abeb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.10.0",
+              "versionCodes": {
+                "ARM64_V8A": 302
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "2.10.4",
+              "versionCodes": {
+                "ARM64_V8A": 310
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP license check",
+      "description": "Disables Grok's PairIP / Play licence verification, including repeated and custom-trial paths. This is only a re-signing compatibility patch: Play Integrity, hardware attestation and server-side subscription/quota decisions are not bypassed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ai.x.grok",
+          "name": "Grok",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": [
+            "521bf5ce7c981faba4ebd86d23f778885537cad021bc107d8915d005e99f4a12"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.66-release.00",
+              "versionCodes": {
+                "ARM64_V8A": 11266200
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "1.2.60-release.01",
+              "versionCodes": {
+                "ARM64_V8A": 11260201
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP license check",
+      "description": "Disables Grok Build's PairIP / Play licence verification, including repeated and custom-trial paths. This is only a re-signing compatibility patch: Play Integrity, hardware attestation and server-side account/quota decisions are not bypassed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ai.x.grok.build",
+          "name": "Grok Build",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#383838",
+          "signatures": [
+            "cdcb47a648c4cd50ada612b4ad849cb85feeb4e660b02de95d06e41d88f25829"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "0.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 2751
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP license check",
+      "description": "Disables Kimi's PairIP / Play licence verification, including the custom-trial and repeated-check paths. This build has no PairIP VM. The patch is a re-signing compatibility measure, not a membership or quota override.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.moonshot.kimichat",
+          "name": "Kimi",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#111111",
+          "signatures": [
+            "ffe237c0e032ca5d2ee217d685edf253382ac7c54316b5b7b7b099e40dbbec3b",
+            "12d315dfaf119f44a08b9c2255d795722cc4850fd80024a27b977cdf87f0a69a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": {
+                "ARM64_V8A": 395
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP license check",
+      "description": "Disables Liner's PairIP / Play licence verification, including the custom-trial and repeated-check paths, and restores the real MainApplication class so the PairIP attachBaseContext wrapper no longer runs. This build has no PairIP VM. The patch is a re-signing compatibility measure, not a premium or quota override.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.getliner.liner",
+          "name": "Liner",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#3B82F6",
+          "signatures": [
+            "cf2fbd199bb91b33785eceb60793101cb016833a6ff9b68a4250f50a006e0640",
+            "410067bc96aa0db121a8c75edad887b4d59045c5c005ea8cd854d7f1d35559e6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.45.0",
+              "versionCodes": {
+                "ARM64_V8A": 10151
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -315,6 +554,40 @@
     },
     {
       "name": "Bypass PairIP license check",
+      "description": "Disables Stamina's PairIP / Play licence verification so the app runs after Morphe re-signs it. Restores the real Application class (com.shuowang.stamina.MainApplication).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shuowang.stamina",
+          "name": "Stamina",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#0A0A0A",
+          "signatures": [
+            "59b07a8a60f81864b3992f4d30d5c6aa581f8b8c7e96708cee159802e41d7a31"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.24.2",
+              "versionCodes": {
+                "ARM64_V8A": 41,
+                "ARMEABI_V7A": 41,
+                "X86_64": 41,
+                "X86": 41
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass PairIP license check",
       "description": "Disables We Love Deals' PairIP / Play licence verification (including its custom-trial re-check) so the app runs after Morphe re-signs it. Launch gate only — the Flutter deals logic and any server-side checks are untouched.",
       "default": true,
       "category": null,
@@ -340,6 +613,77 @@
               },
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass boot checks",
+      "description": "Disables PairIP / Play licence verification and MiniMax's Ua/c.e() boot guard, which combines signer verification with sensitive-class detection and a finish/kill path. Both are required for this re-signed build to start.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.minimax.ai",
+          "name": "MiniMax",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#6C5CE7",
+          "signatures": [
+            "46473a8e0f05a979b91fd242e01bd5d847b941e5e9a408841c2c77e4395b39ac"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.25.0",
+              "versionCodes": {
+                "ARM64_V8A": 42500
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "4.26.1",
+              "versionCodes": {
+                "ARM64_V8A": 42601
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass code transparency check",
+      "description": "Skips only the Code Transparency DEX/.so digest comparison so the patched Copilot build can open instead of showing the 'Can't open app' dialog, while still parsing the stock JWT trust chain. Account and M365 licensing checks remain native/server-side.",
+      "default": true,
+      "category": "Security",
+      "compatiblePackages": [
+        {
+          "packageName": "com.microsoft.office.officehubrow",
+          "name": "Microsoft Copilot",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "1fb4de760f40f30e66d308518a1bd9d14ef1411bffa9d6762876b602661d54ed"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.0.20813.20018",
+              "versionCodes": {
+                "ARM64_V8A": 45629894
+              },
+              "isExperimental": false,
+              "minSdk": 33,
               "description": null
             }
           ]
@@ -833,7 +1177,7 @@
       "category": "Utility",
       "compatiblePackages": [
         {
-          "packageName": "test.omobio.dialogsc",
+          "packageName": "net.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
           "apkFileType": "APK",
@@ -890,62 +1234,130 @@
               "description": null
             }
           ]
-        },
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Debloat manifest",
+      "description": "Disables the exported Compose preview tooling activity in the manifest. Keeps Copilot document, Lens, Teams, Intune and accounting components untouched.",
+      "default": true,
+      "category": "Debloat",
+      "compatiblePackages": [
         {
-          "packageName": "net.omobio.dialogsc",
-          "name": "MyDialog",
+          "packageName": "com.microsoft.office.officehubrow",
+          "name": "Microsoft Copilot",
           "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#F26522",
-          "signatures": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "1fb4de760f40f30e66d308518a1bd9d14ef1411bffa9d6762876b602661d54ed"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.7.3",
+              "version": "16.0.20813.20018",
               "versionCodes": {
-                "ARM64_V8A": 1130100235,
-                "ARMEABI_V7A": 1130100235,
-                "X86_64": 1130100235,
-                "X86": 1130100235
+                "ARM64_V8A": 45629894
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 33,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Debloat manifest",
+      "description": "Disables the exported Compose preview activity, the hidden debug flags editor, the AppDoctor diagnostic receiver, WorkManager diagnostics receiver and the generated remotecallback relay in the manifest. Keeps the VPN service, tile, notifications, settings and account providers.",
+      "default": true,
+      "category": "Debloat",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.privacy.wildlife",
+          "name": "VPN by Google",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "ed0a72103a549f7a43003abd793463ed2053a617b5bfcd77030ce7805c0fd239"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
             {
-              "version": "18.7.2",
+              "version": "2026.12.12.1042813214.0-release",
               "versionCodes": {
-                "ARM64_V8A": 1130100233,
-                "ARMEABI_V7A": 1130100233,
-                "X86_64": 1130100233,
-                "X86": 1130100233
+                "ARM64_V8A": 133474
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 34,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Debloat unused components",
+      "description": "Disables the unused Amazon IAP fallback receiver/activity bundled by RevenueCat and drops the unused SYSTEM_ALERT_WINDOW permission. Keeps DETECT_SCREEN_CAPTURE because expo-screen-capture requires it at startup.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shuowang.stamina",
+          "name": "Stamina",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#0A0A0A",
+          "signatures": [
+            "59b07a8a60f81864b3992f4d30d5c6aa581f8b8c7e96708cee159802e41d7a31"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
             {
-              "version": "18.7.0",
+              "version": "1.24.2",
               "versionCodes": {
-                "ARM64_V8A": 1130100232,
-                "ARMEABI_V7A": 1130100232,
-                "X86_64": 1130100232,
-                "X86": 1130100232
+                "ARM64_V8A": 41,
+                "ARMEABI_V7A": 41,
+                "X86_64": 41,
+                "X86": 41
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
-            },
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable AWS analytics",
+      "description": "Stops Sider's AWS Amplify Clickstream analytics: skips Clickstream initialization and drops event recording, identity, global properties and flushes at the category; switchable from Morphe settings at runtime (restart after re-enabling). Chat, sign-in, push notifications and crash reporting are preserved.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ai.sider.ChatGPT.android",
+          "name": "Sider",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#10A37F",
+          "signatures": [
+            "8ee4db83d4c82dc8b045ff46f61915aaf4bdefae454b42c2e39397ab49f09722"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
             {
-              "version": "18.6.5",
+              "version": "4.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1130100213,
-                "ARMEABI_V7A": 1130100213,
-                "X86_64": 1130100213,
-                "X86": 1130100213
+                "ARM64_V8A": 170
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -1098,65 +1510,6 @@
       "category": "Privacy",
       "compatiblePackages": [
         {
-          "packageName": "test.omobio.dialogsc",
-          "name": "MyDialog",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#F26522",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "18.7.3",
-              "versionCodes": {
-                "ARM64_V8A": 1130100235,
-                "ARMEABI_V7A": 1130100235,
-                "X86_64": 1130100235,
-                "X86": 1130100235
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.2",
-              "versionCodes": {
-                "ARM64_V8A": 1130100233,
-                "ARMEABI_V7A": 1130100233,
-                "X86_64": 1130100233,
-                "X86": 1130100233
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.0",
-              "versionCodes": {
-                "ARM64_V8A": 1130100232,
-                "ARMEABI_V7A": 1130100232,
-                "X86_64": 1130100232,
-                "X86": 1130100232
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.6.5",
-              "versionCodes": {
-                "ARM64_V8A": 1130100213,
-                "ARMEABI_V7A": 1130100213,
-                "X86_64": 1130100213,
-                "X86": 1130100213
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
           "packageName": "net.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
@@ -1258,65 +1611,6 @@
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
-        {
-          "packageName": "test.omobio.dialogsc",
-          "name": "MyDialog",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#F26522",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "18.7.3",
-              "versionCodes": {
-                "ARM64_V8A": 1130100235,
-                "ARMEABI_V7A": 1130100235,
-                "X86_64": 1130100235,
-                "X86": 1130100235
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.2",
-              "versionCodes": {
-                "ARM64_V8A": 1130100233,
-                "ARMEABI_V7A": 1130100233,
-                "X86_64": 1130100233,
-                "X86": 1130100233
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.0",
-              "versionCodes": {
-                "ARM64_V8A": 1130100232,
-                "ARMEABI_V7A": 1130100232,
-                "X86_64": 1130100232,
-                "X86": 1130100232
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.6.5",
-              "versionCodes": {
-                "ARM64_V8A": 1130100213,
-                "ARMEABI_V7A": 1130100213,
-                "X86_64": 1130100213,
-                "X86": 1130100213
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
         {
           "packageName": "net.omobio.dialogsc",
           "name": "MyDialog",
@@ -1554,7 +1848,7 @@
       "category": "Privacy",
       "compatiblePackages": [
         {
-          "packageName": "test.omobio.dialogsc",
+          "packageName": "net.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
           "apkFileType": "APK",
@@ -1611,62 +1905,74 @@
               "description": null
             }
           ]
-        },
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Firebase analytics",
+      "description": "Stops Sider's Firebase Analytics event, user-property and screen-view reporting at the SDK dispatch point; switchable from Morphe settings at runtime. Chat, sign-in, push notifications and Crashlytics crash reporting are preserved.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
         {
-          "packageName": "net.omobio.dialogsc",
-          "name": "MyDialog",
+          "packageName": "ai.sider.ChatGPT.android",
+          "name": "Sider",
           "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#F26522",
-          "signatures": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#10A37F",
+          "signatures": [
+            "8ee4db83d4c82dc8b045ff46f61915aaf4bdefae454b42c2e39397ab49f09722"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.7.3",
+              "version": "4.1.0",
               "versionCodes": {
-                "ARM64_V8A": 1130100235,
-                "ARMEABI_V7A": 1130100235,
-                "X86_64": 1130100235,
-                "X86": 1130100235
+                "ARM64_V8A": 170
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Imagine watermark",
+      "description": "Adds an AUTO/ON/OFF control for IMAGINE_WATERMARK_ENABLED in Morphe Settings. AUTO preserves Grok's original value. Changes watermarks on newly generated content only; existing watermarks and Imagine quotas are unchanged.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ai.x.grok",
+          "name": "Grok",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": [
+            "521bf5ce7c981faba4ebd86d23f778885537cad021bc107d8915d005e99f4a12"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.66-release.00",
+              "versionCodes": {
+                "ARM64_V8A": 11266200
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             },
             {
-              "version": "18.7.2",
+              "version": "1.2.60-release.01",
               "versionCodes": {
-                "ARM64_V8A": 1130100233,
-                "ARMEABI_V7A": 1130100233,
-                "X86_64": 1130100233,
-                "X86": 1130100233
+                "ARM64_V8A": 11260201
               },
               "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.0",
-              "versionCodes": {
-                "ARM64_V8A": 1130100232,
-                "ARMEABI_V7A": 1130100232,
-                "X86_64": 1130100232,
-                "X86": 1130100232
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.6.5",
-              "versionCodes": {
-                "ARM64_V8A": 1130100213,
-                "ARMEABI_V7A": 1130100213,
-                "X86_64": 1130100213,
-                "X86": 1130100213
-              },
-              "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 32,
               "description": null
             }
           ]
@@ -1791,65 +2097,6 @@
       "category": "Security",
       "compatiblePackages": [
         {
-          "packageName": "test.omobio.dialogsc",
-          "name": "MyDialog",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#F26522",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "18.7.3",
-              "versionCodes": {
-                "ARM64_V8A": 1130100235,
-                "ARMEABI_V7A": 1130100235,
-                "X86_64": 1130100235,
-                "X86": 1130100235
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.2",
-              "versionCodes": {
-                "ARM64_V8A": 1130100233,
-                "ARMEABI_V7A": 1130100233,
-                "X86_64": 1130100233,
-                "X86": 1130100233
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.0",
-              "versionCodes": {
-                "ARM64_V8A": 1130100232,
-                "ARMEABI_V7A": 1130100232,
-                "X86_64": 1130100232,
-                "X86": 1130100232
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.6.5",
-              "versionCodes": {
-                "ARM64_V8A": 1130100213,
-                "ARMEABI_V7A": 1130100213,
-                "X86_64": 1130100213,
-                "X86": 1130100213
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
           "packageName": "net.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
@@ -1912,6 +2159,38 @@
       "options": []
     },
     {
+      "name": "Disable Velocity ads",
+      "description": "Prevents Liner's Velocity native-ad SDK from initializing and from loading native ads, so search-result ad slots stay empty without network requests; switchable from Morphe settings at runtime. Search, chat and all non-ad content are preserved.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.getliner.liner",
+          "name": "Liner",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#3B82F6",
+          "signatures": [
+            "cf2fbd199bb91b33785eceb60793101cb016833a6ff9b68a4250f50a006e0640",
+            "410067bc96aa0db121a8c75edad887b4d59045c5c005ea8cd854d7f1d35559e6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.45.0",
+              "versionCodes": {
+                "ARM64_V8A": 10151
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable analytics components",
       "description": "Disables Firebase AppMeasurement and the Sentry startup providers in the manifest (they run before Application.onCreate), switches off Facebook automatic app-event logging and adds the official Firebase analytics opt-out flags. Less cold-start work, no native analytics collection. Crash reporting through Sentry stops.",
       "default": true,
@@ -1960,6 +2239,37 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable push notifications",
+      "description": "Stops Sider's push registration: no FCM device token is fetched or registered with the server, and the app's notification channels are not created. Chat, sign-in and other features are unaffected. Switchable from Morphe settings at runtime.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ai.sider.ChatGPT.android",
+          "name": "Sider",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#10A37F",
+          "signatures": [
+            "8ee4db83d4c82dc8b045ff46f61915aaf4bdefae454b42c2e39397ab49f09722"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 170
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -2027,65 +2337,6 @@
       "default": true,
       "category": "Security",
       "compatiblePackages": [
-        {
-          "packageName": "test.omobio.dialogsc",
-          "name": "MyDialog",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#F26522",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "18.7.3",
-              "versionCodes": {
-                "ARM64_V8A": 1130100235,
-                "ARMEABI_V7A": 1130100235,
-                "X86_64": 1130100235,
-                "X86": 1130100235
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.2",
-              "versionCodes": {
-                "ARM64_V8A": 1130100233,
-                "ARMEABI_V7A": 1130100233,
-                "X86_64": 1130100233,
-                "X86": 1130100233
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.0",
-              "versionCodes": {
-                "ARM64_V8A": 1130100232,
-                "ARMEABI_V7A": 1130100232,
-                "X86_64": 1130100232,
-                "X86": 1130100232
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.6.5",
-              "versionCodes": {
-                "ARM64_V8A": 1130100213,
-                "ARMEABI_V7A": 1130100213,
-                "X86_64": 1130100213,
-                "X86": 1130100213
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
         {
           "packageName": "net.omobio.dialogsc",
           "name": "MyDialog",
@@ -2331,6 +2582,183 @@
     },
     {
       "name": "Disable trackers",
+      "description": "Disables Adjust attribution/analytics (Cordova plugin calls, referrer receiver and lifecycle provider), Google Analytics for Firebase collection (plugin methods, measurement components and documented opt-out flags), and Facebook auto app events/advertiser-ID collection while keeping Facebook login working. Removes AD_ID, install-referrer and AdServices advertising permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.vmi.apneo.android",
+          "name": "Apneo",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#228BE6",
+          "signatures": [
+            "e3b4bada92e058364dff926c71ea4222f9c1ec6b27b5dc4cdb648ad0a1fb25d6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.5.13827",
+              "versionCodes": {
+                "ARM64_V8A": 13827,
+                "ARMEABI_V7A": 13827,
+                "X86_64": 13827,
+                "X86": 13827
+              },
+              "isExperimental": false,
+              "minSdk": 22,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable trackers",
+      "description": "Stops Microsoft Aria records and Adjust initialization, events, third-party sharing and ad-revenue uploads. Disables the Adjust install-referrer receiver, strips advertising permissions and applies Firebase analytics/Crashlytics opt-outs. Firebase core, notifications and account features are preserved.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.microsoft.bing",
+          "name": "Bing / Copilot",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "7af48ee50f6e3a5419a89b8234080c37a6b9848c6f8e4de7ec71c5794d1184e2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "34.7.441217022",
+              "versionCodes": {
+                "ARM64_V8A": 441217022
+              },
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable trackers",
+      "description": "Stops Microsoft Aria/ACT, UCS, AppCenter/MERP, Sentry, Singular and native Office Diagnostics trace telemetry initialization and events, removes telemetry-only manifest components, strips Microsoft/Firebase auto-session and analytics opt-ins, and keeps Firebase messaging, account sign-in and Copilot features intact.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.microsoft.office.officehubrow",
+          "name": "Microsoft Copilot",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "1fb4de760f40f30e66d308518a1bd9d14ef1411bffa9d6762876b602661d54ed"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.0.20813.20018",
+              "versionCodes": {
+                "ARM64_V8A": 45629894
+              },
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable trackers",
+      "description": "Stops ByteDance ApmInsight initialization/start and WebView report/custom uploads; switchable from Morphe settings at runtime. Disables AppLog collector/migration, APM monitor provider and traffic transport components. DeepSeek chat, search, uploads and WebView rendering are preserved.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.deepseek.chat",
+          "name": "DeepSeek",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#3D5AFE",
+          "signatures": [
+            "c6893c5368f7b5122fecdafc6c4ecf49e0b3dc4e42bd166cdb646907788c7ffa",
+            "1eecc46fdc2173437d70140f163aaa97941d41b04d91da3eb689aec4f339abeb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.10.0",
+              "versionCodes": {
+                "ARM64_V8A": 302
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "2.10.4",
+              "versionCodes": {
+                "ARM64_V8A": 310
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable trackers",
+      "description": "Disables Grok analytics, Mixpanel/session replay, Castle, Firebase and Braze marketing telemetry by default, with runtime troubleshooting switches in Morphe Settings. Removes advertising-ID permissions and analytics/performance registrars. Braze marketing push is disabled; chat, login, uploads, support chat and non-Braze notifications stay intact. Crashlytics registration remains available for app compatibility with collection disabled. Manifest cleanup is static and cannot be restored by Pause.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ai.x.grok",
+          "name": "Grok",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": [
+            "521bf5ce7c981faba4ebd86d23f778885537cad021bc107d8915d005e99f4a12"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.66-release.00",
+              "versionCodes": {
+                "ARM64_V8A": 11266200
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "1.2.60-release.01",
+              "versionCodes": {
+                "ARM64_V8A": 11260201
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable trackers",
       "description": "Disables Google Analytics for Firebase collection (the app's only third-party analytics) and removes the advertising-ID permissions. Push notifications keep working.",
       "default": true,
       "category": null,
@@ -2423,6 +2851,70 @@
     },
     {
       "name": "Disable trackers",
+      "description": "Stops Kimi's event sink and AppLog forwarder (the shared msh_/android_tech_ path plus ByteDance AppLog events and ALink attribution), MonitorCrash, ByteDance APM, AppsFlyer and Firebase Analytics; switchable from Morphe settings at runtime. Disables measurement, referrer, AppLog and APM components and removes advertising-ID permissions. Chat, account requests, notifications, widgets and ML Kit are preserved.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.moonshot.kimichat",
+          "name": "Kimi",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#111111",
+          "signatures": [
+            "ffe237c0e032ca5d2ee217d685edf253382ac7c54316b5b7b7b099e40dbbec3b",
+            "12d315dfaf119f44a08b9c2255d795722cc4850fd80024a27b977cdf87f0a69a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": {
+                "ARM64_V8A": 395
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable trackers",
+      "description": "Stops Liner's Sentry crash/event reporting, Airbridge attribution and Firebase Analytics event logging, native Analytics collection metadata and measurement upload components; switchable from Morphe settings at runtime. Chat, sign-in, notifications and widgets are preserved.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.getliner.liner",
+          "name": "Liner",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#3B82F6",
+          "signatures": [
+            "cf2fbd199bb91b33785eceb60793101cb016833a6ff9b68a4250f50a006e0640",
+            "410067bc96aa0db121a8c75edad887b4d59045c5c005ea8cd854d7f1d35559e6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.45.0",
+              "versionCodes": {
+                "ARM64_V8A": 10151
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable trackers",
       "description": "Disables Google Analytics for Firebase measurement and switches off Firebase Analytics / Advertising-ID data collection via the official opt-out flags.",
       "default": true,
       "category": null,
@@ -2464,69 +2956,50 @@
     },
     {
       "name": "Disable trackers",
+      "description": "Stops Sensors initialization/events, Meerkat reporting, Web telemetry and OkHttp request/response logging; switchable from Morphe settings at runtime. Disables Sensors, AppsFlyer referrer and measurement components, removes advertising-ID permissions and Firebase Analytics/Crashlytics registrars. Chat, Firebase Auth, Facebook login and model traffic are preserved.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.minimax.ai",
+          "name": "MiniMax",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#6C5CE7",
+          "signatures": [
+            "46473a8e0f05a979b91fd242e01bd5d847b941e5e9a408841c2c77e4395b39ac"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.25.0",
+              "versionCodes": {
+                "ARM64_V8A": 42500
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "4.26.1",
+              "versionCodes": {
+                "ARM64_V8A": 42601
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable trackers",
       "description": "Disables Google Analytics measurement and Facebook SDK auto-init, and turns off Firebase Analytics/AdID data collection via their official opt-out flags.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
-        {
-          "packageName": "test.omobio.dialogsc",
-          "name": "MyDialog",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#F26522",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "18.7.3",
-              "versionCodes": {
-                "ARM64_V8A": 1130100235,
-                "ARMEABI_V7A": 1130100235,
-                "X86_64": 1130100235,
-                "X86": 1130100235
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.2",
-              "versionCodes": {
-                "ARM64_V8A": 1130100233,
-                "ARMEABI_V7A": 1130100233,
-                "X86_64": 1130100233,
-                "X86": 1130100233
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.0",
-              "versionCodes": {
-                "ARM64_V8A": 1130100232,
-                "ARMEABI_V7A": 1130100232,
-                "X86_64": 1130100232,
-                "X86": 1130100232
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.6.5",
-              "versionCodes": {
-                "ARM64_V8A": 1130100213,
-                "ARMEABI_V7A": 1130100213,
-                "X86_64": 1130100213,
-                "X86": 1130100213
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
         {
           "packageName": "net.omobio.dialogsc",
           "name": "MyDialog",
@@ -2680,6 +3153,37 @@
     },
     {
       "name": "Disable trackers",
+      "description": "Returns an already-completed future from Primes' Clearcut snapshot transmitter, drops the Apps Framework ClientLoggingBackend Clearcut log call, and disables LifeboatReceiver, preventing those metrics uploads and the separate primes_lifeboat process; switchable from Morphe settings at runtime. AiCore, accounts and model-delivery services are preserved.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.pixel.creativeassistant",
+          "name": "Pixel Studio",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#8AB4F8",
+          "signatures": [
+            "f53ab353fb0042ba9905bab50e838a549ba4a8f25df9d56c8a759277a158fd7d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.3.001.1014772875.01-release",
+              "versionCodes": {
+                "ARM64_V8A": 192741
+              },
+              "isExperimental": false,
+              "minSdk": 34,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable trackers",
       "description": "No-ops Pluralsight's own Firebase Analytics event sink (pa1.a), so no usage event and no analytics user-id is sent. SDK components are disabled by 'Disable tracker components'. Mux video analytics is deliberately left alone (see the docs): it is reachable only through suspend wrappers.",
       "default": true,
       "category": null,
@@ -2748,6 +3252,37 @@
     },
     {
       "name": "Disable trackers",
+      "description": "Stops Sider's AppsFlyer attribution: blocks SDK initialization and its event uploads without affecting other analytics pipelines; switchable from Morphe settings at runtime (restart after re-enabling). Chat, sign-in, push notifications and Crashlytics crash reporting are preserved.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ai.sider.ChatGPT.android",
+          "name": "Sider",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#10A37F",
+          "signatures": [
+            "8ee4db83d4c82dc8b045ff46f61915aaf4bdefae454b42c2e39397ab49f09722"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 170
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable trackers",
       "description": "No-ops the crash-reporting (Sentry), attribution (Singular), the app-owned analytics event sink and the Crashlytics user-identity custom keys, so no crash report, install-attribution or usage event is sent and no username or membership flag is attached to crash reports. Firebase push and install-ID are left intact.",
       "default": true,
       "category": null,
@@ -2773,6 +3308,143 @@
               },
               "isExperimental": false,
               "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable trackers",
+      "description": "Disables Facebook auto app events, manual event logging and advertiser-ID collection, neutralises PostHog session replay and points PostHog at a closed host, removes advertising-ID/AdServices/install-referrer permissions, and freezes Expo OTA updates so a later EAS update cannot replace the patched bundle or config.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shuowang.stamina",
+          "name": "Stamina",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#0A0A0A",
+          "signatures": [
+            "59b07a8a60f81864b3992f4d30d5c6aa581f8b8c7e96708cee159802e41d7a31"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.24.2",
+              "versionCodes": {
+                "ARM64_V8A": 41,
+                "ARMEABI_V7A": 41,
+                "X86_64": 41,
+                "X86": 41
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable trackers",
+      "description": "Stops Cobalt event logs, Westworld engagement/UI telemetry, OneGoogle Streamz metrics, the app's Clearcut event logger and Primes metric transmission in VPN by Google, and disables the Primes lifeboat receiver and HTTP telemetry metadata. VPN provisioning, account eligibility and Play Integrity checks are untouched and still server-validated.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.privacy.wildlife",
+          "name": "VPN by Google",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "ed0a72103a549f7a43003abd793463ed2053a617b5bfcd77030ce7805c0fd239"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.12.12.1042813214.0-release",
+              "versionCodes": {
+                "ARM64_V8A": 133474
+              },
+              "isExperimental": false,
+              "minSdk": 34,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable update prompts",
+      "description": "Suppresses Microsoft Copilot's forced and optional app-upgrade dialogs plus the Play Core in-app update nudge at launch. Manual store updates remain available; the app keeps running on the installed build.",
+      "default": true,
+      "category": "Quality of life",
+      "compatiblePackages": [
+        {
+          "packageName": "com.microsoft.office.officehubrow",
+          "name": "Microsoft Copilot",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "1fb4de760f40f30e66d308518a1bd9d14ef1411bffa9d6762876b602661d54ed"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.0.20813.20018",
+              "versionCodes": {
+                "ARM64_V8A": 45629894
+              },
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable update prompts",
+      "description": "Skips the automatic update check and its dialog at launch and during chats; switchable from Morphe settings. Leaves Check for updates in Settings and the Update required dialog working.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.deepseek.chat",
+          "name": "DeepSeek",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#3D5AFE",
+          "signatures": [
+            "c6893c5368f7b5122fecdafc6c4ecf49e0b3dc4e42bd166cdb646907788c7ffa",
+            "1eecc46fdc2173437d70140f163aaa97941d41b04d91da3eb689aec4f339abeb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.10.0",
+              "versionCodes": {
+                "ARM64_V8A": 302
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "2.10.4",
+              "versionCodes": {
+                "ARM64_V8A": 310
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -2863,6 +3535,140 @@
               },
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable debug menu",
+      "description": "Adds an AUTO/ON/OFF control for ANDROID_SHOW_DEBUG_MENU in Morphe Settings. AUTO preserves Grok's original value. This exposes the built-in debug surface where present; it does not change subscription, model or quota flags.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ai.x.grok",
+          "name": "Grok",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": [
+            "521bf5ce7c981faba4ebd86d23f778885537cad021bc107d8915d005e99f4a12"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.66-release.00",
+              "versionCodes": {
+                "ARM64_V8A": 11266200
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "1.2.60-release.01",
+              "versionCodes": {
+                "ARM64_V8A": 11260201
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable debug panels",
+      "description": "Reveals Kimi's hidden debug panel (model and task route list, dev routes) and the ASR debug panel. Both are developer surfaces and off by default; turning one on is a support/debug tool, not a feature unlock. Endpoints and purchases are unaffected. Switchable from Morphe settings at runtime.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.moonshot.kimichat",
+          "name": "Kimi",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#111111",
+          "signatures": [
+            "ffe237c0e032ca5d2ee217d685edf253382ac7c54316b5b7b7b099e40dbbec3b",
+            "12d315dfaf119f44a08b9c2255d795722cc4850fd80024a27b977cdf87f0a69a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": {
+                "ARM64_V8A": 395
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable external editing",
+      "description": "Forces Phenotype flag 45704442 true so ikf can enable the exported ExternalEditActivity integration. No other device or feature flag is changed. Verify the Google Photos / external-editor flow and AiCore model support on device.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.pixel.creativeassistant",
+          "name": "Pixel Studio",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#8AB4F8",
+          "signatures": [
+            "f53ab353fb0042ba9905bab50e838a549ba4a8f25df9d56c8a759277a158fd7d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.3.001.1014772875.01-release",
+              "versionCodes": {
+                "ARM64_V8A": 192741
+              },
+              "isExperimental": false,
+              "minSdk": 34,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable on non-Pixel devices",
+      "description": "Marks the PIXEL_2024_EXPERIENCE manifest requirement optional and makes the single hfp.c() launch evaluator true on non-Pixel devices. The separate Pixel 2026 / midyear launcher-icon logic and all Phenotype flags are preserved. AiCore and model delivery still depend on device and server support.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.pixel.creativeassistant",
+          "name": "Pixel Studio",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#8AB4F8",
+          "signatures": [
+            "f53ab353fb0042ba9905bab50e838a549ba4a8f25df9d56c8a759277a158fd7d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.3.001.1014772875.01-release",
+              "versionCodes": {
+                "ARM64_V8A": 192741
+              },
+              "isExperimental": false,
+              "minSdk": 34,
               "description": null
             }
           ]
@@ -3319,70 +4125,42 @@
       "options": []
     },
     {
+      "name": "Fix Microsoft account sign-in",
+      "description": "Restores the original Microsoft signing-certificate SHA-1 in Copilot's MSAL/OneAuth redirect URI so Microsoft account login no longer fails with invalid_request after Morphe re-signing. Account, MFA and M365 licensing checks stay native/server-side.",
+      "default": true,
+      "category": "Login",
+      "compatiblePackages": [
+        {
+          "packageName": "com.microsoft.office.officehubrow",
+          "name": "Microsoft Copilot",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "1fb4de760f40f30e66d308518a1bd9d14ef1411bffa9d6762876b602661d54ed"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.0.20813.20018",
+              "versionCodes": {
+                "ARM64_V8A": 45629894
+              },
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fix SIM identifier access",
       "description": "Replaces the IMSI lookup with the public getSimOperator() call so the pre-login flow passes on Android 11+ where re-signed builds lost carrier privileges ('App Error: NO IMSI'). Falls back to Dialog's 41305 on SIM-less devices.",
       "default": true,
       "category": "Compatibility",
       "compatiblePackages": [
-        {
-          "packageName": "test.omobio.dialogsc",
-          "name": "MyDialog",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#F26522",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "18.7.3",
-              "versionCodes": {
-                "ARM64_V8A": 1130100235,
-                "ARMEABI_V7A": 1130100235,
-                "X86_64": 1130100235,
-                "X86": 1130100235
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.2",
-              "versionCodes": {
-                "ARM64_V8A": 1130100233,
-                "ARMEABI_V7A": 1130100233,
-                "X86_64": 1130100233,
-                "X86": 1130100233
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.0",
-              "versionCodes": {
-                "ARM64_V8A": 1130100232,
-                "ARMEABI_V7A": 1130100232,
-                "X86_64": 1130100232,
-                "X86": 1130100232
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.6.5",
-              "versionCodes": {
-                "ARM64_V8A": 1130100213,
-                "ARMEABI_V7A": 1130100213,
-                "X86_64": 1130100213,
-                "X86": 1130100213
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
         {
           "packageName": "net.omobio.dialogsc",
           "name": "MyDialog",
@@ -3624,70 +4402,453 @@
       ]
     },
     {
-      "name": "Inspect HTTPS traffic (adb reverse proxy)",
-      "description": "Routes RN network traffic through 127.0.0.1:8080 on the device (adb reverse tunnel to mitmproxy). Off by default; needs the tunnel and a trusted CA.",
-      "default": false,
-      "category": "Utility",
+      "name": "Google Sign-In support",
+      "description": "Enables native MicroG/GmsCore Google Sign-In compatibility for Apneo after re-signing: original-certificate identity metadata, package visibility, account permissions and bundled Play Services availability checks. Requires an installed MicroG/gmsCore fork with a signed-in Google account; Google and Apneo server-side account checks still apply.",
+      "default": true,
+      "category": null,
       "compatiblePackages": [
         {
-          "packageName": "test.omobio.dialogsc",
-          "name": "MyDialog",
+          "packageName": "com.vmi.apneo.android",
+          "name": "Apneo",
           "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#F26522",
+          "apkFileType": "APKS",
+          "appIconColor": "#228BE6",
+          "signatures": [
+            "e3b4bada92e058364dff926c71ea4222f9c1ec6b27b5dc4cdb648ad0a1fb25d6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.5.13827",
+              "versionCodes": {
+                "ARM64_V8A": 13827,
+                "ARMEABI_V7A": 13827,
+                "X86_64": 13827,
+                "X86": 13827
+              },
+              "isExperimental": false,
+              "minSdk": 22,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Google Sign-In support",
+      "description": "Enables native GmsCore account compatibility for Microsoft Copilot after re-signing (original-certificate identity metadata, package visibility, account permissions and Google package/action rewrites) and routes its Google ID-token Credential Manager requests through the installed MicroG account picker. Requires an installed MicroG/gmsCore fork with a signed-in Google account; Microsoft and Google server-side account checks still apply.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.microsoft.office.officehubrow",
+          "name": "Microsoft Copilot",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "1fb4de760f40f30e66d308518a1bd9d14ef1411bffa9d6762876b602661d54ed"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.0.20813.20018",
+              "versionCodes": {
+                "ARM64_V8A": 45629894
+              },
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Google Sign-In support",
+      "description": "Enables native GmsCore sign-in compatibility, original-certificate metadata, package visibility and account permissions for DeepSeek after re-signing. Uses the installed MicroG account UI for Credential Manager sign-in. Google and DeepSeek server-side account checks still apply.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.deepseek.chat",
+          "name": "DeepSeek",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#3D5AFE",
+          "signatures": [
+            "c6893c5368f7b5122fecdafc6c4ecf49e0b3dc4e42bd166cdb646907788c7ffa",
+            "1eecc46fdc2173437d70140f163aaa97941d41b04d91da3eb689aec4f339abeb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.10.0",
+              "versionCodes": {
+                "ARM64_V8A": 302
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "2.10.4",
+              "versionCodes": {
+                "ARM64_V8A": 310
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Google Sign-In support",
+      "description": "Enables native GmsCore sign-in compatibility, original-certificate metadata, package visibility and account-permission explanation for Grok after re-signing. Uses the installed MicroG account UI where supported; Google and Grok server-side account, attestation and region checks still apply.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ai.x.grok",
+          "name": "Grok",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": [
+            "521bf5ce7c981faba4ebd86d23f778885537cad021bc107d8915d005e99f4a12"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.66-release.00",
+              "versionCodes": {
+                "ARM64_V8A": 11266200
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "1.2.60-release.01",
+              "versionCodes": {
+                "ARM64_V8A": 11260201
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Google Sign-In support",
+      "description": "Enables native GmsCore sign-in compatibility, original-certificate metadata, package visibility and account permissions for Kimi after re-signing. Uses the installed MicroG account UI for Credential Manager sign-in. Google and Kimi server-side account checks still apply.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.moonshot.kimichat",
+          "name": "Kimi",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#111111",
+          "signatures": [
+            "ffe237c0e032ca5d2ee217d685edf253382ac7c54316b5b7b7b099e40dbbec3b",
+            "12d315dfaf119f44a08b9c2255d795722cc4850fd80024a27b977cdf87f0a69a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": {
+                "ARM64_V8A": 395
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Google Sign-In support",
+      "description": "Enables native GmsCore sign-in compatibility for Liner after re-signing: original-certificate metadata, package visibility and account permissions. Liner's classic Google Sign-In flow is answered by the installed MicroG accounts. Google and Liner server-side account checks still apply.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.getliner.liner",
+          "name": "Liner",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#3B82F6",
+          "signatures": [
+            "cf2fbd199bb91b33785eceb60793101cb016833a6ff9b68a4250f50a006e0640",
+            "410067bc96aa0db121a8c75edad887b4d59045c5c005ea8cd854d7f1d35559e6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.45.0",
+              "versionCodes": {
+                "ARM64_V8A": 10151
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Google Sign-In support",
+      "description": "Enables native GmsCore sign-in compatibility, original-certificate metadata, package visibility and account permissions for MiniMax after re-signing. Uses the installed MicroG account UI for Credential Manager sign-in. Google and MiniMax server-side account checks still apply.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.minimax.ai",
+          "name": "MiniMax",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#6C5CE7",
+          "signatures": [
+            "46473a8e0f05a979b91fd242e01bd5d847b941e5e9a408841c2c77e4395b39ac"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.25.0",
+              "versionCodes": {
+                "ARM64_V8A": 42500
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "4.26.1",
+              "versionCodes": {
+                "ARM64_V8A": 42601
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Google Sign-In support",
+      "description": "Enables native GmsCore account compatibility, original-certificate metadata, package visibility and account permissions for Pixel Studio after re-signing, and accepts the installed MicroG services in the bundled Google Play services availability/signature checks. Google and Pixel Studio server-side account and device checks still apply.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.pixel.creativeassistant",
+          "name": "Pixel Studio",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#8AB4F8",
+          "signatures": [
+            "f53ab353fb0042ba9905bab50e838a549ba4a8f25df9d56c8a759277a158fd7d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.3.001.1014772875.01-release",
+              "versionCodes": {
+                "ARM64_V8A": 192741
+              },
+              "isExperimental": false,
+              "minSdk": 34,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Google Sign-In support",
+      "description": "Enables native GmsCore sign-in compatibility for Sider after re-signing: original-certificate metadata, package visibility and account permissions. Both Credential Manager providers are intercepted and answered by the installed MicroG account UI using Sider's own OAuth client. Google and Sider server-side account checks still apply.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ai.sider.ChatGPT.android",
+          "name": "Sider",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#10A37F",
+          "signatures": [
+            "8ee4db83d4c82dc8b045ff46f61915aaf4bdefae454b42c2e39397ab49f09722"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 170
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Google Sign-In support",
+      "description": "Enables native MicroG/GmsCore Google Sign-In compatibility for Strava after re-signing: original-certificate identity metadata, package visibility, account permissions and bundled Play Services availability checks. Requires an installed MicroG/gmsCore fork with a signed-in Google account; Google and Strava server-side account checks still apply.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.strava",
+          "name": "Strava",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FC4C02",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.7.3",
+              "version": "486.9",
               "versionCodes": {
-                "ARM64_V8A": 1130100235,
-                "ARMEABI_V7A": 1130100235,
-                "X86_64": 1130100235,
-                "X86": 1130100235
+                "ARM64_V8A": 12400193,
+                "ARMEABI_V7A": 12400193,
+                "X86_64": 12400193,
+                "X86": 12400193
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "18.7.2",
+              "version": "486.11",
               "versionCodes": {
-                "ARM64_V8A": 1130100233,
-                "ARMEABI_V7A": 1130100233,
-                "X86_64": 1130100233,
-                "X86": 1130100233
+                "ARM64_V8A": 12400195,
+                "ARMEABI_V7A": 12400195,
+                "X86_64": 12400195,
+                "X86": 12400195
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "18.7.0",
+              "version": "490.15",
               "versionCodes": {
-                "ARM64_V8A": 1130100232,
-                "ARMEABI_V7A": 1130100232,
-                "X86_64": 1130100232,
-                "X86": 1130100232
+                "ARM64_V8A": 12400619,
+                "ARMEABI_V7A": 12400619,
+                "X86_64": 12400619,
+                "X86": 12400619
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "18.6.5",
+              "version": "494.14",
               "versionCodes": {
-                "ARM64_V8A": 1130100213,
-                "ARMEABI_V7A": 1130100213,
-                "X86_64": 1130100213,
-                "X86": 1130100213
+                "ARM64_V8A": 12401045,
+                "ARMEABI_V7A": 12401045,
+                "X86_64": 12401045,
+                "X86": 12401045
               },
               "isExperimental": false,
               "minSdk": null,
               "description": null
             }
           ]
-        },
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Google Sign-In support",
+      "description": "Enables native MicroG/GmsCore Google Sign-In compatibility for VPN by Google after re-signing: original-certificate identity metadata, package visibility, account permissions and bundled Play Services availability checks. Requires an installed MicroG/gmsCore fork with a signed-in Google account; Google account eligibility, Play Integrity and VPN provisioning checks still apply.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.privacy.wildlife",
+          "name": "VPN by Google",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "ed0a72103a549f7a43003abd793463ed2053a617b5bfcd77030ce7805c0fd239"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.12.12.1042813214.0-release",
+              "versionCodes": {
+                "ARM64_V8A": 133474
+              },
+              "isExperimental": false,
+              "minSdk": 34,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide upgrade nudges",
+      "description": "Suppresses client-side Copilot AI upsell nudges and the premium feature upsell bottom sheet. Does not unlock Copilot Pro/Cowork Premium or remove server-driven trial/upgrade banners. Off by default.",
+      "default": false,
+      "category": "Quality of life",
+      "compatiblePackages": [
+        {
+          "packageName": "com.microsoft.office.officehubrow",
+          "name": "Microsoft Copilot",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "1fb4de760f40f30e66d308518a1bd9d14ef1411bffa9d6762876b602661d54ed"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.0.20813.20018",
+              "versionCodes": {
+                "ARM64_V8A": 45629894
+              },
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Inspect HTTPS traffic (adb reverse proxy)",
+      "description": "Routes RN network traffic through 127.0.0.1:8080 on the device (adb reverse tunnel to mitmproxy). Off by default; needs the tunnel and a trusted CA.",
+      "default": false,
+      "category": "Utility",
+      "compatiblePackages": [
         {
           "packageName": "net.omobio.dialogsc",
           "name": "MyDialog",
@@ -3776,7 +4937,7 @@
       "category": "Privacy",
       "compatiblePackages": [
         {
-          "packageName": "test.omobio.dialogsc",
+          "packageName": "net.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
           "apkFileType": "APK",
@@ -3833,62 +4994,44 @@
               "description": null
             }
           ]
-        },
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Local settings knobs",
+      "description": "Lets Morphe settings adjust DeepSeek's client-side knobs: upload size and file-count limits, `$...$` markdown handling, plain-text copy, in-app web-content reporting, server alert/banner suppression, and files-with-search. Client-side validation only — DeepSeek's servers still enforce their own limits.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
         {
-          "packageName": "net.omobio.dialogsc",
-          "name": "MyDialog",
+          "packageName": "com.deepseek.chat",
+          "name": "DeepSeek",
           "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#F26522",
-          "signatures": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#3D5AFE",
+          "signatures": [
+            "c6893c5368f7b5122fecdafc6c4ecf49e0b3dc4e42bd166cdb646907788c7ffa",
+            "1eecc46fdc2173437d70140f163aaa97941d41b04d91da3eb689aec4f339abeb"
+          ],
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "18.7.3",
+              "version": "2.10.0",
               "versionCodes": {
-                "ARM64_V8A": 1130100235,
-                "ARMEABI_V7A": 1130100235,
-                "X86_64": 1130100235,
-                "X86": 1130100235
+                "ARM64_V8A": 302
               },
               "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 24,
               "description": null
             },
             {
-              "version": "18.7.2",
+              "version": "2.10.4",
               "versionCodes": {
-                "ARM64_V8A": 1130100233,
-                "ARMEABI_V7A": 1130100233,
-                "X86_64": 1130100233,
-                "X86": 1130100233
+                "ARM64_V8A": 310
               },
               "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.0",
-              "versionCodes": {
-                "ARM64_V8A": 1130100232,
-                "ARMEABI_V7A": 1130100232,
-                "X86_64": 1130100232,
-                "X86": 1130100232
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.6.5",
-              "versionCodes": {
-                "ARM64_V8A": 1130100213,
-                "ARMEABI_V7A": 1130100213,
-                "X86_64": 1130100213,
-                "X86": 1130100213
-              },
-              "isExperimental": false,
-              "minSdk": null,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -4095,6 +5238,109 @@
     },
     {
       "name": "Morphe settings",
+      "description": "Adds a Morphe settings menu with recovery, backup/restore and the Telegram updates link, opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.microsoft.bing",
+          "name": "Bing / Copilot",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "7af48ee50f6e3a5419a89b8234080c37a6b9848c6f8e4de7ec71c5794d1184e2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "34.7.441217022",
+              "versionCodes": {
+                "ARM64_V8A": 441217022
+              },
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
+      "description": "Adds a Morphe settings menu with recovery, backup/restore and the Telegram updates link, opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.microsoft.office.officehubrow",
+          "name": "Microsoft Copilot",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "1fb4de760f40f30e66d308518a1bd9d14ef1411bffa9d6762876b602661d54ed"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.0.20813.20018",
+              "versionCodes": {
+                "ARM64_V8A": 45629894
+              },
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
+      "description": "Adds a long-press launcher shortcut opening Morphe Settings: telemetry controls and patch information. No home-screen icon is added. Static compatibility changes remain built in; DeepSeek server-side quota checks still apply.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.deepseek.chat",
+          "name": "DeepSeek",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#3D5AFE",
+          "signatures": [
+            "c6893c5368f7b5122fecdafc6c4ecf49e0b3dc4e42bd166cdb646907788c7ffa",
+            "1eecc46fdc2173437d70140f163aaa97941d41b04d91da3eb689aec4f339abeb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.10.0",
+              "versionCodes": {
+                "ARM64_V8A": 302
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "2.10.4",
+              "versionCodes": {
+                "ARM64_V8A": 310
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
       "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
       "default": true,
       "category": "Settings",
@@ -4132,6 +5378,77 @@
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
+      "description": "Adds a long-press launcher shortcut opening Morphe Settings, with runtime feature flags, telemetry controls, quick setups, pause/safe mode, backup/restore and diagnostics. No home-screen icon is added. Static compatibility changes remain built in; no subscriptions or quotas are changed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ai.x.grok",
+          "name": "Grok",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": [
+            "521bf5ce7c981faba4ebd86d23f778885537cad021bc107d8915d005e99f4a12"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.66-release.00",
+              "versionCodes": {
+                "ARM64_V8A": 11266200
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "1.2.60-release.01",
+              "versionCodes": {
+                "ARM64_V8A": 11260201
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
+      "description": "Adds a Morphe settings menu with recovery, backup/restore and the Telegram updates link, opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "ai.x.grok.build",
+          "name": "Grok Build",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#383838",
+          "signatures": [
+            "cdcb47a648c4cd50ada612b4ad849cb85feeb4e660b02de95d06e41d88f25829"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "0.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 2751
+              },
+              "isExperimental": false,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -4233,6 +5550,70 @@
     },
     {
       "name": "Morphe settings",
+      "description": "Adds a long-press launcher shortcut opening Morphe Settings: telemetry controls and patch information. No home-screen icon is added. Static compatibility changes remain built in; Kimi server-side membership and quota checks still apply.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.moonshot.kimichat",
+          "name": "Kimi",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#111111",
+          "signatures": [
+            "ffe237c0e032ca5d2ee217d685edf253382ac7c54316b5b7b7b099e40dbbec3b",
+            "12d315dfaf119f44a08b9c2255d795722cc4850fd80024a27b977cdf87f0a69a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": {
+                "ARM64_V8A": 395
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
+      "description": "Adds a long-press launcher shortcut opening Morphe Settings: telemetry and ads controls plus patch information, styled with Liner's own theme. No home-screen icon is added. Static compatibility changes remain built in; Liner server-side subscriptions and quotas still apply.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.getliner.liner",
+          "name": "Liner",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#3B82F6",
+          "signatures": [
+            "cf2fbd199bb91b33785eceb60793101cb016833a6ff9b68a4250f50a006e0640",
+            "410067bc96aa0db121a8c75edad887b4d59045c5c005ea8cd854d7f1d35559e6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.45.0",
+              "versionCodes": {
+                "ARM64_V8A": 10151
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
       "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
       "default": true,
       "category": "Settings",
@@ -4274,69 +5655,50 @@
     },
     {
       "name": "Morphe settings",
+      "description": "Adds a bottom-right Morphe 'M' FAB on MiniMax's own settings screen and a long-press launcher shortcut. Runtime feature flags, telemetry controls, quick setups, pause/safe mode, backup/restore and diagnostics live there. Static compatibility changes remain built in; no subscriptions or quotas are changed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.minimax.ai",
+          "name": "MiniMax",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#6C5CE7",
+          "signatures": [
+            "46473a8e0f05a979b91fd242e01bd5d847b941e5e9a408841c2c77e4395b39ac"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.25.0",
+              "versionCodes": {
+                "ARM64_V8A": 42500
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "4.26.1",
+              "versionCodes": {
+                "ARM64_V8A": 42601
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
       "description": "Adds a native Morphe settings entry inside the app's settings page, with runtime privacy switches, recovery, backup/restore and diagnostics. Static compatibility changes remain built in.",
       "default": true,
       "category": "Settings",
       "compatiblePackages": [
-        {
-          "packageName": "test.omobio.dialogsc",
-          "name": "MyDialog",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#F26522",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "18.7.3",
-              "versionCodes": {
-                "ARM64_V8A": 1130100235,
-                "ARMEABI_V7A": 1130100235,
-                "X86_64": 1130100235,
-                "X86": 1130100235
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.2",
-              "versionCodes": {
-                "ARM64_V8A": 1130100233,
-                "ARMEABI_V7A": 1130100233,
-                "X86_64": 1130100233,
-                "X86": 1130100233
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.0",
-              "versionCodes": {
-                "ARM64_V8A": 1130100232,
-                "ARMEABI_V7A": 1130100232,
-                "X86_64": 1130100232,
-                "X86": 1130100232
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.6.5",
-              "versionCodes": {
-                "ARM64_V8A": 1130100213,
-                "ARMEABI_V7A": 1130100213,
-                "X86_64": 1130100213,
-                "X86": 1130100213
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
         {
           "packageName": "net.omobio.dialogsc",
           "name": "MyDialog",
@@ -4437,6 +5799,37 @@
               },
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
+      "description": "Adds a long-press launcher shortcut opening Morphe Settings and patch information. No home-screen icon is added. Static compatibility changes remain built in; Google and Pixel Studio server-side checks still apply.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.pixel.creativeassistant",
+          "name": "Pixel Studio",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#8AB4F8",
+          "signatures": [
+            "f53ab353fb0042ba9905bab50e838a549ba4a8f25df9d56c8a759277a158fd7d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.3.001.1014772875.01-release",
+              "versionCodes": {
+                "ARM64_V8A": 192741
+              },
+              "isExperimental": false,
+              "minSdk": 34,
               "description": null
             }
           ]
@@ -4570,6 +5963,37 @@
     },
     {
       "name": "Morphe settings",
+      "description": "Adds a long-press launcher shortcut opening Morphe Settings: telemetry controls plus patch information, styled with Sider's own theme. No home-screen icon is added. Static compatibility changes remain built in; Sider server-side subscriptions and quotas still apply.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ai.sider.ChatGPT.android",
+          "name": "Sider",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#10A37F",
+          "signatures": [
+            "8ee4db83d4c82dc8b045ff46f61915aaf4bdefae454b42c2e39397ab49f09722"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 170
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
       "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
       "default": true,
       "category": "Settings",
@@ -4604,6 +6028,37 @@
     },
     {
       "name": "Morphe settings",
+      "description": "Adds a Morphe settings menu with recovery, backup/restore, telemetry controls and the Telegram updates link, reachable from a bottom-right Morphe 'M' FAB on VPN's settings screen and a launcher shortcut. Also adds a 'VPN by Google' launcher alias for the app's own settings screen because the stock app has no launcher icon.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.privacy.wildlife",
+          "name": "VPN by Google",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "ed0a72103a549f7a43003abd793463ed2053a617b5bfcd77030ce7805c0fd239"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.12.12.1042813214.0-release",
+              "versionCodes": {
+                "ARM64_V8A": 133474
+              },
+              "isExperimental": false,
+              "minSdk": 34,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
       "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
       "default": true,
       "category": "Settings",
@@ -4629,6 +6084,79 @@
               },
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings entry",
+      "description": "Adds a Morphe settings entry on top of DeepSeek's own settings page (DeepSeek is Compose-only, so no native settings seam exists to inject into). The entry appears only on the settings page and opens the Morphe settings screen; the launcher long-press shortcut stays available.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.deepseek.chat",
+          "name": "DeepSeek",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#3D5AFE",
+          "signatures": [
+            "c6893c5368f7b5122fecdafc6c4ecf49e0b3dc4e42bd166cdb646907788c7ffa",
+            "1eecc46fdc2173437d70140f163aaa97941d41b04d91da3eb689aec4f339abeb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.10.0",
+              "versionCodes": {
+                "ARM64_V8A": 302
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "2.10.4",
+              "versionCodes": {
+                "ARM64_V8A": 310
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings entry",
+      "description": "Adds a Morphe settings entry on top of Kimi's own settings screen (Kimi's UI is Compose with her own navigator, so no native settings seam exists to inject into). The entry appears only on the settings screen and opens the Morphe settings screen; the launcher long-press shortcut stays available.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.moonshot.kimichat",
+          "name": "Kimi",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#111111",
+          "signatures": [
+            "ffe237c0e032ca5d2ee217d685edf253382ac7c54316b5b7b7b099e40dbbec3b",
+            "12d315dfaf119f44a08b9c2255d795722cc4850fd80024a27b977cdf87f0a69a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": {
+                "ARM64_V8A": 395
+              },
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]
@@ -4850,6 +6378,37 @@
       "options": []
     },
     {
+      "name": "Non-Google device compatibility",
+      "description": "Makes VPN by Google cooperate on non-Pixel/non-Google devices: forces the Pixel VPN device flag query true, allows VPN on mobile networks instead of the carrier-config default, adds an optional country-level wider IP region request, uses AOSP system VPN settings when the Pixel Settings activities are missing, and safely handles the missing Google AdvancedVpnContentProvider calls. Google account eligibility, Play Integrity and VPN provisioning remain server-validated.",
+      "default": true,
+      "category": "Compatibility",
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.privacy.wildlife",
+          "name": "VPN by Google",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "ed0a72103a549f7a43003abd793463ed2053a617b5bfcd77030ce7805c0fd239"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.12.12.1042813214.0-release",
+              "versionCodes": {
+                "ARM64_V8A": 133474
+              },
+              "isExperimental": false,
+              "minSdk": 34,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "OpenStreetMap base map (no API key)",
       "description": "Replaces Runna's blank Google base map with a keyless OpenStreetMap overlay with satellite, terrain and dark map styles, a directional user arrow with accuracy ring, route mirroring, pan/pinch/double-tap gestures and map style/recenter buttons. Useful after re-signing because Runna's Google Maps key is tied to its original certificate. No API key is needed. Off by default; requires internet access for map tiles.",
       "default": false,
@@ -4904,6 +6463,56 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Override Phenotype flags",
+      "description": "Overrides selected numeric Phenotype flag IDs in pma.a(package, flagId). Use comma-separated force-true and force-false lists; matching flags return Nwu.P and every other flag follows the stock implementation. Off by default; incorrect flags can break models or crash the app.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.pixel.creativeassistant",
+          "name": "Pixel Studio",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#8AB4F8",
+          "signatures": [
+            "f53ab353fb0042ba9905bab50e838a549ba4a8f25df9d56c8a759277a158fd7d"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.3.001.1014772875.01-release",
+              "versionCodes": {
+                "ARM64_V8A": 192741
+              },
+              "isExperimental": false,
+              "minSdk": 34,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "forceTrueFlags",
+          "title": "Force-true flag IDs",
+          "description": "Comma-separated numeric Phenotype flag IDs, for example 45704442.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "forceFalseFlags",
+          "title": "Force-false flag IDs",
+          "description": "Comma-separated numeric Phenotype flag IDs to disable.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
     },
     {
       "name": "Override certificate pinning",
@@ -5008,7 +6617,7 @@
       "category": "Utility",
       "compatiblePackages": [
         {
-          "packageName": "test.omobio.dialogsc",
+          "packageName": "net.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
           "apkFileType": "APK",
@@ -5165,65 +6774,6 @@
       "category": "Ads",
       "compatiblePackages": [
         {
-          "packageName": "test.omobio.dialogsc",
-          "name": "MyDialog",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#F26522",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "18.7.3",
-              "versionCodes": {
-                "ARM64_V8A": 1130100235,
-                "ARMEABI_V7A": 1130100235,
-                "X86_64": 1130100235,
-                "X86": 1130100235
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.2",
-              "versionCodes": {
-                "ARM64_V8A": 1130100233,
-                "ARMEABI_V7A": 1130100233,
-                "X86_64": 1130100233,
-                "X86": 1130100233
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.0",
-              "versionCodes": {
-                "ARM64_V8A": 1130100232,
-                "ARMEABI_V7A": 1130100232,
-                "X86_64": 1130100232,
-                "X86": 1130100232
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.6.5",
-              "versionCodes": {
-                "ARM64_V8A": 1130100213,
-                "ARMEABI_V7A": 1130100213,
-                "X86_64": 1130100213,
-                "X86": 1130100213
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
           "packageName": "net.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
@@ -5334,6 +6884,37 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Suppresses Bing's native answer-card ad composables (AdsCardView, AdsCardContent, CompactAdsCardView, LegacyAdsCardView, HorizontalAdListView, MultimediaAdView and AdsSummaryView) before Compose starts, and strips advertising-ID / ad-services permissions. Server responses are left intact; native ad cards are not rendered (WebView/miniapp ads are outside this patch).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.microsoft.bing",
+          "name": "Bing / Copilot",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "7af48ee50f6e3a5419a89b8234080c37a6b9848c6f8e4de7ec71c5794d1184e2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "34.7.441217022",
+              "versionCodes": {
+                "ARM64_V8A": 441217022
+              },
+              "isExperimental": false,
+              "minSdk": 30,
               "description": null
             }
           ]
@@ -5941,65 +7522,6 @@
       "category": "Privacy",
       "compatiblePackages": [
         {
-          "packageName": "test.omobio.dialogsc",
-          "name": "MyDialog",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#F26522",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "18.7.3",
-              "versionCodes": {
-                "ARM64_V8A": 1130100235,
-                "ARMEABI_V7A": 1130100235,
-                "X86_64": 1130100235,
-                "X86": 1130100235
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.2",
-              "versionCodes": {
-                "ARM64_V8A": 1130100233,
-                "ARMEABI_V7A": 1130100233,
-                "X86_64": 1130100233,
-                "X86": 1130100233
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.0",
-              "versionCodes": {
-                "ARM64_V8A": 1130100232,
-                "ARMEABI_V7A": 1130100232,
-                "X86_64": 1130100232,
-                "X86": 1130100232
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.6.5",
-              "versionCodes": {
-                "ARM64_V8A": 1130100213,
-                "ARMEABI_V7A": 1130100213,
-                "X86_64": 1130100213,
-                "X86": 1130100213
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
           "packageName": "net.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
@@ -6192,65 +7714,6 @@
       "category": "Customisation",
       "compatiblePackages": [
         {
-          "packageName": "test.omobio.dialogsc",
-          "name": "MyDialog",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#F26522",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "18.7.3",
-              "versionCodes": {
-                "ARM64_V8A": 1130100235,
-                "ARMEABI_V7A": 1130100235,
-                "X86_64": 1130100235,
-                "X86": 1130100235
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.2",
-              "versionCodes": {
-                "ARM64_V8A": 1130100233,
-                "ARMEABI_V7A": 1130100233,
-                "X86_64": 1130100233,
-                "X86": 1130100233
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.0",
-              "versionCodes": {
-                "ARM64_V8A": 1130100232,
-                "ARMEABI_V7A": 1130100232,
-                "X86_64": 1130100232,
-                "X86": 1130100232
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.6.5",
-              "versionCodes": {
-                "ARM64_V8A": 1130100213,
-                "ARMEABI_V7A": 1130100213,
-                "X86_64": 1130100213,
-                "X86": 1130100213
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
           "packageName": "net.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
@@ -6369,6 +7832,47 @@
       "options": []
     },
     {
+      "name": "Show Expert and Vision models",
+      "description": "Lists the Expert and Vision models in the model picker. UI experiment only: server-side model access, credits and generation quotas remain enforced. Switchable from Morphe settings. Off by default.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.deepseek.chat",
+          "name": "DeepSeek",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#3D5AFE",
+          "signatures": [
+            "c6893c5368f7b5122fecdafc6c4ecf49e0b3dc4e42bd166cdb646907788c7ffa",
+            "1eecc46fdc2173437d70140f163aaa97941d41b04d91da3eb689aec4f339abeb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.10.0",
+              "versionCodes": {
+                "ARM64_V8A": 302
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "2.10.4",
+              "versionCodes": {
+                "ARM64_V8A": 310
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Show Strava's internal tools",
       "description": "Opens Strava's own debug and diagnostic screens: the HTTP network log, the analytics-event cache (browse, filter and export), network endpoint and canary overrides, map diagnostics, a 24-language in-app language switch, and the feature-switch editor. Reachable from Morphe Settings or with `adb shell am start`.",
       "default": false,
@@ -6437,6 +7941,185 @@
       "options": []
     },
     {
+      "name": "Show gated models (UI only)",
+      "description": "Wraps only Kimi's model availability predicate so locally present gated model options can appear when the Morphe settings toggle is on, while leaving the stock body untouched when off (including the free-tier checks). UI experiment only: membership, K2 access, Deep Research, storage, balances and generation quotas remain server-enforced; gated requests may still be rejected.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.moonshot.kimichat",
+          "name": "Kimi",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#111111",
+          "signatures": [
+            "ffe237c0e032ca5d2ee217d685edf253382ac7c54316b5b7b7b099e40dbbec3b",
+            "12d315dfaf119f44a08b9c2255d795722cc4850fd80024a27b977cdf87f0a69a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": {
+                "ARM64_V8A": 395
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show gated models (UI only)",
+      "description": "Makes lg/v.n() and lg/u.F() follow the Morphe settings toggle to expose the local model/media picker options. UI experiment only: premium models, credits, uploads and generation quotas remain server-enforced.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.minimax.ai",
+          "name": "MiniMax",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#6C5CE7",
+          "signatures": [
+            "46473a8e0f05a979b91fd242e01bd5d847b941e5e9a408841c2c77e4395b39ac"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.25.0",
+              "versionCodes": {
+                "ARM64_V8A": 42500
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "4.26.1",
+              "versionCodes": {
+                "ARM64_V8A": 42601
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show hidden debug tools",
+      "description": "Adds an optional 'Copilot Debug' launcher entry for Bing's built-in debug activity: feature switches, experiment and flight management, endpoint overrides, telemetry tools, mock location, build information and testing utilities. Off by default.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.microsoft.bing",
+          "name": "Bing / Copilot",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "7af48ee50f6e3a5419a89b8234080c37a6b9848c6f8e4de7ec71c5794d1184e2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "34.7.441217022",
+              "versionCodes": {
+                "ARM64_V8A": 441217022
+              },
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show hidden developer settings",
+      "description": "Adds an optional 'Copilot dev settings' launcher entry for Copilot's built-in Fluid Developer Settings and Discover Diagnostics UI (client request overrides such as endpoint, force-generate and tier hints). It does not bypass Microsoft account or M365 entitlements. Off by default.",
+      "default": false,
+      "category": "Debug",
+      "compatiblePackages": [
+        {
+          "packageName": "com.microsoft.office.officehubrow",
+          "name": "Microsoft Copilot",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "1fb4de760f40f30e66d308518a1bd9d14ef1411bffa9d6762876b602661d54ed"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.0.20813.20018",
+              "versionCodes": {
+                "ARM64_V8A": 45629894
+              },
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show paid-tier features (UI only)",
+      "description": "Changes the local account tier used by Bing's user-settings mapper and client feature gates. Choose Copilot Pro, Microsoft 365 Personal or Microsoft 365 Premium. This does not create a subscription and does not bypass server-side entitlements, generation limits or quotas. Off by default.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.microsoft.bing",
+          "name": "Bing / Copilot",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "7af48ee50f6e3a5419a89b8234080c37a6b9848c6f8e4de7ec71c5794d1184e2"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "34.7.441217022",
+              "versionCodes": {
+                "ARM64_V8A": 441217022
+              },
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "accountTier",
+          "title": "Displayed account tier",
+          "description": "Local UI tier only; the server can still reject paid features.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Pro",
+          "values": {
+            "Copilot Pro": "Pro",
+            "Microsoft 365 Personal": "M365Personal",
+            "Microsoft 365 Premium": "M365Premium"
+          }
+        }
+      ]
+    },
+    {
       "name": "Show profile IDs on names",
       "description": "Appends the numeric profile id (#1234567) after every profile name — Soul cards, chat headers, lists. Toggle: Pdb Extras → 'Show profile IDs on names'. The bytecode ships always-on and is inert until the switch is enabled, so the toggle works without rebuilding.",
       "default": true,
@@ -6473,6 +8156,37 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip Copilot onboarding",
+      "description": "Suppresses Copilot's first-run welcome/FRE decision pipeline. Privacy, sign-in, consent and legal screens are untouched; verify after app updates. Off by default.",
+      "default": false,
+      "category": "Quality of life",
+      "compatiblePackages": [
+        {
+          "packageName": "com.microsoft.office.officehubrow",
+          "name": "Microsoft Copilot",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "1fb4de760f40f30e66d308518a1bd9d14ef1411bffa9d6762876b602661d54ed"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.0.20813.20018",
+              "versionCodes": {
+                "ARM64_V8A": 45629894
+              },
+              "isExperimental": false,
+              "minSdk": 33,
               "description": null
             }
           ]
@@ -6610,65 +8324,6 @@
       "category": "Compatibility",
       "compatiblePackages": [
         {
-          "packageName": "test.omobio.dialogsc",
-          "name": "MyDialog",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#F26522",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "18.7.3",
-              "versionCodes": {
-                "ARM64_V8A": 1130100235,
-                "ARMEABI_V7A": 1130100235,
-                "X86_64": 1130100235,
-                "X86": 1130100235
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.2",
-              "versionCodes": {
-                "ARM64_V8A": 1130100233,
-                "ARMEABI_V7A": 1130100233,
-                "X86_64": 1130100233,
-                "X86": 1130100233
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.0",
-              "versionCodes": {
-                "ARM64_V8A": 1130100232,
-                "ARMEABI_V7A": 1130100232,
-                "X86_64": 1130100232,
-                "X86": 1130100232
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.6.5",
-              "versionCodes": {
-                "ARM64_V8A": 1130100213,
-                "ARMEABI_V7A": 1130100213,
-                "X86_64": 1130100213,
-                "X86": 1130100213
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
           "packageName": "net.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
@@ -6731,6 +8386,324 @@
       "options": []
     },
     {
+      "name": "Strip ad identifiers",
+      "description": "Removes Microsoft Copilot's advertising-ID and install-referrer permissions from the manifest. Static manifest change: does not disable the app's telemetry SDKs or advertising services.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.microsoft.office.officehubrow",
+          "name": "Microsoft Copilot",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0078D4",
+          "signatures": [
+            "1fb4de760f40f30e66d308518a1bd9d14ef1411bffa9d6762876b602661d54ed"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "16.0.20813.20018",
+              "versionCodes": {
+                "ARM64_V8A": 45629894
+              },
+              "isExperimental": false,
+              "minSdk": 33,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Strip ad identifiers",
+      "description": "Removes the AD_ID, AdServices and install-referrer permissions plus their attribution receivers, so install attribution and advertising-id reads have no manifest surface. Analytics suppression is separate (Disable trackers).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.moonshot.kimichat",
+          "name": "Kimi",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#111111",
+          "signatures": [
+            "ffe237c0e032ca5d2ee217d685edf253382ac7c54316b5b7b7b099e40dbbec3b",
+            "12d315dfaf119f44a08b9c2255d795722cc4850fd80024a27b977cdf87f0a69a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": {
+                "ARM64_V8A": 395
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Strip ad identifiers",
+      "description": "Removes the advertising-ID, AdServices attribution and install-referrer permissions and their receivers from Liner. This is a static change: repatching is required to restore it.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.getliner.liner",
+          "name": "Liner",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#3B82F6",
+          "signatures": [
+            "cf2fbd199bb91b33785eceb60793101cb016833a6ff9b68a4250f50a006e0640",
+            "410067bc96aa0db121a8c75edad887b4d59045c5c005ea8cd854d7f1d35559e6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.45.0",
+              "versionCodes": {
+                "ARM64_V8A": 10151
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Strip ad identifiers",
+      "description": "Removes the AD_ID, AdServices and install-referrer permissions plus their attribution receivers, so install attribution and advertising-id reads have no manifest surface. Analytics suppression is separate (Disable trackers).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.minimax.ai",
+          "name": "MiniMax",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#6C5CE7",
+          "signatures": [
+            "46473a8e0f05a979b91fd242e01bd5d847b941e5e9a408841c2c77e4395b39ac"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.25.0",
+              "versionCodes": {
+                "ARM64_V8A": 42500
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "4.26.1",
+              "versionCodes": {
+                "ARM64_V8A": 42601
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Strip ad identifiers",
+      "description": "Removes the advertising-ID, AdServices attribution and install-referrer permissions and their receivers from Sider. This is a static change: repatching is required to restore it.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ai.sider.ChatGPT.android",
+          "name": "Sider",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#10A37F",
+          "signatures": [
+            "8ee4db83d4c82dc8b045ff46f61915aaf4bdefae454b42c2e39397ab49f09722"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 170
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Suppress paywall pop-ups",
+      "description": "Stops Grok's app-open paywall popup from opening on top of the chat screen. Chat, sign-in, generation and account features are unaffected. Switchable from Morphe settings at runtime.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ai.x.grok",
+          "name": "Grok",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": [
+            "521bf5ce7c981faba4ebd86d23f778885537cad021bc107d8915d005e99f4a12"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.66-release.00",
+              "versionCodes": {
+                "ARM64_V8A": 11266200
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "1.2.60-release.01",
+              "versionCodes": {
+                "ARM64_V8A": 11260201
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Suppress premium promotions",
+      "description": "Adds an AUTO/ON/OFF control for ANDROID_IMAGINE_SUPERGROK_REQUIRED in Morphe Settings. AUTO preserves Grok's original value. This is a UI experiment only: model access, generation and quotas remain server-enforced.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ai.x.grok",
+          "name": "Grok",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": [
+            "521bf5ce7c981faba4ebd86d23f778885537cad021bc107d8915d005e99f4a12"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.2.66-release.00",
+              "versionCodes": {
+                "ARM64_V8A": 11266200
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "1.2.60-release.01",
+              "versionCodes": {
+                "ARM64_V8A": 11260201
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Suppress premium promotions",
+      "description": "Clears promotion_cache and returns Unit from the promotional-assets coroutine (jx/c.a) before the PromotionalAssetService/ListPromotionalAssets request. Stops remotely supplied promotional cards and banners without changing chat, history or account settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.moonshot.kimichat",
+          "name": "Kimi",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#111111",
+          "signatures": [
+            "ffe237c0e032ca5d2ee217d685edf253382ac7c54316b5b7b7b099e40dbbec3b",
+            "12d315dfaf119f44a08b9c2255d795722cc4850fd80024a27b977cdf87f0a69a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": {
+                "ARM64_V8A": 395
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Suppress premium promotions",
+      "description": "Sets the native common_subscription_banner layout to zero height and GONE, removing its subscription upsell while leaving account, purchase and settings screens unchanged. This does not add credits or unlock server-side models.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.minimax.ai",
+          "name": "MiniMax",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#6C5CE7",
+          "signatures": [
+            "46473a8e0f05a979b91fd242e01bd5d847b941e5e9a408841c2c77e4395b39ac"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.25.0",
+              "versionCodes": {
+                "ARM64_V8A": 42500
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "4.26.1",
+              "versionCodes": {
+                "ARM64_V8A": 42601
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Suppress the TTS engine prompt",
       "description": "Runna asks the user to install a text-to-speech engine when none is available. This patch makes the module report itself ready, so the modal never appears. Voice coaching stays silent on devices without a TTS engine.",
       "default": false,
@@ -6779,6 +8752,103 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Suppress upgrade prompts",
+      "description": "Blocks the navigation events and direct intents that open Sider's upgrade/pricing screen (chat-settings, claw-membership, exhausted-quota, sidekick and direct upgrade-launch prompts); switchable from Morphe settings at runtime (AUTO/ON suppress, OFF allows). The Play purchase/restore flow on the account screen is untouched.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "ai.sider.ChatGPT.android",
+          "name": "Sider",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#10A37F",
+          "signatures": [
+            "8ee4db83d4c82dc8b045ff46f61915aaf4bdefae454b42c2e39397ab49f09722"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 170
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock AB features (UI only)",
+      "description": "Reports Kimi's has_claw_group, plugin-list and audio_transcription_exp AB variables as enabled, so the Claw group entry, the plugin list and the Android recording-transcription entry become reachable when they are hidden. Also offers the ASR vendor switch (Aliyun instead of Tencent, restart to apply). UI access only: Kimi's server authorises what those entries actually do, and the features may still be rejected. Switchable from Morphe settings at runtime.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.moonshot.kimichat",
+          "name": "Kimi",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#111111",
+          "signatures": [
+            "ffe237c0e032ca5d2ee217d685edf253382ac7c54316b5b7b7b099e40dbbec3b",
+            "12d315dfaf119f44a08b9c2255d795722cc4850fd80024a27b977cdf87f0a69a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": {
+                "ARM64_V8A": 395
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Apneo Pro (client-side)",
+      "description": "Forces the bundled Apneo web UI's profile subscription state to Subscribed and unlock state to Unlocked so locally gated Pro screens open. Experimental and client-side only: the Apneo account and receipt remain unsubscribed on the server, and server-checked actions may still be limited.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.vmi.apneo.android",
+          "name": "Apneo",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#228BE6",
+          "signatures": [
+            "e3b4bada92e058364dff926c71ea4222f9c1ec6b27b5dc4cdb648ad0a1fb25d6"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.5.13827",
+              "versionCodes": {
+                "ARM64_V8A": 13827,
+                "ARMEABI_V7A": 13827,
+                "X86_64": 13827,
+                "X86": 13827
+              },
+              "isExperimental": false,
+              "minSdk": 22,
               "description": null
             }
           ]
@@ -6961,65 +9031,6 @@
       "category": "Utility",
       "compatiblePackages": [
         {
-          "packageName": "test.omobio.dialogsc",
-          "name": "MyDialog",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#F26522",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "18.7.3",
-              "versionCodes": {
-                "ARM64_V8A": 1130100235,
-                "ARMEABI_V7A": 1130100235,
-                "X86_64": 1130100235,
-                "X86": 1130100235
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.2",
-              "versionCodes": {
-                "ARM64_V8A": 1130100233,
-                "ARMEABI_V7A": 1130100233,
-                "X86_64": 1130100233,
-                "X86": 1130100233
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.7.0",
-              "versionCodes": {
-                "ARM64_V8A": 1130100232,
-                "ARMEABI_V7A": 1130100232,
-                "X86_64": 1130100232,
-                "X86": 1130100232
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "18.6.5",
-              "versionCodes": {
-                "ARM64_V8A": 1130100213,
-                "ARMEABI_V7A": 1130100213,
-                "X86_64": 1130100213,
-                "X86": 1130100213
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
           "packageName": "net.omobio.dialogsc",
           "name": "MyDialog",
           "description": null,
@@ -7142,6 +9153,46 @@
               },
               "isExperimental": false,
               "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Use bundled web assets",
+      "description": "Makes Qb/a.d(bundleName) true for local asset bundles and disables AppSettingUltron.support_offline_update, keeping MiniMax's Next.js UI on the packaged version instead of independently delivered updates. Switchable from Morphe settings at runtime; turning it off restores the original remote-update path. No JavaScript is modified.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.minimax.ai",
+          "name": "MiniMax",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#6C5CE7",
+          "signatures": [
+            "46473a8e0f05a979b91fd242e01bd5d847b941e5e9a408841c2c77e4395b39ac"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.25.0",
+              "versionCodes": {
+                "ARM64_V8A": 42500
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "4.26.1",
+              "versionCodes": {
+                "ARM64_V8A": 42601
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]

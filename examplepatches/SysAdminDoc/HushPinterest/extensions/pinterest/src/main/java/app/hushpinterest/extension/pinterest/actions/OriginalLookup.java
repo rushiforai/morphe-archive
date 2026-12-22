@@ -7,6 +7,7 @@
 package app.hushpinterest.extension.pinterest.actions;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.function.LongSupplier;
 
 import app.hushpinterest.extension.pinterest.settings.FamilyNames;
@@ -50,7 +51,12 @@ final class OriginalLookup {
 
     static Found look(PinMedia.Source standIn, LongSupplier clock, long budgetMs) {
         long deadline = clock.getAsLong() + budgetMs;
-        for (PinMedia.Source original : PinMedia.originals(standIn)) {
+        List<PinMedia.Source> candidates = PinMedia.originals(standIn);
+        if (candidates.isEmpty()) {
+            HookStatus.counted(FamilyNames.DOWNLOAD_PINS, "original lookup skipped: no hash path");
+            return new Found(standIn, true);
+        }
+        for (PinMedia.Source original : candidates) {
             try {
                 if (PinTransfer.present(original, connection, clock, deadline)) {
                     HookStatus.counted(FamilyNames.DOWNLOAD_PINS, "original image found on media host");
@@ -62,7 +68,21 @@ final class OriginalLookup {
                 return new Found(standIn, false);
             }
         }
-        HookStatus.counted(FamilyNames.DOWNLOAD_PINS, "largest supplied size used");
+        // When /originals/ is absent and the supplied stand-in is narrower than 736x (e.g. a 236x
+        // closeup model, #71), try the standard 736x copy before settling for the small stand-in.
+        PinMedia.Source larger = PinMedia.largerFallback(standIn);
+        if (larger != null) {
+            try {
+                if (PinTransfer.present(larger, connection, clock, deadline)) {
+                    HookStatus.counted(FamilyNames.DOWNLOAD_PINS, "736x image used when original absent");
+                    return new Found(larger, true);
+                }
+            } catch (IOException | RuntimeException unreachable) {
+                HookStatus.counted(FamilyNames.DOWNLOAD_PINS, "original image lookup unreachable");
+                return new Found(standIn, false);
+            }
+        }
+        HookStatus.counted(FamilyNames.DOWNLOAD_PINS, "original image absent, fell back to stand-in");
         return new Found(standIn, true);
     }
 }

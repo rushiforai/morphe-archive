@@ -37,12 +37,17 @@ final class SearchRows {
 
     /** The same native action as a retry, with a continuation label and a saved scan position. */
     static JSONObject loadMore(JSONObject layout) throws JSONException {
+        return loadMore(layout, "search_older", "search_continue");
+    }
+
+    /** A message with a button that asks for the same page again, which then goes on from where it stopped. */
+    static JSONObject loadMore(JSONObject layout, String message, String explanation) throws JSONException {
         JSONObject edge = empty(layout);
         JSONObject node = edge.getJSONObject("node");
         node.put("id", "archive_continue");
         node.getJSONObject("presentation")
-                .put("message", RecoveryInterceptor.label("search_older"))
-                .put("explanation", RecoveryInterceptor.label("search_continue"))
+                .put("message", RecoveryInterceptor.label(message))
+                .put("explanation", RecoveryInterceptor.label(explanation))
                 .put("ctaButtonText", RecoveryInterceptor.label("search_load_more"));
         return edge;
     }

@@ -30,6 +30,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 
 import app.hushpinterest.extension.pinterest.settings.FamilyNames;
@@ -49,7 +50,9 @@ import app.hushpinterest.extension.shared.diagnostics.HookStatus;
  * clipboard hands the read grant. The newest copy stays readable until a newer one replaces it.
  * Anything copied while the picture loads is newer still, so it stays and the picture is dropped.
  *
- * <p>Nothing here runs unless Download pins is installed and on, as for its other rows.
+ * <p>The pin menu's row needs Download pins installed and on, as its other rows do. The long-press
+ * menu's Copy button (#72) has a switch of its own and needs neither, so every copy carries the
+ * switch it was started under and asks it again before the clip is set.
  */
 final class CopyImage {
     private CopyImage() {}
@@ -89,7 +92,12 @@ final class CopyImage {
 
     /** True when the menu row should show for a pin: an image Download pin can save. */
     static boolean offered(PinMedia.Resolution media) {
-        return active() && media != null && media.source != null && !media.source.mime.startsWith("video/");
+        return active() && picture(media);
+    }
+
+    /** True for a pin whose media is a picture. A video has none to copy. */
+    static boolean picture(@Nullable PinMedia.Resolution media) {
+        return media != null && media.source != null && !media.source.mime.startsWith("video/");
     }
 
     /**
@@ -97,11 +105,16 @@ final class CopyImage {
      * the menu may close. Every failure says so in a toast and leaves the clipboard as it was.
      */
     static boolean start(Object pin, Context context) {
-        if (!active()) return false;
+        return start(pin, context, CopyImage::active);
+    }
+
+    /** The same for a copy [on] allows, asked now and again before the clip is set. */
+    static boolean start(Object pin, Context context, BooleanSupplier on) {
+        if (!on.getAsBoolean()) return false;
         try {
             PinMedia.Resolution media = PinMedia.onScreen(pin);
             if (media == null || context == null) return false;
-            if (!offered(media)) {
+            if (!picture(media)) {
                 report(Result.FAILED);
                 return false;
             }
@@ -130,7 +143,7 @@ final class CopyImage {
                 Utils.runOnMainThread(() -> {
                     Result shown = Result.FAILED;
                     try {
-                        shown = publish(app, done, asked);
+                        shown = publish(app, done, asked, on);
                     } finally {
                         // How it went is noted in memory now. Deleting is disk work, so it goes back
                         // to a worker, and the next copy waits for it. With every worker busy the
@@ -215,7 +228,9 @@ final class CopyImage {
             HookStatus.counted(FamilyNames.DOWNLOAD_PINS, "image copy failed");
             return new Fetch(Result.FAILED, null, null);
         } finally {
-            if (part.exists() && !part.delete()) part.deleteOnExit();
+            // One a delete missed is the folder's next sweep's.
+            //noinspection ResultOfMethodCallIgnored
+            part.delete();
             if (!made) CopiedImages.failed(dir, id);
         }
     }
@@ -226,7 +241,7 @@ final class CopyImage {
      * after the file is in place, only to the new picture, and only while it still holds what
      * [asked] saw at the tap: a copy made while the picture loaded is newer, so it stays.
      */
-    static Result publish(Context app, Fetch fetched, @Nullable Mark asked) {
+    static Result publish(Context app, Fetch fetched, @Nullable Mark asked, BooleanSupplier on) {
         File file = fetched.file;
         if (fetched.result != Result.COPIED || file == null) {
             report(fetched.result);
@@ -234,7 +249,7 @@ final class CopyImage {
         }
         try {
             // Switched off or paused while it fetched: no clip.
-            if (!active()) return Result.SKIPPED;
+            if (!on.getAsBoolean()) return Result.SKIPPED;
             if (!unchanged(app, asked)) {
                 HookStatus.counted(FamilyNames.DOWNLOAD_PINS, "image copy kept a newer clip");
                 Utils.showToastLong(L10n.t("The image wasn't copied, since the clipboard may have changed."));

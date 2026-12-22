@@ -79,7 +79,7 @@ private fun entitlementOverrides(): List<BooleanOverride> {
 
 val unlockYandexPlusPatch = patch(
     name = "Разблокировать Яндекс Плюс",
-    description = "Разблокирует клиентский код, включающий подписку Plus.",
+    description = "Разблокирует клиентский код, включающий подписку Plus. Может привести к бану прослушивания путём замены треков рекламой.",
 ) {
     compatibleWith(COMPATIBILITY_YANDEX_MUSIC)
 	category("Главные")

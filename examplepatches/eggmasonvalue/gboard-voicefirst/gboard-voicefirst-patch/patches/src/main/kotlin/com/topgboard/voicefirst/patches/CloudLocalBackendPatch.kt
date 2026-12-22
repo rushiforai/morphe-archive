@@ -7,6 +7,7 @@ import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.Opcode
 import org.w3c.dom.Element
 
 private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
@@ -59,6 +60,12 @@ val cloudLocalBackendPatch = bytecodePatch(
             .firstOrNull { it.definingClass == "Landroidx/preference/Preference;" && it.type == "Ljava/lang/String;" }
             ?.toString() ?: error("Preference key field not found in JetsonVoiceSettingsFragment.onPreferenceTreeClick")
         val firstInst = insns.first()
+        checkRegisterDeadFrom(
+            insns,
+            0,
+            0,
+            "${jetsonClass.type}->${onPrefClick.name} entry scratch v0",
+        )
         onPrefClick.addInstructionsWithLabels(
             0,
             """
@@ -72,27 +79,60 @@ val cloudLocalBackendPatch = bytecodePatch(
             ExternalLabel("vf_stock_click", firstInst),
         )
 
-        // 2. Sync checked state right after inflation via CommonPreferenceFragment's
-        //    empty aF()/dD() lifecycle stubs (called at the end of bf()).
+        // 2. Sync checked state once right after inflation at the end of CommonPreferenceFragment.bf()
+        //    (identified dynamically as the ()V method calling (ILandroidx/preference/PreferenceGroup;)V).
         val commonClass = findClassByPredicate("CommonPreferenceFragment") { cls ->
             cls.type == "Lcom/google/android/libraries/inputmethod/preferencewidgets/CommonPreferenceFragment;"
         }
-        val stubs = commonClass.methods.filter { m ->
+        val inflateMethod = commonClass.findMethod("CommonPreferenceFragment.bf()") { m ->
             m.returnType == "V" &&
                 m.parameterTypes.isEmpty() &&
-                !m.name.startsWith("<") &&
-                (m.implementation?.instructions?.size ?: return@filter false) <= 3
+                m.implementation?.instructions?.any { insn ->
+                    insn.methodRefOrNull()?.let { ref ->
+                        ref.definingClass == commonClass.type &&
+                            ref.parameterTypes.map { p -> p.toString() } ==
+                            listOf("I", "Landroidx/preference/PreferenceGroup;")
+                    } == true
+                } == true
         }
-        check(stubs.isNotEmpty()) { "No empty lifecycle stubs found in CommonPreferenceFragment" }
-        for (stub in stubs) {
-            stub.returnIndices().asReversed().forEach { retIdx ->
-                stub.replaceInstruction(
-                    retIdx,
-                    "invoke-static {p0}, ${Constants.RUNTIME_CLASS}->syncBackendSelectors(Ljava/lang/Object;)V",
-                )
-                stub.addInstructions(retIdx + 1, "return-void")
-            }
+        val retIndices = inflateMethod.returnIndices().filter { idx ->
+            inflateMethod.implementation!!.instructions[idx].opcode == Opcode.RETURN_VOID
         }
+        check(retIndices.isNotEmpty()) {
+            "No RETURN_VOID found in ${commonClass.type}->${inflateMethod.name}"
+        }
+        for (retIdx in retIndices.asReversed()) {
+            inflateMethod.replaceInstruction(
+                retIdx,
+                "invoke-static {p0}, ${Constants.RUNTIME_CLASS}->syncBackendSelectors(Ljava/lang/Object;)V",
+            )
+            inflateMethod.addInstructions(retIdx + 1, "return-void")
+        }
+
+        // 3. Rewrite VoiceFirstRuntime.setSelectorCheckedHost(Object, boolean) with a direct
+        //    typed invoke on TwoStatePreference's single (Z)V method.
+        val twoStateClass = mutableClassDefBy("Landroidx/preference/TwoStatePreference;")
+        val setCheckedMethods = twoStateClass.methods.filter { m ->
+            m.returnType == "V" && m.parameterTypes.map { it.toString() } == listOf("Z")
+        }
+        check(setCheckedMethods.size == 1) {
+            "Expected single (Z)V method on TwoStatePreference, found: ${setCheckedMethods.map { it.name }}"
+        }
+        val setCheckedRef = "Landroidx/preference/TwoStatePreference;->${setCheckedMethods.single().name}(Z)V"
+        val runtimeClass = mutableClassDefBy(Constants.RUNTIME_CLASS)
+        val setCheckedHost = runtimeClass.findMethod("setSelectorCheckedHost") {
+            it.name == "setSelectorCheckedHost" && it.parameterTypes.size == 2
+        }
+        replaceMethodBody(
+            runtimeClass,
+            setCheckedHost,
+            registerCount = 2,
+            smali = """
+                check-cast p0, Landroidx/preference/TwoStatePreference;
+                invoke-virtual {p0, p1}, $setCheckedRef
+                return-void
+            """.trimIndent(),
+        )
     }
 }
 
@@ -129,7 +169,7 @@ private fun addBackendSelectors(path: String) = with(context) {
         val prefs = screen.getElementsByTagName("*")
         for (i in 0 until prefs.length) {
             val el = prefs.item(i) as? Element ?: continue
-            val key = el.getAttributeNS(ANDROID_NS, "android:key")
+            val key = el.getAttributeNS(ANDROID_NS, "key")
                 .ifBlank { el.getAttribute("android:key") }
             if (key == "vf_backend_cloud" || key == "vf_backend_ondevice") return@use
         }

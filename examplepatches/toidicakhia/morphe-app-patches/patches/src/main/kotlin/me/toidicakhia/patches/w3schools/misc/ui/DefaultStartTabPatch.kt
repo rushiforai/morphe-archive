@@ -1,7 +1,8 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/ui/DefaultStartTabPatch.kt
 package me.toidicakhia.patches.w3schools.misc.ui
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.option.choiceOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
@@ -74,7 +75,7 @@ internal fun defaultStartTabRules(defaultRoute: String = "/home"): List<ChunkRul
 }
 
 @Suppress("unused")
-val defaultStartTabPatch = rawResourcePatch(
+val defaultStartTabPatch = patch(
     name = PATCH_NAME,
     description = "Redirects authenticated cold app launches to a chosen start tab (Home, Code Duel, Daily Quests, League, Profile, or Advent) instead of always landing on Home. Unauthenticated welcome/login flow is untouched. Off by default; enable and choose a tab in Settings -> W3Schools patches.",
     default = true,

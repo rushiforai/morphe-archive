@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.extension.syncforreddit;
 
+import app.edbfi.runtime.net.http.Http;
 import com.android.volley.NetworkResponse;
 import com.android.volley.Request;
 import java.util.Map;
@@ -13,6 +14,8 @@ import java.util.TreeMap;
  */
 public final class VolleyHook {
     static final String TAG = "edbfi";
+    /** How long the extension's own requests wait to connect and for each read. */
+    static final int TIMEOUT_MS = 10_000;
 
     private VolleyHook() {}
 

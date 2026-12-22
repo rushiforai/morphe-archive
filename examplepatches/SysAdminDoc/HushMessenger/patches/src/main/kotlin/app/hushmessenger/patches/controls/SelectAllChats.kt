@@ -357,7 +357,7 @@ private fun selectAllLabelField(byType: Map<String, ClassDef>, site: SelectAllBa
 internal fun resolveSelectAllRecipe(classes: Iterable<ClassDef>): SelectAllRecipe? {
     val all = classes.toList()
     val (state, stateSite) = all.flatMap { it.methods }.mapNotNull { m -> m.selectAllStateSite()?.let { m to it } }.singleOrNull() ?: return null
-    val byType = all.associateBy { it.type }
+    val byType = classes.classesByType()
     val (picked, redraw) = byType[stateSite.stateType]?.selectAllPick() ?: return null
     val keyField = selectAllKeyField(byType, stateSite.key) ?: return null
     val bars = all.filter { cls -> cls.fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == SELECT_ALL_CONFIG } == 1 }

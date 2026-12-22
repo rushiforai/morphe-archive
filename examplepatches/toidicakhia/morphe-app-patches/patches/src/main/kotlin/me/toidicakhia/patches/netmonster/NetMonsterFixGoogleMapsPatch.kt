@@ -1,16 +1,16 @@
 package me.toidicakhia.patches.netmonster
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.stringOption
 import com.android.tools.smali.dexlib2.AccessFlags
 import me.toidicakhia.patches.shared.Constants.NETMONSTER_COMPATIBILITY
 
 private const val HELPER = "Lme/toidicakhia/extension/netmonster/NetMonsterHelper;"
 
 @Suppress("unused")
-val netMonsterFixGoogleMapsPatch = bytecodePatch(
+val netMonsterFixGoogleMapsPatch = patch(
     name = "Fix Google Maps",
     description = "Restores Google Maps after repackaging by spoofing the signing certificate seen by the Maps SDK, with an optional custom Maps API key.",
     default = true,

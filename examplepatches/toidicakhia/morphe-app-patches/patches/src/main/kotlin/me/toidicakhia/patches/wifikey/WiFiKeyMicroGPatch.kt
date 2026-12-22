@@ -36,7 +36,7 @@ internal const val WIFIMASTER_ORIGINAL_CERT_SHA1 = "0227113ec27989fcf07860430d8d
  * Claude/VTVGo MicroG-RE support patches in this repository.
  */
 @Suppress("unused")
-val wifiKeyMicroGSupportPatch = bytecodePatch(
+val wifiKeyMicroGSupportPatch = patch(
     name = "MicroG-RE support",
     description = "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) " +
         "with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. " +

@@ -19,6 +19,8 @@
  */
 package me.toidicakhia.patches.locket
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
@@ -39,6 +41,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import kotlin.test.*
 import me.toidicakhia.patches.locket.camera.findObjectSuperInit
+import me.toidicakhia.patches.locket.camera.hookActivityResultPicker
 import me.toidicakhia.patches.locket.camera.hookMainActivityOnCreate
 import me.toidicakhia.patches.locket.camera.patchHistoryCardBottom
 import me.toidicakhia.patches.locket.camera.patchHistoryViewerLayout
@@ -372,6 +375,42 @@ class LocketBytecodeHelpersTest {
         assertEquals(1, installInsn.registerCount)
 
         assertEquals(Opcode.INVOKE_SUPER_RANGE, insns[3].opcode)
+    }
+
+    @Test
+    fun `activity result picker hook fits a one-local onActivityResult`() {
+        // Mirrors Locket 2.6.2 Lp93.onActivityResult(IILandroid/content/Intent;)V:
+        // .registers 5 with 4 parameter registers leaves only v0 as a local.
+        val method = buildMutableMethod(
+            definingClass = "Lp93;",
+            name = "onActivityResult",
+            parameters = listOf(
+                ImmutableMethodParameter("I", null, "requestCode"),
+                ImmutableMethodParameter("I", null, "resultCode"),
+                ImmutableMethodParameter("Landroid/content/Intent;", null, "data"),
+            ),
+            returnType = "V",
+            registerCount = 5,
+            smaliBody = "return-void",
+        )
+
+        hookActivityResultPicker(method)
+
+        val insns = method.instructions.toList()
+        assertEquals(Opcode.CONST, insns[0].opcode)
+        assertEquals(0, (insns[0] as OneRegisterInstruction).registerA)
+        assertEquals(Opcode.IF_NE, insns[1].opcode)
+        assertEquals(2, (insns[1] as TwoRegisterInstruction).registerA,
+            "IF_NE must compare p1 (v2) directly without a second local")
+        assertEquals(0, (insns[1] as TwoRegisterInstruction).registerB)
+        val invoke = insns[2]
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, invoke.opcode)
+        assertEquals("Lme/toidicakhia/extension/locket/camera/LocketCoverRail;->handlePickerResult(IILandroid/content/Intent;)Z",
+            (invoke as ReferenceInstruction).reference.toString())
+        assertEquals(2, (invoke as RegisterRangeInstruction).startRegister)
+        assertEquals(3, invoke.registerCount)
+        assertTrue(insns.none { it.opcode == Opcode.MOVE_FROM16 },
+            "One-local onActivityResult hook must not copy p1 into a second local")
     }
 
     @Test

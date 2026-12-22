@@ -13,6 +13,21 @@ public class ActivityIndexTest {
         return new JSONObject().put("id", id).put("title", text).put("created_utc", 400).put("subreddit", "Topic");
     }
 
+    @Test public void nativeIconsAreReadyBeforeTheCommunityPickerBinds() throws Exception {
+        ActivityIndex index = new ActivityIndex();
+        String url = "https://styles.redditmedia.com/t5_abc/styles/icon.png";
+        try {
+            JSONObject sub = new JSONObject().put("name", "Fixtures").put("styles", new JSONObject().put("icon", url));
+            index.nativeRow(post("t3_a", "Sample").put("subreddit", sub), false);
+            assertEquals(url, SubredditPicker.iconUrl("fixtures"));
+            JSONObject metadata = new JSONObject().put("detailsString", "r/More").put("iconPath", url);
+            JSONObject cell = new JSONObject().put("metadataCell", metadata);
+            index.nativeRow(post("t3_b", "Sample").put("cells", new org.json.JSONArray().put(cell)), false);
+            assertEquals(url, SubredditPicker.iconUrl("More"));
+            assertEquals("", SubredditPicker.iconUrl(null));
+        } finally { AuthorIcons.clear(); }
+    }
+
     @Test public void allArrivalOrdersPreferNativeAndKeepDistinctFullnames() throws Exception {
         for (String order : new String[]{"npa", "nap", "pna", "pan", "anp", "apn"}) {
             ActivityIndex index = new ActivityIndex();

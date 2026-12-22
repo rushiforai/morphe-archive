@@ -68,22 +68,26 @@ public final class HiddenDroppedThreads {
         synchronized(nativeStatus){known=key==null?null:nativeStatus.get(key);}
         return Boolean.TRUE.equals(known)||DroppedThreadStatus.droppedUrl(url);
     }
-    private static void rememberDrop(Object row,Context context) {
-        try {
-            if(!nativeDropped(row))return;
-            String key=threadKey(DroppedThreadStatus.rowUrl(row,context));if(key==null)return;
-            synchronized(nativeStatus){
-                if(nativeStatus.size()>=4096)nativeStatus.remove(nativeStatus.keySet().iterator().next());
-                nativeStatus.put(key,true);
-            }
-        } catch(Exception ignored) { /* URL lookup must not disable native flag filtering. */ }
+    private static boolean rememberNativeDrop(String key) {
+        synchronized (nativeStatus) {
+            if (nativeStatus.containsKey(key)) return false;
+            if (nativeStatus.size() >= 4096) nativeStatus.remove(nativeStatus.keySet().iterator().next());
+            nativeStatus.put(key, true);
+            return true;
+        }
     }
-    private static boolean knownThreadDrop(Object row) {
-        try {
-            String key=threadKey(DroppedThreadStatus.rowUrl(row,Haiagaru.applicationContextForExtension()));
-            synchronized(nativeStatus){return Boolean.TRUE.equals(nativeStatus.get(key));}
-        } catch(Exception ignored) {return false;}
+
+    static boolean rememberNativeAlias(String key, String url) {
+        String alias = threadKey(url);
+        synchronized (nativeStatus) {
+            return nativeStatus.containsKey(key) && alias != null && rememberNativeDrop(alias);
+        }
     }
+
+    private static boolean knownThreadDrop(String key) {
+        synchronized (nativeStatus) { return Boolean.TRUE.equals(nativeStatus.get(key)); }
+    }
+
     private static boolean postHeading(Object row){
         if(row==null)return false;
         String name=row.getClass().getName();
@@ -108,24 +112,30 @@ public final class HiddenDroppedThreads {
         // native row class. Only prune relative-time headings. A section ends at
         // the next heading of any kind: rows below a custom category must not make
         // an empty "N分前" section look populated.
-        for(int i=rows.size()-1;i>=0;i--){
-            Object heading=rows.get(i);
-            if(!relativeTimeHeading(heading))continue;
-            boolean hasThread=false;
-            for(int j=i+1;j<rows.size();j++){
-                Object row=rows.get(j);
-                String key=HomeThreadOrder.key(row);
-                if(key==null||key.startsWith("board\n"))break;
-                hasThread=true;
-                break;
+        int write = 0;
+        for (int i = 0, size = rows.size(); i < size; i++) {
+            Object row = rows.get(i);
+            if (relativeTimeHeading(row)) {
+                String next = i + 1 < size ? HomeThreadOrder.key(rows.get(i + 1)) : null;
+                if (next == null || next.startsWith("board\n")) continue;
             }
-            if(!hasThread)rows.remove(i);
+            if (write != i) copyRow(rows, write, i);
+            write++;
         }
+        if (write < rows.size()) rows.subList(write, rows.size()).clear();
     }
+
+    private static <T> void copyRow(List<T> rows, int to, int from) {
+        rows.set(to, rows.get(from));
+    }
+
+    private static final java.util.regex.Pattern RELATIVE_TIME = java.util.regex.Pattern.compile(
+            "(?:[0-9０-９]+|[一二三四五六七八九十]+|数)\\s*(?:秒|分|時間|日|週間|か月|ヶ月|年)前");
+
     private static boolean relativeTimeHeading(Object row){
         if(!timeHeading(row))return false;
         String text=HomeThreadOrder.label(row).trim();
-        return text.matches("(?:[0-9０-９]+|[一二三四五六七八九十]+|数)\\s*(?:秒|分|時間|日|週間|か月|ヶ月|年)前");
+        return RELATIVE_TIME.matcher(text).matches();
     }
     static boolean dropped(Object row)throws Exception{
         if(row==null)return false;
@@ -133,13 +143,13 @@ public final class HiddenDroppedThreads {
             return true;
         return nativeDropped(row);
     }
-    private static boolean nativeDropped(Object row)throws Exception{
+    private static boolean nativeDropped(Object row)throws ReflectiveOperationException{
         if(row==null)return false;
         String name=row.getClass().getName();String field;
         if(name.equals("o.onAdDisplayed$setIcon"))field="o";
         else if(name.equals("o.Yy2$open")||name.equals("o.getAvailabilityStatus$r8lambdawJ5MHcSJed_CjC7r4OWD0UxyJsQ"))field="l";
         else return false;
-        Field state=row.getClass().getDeclaredField(field);state.setAccessible(true);
+        Field state=NativeFields.find(row.getClass(),field);
         return (state.getInt(row)&1)!=0;
     }
     static List<?> filter(List<?> source,int mode){
@@ -149,21 +159,37 @@ public final class HiddenDroppedThreads {
         if(source==null||!target(mode)||!active)return source;
         try{
             Context context=Haiagaru.applicationContextForExtension();
-            // HOME history can hold an older copy with a zero flag. Zero means unknown,
-            // not proof of a live thread; never erase positive native evidence with it.
-            for(Object row:source)if(row!=null)rememberDrop(row,context);
-            ArrayList<Object> out=new ArrayList<>();
-            for(Object row:source){
-                boolean hide=false;
+            boolean posted = Math.abs(mode) == 104;
+            boolean hideSent = posted && option(SENT);
+            boolean hideDrafts = posted && option(DRAFTS);
+            IdentityHashMap<Object, String> keys = new IdentityHashMap<>();
+            // Native evidence from another copy of the same row is available immediately.
+            for (Object row : source) {
+                String key = HomeThreadOrder.key(row);
+                if (key == null || key.startsWith("board\n")) continue;
+                keys.put(row, key);
                 try {
-                    Object post=Math.abs(mode)==104?postData(row):null;
-                    if(post!=null)hide=option(sent(post)?SENT:DRAFTS)&&knownPostDrop(post);
-                    else hide=(Math.abs(mode)!=104||option(SENT))&&(dropped(row)||knownThreadDrop(row)||DroppedThreadStatus.dropped(row));
-                } catch(Exception error) {
-                    // Keep only this unknown row, not every dropped row in the history.
-                    android.util.Log.w("Haiagaru","DAT-drop row left unchanged",error);
+                    if (nativeDropped(row)) {
+                        rememberNativeDrop(key);
+                        DroppedThreadStatus.rememberNativeAlias(key, row);
+                    }
+                } catch (ReflectiveOperationException ignored) { /* Unknown row. */ }
+            }
+            ArrayList<Object> out = new ArrayList<>(source.size());
+            for (Object row : source) {
+                boolean hide = false;
+                try {
+                    Object post = posted ? postData(row) : null;
+                    if (post != null) hide = (sent(post) ? hideSent : hideDrafts) && knownPostDrop(post);
+                    else if (!posted || hideSent) {
+                        String key = keys.get(row);
+                        hide = nativeDropped(row) || knownThreadDrop(key) || ManualDroppedThreads.contains(context, key)
+                                || DroppedThreadStatus.dropped(row, key);
+                    }
+                } catch (Exception error) {
+                    android.util.Log.w("Haiagaru", "DAT-drop row left unchanged", error);
                 }
-                if(!hide)out.add(row);
+                if (!hide) out.add(row);
             }
             if(Math.abs(mode)==104&&out.size()!=source.size()){
                 removeEmptyPostHeadings(out);

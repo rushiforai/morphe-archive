@@ -27,7 +27,7 @@ object Constants {
         apkFileType = ApkFileType.APK,
         targets = listOf(
             AppTarget(
-                version = "2.0.8"
+                version = "2.0.9"
             )
         )
     )
@@ -93,7 +93,7 @@ object Constants {
         apkFileType = ApkFileType.APK,
         targets = listOf(
             AppTarget(
-                version = "3.8.5"
+                version = "3.8.7"
             )
         )
     )

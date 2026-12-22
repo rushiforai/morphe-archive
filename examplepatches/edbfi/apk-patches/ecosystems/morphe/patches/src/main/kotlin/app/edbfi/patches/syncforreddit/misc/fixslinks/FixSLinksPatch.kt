@@ -5,6 +5,7 @@ import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.api.spoofclient.UserAgentFingerprint
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
 import app.edbfi.patches.syncforreddit.misc.extension.extensionPatch
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
@@ -29,6 +30,17 @@ val fixSLinksPatch =
             // The call uses v0-v2, free at the method's start; the range form reaches any register number.
             val locals = (router.implementation?.registerCount ?: 0) - router.parameters.sumOf { if (it.type == "J" || it.type == "D") 2 else 1 }
             if (locals < 3) throw PatchException("The link router has $locals local registers, 3 are needed")
+            val opener = LinkOpenerFingerprint(router).matchSingle().originalMethod
+            val openResolved = OpenResolvedFingerprint.matchSingle().method
+
+            // The extension opens the resolved link from the current screen as Sync does.
+            openResolved.addInstructions(
+                0,
+                """
+                    invoke-static/range { p0 .. p1 }, ${opener.definingClass}->${opener.name}(Landroid/content/Context;Ljava/lang/String;)Z
+                    return-void
+                """,
+            )
             router.addInstructionsWithLabels(
                 0,
                 """

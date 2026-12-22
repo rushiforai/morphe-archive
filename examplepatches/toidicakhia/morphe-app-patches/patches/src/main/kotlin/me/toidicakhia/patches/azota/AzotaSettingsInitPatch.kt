@@ -1,11 +1,12 @@
 package me.toidicakhia.patches.azota
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.Opcode
 
-internal val azotaSettingsInitPatch = bytecodePatch(
+internal val azotaSettingsInitPatch = patch(
     description = "Initializes AzotaRuntime when Application attaches its base context."
 ) {
     compatibleWith(AzotaConstants.COMPATIBILITY)

@@ -471,8 +471,8 @@ $fixtureLedger = [ordered]@{
             hushtumblr = [ordered]@{ status = 'not-listed'; checked = '2026-09-01' } }
         [ordered]@{ id = 'awesome-morphe'; name = 'Awesome Morphe'; url = 'https://github.com/nvbangg/awesome-morphe'
             hushtumblr = [ordered]@{ status = 'submitted'; url = 'https://github.com/nvbangg/awesome-morphe/issues/1'; submitted = '2026-09-01' } }
-        [ordered]@{ id = 'morphe-patch-tracker'; name = 'Morphe Patch Tracker'; url = 'https://drnx64.github.io/morphe-track-patches/'
-            hushtumblr = [ordered]@{ status = 'listed'; url = 'https://drnx64.github.io/morphe-track-patches/#/bundle/sysadmindoc'; checked = '2026-09-01' } }
+        [ordered]@{ id = 'morphe-patch-tracker'; name = 'Morphe Patch Tracker'; url = 'https://drnx64.github.io/fresh-morphe/'
+            hushtumblr = [ordered]@{ status = 'listed'; url = 'https://drnx64.github.io/fresh-morphe/#/bundle/sysadmindoc'; checked = '2026-09-01' } }
         [ordered]@{ id = 'jman-bundles'; name = 'Jman''s Patch Bundle Registry'; url = 'https://github.com/Jman-Github/Patch-Bundle-Registry'
             hushtumblr = [ordered]@{ status = 'not-listed'; checked = '2026-09-01' } }
         [ordered]@{ id = 'morphe-archive'; name = 'Morphe Archive'; url = 'https://rushiforai.github.io/morphe-archive/'
@@ -550,8 +550,8 @@ function New-FakeAnswers {
             bundles = @(@{ source = 'github'; repo = 'fixture-owner/alpha-patches'; name = 'Alpha'; targetApps = @('com.tumblr')
                 patches = @(@{ name = 'Hide ads'; compatiblePackagesKey = 0 }) })
             compatibilities = @(@{ packageName = 'com.tumblr'; targets = @(@{ version = '46.4.0.110' }) }) } | ConvertTo-Json -Depth 8) }
-        # Awesome Morphe since 2026-11-19: repositories by forge id in repos.json, their apps in state.json.
-        awesomeRepos = @{ Status = 200; Content = '{"repositories":{"github:1":{"repo":"fixture-owner/alpha-patches"},"github:2":{"repo":"SysAdminDoc/hushfeed"}},"sources":{},"excludedRepos":[]}' }
+        # Awesome Morphe flattened data/repos.json in December 2026 so forge ids sit at the root.
+        awesomeRepos = @{ Status = 200; Content = '{"github:1":{"repo":"fixture-owner/alpha-patches"},"github:2":{"repo":"SysAdminDoc/hushfeed"}}' }
         awesomeState = @{ Status = 200; Content = '{"lastDaily":"2026-09-25","appHashes":{"github:1":{"com.tumblr":"0123"},"github:2":{"com.zhiliaoapp.musically":"4567"}},"history":{}}' }
         # Written out, not converted from a hashtable: the tracker keeps one bundle under two
         # spellings of its owner's name (ImmortalZeus:dev and immortalzeus:dev, 2026-10-11), keys
@@ -617,7 +617,7 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
             '^https://morphe-patches\.software/data/bundles\.json$' { $answer = $a.directory; break }
             '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/repos\.json$' { $answer = $a.awesomeRepos; break }
             '^https://raw\.githubusercontent\.com/nvbangg/awesome-morphe/main/data/state\.json$' { $answer = $a.awesomeState; break }
-            '^https://raw\.githubusercontent\.com/drnx64/morphe-track-patches/main/data/bundles\.json$' { $answer = $a.tracker; break }
+            '^https://raw\.githubusercontent\.com/drnx64/fresh-morphe/main/data/bundles\.json$' { $answer = $a.tracker; break }
             '^https://raw\.githubusercontent\.com/Jman-Github/Patch-Bundle-Registry/HEAD/config/sources\.json$' { $answer = $a.jmanConfig; break }
             '^https://patch-bundles\.api\.jmancentral\.com/apps/com\.tumblr/bundles\?limit=\d+&offset=(\d+)$' { $answer = $a.jmanPages[$Matches[1]]; break }
             '^https://api\.github\.com/repos/rushiforai/morphe-archive/contents/examplepatches/SysAdminDoc/HushTumblr/patches-list\.json$' { $answer = $a.archive; break }
@@ -996,6 +996,16 @@ $fakeForge = @{ Answers = (New-FakeAnswers); Requests = (New-Object System.Colle
 
     $fakeForge.Answers.awesomeState = @{ Status = 500; Content = $null }
     Assert-Drift 'source-failed' '*Awesome Morphe could not be read*' 'An index that could not be read'
+    $fakeForge.Answers = New-FakeAnswers
+
+    # Legacy Awesome Morphe repos.json wrapped under "repositories" still parses, while a payload
+    # with no forge-id entries fails instead of silently finding zero bundles.
+    $fakeForge.Answers.awesomeRepos = @{ Status = 200; Content = '{"repositories":{"github:1":{"repo":"fixture-owner/alpha-patches"},"github:2":{"repo":"SysAdminDoc/hushfeed"}},"sources":{},"excludedRepos":[]}' }
+    $legacyAwesome = Invoke-Audit
+    Assert-True ($legacyAwesome.ExitCode -eq 0) "Legacy Awesome Morphe repositories wrapper failed: $($legacyAwesome.Said)"
+    Reset-FixtureLedger
+    $fakeForge.Answers.awesomeRepos = @{ Status = 200; Content = '{"unexpected":{}}' }
+    Assert-Drift 'source-failed' '*Awesome Morphe answered without its repositories or its appHashes*' 'An Awesome Morphe repos.json without forge entries'
     $fakeForge.Answers = New-FakeAnswers
 
     # Awesome Morphe names Codeberg bundles too, which the census cannot read.

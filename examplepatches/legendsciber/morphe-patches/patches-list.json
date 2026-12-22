@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.60.0",
+  "version": "1.61.1",
   "patches": [
     {
       "name": "Age Of War 2 Remove Ads",
@@ -705,6 +705,34 @@
       "options": []
     },
     {
+      "name": "Stick War: Legacy Free IAP",
+      "description": "Every in-app purchase is granted instantly and free without Google Play billing: gem packs, chests, item packs, disable ads, the Infinity Fan Pack, starter packs and skin bundles are delivered through the game's own purchase grant path.",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.maxgames.stickwarlegacy",
+          "name": "Stick War: Legacy",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#9A6A38",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2026.1.3480",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Stick War: Legacy Remove Google Play Requirement",
       "description": "Removes the mandatory PairIP startup, signature and Google Play license gates so Stick War: Legacy launches without Google Play services, while restoring its encrypted strings and reflected activity callbacks, and keeping the Unity player, asset packs and optional integrations intact.",
       "default": true,
@@ -747,7 +775,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "3.72.0",
+              "version": "3.73.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -773,7 +801,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "3.72.0",
+              "version": "3.73.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -801,7 +829,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "3.72.0",
+              "version": "3.73.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

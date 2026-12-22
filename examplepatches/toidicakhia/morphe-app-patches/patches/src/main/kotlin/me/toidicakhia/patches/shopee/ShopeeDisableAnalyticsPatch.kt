@@ -1,7 +1,7 @@
 package me.toidicakhia.patches.shopee
 
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.SHOPEE_COMPATIBILITY
@@ -9,7 +9,7 @@ import me.toidicakhia.patches.util.addMetaData
 
 private const val ANDROID_MANIFEST = "AndroidManifest.xml"
 
-private val shopeeAnalyticsManifestPatch = resourcePatch {
+private val shopeeAnalyticsManifestPatch = patch {
     execute {
         document(ANDROID_MANIFEST).use { document ->
             document.addMetaData("firebase_data_collection_default_enabled", "false")
@@ -28,7 +28,7 @@ private val shopeeAnalyticsManifestPatch = resourcePatch {
 }
 
 @Suppress("unused")
-val shopeeDisableAnalyticsPatch = bytecodePatch(
+val shopeeDisableAnalyticsPatch = patch(
     name = "Disable analytics / telemetry",
     description = "Disables ShopeeTracker, EventLogger, AppsFlyer and Firebase Analytics logging, plus Firebase/Facebook collection flags in the manifest.",
     default = true,

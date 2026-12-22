@@ -6,9 +6,8 @@ package app.morphe.patches.pinedrama.interaction.videofit
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.smali.ExternalLabel
-import app.morphe.patches.pinedrama.shared.declaredVersions
+import app.morphe.patches.pinedrama.shared.isDeclaredBuildVersion
 import app.morphe.patches.pinedrama.shared.requireLocals
 import app.morphe.util.addInstructionsWithLabels
 import app.morphe.util.getReference
@@ -118,8 +117,8 @@ internal fun Method.containerViewField(): FieldReference? {
  * word, and left out on any other, which keeps the video fit. All are found and checked before
  * any is written. Takes the version so a test can stand in for a build that isn't declared.
  */
-internal fun BytecodePatchContext.hookPhotoSlides(versionName: String): Boolean {
-    val declaredBuild = versionName in declaredVersions()
+internal fun hookPhotoSlides(versionName: String): Boolean {
+    val declaredBuild = isDeclaredBuildVersion(versionName)
     val scale = if (declaredBuild) SlideScaleTypeFingerprint.method else SlideScaleTypeFingerprint.methodOrNull
     val crop = if (declaredBuild) SlideContainerCropFingerprint.method else SlideContainerCropFingerprint.methodOrNull
     val whole = if (declaredBuild) ShowsWholeImageFingerprint.method else ShowsWholeImageFingerprint.methodOrNull

@@ -42,6 +42,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
@@ -213,7 +214,7 @@ public final class LocketVideoUpload {
             LocketLogger.w(TAG, "Gallery video draft failed", error);
             LocketDraftReflect.deleteTreeQuietly(draftDir);
             new Handler(Looper.getMainLooper())
-                    .post(() -> Toast.makeText(context, "Couldn't use that video", Toast.LENGTH_SHORT)
+                    .post(() -> Toast.makeText(context, LocketStrings.t("locket.couldn_t_use_that_video"), Toast.LENGTH_SHORT)
                             .show());
         }
     }

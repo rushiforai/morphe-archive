@@ -116,361 +116,128 @@ private fun MutableMethod.runRunnableAndReturn(registerName: String, invokeKindA
     )
 }
 
+private object Interstitial21 : app.morphe.patcher.Fingerprint(
+    definingClass="Lidm/internet/download/manager/t;", name="ۦۢۚ", isStatic=true,
+    returnType="V", parameters=listOf(MYAPP,"Li/ka2;","Li/ra0;")
+)
+private object PushDispatch21 : app.morphe.patcher.Fingerprint(
+    definingClass="Lcom/google/firebase/messaging/DisplayNotification;", name="handleNotification", returnType="Z", parameters=emptyList()
+)
+private object PushMessage21 : app.morphe.patcher.Fingerprint(
+    definingClass="Lidm/internet/download/manager/IDMFirebaseMessagingService;", name="onMessageReceived", returnType="V", parameters=listOf("Lcom/google/firebase/messaging/RemoteMessage;")
+)
+
+private fun adapter21(name:String, params:List<String>, result:String) = app.morphe.patcher.Fingerprint(
+    definingClass="Li/im;",name=name,returnType=result,parameters=params
+)
+private val adapterInit21=adapter21("ۦۖۢ",listOf(MYAPP,"Li/qk;"),"V")
+private val adapterCache21=adapter21("ۦۖۙ",emptyList(),"V")
+private val adapterInterstitial21=adapter21("ۦۖ۠",listOf(MYAPP,"Ljava/lang/Runnable;"),"V")
+private val adapterShows21=listOf("ۦۖۛ","ۦۖۧ","ۦۖ۬").map { adapter21(it,listOf(MYAPP),"Z") }
+
 @Suppress("unused")
 val removeAdsPatch = bytecodePatch(
-    name = "Remove ads and promotions",
-    description = "Removes banner and popup ads, upgrade offers, and sponsored shortcuts.",
-    default = true
+    name="Remove ads and promotions",
+    description="Suppresses ads, promotions and server notifications while retaining download notifications.",
+    default=true
 ) {
     compatibleWith(COMPATIBILITY_ONEDM)
-    dependsOn(manifestAndBloatPatch)
-
+    dependsOn(idmSessionPatch)
     execute {
-        // The marker this bundle stamps in [manifestAndBloatPatch] is the only reliable evidence of
-        // an earlier run: every anchor below has already been rewritten by then, and matching a
-        // Fingerprint would itself repackage dex. Return instead of aborting - re-running a bundle
-        // over its own output is a normal workflow.
-        val optionMarker = onedmOptionGuard("Ads")
-        if (optionMarker == null) return@execute
-
-        // 1. Banner/consent/rate-nag boolean gates -> false.
-        listOf(
-            MyAppIsShowBannerFingerprint,
-            MyAppIsShowConsentAndInitializeAdsFingerprint,
-            BrowserIsShowBannerFingerprint,
-            BrowserIsShowConsentAndInitializeAdsFingerprint,
-            MainIsShowBannerFingerprint,
-            MainIsShowConsentAndInitializeAdsFingerprint,
-            TorrentDetailsIsShowBannerFingerprint,
-            RateMeMaybeShouldShowFingerprint,
-            AmazonServiceIsInitializedFingerprint,
-            AmazonServiceHasAdFingerprint,
-        ).forEach { fingerprint ->
-            fingerprint.method.returnEarly(false)
-        }
-
-        // 2. Consent/SDK init: preserve continuation callbacks without starting Appodeal/Amazon/Smaato.
-        val currentActivityField = MyAppInitializeAdsAndRunFingerprint.originalMethod
-            .firstFieldReference(Opcode.SGET_OBJECT, MYAPP)
-            .toSmali()
-        val firstInitField = MyAppInitializeConsentAndAdsFingerprint.originalMethod
-            .firstFieldReference(Opcode.SGET_OBJECT, "Ljava/util/concurrent/atomic/AtomicBoolean;")
-            .toSmali()
-
-        MyAppInitializeConsentAndAdsFingerprint.method.addInstructions(
-            0,
-            """
-                sget-object v0, $firstInitField
-                invoke-virtual {v0}, Ljava/util/concurrent/atomic/AtomicBoolean;->get()Z
-                move-result v1
-                const/4 v2, 0x0
-                if-eqz v1, :onedm_already_initialized
-                invoke-virtual {v0, v2}, Ljava/util/concurrent/atomic/AtomicBoolean;->set(Z)V
-                sget-object v0, $currentActivityField
-                if-eqz v0, :onedm_set_current_activity
-                invoke-virtual {v0}, $MYAPP->destroyed()Z
-                move-result v0
-                if-eqz v0, :onedm_run_continuation
-                :onedm_set_current_activity
-                sput-object p0, $currentActivityField
-                :onedm_run_continuation
-                if-eqz p1, :onedm_return_true
-                invoke-interface {p1}, Ljava/lang/Runnable;->run()V
-                :onedm_return_true
-                const/4 v0, 0x1
-                return v0
-                :onedm_already_initialized
-                return v2
-            """
-        )
-
-        MyAppInitializeAdsAndRunFingerprint.method.addInstructions(
-            0,
-            """
-                sget-object v0, $currentActivityField
-                if-eqz v0, :onedm_set_current_activity
-                invoke-virtual {v0}, $MYAPP->destroyed()Z
-                move-result v0
-                if-eqz v0, :onedm_run_continuation
-                :onedm_set_current_activity
-                sput-object p0, $currentActivityField
-                :onedm_run_continuation
-                if-eqz p1, :onedm_done
-                invoke-interface {p1}, Ljava/lang/Runnable;->run()V
-                :onedm_done
-                return-void
-            """
-        )
-
-        listOf(
-            MyAppLoadBannerAdFingerprint,
-            MyAppStartBannerManagerFingerprint,
-            MyAppShowBannerAdFingerprint,
-            MyAppShowBannerAdIfNecessaryFingerprint,
-            BannerManagerLoadFingerprint,
-            BannerManagerResumeFingerprint,
-            BannerManagerPostAdFingerprint,
-            BannerManagerRepostAdFingerprint,
-            BannerManagerSetNetworkAdShowingAndNotifyFingerprint,
-            AmazonServiceStartFingerprint,
-            AmazonServiceFetchFingerprint,
-            HouseBannerSyncFingerprint,
-        ).forEach { fingerprint ->
-            fingerprint.method.returnEarly()
-        }
-
-        BannerManagerGetCurrentAdFingerprint.method.returnEarly(null)
-
-        // 3. House/network banner views: keep collapsed if any layout inflates or binds them.
-        AcrBannerViewSetupAdViewFingerprint.method.hideThisAndReturn()
-        AcrBannerViewSetAdFingerprint.method.hideThisAndReturn()
-        AcrBannerViewOnAdReceivedFingerprint.method.hideThisAndReturn()
-        IdmBannerViewOnFinishInflateFingerprint.method.hideThisAndReturn(callSuperOnFinishInflate = true)
-        NewBannerViewOnFinishInflateFingerprint.method.hideThisAndReturn(callSuperOnFinishInflate = true)
-        AppodealBannerViewSetVisibilityFingerprint.method.forceSuperVisibilityGoneAndReturn()
-        AppodealBannerViewSetVisibilitySuperFingerprint.method.forceSuperVisibilityGoneAndReturn()
-
-        // 4. Appodeal adapter (Li/om;) and SQLite FallbackNetwork adapter (Li/l82;).
-        val omInitializeMatch = OmInitializeFingerprint.matchAll(1..1).first()
-        val omManagerField = omInitializeMatch.originalMethod
-            .firstFieldReference(Opcode.IPUT_OBJECT, PP0, definingClass = "Li/om;")
-            .toSmali()
-        omInitializeMatch.method.addInstructions(
-            0,
-            """
-                iput-object p2, p0, $omManagerField
-                return-void
-            """
-        )
-
-        OmCacheFingerprint.matchAll(1..1).first().method.returnEarly()
-        OmInterstitialFingerprint.matchAll(1..1).first().method.runRunnableAndReturn(
-            registerName = "p2",
-            invokeKindAndTarget = "invoke-interface {p2}, Ljava/lang/Runnable;->run()V"
-        )
-        OmCanShowFingerprint.matchAll(2..2).forEach { it.method.returnEarly(false) }
-        OmShowWrappersFingerprint.matchAll(2..2).forEach { it.method.returnEarly(false) }
-
-        val fallbackNetworkClass = FallbackNetworkTagFingerprint.matchAll(1..1).first().classDef
-        fallbackNetworkClass.methods.forEach { method ->
-            if (method.name == "<init>" || method.name == "getTag") return@forEach
-            val params = method.parameterTypes.map { it.toString() }
-            when {
-                params == listOf(MYAPP, "Ljava/lang/Runnable;") && method.returnType == "V" ->
-                    method.runRunnableAndReturn(
-                        registerName = "p2",
-                        invokeKindAndTarget = "invoke-interface {p2}, Ljava/lang/Runnable;->run()V"
-                    )
-                method.returnType == "V" -> method.returnEarly()
-                method.returnType == "Z" -> method.returnEarly(false)
-                method.returnType == "D" -> method.returnEarly(0.0)
-            }
-        }
-
-        // 5. Central mediation/full-screen helpers & pp0 waterfall loops.
-        val centralFullScreenMatch = CentralFullScreenHelperFingerprint.matchAll(1..1).first()
-        val continuationType = centralFullScreenMatch.originalMethod.parameterTypes[2].toString()
-        centralFullScreenMatch.method.runRunnableAndReturn(
-            registerName = "p2",
-            invokeKindAndTarget = "invoke-virtual {p2}, $continuationType->run()V"
-        )
-        CentralNetworkBannerHelperFingerprint.matchAll(1..1).first().method.returnEarly()
-        Pp0BannerResumeFingerprint.matchAll(1..1).first().method.returnEarly()
-        Pp0FullScreenSelectorFingerprint.matchAll(1..1).first().method.returnEarly(false)
-        Pp0RefreshTimerFingerprint.matchAll(1..1).first().method.returnEarly()
-
-        // Also disarm the pp0 case inside the shared Runnable/TimerTask dispatcher (Li/q6;->run).
-        val dispatcherRun = RunnableDispatcherRunFingerprint.matchAll(1..1).first().method
-        val pp0CastIdx = dispatcherRun.instructions.indexOfFirst { insn ->
-            insn.opcode == Opcode.CHECK_CAST && insn.getReference<TypeReference>()?.type == PP0
-        }
-        if (pp0CastIdx < 0) throw PatchException("Could not find $PP0 case in $dispatcherRun")
-        dispatcherRun.addInstructionsAtControlFlowLabel(pp0CastIdx + 1, "return-void")
-
-        // 6. BrowserApp.initApp: skip Play Store InstallReferrerClient IPC and BannerManager.load
-        // via structured in-place boolean-gate overrides (preserving try_items and CFG integrity).
-        val initApp = BrowserAppInitAppFingerprint.matchAll(1..1).first().method
-        val addObserverIdx = initApp.instructions.indexOfFirst { insn ->
-            insn.getReference<MethodReference>()?.name == "addObserver"
-        }
-        if (addObserverIdx < 0) throw PatchException("Could not find addObserver in $initApp")
-        val torrentConfigIdx = (addObserverIdx + 1 until initApp.instructions.size).firstOrNull { idx ->
-            val insn = initApp.getInstruction(idx)
-            val ref = insn.getReference<MethodReference>() ?: return@firstOrNull false
-            insn.opcode == Opcode.INVOKE_STATIC &&
-                ref.parameterTypes.isEmpty() &&
-                ref.definingClass == ref.returnType &&
-                ref.definingClass != "Li/xk;"
-        } ?: throw PatchException("Could not find post-referrer torrent config block in $initApp")
-        val initAppGates = (addObserverIdx + 1 until torrentConfigIdx).filter { idx ->
-            initApp.getInstruction(idx).opcode == Opcode.IGET_BOOLEAN &&
-                initApp.getInstruction(idx + 1).opcode == Opcode.IF_NEZ
-        }
-        // Idempotent: the rewrite just below replaces each gate's IGET_BOOLEAN with const/4 0x1,
-        // destroying the IGET_BOOLEAN + IF_NEZ pair this filter looks for. Finding none therefore
-        // means the work is already done: no-op instead of aborting on our own output.
-        if (initAppGates.isEmpty()) return@execute
-        if (initAppGates.size != 2) {
-            throw PatchException("Expected 2 boolean gates (InstallReferrer + BannerManager) in $initApp, found ${initAppGates.size}")
-        }
-        initAppGates.forEach { gateIdx ->
-            val gateReg = (initApp.getInstruction(gateIdx) as TwoRegisterInstruction).registerA
-            initApp.replaceInstruction(gateIdx, "const/4 v$gateReg, 0x1")
-        }
-
-        // 7. ActivityLifecycleListener: strip post-ad WebView timer hack, resume interstitial check,
-        // and AudioManager ad-volume tracking via structured in-place replacements (0 dead blocks).
-        val onResumed = LifecycleOnActivityResumedFingerprint.matchAll(1..1).first().method
-        if (onResumed.getInstruction(0).opcode != Opcode.INVOKE_STATIC ||
-            onResumed.getInstruction(1).opcode != Opcode.MOVE_RESULT ||
-            onResumed.getInstruction(2).opcode != Opcode.IF_NEZ
-        ) {
-            throw PatchException("Unexpected WebView-timer gate at start of $onResumed")
-        }
-        val resumedGateReg = (onResumed.getInstruction(1) as OneRegisterInstruction).registerA
-        onResumed.replaceInstruction(0, "nop")
-        onResumed.replaceInstruction(1, "const/4 v$resumedGateReg, 0x1")
-
-        val appWasMinimizedIdx = onResumed.instructions.indexOfFirst { insn ->
-            insn.opcode == Opcode.IGET_OBJECT &&
-                insn.getReference<FieldReference>()?.name == "appWasMinimized"
-        }
-        if (appWasMinimizedIdx < 0 ||
-            onResumed.getInstruction(appWasMinimizedIdx + 1).opcode != Opcode.INVOKE_VIRTUAL ||
-            onResumed.getInstruction(appWasMinimizedIdx + 2).opcode != Opcode.MOVE_RESULT
-        ) {
-            throw PatchException("Unexpected appWasMinimized check layout in $onResumed")
-        }
-        val minGateReg = (onResumed.getInstruction(appWasMinimizedIdx + 2) as OneRegisterInstruction).registerA
-        onResumed.replaceInstruction(appWasMinimizedIdx + 1, "nop")
-        onResumed.replaceInstruction(appWasMinimizedIdx + 2, "const/4 v$minGateReg, 0x0")
-
-        val onStateChanged = LifecycleOnStateChangedFingerprint.matchAll(1..1).first().method
-        onStateChanged.instructions.withIndex().forEach { (idx, insn) ->
-            val mRef = insn.getReference<MethodReference>()
-            if (insn.opcode == Opcode.INVOKE_STATIC &&
-                mRef?.parameterTypes?.map { it.toString() } == listOf("Landroid/media/AudioManager;") &&
-                mRef.returnType == "I" &&
-                onStateChanged.getInstruction(idx + 1).opcode == Opcode.MOVE_RESULT
-            ) {
-                val volReg = (onStateChanged.getInstruction(idx + 1) as OneRegisterInstruction).registerA
-                onStateChanged.replaceInstruction(idx, "nop")
-                onStateChanged.replaceInstruction(idx + 1, "const/4 v$volReg, 0x0")
-            }
-            val fRef = insn.getReference<FieldReference>()
-            if (insn.opcode == Opcode.SPUT_OBJECT && fRef?.type == "Ljava/lang/Integer;") {
-                onStateChanged.replaceInstruction(idx, "nop")
-            }
-        }
-
-        // 8. MainActivity startup worker (Li/d34;->doInBackground): skip FirebaseMessaging topic RPCs
-        // ("notify" / "notify_v2") before FirebaseMessaging.getInstance() is invoked.
-        val doInBackground = MainStartupTaskDoInBackgroundFingerprint.matchAll(1..1).first().method
-        val fcmStartIdx = doInBackground.instructions.indexOfFirst { insn ->
-            insn.getReference<MethodReference>()?.definingClass ==
-                "Lcom/google/firebase/messaging/FirebaseMessaging;"
-        }
-        val notifyV2SubIdx = doInBackground.instructions.indexOfFirst { insn ->
-            val ref = insn.getReference<MethodReference>() ?: return@indexOfFirst false
-            ref.definingClass == "Lcom/google/firebase/messaging/FirebaseMessaging;" &&
-                ref.name == "subscribeToTopic"
-        }
-        if (fcmStartIdx < 0 || notifyV2SubIdx < 0) {
-            throw PatchException("Could not find FirebaseMessaging topic calls in $doInBackground")
-        }
-        val afterFcmIdx = notifyV2SubIdx + 8
-        if (doInBackground.getInstruction(afterFcmIdx - 2).opcode != Opcode.MOVE_EXCEPTION) {
-            throw PatchException("Unexpected catch layout after subscribeToTopic in $doInBackground")
-        }
-        doInBackground.addInstructionsWithLabels(
-            fcmStartIdx,
-            "goto :onedm_skip_fcm_topics",
-            ExternalLabel("onedm_skip_fcm_topics", doInBackground.getInstruction(afterFcmIdx))
-        )
-
-        onedmRefinement("1DM+ sale state + drawer upgrade footer") {
-        // 9. Refinements in MainActivity: disable the sale state and hide the drawer upgrade footer.
-        val titleBooleanFields = MainActivityTitleFingerprint.originalMethod.instructions.mapNotNull { instruction ->
-            if (instruction.opcode != Opcode.IGET_BOOLEAN) return@mapNotNull null
-            val reference = instruction.getReference<FieldReference>() ?: return@mapNotNull null
-            if (reference.definingClass != MAIN_ACTIVITY || reference.type != "Z") {
-                return@mapNotNull null
-            }
-            reference
-        }
-        val saleField = titleBooleanFields.getOrNull(1)
-            ?: throw PatchException("Could not identify the 1DM+ sale flag from the title method")
-        val saleFieldSmali = saleField.toSmali()
-
-        val onCreateMatch = MainActivityOnCreateNavUpgradeFingerprint.matchAll(1..1).first()
-        val onCreate = onCreateMatch.method
-        val navMoveResult = onCreateMatch.instructionMatches.last()
-        val navViewRegister = navMoveResult.getInstruction<OneRegisterInstruction>().registerA
-        val navInsertIndex = navMoveResult.index + 1
-
-        val salePut = onCreateMatch.originalMethod.instructions.withIndex().firstOrNull { (_, instruction) ->
-            if (instruction.opcode != Opcode.IPUT_BOOLEAN) return@firstOrNull false
-            val reference = instruction.getReference<FieldReference>() ?: return@firstOrNull false
-            reference.toSmali() == saleFieldSmali
-        } ?: throw PatchException("Could not find sale flag assignment in MainActivity.onCreate")
-        val saleSourceRegister = (salePut.value as TwoRegisterInstruction).registerA
-
-        val navTempRegister = onCreate.findFreeRegister(navInsertIndex, navViewRegister, onCreate.p0Register)
-        if (navTempRegister > 15 || navViewRegister > 15 || saleSourceRegister > 15) {
-            throw PatchException("MainActivity.onCreate requires 4-bit registers for View.setVisibility / sale flag")
-        }
-        onCreate.addInstructions(
-            navInsertIndex,
-            """
-                const/16 v$navTempRegister, 0x8
-                invoke-virtual {v$navViewRegister, v$navTempRegister}, Landroid/view/View;->setVisibility(I)V
-            """
-        )
-        onCreate.addInstructionsAtControlFlowLabel(
-            salePut.index,
-            "const/4 v$saleSourceRegister, 0x0"
-        )
-        }
-
-        onedmRefinement("collapse 60dp banner container") {
-        // 10. Collapse the 60dp banner container everywhere it is inflated.
-        MaxHeightConstructorTwoArgsFingerprint.method.hideThisBeforeReturn()
-        MaxHeightConstructorThreeArgsFingerprint.method.hideThisBeforeReturn()
-        MaxHeightOnMeasureFingerprint.method.addInstructions(
-            0,
-            """
-                const/4 p1, 0x0
-                const/4 p2, 0x0
-                invoke-virtual {p0, p1, p2}, Landroid/view/View;->setMeasuredDimension(II)V
-                return-void
-            """
-        )
-        }
-
-        onedmRefinement("home promo strip + sponsored start-page tiles") {
-        // 11. Downloads-home promotional strip (`offer_vpnLL`) and browser sponsored start-page tiles.
-        MainActivityPromoBarFingerprint.matchAll(1..1).first().method.addInstructions(
-            0,
-            "const/4 p1, 0x1"
-        )
-
-        BannerInfoIsTileAdFingerprint.method.returnEarly(false)
-
-        val legacyStartPageMatch = LegacyStartPageHomepageFingerprint.matchAll(1..1).first()
-        val firstSponsoredShortcutMatch = legacyStartPageMatch.instructionMatches[0]
-        val secondSponsoredShortcutMatch = legacyStartPageMatch.instructionMatches[1]
-        val firstSponsoredShortcutRegister =
-            firstSponsoredShortcutMatch.getInstruction<FiveRegisterInstruction>().registerC
-        val secondSponsoredShortcutRegister =
-            secondSponsoredShortcutMatch.getInstruction<FiveRegisterInstruction>().registerC
-        legacyStartPageMatch.method.addInstructionsAtControlFlowLabel(
-            firstSponsoredShortcutMatch.index,
-            """
-                ${nullRegisterInstruction(firstSponsoredShortcutRegister)}
-                ${nullRegisterInstruction(secondSponsoredShortcutRegister)}
-            """
-        )
-        }
-        onedmAddOptionMarker(optionMarker)
+        val marker=onedmOptionGuard("Ads") ?: return@execute
+        listOf(MyAppIsShowBannerFingerprint, BrowserIsShowBannerFingerprint, MainIsShowBannerFingerprint, TorrentDetailsIsShowBannerFingerprint,
+            AmazonServiceIsInitializedFingerprint, AmazonServiceHasAdFingerprint).forEach { it.matchAll(1..1).single().method.returnEarly(false) }
+        val current=MyAppInitializeAdsAndRunFingerprint.originalMethod.firstFieldReference(Opcode.SGET_OBJECT,MYAPP).toSmali()
+        val firstInit=MyAppInitializeConsentAndAdsFingerprint.originalMethod.firstFieldReference(Opcode.SGET_OBJECT,"Ljava/util/concurrent/atomic/AtomicBoolean;").toSmali()
+        MyAppInitializeConsentAndAdsFingerprint.method.addInstructions(0,"""
+            sget-object v0, $firstInit
+            invoke-virtual {v0}, Ljava/util/concurrent/atomic/AtomicBoolean;->get()Z
+            move-result v1
+            const/4 v2, 0x0
+            if-eqz v1, :idm_already_initialized
+            invoke-virtual {v0, v2}, Ljava/util/concurrent/atomic/AtomicBoolean;->set(Z)V
+            sget-object v0, $current
+            if-eqz v0, :idm_set
+            invoke-virtual {v0}, $MYAPP->destroyed()Z
+            move-result v0
+            if-eqz v0, :idm_continue
+            :idm_set
+            sput-object p0, $current
+            :idm_continue
+            if-eqz p1, :idm_return_true
+            invoke-interface {p1}, Ljava/lang/Runnable;->run()V
+            :idm_return_true
+            const/4 v0, 0x1
+            return v0
+            :idm_already_initialized
+            return v2
+        """)
+        MyAppInitializeAdsAndRunFingerprint.method.addInstructions(0,"""
+            sget-object v0, $current
+            if-eqz v0, :idm_set
+            invoke-virtual {v0}, $MYAPP->destroyed()Z
+            move-result v0
+            if-eqz v0, :idm_continue
+            :idm_set
+            sput-object p0, $current
+            :idm_continue
+            if-eqz p1, :idm_done
+            invoke-interface {p1}, Ljava/lang/Runnable;->run()V
+            :idm_done
+            return-void
+        """)
+        listOf(MyAppLoadBannerAdFingerprint,MyAppStartBannerManagerFingerprint,MyAppShowBannerAdFingerprint,MyAppShowBannerAdIfNecessaryFingerprint,
+            BannerManagerLoadFingerprint,BannerManagerResumeFingerprint,BannerManagerPostAdFingerprint,BannerManagerRepostAdFingerprint,
+            BannerManagerSetNetworkAdShowingAndNotifyFingerprint,AmazonServiceStartFingerprint,AmazonServiceFetchFingerprint)
+            .forEach { it.matchAll(1..1).single().method.returnEarly() }
+        BannerManagerGetCurrentAdFingerprint.matchAll(1..1).single().method.returnEarly(null)
+        Interstitial21.matchAll(1..1).single().method.addInstructions(0,"""
+            if-eqz p2, :idm_no_callback
+            invoke-virtual {p2}, Li/ra0;->run()V
+            :idm_no_callback
+            return-void
+        """)
+        adapterInit21.matchAll(1..1).single().method.addInstructions(0,"""
+            iput-object p2, p0, Li/im;->ۦۗۧ:Li/qk;
+            return-void
+        """)
+        adapterCache21.matchAll(1..1).single().method.returnEarly()
+        adapterShows21.forEach { it.matchAll(1..1).single().method.returnEarly(false) }
+        adapterInterstitial21.matchAll(1..1).single().method.runRunnableAndReturn("p2", "invoke-interface {p2}, Ljava/lang/Runnable;->run()V")
+        MainActivityPromoBarFingerprint.matchAll(1..1).single().method.addInstructions(0,"const/4 p1, 0x1")
+        BannerInfoIsTileAdFingerprint.matchAll(1..1).single().method.returnEarly(false)
+        val legacy=LegacyStartPageHomepageFingerprint.matchAll(1..1).single()
+        val r1=legacy.instructionMatches[0].getInstruction<FiveRegisterInstruction>().registerC
+        val r2=legacy.instructionMatches[1].getInstruction<FiveRegisterInstruction>().registerC
+        legacy.method.addInstructionsAtControlFlowLabel(legacy.instructionMatches[0].index,"${nullRegisterInstruction(r1)}\n${nullRegisterInstruction(r2)}")
+        MaxHeightConstructorTwoArgsFingerprint.matchAll(1..1).single().method.hideThisBeforeReturn()
+        MaxHeightConstructorThreeArgsFingerprint.matchAll(1..1).single().method.hideThisBeforeReturn()
+        MaxHeightOnMeasureFingerprint.matchAll(1..1).single().method.addInstructions(0,"""
+            const/4 p1, 0x0
+            const/4 p2, 0x0
+            invoke-virtual {p0, p1, p2}, Landroid/view/View;->setMeasuredDimension(II)V
+            return-void
+        """)
+        val nav=MainActivityOnCreateNavUpgradeFingerprint.matchAll(1..1).single()
+        val navSite=nav.instructionMatches.last()
+        val navReg=navSite.getInstruction<OneRegisterInstruction>().registerA
+        val navTmp=nav.method.findFreeRegister(navSite.index+1,navReg,nav.method.p0Register)
+        if(navReg>15||navTmp>15) throw PatchException("Cannot safely hide upgrade footer")
+        nav.method.addInstructions(navSite.index+1,"const/16 v$navTmp, 0x8\ninvoke-virtual {v$navReg, v$navTmp}, Landroid/view/View;->setVisibility(I)V")
+        val title=MainActivityTitleFingerprint.matchAll(1..1).single()
+        val reads=title.originalMethod.instructions.withIndex().filter { (_,i) -> i.opcode==Opcode.IGET_BOOLEAN && i.getReference<FieldReference>()?.let { it.definingClass==MAIN_ACTIVITY && it.name=="ۦۘ۟" } == true }
+        if(reads.size!=1) throw PatchException("Could not isolate sale label")
+        val sale=reads.single(); val saleReg=(sale.value as TwoRegisterInstruction).registerA
+        title.method.addInstructions(sale.index+1,"const/4 v$saleReg, 0x0")
+        PushDispatch21.matchAll(1..1).single().method.returnEarly(true)
+        val push=PushMessage21.matchAll(1..1).single(); val pins=push.originalMethod.instructions.toList()
+        val hits=pins.withIndex().filter { it.value.stringOrNull()=="show_notification" }
+        if(hits.size!=1) throw PatchException("Could not isolate server notification command")
+        val index=hits.single().index
+        val next=(index+1 until minOf(index+6,pins.size)).firstOrNull { pins[it].opcode==Opcode.MOVE_RESULT }
+            ?: throw PatchException("Missing notification command result")
+        val result=(pins[next] as OneRegisterInstruction).registerA
+        push.method.addInstructionsAtControlFlowLabel(next+1,"const/4 v$result, 0x0")
+        onedmAddOptionMarker(marker)
     }
 }

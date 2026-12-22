@@ -3,7 +3,6 @@ package app.template.patches.mydialog.power
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY
-import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY_PROD
 import app.template.patches.shared.HERMES_BUNDLE_PATH
 import app.template.patches.shared.hermesApply
 
@@ -49,7 +48,7 @@ val myDialogRemoveAiFabPatch = patch(
     default = true,
 ) {
     category("Ads")
-    compatibleWith(MYDIALOG_COMPATIBILITY, MYDIALOG_COMPATIBILITY_PROD)
+    compatibleWith(MYDIALOG_COMPATIBILITY)
 
     execute {
         hermesApply(

@@ -36,4 +36,24 @@ public final class ChatOptions {
     public static boolean isConversationProtectionBypassed(Context context) {
         return NezumiPrefs.bool(context, NezumiPrefs.BYPASS_CONVERSATION_PROTECTION, true);
     }
+
+    /** Selectable "Auto-collapse header buttons" delays in milliseconds. */
+    public static final int[] HEADER_AUTO_COLLAPSE_CHOICES = { 3000, 5000, 10000, 15000 };
+
+    public static final int HEADER_AUTO_COLLAPSE_DEFAULT = 5000;
+
+    /** Delay before the expanded chat header buttons collapse by themselves, in ms; anything but a choice counts as the default. */
+    public static long headerAutoCollapseMs(Context context) {
+        int ms = NezumiPrefs.integer(context, NezumiPrefs.CHAT_HEADER_AUTO_COLLAPSE_MS, HEADER_AUTO_COLLAPSE_DEFAULT);
+        for (int choice : HEADER_AUTO_COLLAPSE_CHOICES) {
+            if (choice == ms) return ms;
+        }
+        return HEADER_AUTO_COLLAPSE_DEFAULT;
+    }
+
+    /** Label of an auto-collapse delay: "After 5 seconds". */
+    public static String headerAutoCollapseLabel(int ms, boolean vietnamese) {
+        int seconds = ms / 1000;
+        return vietnamese ? "Sau " + seconds + " giây" : "After " + seconds + " seconds";
+    }
 }

@@ -2,7 +2,7 @@
 
 Date: 2026-12-08  
 Scope: existing patch/runtime/build architecture. This is not another app-feature inventory.
-Bing/Copilot, ChatOn, Pixel Studio, DeepSeek, Kimi, Grok, MiniMax and Pdb app-specific
+Bing/Copilot, Pixel Studio, DeepSeek, Kimi, Grok, MiniMax and Pdb app-specific
 implementation are excluded because another agent owns them; shared infrastructure is in scope.
 
 ## Decision

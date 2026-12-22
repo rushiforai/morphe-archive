@@ -22,12 +22,13 @@ import app.morphe.patches.tumblr.lookup.requireShape
 import app.morphe.patches.tumblr.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.tumblr.misc.extension.enableCapability
 import app.morphe.patches.tumblr.misc.extension.enableStatus
+import app.morphe.patches.tumblr.misc.extension.localRegisterCount
 import app.morphe.patches.tumblr.misc.extension.requireStatusMethod
 import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
 import app.morphe.patches.tumblr.misc.settings.settingsPatch
+import app.morphe.util.isJumpTarget
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -144,7 +145,7 @@ private fun Instruction.calls(owner: String, name: String, parameters: List<Stri
 
 private fun MutableMethod.requireNoJumpTo(at: Int, what: String) = requireShape(
     PATCH,
-    (implementation!!.instructions[at] as BuilderInstruction).location.labels.isEmpty(),
+    !isJumpTarget(at),
     "Tumblr's code jumps to $what",
 )
 
@@ -152,6 +153,11 @@ private fun ClassDef?.instanceMethods(): List<Method> =
     (this?.methods ?: emptyList<Method>()).filter { !it.isStatic() && it.implementation != null }
 
 /** The register holding `this` in [method], an instance method with object parameters only. */
+/** Throws unless `this`, which its hook gets as `p0`, sits where `invoke-static { p0 }` can name it. */
+private fun MutableMethod.requireSelfNameable(what: String) = localRegisterCount().let { self ->
+    requireShape(PATCH, self < 16, "$what keeps itself in v$self, past what the added call can name")
+}
+
 private fun Method.thisRegister(): Int = implementation!!.registerCount - parameterTypes.size - 1
 
 /** Every target, register and field, checked before anything changes. */
@@ -232,6 +238,7 @@ private fun BytecodePatchContext.resolveDescription(): MutableMethod {
     )
     val method = mutableOf(setText)
     method.requireNoJumpTo(1, "the blog description's height")
+    method.requireSelfNameable("the blog description's setText")
     return method
 }
 
@@ -251,6 +258,7 @@ private fun BytecodePatchContext.resolveCaption(): MutableMethod {
         .only(PATCH, "the Tumblr TV card's taps on its caption and more link")
     val method = mutableOf(taps)
     method.requireNoJumpTo(0, "the start of the Tumblr TV card's taps")
+    method.requireSelfNameable("the Tumblr TV card's taps")
     return method
 }
 
@@ -268,5 +276,6 @@ private fun BytecodePatchContext.resolveNotePreview(): MutableMethod {
     )
     val method = mutableOf(setText)
     method.requireNoJumpTo(0, "the start of the reply preview's setText")
+    method.requireSelfNameable("the reply preview's setText")
     return method
 }

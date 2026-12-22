@@ -375,6 +375,8 @@ public class Settings extends SharedYouTubeSettings {
     // PreferenceScreen: Player
     public static final BooleanSetting SPOTIFY_CANVAS = new BooleanSetting(
             "morphe_music_spotify_canvas", FALSE, true);
+    public static final BooleanSetting APPLE_MUSIC_PLAYER = new BooleanSetting(
+            "morphe_music_apple_music_player", FALSE, true);
     public static final BooleanSetting APPLE_MUSIC_ARTWORK = new BooleanSetting(
             "morphe_music_apple_music_artwork", FALSE, true);
     public static final BooleanSetting YANDEX_MUSIC_VIDEO_SHOT = new BooleanSetting(
@@ -444,6 +446,9 @@ public class Settings extends SharedYouTubeSettings {
     public static final StringSetting CUSTOM_PLAYER_BACKGROUND_COLOR_SECONDARY = new StringSetting("revanced_custom_player_background_color_secondary", "#000000", true);
     public static final BooleanSetting CHANGE_SEEK_BAR_POSITION = new BooleanSetting("revanced_change_seekbar_position", FALSE, true);
     public static final BooleanSetting AB_REPEAT = new BooleanSetting("morphe_music_ab_repeat", FALSE);
+    public static final BooleanSetting SAVE_START_TIME = new BooleanSetting("morphe_music_save_start_time", TRUE);
+    public static final BooleanSetting PLAYER_VIEW_COUNT = new BooleanSetting(
+            "morphe_music_player_view_count", FALSE, true);
     public static final BooleanSetting DISABLE_MINIPLAYER_GESTURE = new BooleanSetting("revanced_disable_miniplayer_gesture", FALSE, true);
     public static final BooleanSetting DISABLE_NOTIFICATION_MEDIA_SEEKBAR = new BooleanSetting("revanced_disable_notification_media_seekbar", FALSE, true);
     public static final BooleanSetting HIDE_NOTIFICATION_MEDIA_PREV_NEXT = new BooleanSetting("revanced_hide_notification_media_prev_next", FALSE, true);
@@ -610,6 +615,13 @@ public class Settings extends SharedYouTubeSettings {
             new Setting.SliderConfig(-2000, 2000, 100, "ms"), parentsAll(parent(LYRICS_ENABLED), parentsAny(LYRICS_MINIPLAYER, LYRICS_MEDIASESSION)));
     public static final BooleanSetting LYRICS_USE_EMBEDDED = new BooleanSetting("morphe_music_lyrics_use_embedded", TRUE, true, parent(LYRICS_ENABLED));
     public static final StringSetting LYRICS_CAPTION_COOKIES = new StringSetting("morphe_music_lyrics_caption_cookies", "", false, parent(LYRICS_ENABLED));
+    public static final BooleanSetting LYRICS_AUTO_FETCH_DOWNLOADS = new BooleanSetting(
+            "morphe_music_lyrics_auto_fetch_downloads", FALSE, false, parent(LYRICS_ENABLED));
+    public static final BooleanSetting LYRICS_AUTO_TRANSLATE_DOWNLOADS = new BooleanSetting(
+            "morphe_music_lyrics_auto_translate_downloads", FALSE, false, parent(LYRICS_AUTO_FETCH_DOWNLOADS));
+    public static final StringSetting LYRICS_DOWNLOAD_TRANSLATION_SOURCE = new StringSetting(
+            "morphe_music_lyrics_download_translation_source", "follow", false,
+            parent(LYRICS_AUTO_TRANSLATE_DOWNLOADS));
 
     public static final String DEFAULT_LYRICS_REGEX = LyricsFilterDefaults.DEFAULT_LYRICS_REGEX;
     public static final StringSetting LYRICS_CUSTOM_REGEX = LyricsFilterDefaults.LYRICS_CUSTOM_REGEX;
@@ -665,6 +677,10 @@ public class Settings extends SharedYouTubeSettings {
             "morphe_music_downloaded_checkmarks", TRUE, false, downloadMethodIs(DownloadMethod.STREAM));
     public static final BooleanSetting START_DOWNLOADED_IN_AUDIO = new BooleanSetting(
             "morphe_music_start_downloaded_in_audio", TRUE, false, downloadMethodIs(DownloadMethod.STREAM));
+    public static final BooleanSetting OFFLINE_MIXES = new BooleanSetting(
+            "morphe_music_offline_mixes", TRUE, false, downloadMethodIs(DownloadMethod.STREAM));
+    public static final BooleanSetting MIX_HISTORY = new BooleanSetting(
+            "morphe_music_mix_history", FALSE, false, downloadMethodIs(DownloadMethod.STREAM));
     public static final BooleanSetting ANDROID_AUTO_DOWNLOADED_PLAYLISTS = new BooleanSetting(
             "morphe_music_android_auto_downloaded_playlists", TRUE, false, downloadsKept());
     private static final BooleanSetting DOWNLOAD_METHOD_MIGRATED =

@@ -42,6 +42,7 @@ private const val WHAT = "Feed text sizes"
 private val FEED_TEXT_IDS = mapOf(
     "48.0.2" to listOf(0x7f0a20ba, 0x7f0a89bc, 0x7f0a9592),
     "48.1.3" to listOf(0x7f0a2057, 0x7f0a88ee, 0x7f0a94ae),
+    "48.3.2" to listOf(0x7f0a2017, 0x7f0a8835, 0x7f0a93c1),
 )
 
 internal data class SizeInput(val index: Int, val builderRegister: Int, val ownerLocal: Int, val argumentLocal: Int)

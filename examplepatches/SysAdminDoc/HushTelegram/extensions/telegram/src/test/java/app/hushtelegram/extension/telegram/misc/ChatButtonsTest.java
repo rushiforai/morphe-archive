@@ -45,6 +45,7 @@ public class ChatButtonsTest {
     /** Telegram's side, as a chat with dialog [dialog] that records what the buttons ask for. */
     private static final class FakeHost implements ChatButtons.Host {
         Object chat = new Object();
+        View screen;
         boolean selecting;
         boolean searching;
         long dialog = -1001234567890L;
@@ -52,6 +53,7 @@ public class ChatButtonsTest {
         Bundle media;
 
         @Override public Object chatOf(View enterView) { return chat; }
+        @Override public View screenOf(Object open) { return screen; }
         @Override public boolean selectingIn(Object open) { return selecting; }
         @Override public boolean searchingIn(Object open) { return searching; }
         @Override public void searchIn(Object open) { assertSame(chat, open); searches++; }
@@ -250,5 +252,80 @@ public class ChatButtonsTest {
         ChatButtons.attached(field);
         assertNull(column());
         assertFalse(HookStatus.missing(FamilyNames.MESSAGE_MENU_REPEAT).isEmpty());
+    }
+
+    @Test public void nestedBottomIslandContainerShowsButtonsInRegularChatsAndChannels() {
+        Context context = RuntimeEnvironment.getApplication();
+        FrameLayout root = new FrameLayout(context);
+        FrameLayout wrapper = new FrameLayout(context);
+        FrameLayout island = new FrameLayout(context);
+        View nestedField = new View(context);
+        island.addView(nestedField, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, FIELD, Gravity.BOTTOM));
+        wrapper.addView(island, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, FIELD, Gravity.BOTTOM));
+        root.addView(wrapper, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        View nestedRound = new View(context);
+        FrameLayout.LayoutParams roundParams = new FrameLayout.LayoutParams(Dim.dp(52), Dim.dp(52), Gravity.BOTTOM | Gravity.RIGHT);
+        roundParams.bottomMargin = FIELD + Dim.dp(8);
+        roundParams.rightMargin = Dim.dp(7);
+        root.addView(nestedRound, roundParams);
+
+        Runnable layoutRoot = () -> {
+            root.measure(View.MeasureSpec.makeMeasureSpec(WIDTH, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(HEIGHT, View.MeasureSpec.EXACTLY));
+            root.layout(0, 0, WIDTH, HEIGHT);
+        };
+        layoutRoot.run();
+        // Verify the 13.4.6 layout bug setup: field.getY() is 0 inside the small island container.
+        assertEquals(0f, nestedField.getY(), 0.1f);
+        assertEquals(FIELD, island.getHeight());
+
+        fake.screen = root;
+        Settings.CHAT_SEARCH_BUTTON.save(true);
+        Settings.CHAT_MEDIA_BUTTON.save(true);
+        ChatButtons.attached(nestedField);
+        layoutRoot.run();
+        ChatButtons.placeNow(root);
+
+        ViewGroup column = (ViewGroup) ChatButtons.columnIn(root);
+        assertNotNull("column should attach to fragmentView, not the bottom island", column);
+        assertNull("column must not attach to the small bottom island", ChatButtons.columnIn(island));
+        assertEquals(View.VISIBLE, column.getVisibility());
+        assertEquals(nestedRound.getY() - Dim.dp(8), bottomOf(column), 1f);
+
+        // Without round buttons, column sits above the nested message field in root coordinates.
+        nestedRound.setVisibility(View.GONE);
+        ChatButtons.placeNow(root);
+        assertEquals(View.VISIBLE, column.getVisibility());
+        assertEquals(island.getY() - Dim.dp(8), bottomOf(column), 1f);
+
+        // Raising the island above 60% of the screen hides the buttons (emoji/bot keyboard).
+        island.getLayoutParams().height = HEIGHT / 2;
+        nestedField.getLayoutParams().height = HEIGHT / 2;
+        island.requestLayout();
+        nestedField.requestLayout();
+        layoutRoot.run();
+        ChatButtons.placeNow(root);
+        assertEquals(View.GONE, column.getVisibility());
+
+        // Read-only channel: nestedField invisible, Mute bar resting at bottom inside island.
+        island.getLayoutParams().height = FIELD;
+        nestedField.getLayoutParams().height = FIELD;
+        island.requestLayout();
+        nestedField.requestLayout();
+        nestedField.setVisibility(View.INVISIBLE);
+        View mute = new View(context);
+        island.addView(mute, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 100, Gravity.BOTTOM));
+        layoutRoot.run();
+        ChatButtons.placeNow(root);
+        assertEquals(View.VISIBLE, column.getVisibility());
+        assertEquals(island.getY() + mute.getY() - Dim.dp(8), bottomOf(column), 1f);
+
+        // Turning both switches off hides the column attached to root.
+        Settings.CHAT_SEARCH_BUTTON.save(false);
+        Settings.CHAT_MEDIA_BUTTON.save(false);
+        ChatButtons.attached(nestedField);
+        ChatButtons.placeNow(root);
+        assertEquals(View.GONE, column.getVisibility());
     }
 }

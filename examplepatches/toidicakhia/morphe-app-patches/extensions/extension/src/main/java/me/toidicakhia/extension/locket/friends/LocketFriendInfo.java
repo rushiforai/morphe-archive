@@ -48,6 +48,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
@@ -721,31 +722,33 @@ public final class LocketFriendInfo {
     public static void showUserInfoDialog(Activity activity, UserRecord user) {
         if (!LocketUiKit.isActivityAlive(activity) || user == null) return;
         StringBuilder sb = new StringBuilder();
-        sb.append("Name: ").append(user.displayName()).append("\n");
+        sb.append(LocketStrings.t("locket.name_s", user.displayName())).append("\n");
         if (user.originalDisplayName != null && !user.originalDisplayName.equals(user.displayName())) {
-            sb.append("Original name: ").append(user.originalDisplayName).append("\n");
+            sb.append(LocketStrings.t("locket.original_name_s", user.originalDisplayName)).append("\n");
         }
-        sb.append("Username: ")
-                .append(user.username.isEmpty() ? "(none)" : "@" + user.username)
+        sb.append(LocketStrings.t("locket.username_s",
+                        user.username.isEmpty() ? LocketStrings.t("locket.none") : "@" + user.username))
                 .append("\n");
-        sb.append("UID: ").append(user.uid);
+        sb.append(LocketStrings.t("locket.uid_s", user.uid));
         if (!user.badge.isEmpty()) {
-            sb.append("\nBadge: ").append(user.badge);
+            sb.append("\n").append(LocketStrings.t("locket.badge_s", user.badge));
         }
         if (!user.celebrity.isEmpty()) {
-            sb.append("\nCelebrity: ").append(user.celebrity);
+            sb.append("\n").append(LocketStrings.t("locket.celebrity_s", user.celebrity));
         }
         if (!user.profilePictureUrl.isEmpty()) {
-            sb.append("\nAvatar: ").append(user.profilePictureUrl);
+            sb.append("\n").append(LocketStrings.t("locket.avatar_s", user.profilePictureUrl));
         }
         final String fullInfo = sb.toString();
         AlertDialog.Builder builder = new AlertDialog.Builder(activity)
                 .setTitle(user.displayName())
                 .setMessage(fullInfo)
-                .setPositiveButton("Copy UID", (d, w) -> copy(activity, "UID", user.uid))
-                .setNeutralButton("Copy @user",
-                        (d, w) -> copy(activity, "Username", user.username.isEmpty() ? user.uid : "@" + user.username))
-                .setNegativeButton("Close", null);
+                .setPositiveButton(LocketStrings.t("locket.copy_uid"),
+                        (d, w) -> copy(activity, LocketStrings.t("locket.uid_label"), user.uid))
+                .setNeutralButton(LocketStrings.t("locket.copy_at_user"),
+                        (d, w) -> copy(activity, LocketStrings.t("locket.username_label"),
+                                user.username.isEmpty() ? user.uid : "@" + user.username))
+                .setNegativeButton(LocketStrings.t("locket.close"), null);
         LocketUiKit.showIfAlive(activity, builder.create());
     }
 
@@ -754,7 +757,7 @@ public final class LocketFriendInfo {
         if (cm != null) {
             cm.setPrimaryClip(ClipData.newPlainText(label, value));
             if (LocketUiKit.shouldShowClipboardToast()) {
-                Toast.makeText(context, "Copied " + label, Toast.LENGTH_SHORT).show();
+                Toast.makeText(context, LocketStrings.t("locket.copied_s", label), Toast.LENGTH_SHORT).show();
             }
         }
     }

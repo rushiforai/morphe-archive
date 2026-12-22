@@ -1,8 +1,9 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/ui/EnablePinchToZoomPatch.kt
 package me.toidicakhia.patches.w3schools.misc.ui
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.rawResourcePatch
 import me.toidicakhia.patches.shared.option.choiceOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
@@ -147,7 +148,7 @@ internal fun enableCapacitorZoomJson(rawJson: String): String {
 }
 
 @Suppress("unused")
-val enablePinchToZoomPatch = rawResourcePatch(
+val enablePinchToZoomPatch = patch(
     name = "Enable pinch-to-zoom",
     description = "Enables native WebView zoom support in Capacitor and unlocks the HTML viewport meta tag so lessons, code blocks, and quizzes support two-finger pinch-to-zoom. Can be toggled and scaled live in Settings -> W3Schools patches.",
     default = true,
@@ -175,7 +176,7 @@ val enablePinchToZoomPatch = rawResourcePatch(
         if (CAPACITOR_CONFIG_PATH !in listApkEntries("assets/")) {
             throw PatchException("Missing $CAPACITOR_CONFIG_PATH in target APK.")
         }
-        val configFile = get(CAPACITOR_CONFIG_PATH)
+        val configFile = resourceFile(CAPACITOR_CONFIG_PATH)
         val updatedConfig = enableCapacitorZoomJson(configFile.readText())
         configFile.writeText(updatedConfig)
 

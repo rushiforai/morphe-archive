@@ -219,6 +219,9 @@ final class ChoiceCodec {
         throw new IllegalArgumentException("Invalid switch");
     }
 
+    private static final int MAX_LIST_CHARS = 32 * 1024;
+    private static final int MAX_DETECT_LANGUAGES_CHARS = 1024;
+
     /**
      * [value] the way this version saves it, or null when it can't be one of [spec]'s choices. Values go through the
      * same limits their own rows apply, so a hand-edited backup can't save anything a row couldn't.
@@ -232,7 +235,12 @@ final class ChoiceCodec {
                 if (MessageLog.KEEP_DAYS.equals(spec.key)) return MessageLog.keepDays(number);
                 if (QuietMode.FROM.equals(spec.key) || QuietMode.TO.equals(spec.key))
                     return number >= 0 && number < QuietMode.DAY ? number : null;
-                return number;
+                if (OwnFont.SCALE_KEY.equals(spec.key))
+                    return number >= FontFile.SCALE_LEAST && number <= FontFile.SCALE_MOST ? number : null;
+                if (OwnFont.SHIFT_KEY.equals(spec.key))
+                    return number >= -FontFile.SHIFT_MOST && number <= FontFile.SHIFT_MOST ? number : null;
+                if (HomeHeader.COLOR.equals(spec.key)) return number | 0xff000000;
+                return null;
             }
             default: {
                 if (!(value instanceof String)) return null;
@@ -240,6 +248,27 @@ final class ChoiceCodec {
                 if (AutoReply.RULES.equals(spec.key)) return AutoReply.clean(text);
                 if (AutoReply.WAIT.equals(spec.key)) return Arrays.asList(AutoReply.WAITS).contains(text) ? text : null;
                 if (AutoReply.PICK.equals(spec.key)) return Arrays.asList(AutoReply.PICKS).contains(text) ? text : null;
+                if (SeeThroughTabBar.LEVEL.equals(spec.key))
+                    return Arrays.asList(SeeThroughTabBar.LEVELS).contains(text) ? text : null;
+                if (StoryRowSize.LEVEL.equals(spec.key))
+                    return Arrays.asList(StoryRowSize.LEVELS).contains(text) ? text : null;
+                if (Settings.THIN_RING_LEVEL.equals(spec.key))
+                    return Arrays.asList(Settings.THIN_RING_LEVELS).contains(text) ? text : null;
+                if (TabIcons.SIZE.equals(spec.key))
+                    return Arrays.asList(TabIcons.SIZES).contains(text) ? text : null;
+                if (CallRecordings.KEEP.equals(spec.key))
+                    return CallRecordings.KEEP_CHOICES.contains(text) ? text : null;
+                if (CallRecordings.SCOPE.equals(spec.key))
+                    return CallRecordings.SCOPES.contains(text) ? text : null;
+                if (CallRecordings.FORMAT.equals(spec.key))
+                    return CallRecordings.FORMATS.contains(text) ? text : null;
+                if (CallRecordings.TRACKS.equals(spec.key))
+                    return CallRecordings.TRACK_CHOICES.contains(text) ? text : null;
+                if (CallCaptions.HEARD_LANGUAGE.equals(spec.key))
+                    return text.isEmpty() || CallCaptions.DETECT.equals(text) || validLanguageTag(text) ? text : null;
+                if (CallCaptions.SHOWN_LANGUAGE.equals(spec.key))
+                    return text.isEmpty() || CallCaptions.UNTRANSLATED.equals(text) || validLanguageTag(text) ? text : null;
+                if (CallCaptions.DETECT_LANGUAGES.equals(spec.key)) return cleanLanguageList(text);
                 if (HomeHeader.TEXT.equals(spec.key)) return HomeHeader.clean(text);
                 if (HiddenWords.WORDS.equals(spec.key)) return cut(text, HiddenWords.MAX_LENGTH);
                 if (MaterialYouTheme.STYLE_KEY.equals(spec.key))
@@ -248,9 +277,53 @@ final class ChoiceCodec {
                     try { return ThemeFile.parse(text).encode(); }
                     catch (IllegalArgumentException damaged) { return null; }
                 }
-                return text;
+                if (InvisibleButtons.LEVELS.equals(spec.key)) return cleanInvisibleLevels(text);
+                return cleanListText(text);
             }
         }
+    }
+
+    private static boolean validLanguageTag(String tag) {
+        return tag != null && tag.length() <= 35 && tag.matches("[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*");
+    }
+
+    private static String cleanLanguageList(String text) {
+        if (text.isEmpty()) return text;
+        if (text.length() > MAX_DETECT_LANGUAGES_CHARS) return null;
+        for (String part : text.split(",", -1)) {
+            if (!validLanguageTag(part.trim())) return null;
+        }
+        return text;
+    }
+
+    private static String cleanInvisibleLevels(String text) {
+        if (text.isEmpty()) return text;
+        if (text.length() > MAX_LIST_CHARS) return null;
+        for (String line : text.split("\n", -1)) {
+            int tab = line.indexOf('\t');
+            if (tab <= 0 || tab == line.length() - 1) return null;
+            String digits = line.substring(0, tab);
+            if (digits.length() > 2) return null;
+            for (int i = 0; i < digits.length(); i++) {
+                char c = digits.charAt(i);
+                if (c < '0' || c > '9') return null;
+            }
+            String name = line.substring(tab + 1);
+            for (int i = 0; i < name.length(); i++) {
+                char c = name.charAt(i);
+                if (c < 0x20 || c == 0x7f) return null;
+            }
+        }
+        return text;
+    }
+
+    private static String cleanListText(String text) {
+        if (text.length() > MAX_LIST_CHARS) return null;
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (ch < 0x20 && ch != '\n' && ch != '\t') return null;
+        }
+        return text;
     }
 
     /** The first [max] characters, the way the row's field stops typing there, with no half of a pair left at the end. */

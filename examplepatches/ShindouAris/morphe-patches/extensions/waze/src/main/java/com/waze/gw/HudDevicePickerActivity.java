@@ -601,27 +601,16 @@ public final class HudDevicePickerActivity extends Activity {
         final String[] labels = new String[]{"VietMap H50", "VietMap H1 / DJBT"};
         final HudProtocolFamily[] families = new HudProtocolFamily[]{
                 HudProtocolFamily.VIETMAP_H50, HudProtocolFamily.VIETMAP_H1};
-        final android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
+        new SettingsDialog(this)
                 .setTitle(I18n.tr("hud_link.choose_a_vietmap_profile"))
                 .setMessage(I18n.tr("hud_link.bluetooth_classic_does_not_advertise_a"))
-                .setSingleChoiceItems(labels, -1, null)
+                .setSingleChoiceItems(labels, -1, (dialog, position) -> {
+                    HudProtocolFamily family = families[position];
+                    selectVietMap(address, name, HudDeviceRepository.TRANSPORT_SPP,
+                            family, serviceForFamily(family));
+                })
                 .setNegativeButton(I18n.tr("hud_link.cancel"), null)
-                .create();
-        dialog.setOnShowListener(new android.content.DialogInterface.OnShowListener() {
-            @Override public void onShow(android.content.DialogInterface ignored) {
-                dialog.getListView().setOnItemClickListener(
-                        new android.widget.AdapterView.OnItemClickListener() {
-                            @Override public void onItemClick(android.widget.AdapterView<?> parent,
-                                                              View view, int position, long id) {
-                                HudProtocolFamily family = families[position];
-                                selectVietMap(address, name, HudDeviceRepository.TRANSPORT_SPP,
-                                        family, serviceForFamily(family));
-                                dialog.dismiss();
-                            }
-                        });
-            }
-        });
-        dialog.show();
+                .show();
     }
 
     private List<String> serviceForFamily(HudProtocolFamily family) {

@@ -8,12 +8,16 @@ import android.content.Context;
 import android.preference.PreferenceScreen;
 
 
+import app.morphe.extension.shared.settings.IntegerSetting;
+import app.morphe.extension.pinedrama.captions.CaptionStyle;
+import app.morphe.extension.pinedrama.feed.FeedTextSize;
 import app.morphe.extension.pinedrama.interaction.TapConfirmation;
 import app.morphe.extension.pinedrama.settings.L10n;
 import app.morphe.extension.pinedrama.settings.Settings;
 import app.morphe.extension.pinedrama.settings.SettingsStatus;
 import app.morphe.extension.pinedrama.settings.preference.ChoicePreference;
 import app.morphe.extension.pinedrama.settings.preference.NumberInputPreference;
+import app.morphe.extension.pinedrama.settings.preference.PopupLabelChecklistPreference;
 import app.morphe.extension.pinedrama.settings.preference.SectionHeadingPreference;
 import app.morphe.extension.pinedrama.settings.preference.TogglePreference;
 
@@ -39,12 +43,23 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
     public static boolean isAvailable() {
         return SettingsStatus.hideFeedFollowButtonEnabled
                 || SettingsStatus.hideFeedSaveButtonEnabled
+                || SettingsStatus.avatarRingsEnabled
+                || SettingsStatus.storyOverLiveEnabled
+                || SettingsStatus.exactCountsEnabled
                 || SettingsStatus.alwaysShowPublishDateEnabled
+                || SettingsStatus.authorRegionEnabled
+                || SettingsStatus.engagementRateEnabled
+                || SettingsStatus.feedTextSizeEnabled
+                || SettingsStatus.blockAuthorEnabled
                 || SettingsStatus.hideFeedSearchButtonEnabled
+                || SettingsStatus.keepSearchButtonEnabled
+                || SettingsStatus.videoOverlaysEnabled
                 || SettingsStatus.feedFilterEnabled
                 || SettingsStatus.promotionalBannersEnabled
                 || SettingsStatus.captchaPopupSuppressionEnabled
                 || SettingsStatus.sensitiveWarningsEnabled
+                || SettingsStatus.popupLabelsEnabled
+                || SettingsStatus.subtitleToolsEnabled
                 || SettingsStatus.automaticClearDisplayEnabled
                 || SettingsStatus.doubleTapEnabled
                 || SettingsStatus.swipeLeftEnabled
@@ -74,7 +89,10 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
 
     private void addRightColumn(Context context) {
         boolean any = SettingsStatus.hideFeedFollowButtonEnabled
-                || SettingsStatus.hideFeedSaveButtonEnabled;
+                || SettingsStatus.hideFeedSaveButtonEnabled
+                || SettingsStatus.avatarRingsEnabled
+                || SettingsStatus.storyOverLiveEnabled
+                || SettingsStatus.exactCountsEnabled;
         if (!any) return;
         addPreference(new SectionHeadingPreference(context, "Right column"));
         if (SettingsStatus.hideFeedFollowButtonEnabled) {
@@ -93,6 +111,37 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     Settings.HIDE_FEED_SAVE_BUTTON
             ));
         }
+        if (SettingsStatus.avatarRingsEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Remove story rings",
+                    "Take the story ring off the creator's picture in the feed's right column. Tapping the picture opens the profile instead of the story.",
+                    Settings.HIDE_STORY_RINGS
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Remove the LIVE ring",
+                    "Take the pulsing LIVE ring off the creator's picture in the feed's right column. Tapping the picture of a creator who's live opens their profile instead of the LIVE.",
+                    Settings.HIDE_LIVE_RING
+            ));
+        }
+        // Only with the profile picture tap's hook behind it.
+        if (SettingsStatus.storyOverLiveEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Open the Story when a creator is LIVE",
+                    "When a creator who's LIVE also has a Story, tapping the picture at the top of their profile opens the Story. Tap the picture again to join the LIVE.",
+                    Settings.OPEN_STORY_OVER_LIVE
+            ));
+        }
+        if (SettingsStatus.exactCountsEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Show exact counts",
+                    "Show counts as full numbers, like 1,234,567 instead of 1.2M.",
+                    Settings.SHOW_EXACT_COUNTS
+            ));
+        }
     }
 
     /**
@@ -100,13 +149,97 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
      * and Playback, so nobody could see in one place which of them would show up. Each starts off.
      */
     private void addButtonsOnVideos(Context context) {
-        return;
+        boolean any = SettingsStatus.blockAuthorEnabled;
+        if (!any) return;
+        addPreference(new SectionHeadingPreference(context, "Buttons on videos"));
+        addPreference(new TogglePreference(
+                context,
+                "Show the block button on videos",
+                "Block the creator in one tap. Once PineDrama confirms, skip to the next video. "
+                        + "A small Unblock button appears at the top left for two seconds. "
+                        + "You can also unblock them later from their profile.",
+                Settings.BLOCK_AUTHOR_BUTTON
+        ));
+        // These two act through the feed filter's lists, and without it they would draw nothing.
+        if (SettingsStatus.feedFilterEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Show the hide button on videos",
+                    "Add a button that hides the current creator on this phone without blocking them.",
+                    Settings.LOCAL_HIDE_BUTTON
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Show the block sound button",
+                    "Add a separate button that skips videos using the current sound.",
+                    Settings.BLOCK_SOUND_BUTTON
+            ));
+        }
+        if (SettingsStatus.notInterestedEnabled) {
+            addPreference(new TogglePreference(context, "Show the Not interested button",
+                    "Add a button beside the block control to send feedback about the current video.",
+                    Settings.NOT_INTERESTED_BUTTON));
+        }
+        if (SettingsStatus.feedMuteEnabled) {
+            addPreference(new TogglePreference(context, "Show the mute button on videos",
+                    "Add a button beside the block control that turns the feed's sound off and on.",
+                    Settings.FEED_MUTE_BUTTON));
+        }
     }
 
     private void addVideoInfo(Context context) {
-        boolean any = SettingsStatus.alwaysShowPublishDateEnabled;
+        boolean any = SettingsStatus.alwaysShowPublishDateEnabled
+                || SettingsStatus.authorRegionEnabled
+                || SettingsStatus.engagementRateEnabled
+                || SettingsStatus.feedTextSizeEnabled;
         if (!any) return;
         addPreference(new SectionHeadingPreference(context, "Video info"));
+        if (SettingsStatus.feedTextSizeEnabled) {
+            NumberInputPreference descriptionSize = new NumberInputPreference(context, "Description text size",
+                    L10n.f(context, "Use 0 for PineDrama's size, or %1$d to %2$d. Sizes the description below the author's name and keeps Android's font scaling.",
+                            FeedTextSize.MIN_TEXT_SIZE, FeedTextSize.MAX_TEXT_SIZE),
+                    Settings.FEED_DESCRIPTION_TEXT_SIZE, "%1$s point", "%1$s points") {
+                @Override protected int clamp(int value) { return FeedTextSize.clampSize(value); }
+            };
+            descriptionSize.zeroMeans("PineDrama's size");
+            addPreference(descriptionSize);
+            NumberInputPreference authorSize = new NumberInputPreference(context, "Author text size",
+                    L10n.f(context, "Use 0 for PineDrama's size, or %1$d to %2$d. Sizes the author's name and the post date next to it, and keeps Android's font scaling.",
+                            FeedTextSize.MIN_TEXT_SIZE, FeedTextSize.MAX_TEXT_SIZE),
+                    Settings.FEED_AUTHOR_TEXT_SIZE, "%1$s point", "%1$s points") {
+                @Override protected int clamp(int value) { return FeedTextSize.clampSize(value); }
+            };
+            authorSize.zeroMeans("PineDrama's size");
+            addPreference(authorSize);
+        }
+        if (SettingsStatus.authorRegionEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Show where a video was posted",
+                    "Show the country a video was posted from next to the creator's name.",
+                    Settings.SHOW_AUTHOR_REGION
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Show the country as a flag",
+                    "Shows the country's flag in place of its two letters, by the creator's name and by a commenter's time.",
+                    Settings.REGION_AS_FLAG
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Show the handle instead of the name",
+                    "Show @username beside a video instead of the display name the creator chose.",
+                    Settings.SHOW_AUTHOR_HANDLE
+            ));
+        }
+        if (SettingsStatus.engagementRateEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Show engagement rate",
+                    "Show likes, comments, shares and saves as a percentage of views, next to the creator's name and after the view count on profile grids.",
+                    Settings.SHOW_ENGAGEMENT_RATE
+            ));
+        }
         if (SettingsStatus.alwaysShowPublishDateEnabled) {
             addPreference(new TogglePreference(
                     context,
@@ -168,6 +301,8 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
 
     private void addAroundTheVideo(Context context) {
         boolean any = SettingsStatus.hideFeedSearchButtonEnabled
+                || SettingsStatus.keepSearchButtonEnabled
+                || SettingsStatus.videoOverlaysEnabled
                 || SettingsStatus.feedFilterEnabled;
         if (!any) return;
         addPreference(new SectionHeadingPreference(context, "Around the video"));
@@ -177,6 +312,35 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     "Hide the search button on the feed",
                     "Hide the magnifying glass at the top right of the feed. Search in Inbox and suggestions above comments stay unchanged.",
                     Settings.HIDE_FEED_SEARCH_BUTTON
+            ));
+        }
+        if (SettingsStatus.keepSearchButtonEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Keep the search button",
+                    "PineDrama can take search off the feed and Discover for some accounts. Turn this on to put it back. PineDrama may still turn down the searches themselves.",
+                    Settings.KEEP_SEARCH_BUTTON
+            ));
+        }
+        // Hide video overlays brings the controls PineDrama 48.3.3 has a native hook for.
+        if (SettingsStatus.videoOverlaysEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide the Full screen button",
+                    "Hide the Full screen button over videos. Playback and automatic rotation keep working as before.",
+                    Settings.HIDE_FULLSCREEN_BUTTON
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide the Report button on videos",
+                    "Hide the flag button PineDrama puts above the creator's picture in some regions. You can still report a video from the share menu.",
+                    Settings.HIDE_FEED_REPORT_BUTTON
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide location labels",
+                    "Hide place badges on videos. Videos and your location permissions stay unchanged.",
+                    Settings.HIDE_LOCATION_LABELS
             ));
         }
         // Feed filter rows that hide things drawn around a video rather than videos.
@@ -219,7 +383,8 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
     private void addPopups(Context context) {
         boolean any = SettingsStatus.promotionalBannersEnabled
                 || SettingsStatus.captchaPopupSuppressionEnabled
-                || SettingsStatus.sensitiveWarningsEnabled;
+                || SettingsStatus.sensitiveWarningsEnabled
+                || SettingsStatus.popupLabelsEnabled;
         if (!any) return;
         addPreference(new SectionHeadingPreference(context, "Popups"));
         if (SettingsStatus.promotionalBannersEnabled) {
@@ -239,6 +404,23 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                             + "two-step checks. If something stops working, turn this off.",
                     Settings.HIDE_CAPTCHA_POPUPS
             ));
+        }
+        if (SettingsStatus.popupLabelsEnabled) {
+            addPreference(new PopupLabelChecklistPreference(context));
+            // Only with the wind-down triggers' hook behind it.
+            if (SettingsStatus.windDownScreensEnabled) {
+                addPreference(new TogglePreference(
+                        context,
+                        "Hide PineDrama's wind-down screens",
+                        "Stops the bedtime wind-down, the breathing exercise and the daily "
+                                + "limit screen PineDrama puts over the feed. Works only on "
+                                + "accounts PineDrama knows belong to adults. Teen accounts, and "
+                                + "ones a parent links with Family Pairing, keep them. With "
+                                + "Leave when PineDrama says time is up on, the daily limit screen "
+                                + "still shows so that switch can work.",
+                        Settings.HIDE_WIND_DOWN_SCREENS
+                ));
+            }
         }
         if (SettingsStatus.sensitiveWarningsEnabled) {
             addPreference(new TogglePreference(
@@ -272,6 +454,40 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
     }
 
     private void addCaptions(Context context) {
+        // Subtitle tools' caption style. Keeping the line in Clear display isn't offered: it
+        // needs the playing video's id, and nothing reports that on PineDrama.
+        if (SettingsStatus.subtitleToolsEnabled) {
+            addPreference(new SectionHeadingPreference(context, "Captions"));
+            NumberInputPreference captionSize = new NumberInputPreference(context, "Caption text size",
+                    L10n.f(context, "Use 0 for PineDrama's size, or %1$d to %2$d. Applies to the next caption.",
+                            CaptionStyle.MIN_TEXT_SIZE, CaptionStyle.MAX_TEXT_SIZE),
+                    Settings.CAPTION_TEXT_SIZE, "%1$s point", "%1$s points") {
+                @Override protected int clamp(int value) { return CaptionStyle.clampSize(value); }
+            };
+            captionSize.zeroMeans("PineDrama's size");
+            addPreference(captionSize);
+            addPreference(captionHeight(context, "Caption height",
+                    "Lifts spoken captions above PineDrama's spot while the phone is upright. Use 0 for PineDrama's spot, or up to %1$d.",
+                    Settings.CAPTION_BOTTOM_OFFSET));
+            addPreference(captionHeight(context, "Caption height in landscape",
+                    "Lifts spoken captions above PineDrama's spot while the phone is sideways. Use 0 for PineDrama's spot, or up to %1$d.",
+                    Settings.CAPTION_LANDSCAPE_OFFSET));
+            addPreference(new ChoicePreference(context, "Caption boldness", Settings.CAPTION_FONT_WEIGHT,
+                    new String[]{"PineDrama default", "Light", "Normal", "Medium", "Semi-bold", "Bold", "Extra bold"},
+                    new String[]{"default", "300", "400", "500", "600", "700", "800"}));
+            addPreference(new ChoicePreference(context, "Caption background", Settings.CAPTION_BACKGROUND,
+                    new String[]{"PineDrama default", "Transparent", "Dark", "Black"},
+                    new String[]{"default", "transparent", "dark", "black"}));
+        }
+    }
+
+    private static NumberInputPreference captionHeight(Context context, String title, String summary, IntegerSetting setting) {
+        NumberInputPreference height = new NumberInputPreference(context, title,
+                L10n.f(context, summary, CaptionStyle.MAX_HEIGHT_DP), setting, "%1$s dp", "%1$s dp") {
+            @Override protected int clamp(int value) { return CaptionStyle.clampHeight(value); }
+        };
+        height.zeroMeans("Default");
+        return height;
     }
 
     private void addClearDisplay(Context context) {

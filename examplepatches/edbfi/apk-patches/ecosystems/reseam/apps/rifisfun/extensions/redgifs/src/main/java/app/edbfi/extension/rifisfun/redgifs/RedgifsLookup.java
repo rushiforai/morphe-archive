@@ -5,7 +5,7 @@ package app.edbfi.extension.rifisfun.redgifs;
 import android.util.Log;
 import app.edbfi.behaviour.redgifs.api.RedgifsApi;
 import app.edbfi.behaviour.redgifs.api.RedgifsGifs;
-import app.edbfi.extension.shared.redgifs.RedgifsClient;
+import app.edbfi.runtime.redgifs.api.RedgifsClient;
 import app.reseam.runtime.Export;
 
 /**

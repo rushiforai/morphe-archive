@@ -6,9 +6,10 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patches.pinterest.misc.settings.EXTENSION_ROOT
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -50,7 +51,7 @@ internal data class LegacySuggestions(val method: Method, val append: Int, val l
 internal data class LegacySheetState(val method: Method, val index: Int, val fragment: Int, val state: Int)
 
 /** The list's row types: the one getItemViewType(I)I that loads both [PROFILE_ROW] and [COLLAGE_ROW]. */
-internal fun BytecodePatchContext.legacyBoardRows(what: String): Method =
+internal fun legacyBoardRows(what: String): Method =
     methodsWithString(COLLAGE_ROW).filter {
         it.name == "getItemViewType" && it.returnType == "I" && it.parameters() == listOf("I") && PROFILE_ROW in it.strings()
     }.one("$what: board list row types")
@@ -78,7 +79,7 @@ internal fun legacySuggestedCount(rows: Method, what: String): FieldReference {
  * add is the nearest call before the write on the same presenter that hands it a List and answers
  * nothing.
  */
-internal fun BytecodePatchContext.legacySuggestions(what: String): LegacySuggestions {
+internal fun legacySuggestions(what: String): LegacySuggestions {
     val count = legacySuggestedCount(legacyBoardRows(what), what)
     val writes = mutableListOf<Pair<Method, Int>>()
     classDefForEach { owner ->
@@ -106,7 +107,7 @@ internal fun BytecodePatchContext.legacySuggestions(what: String): LegacySuggest
  * The list's fragment: the one class whose onCreateView loads [FULL_SCREEN_EXTRA] and makes a
  * [BOTTOM_SHEET] from a view, with the field it keeps that behavior in.
  */
-internal fun BytecodePatchContext.legacyBoardSheet(what: String): Pair<String, FieldReference> {
+internal fun legacyBoardSheet(what: String): Pair<String, FieldReference> {
     val created = legacyBoardSheetView(what)
     val kept = created.fields().filter { it.definingClass == created.definingClass && it.type == BOTTOM_SHEET }
         .distinctBy { it.toString() }.one("$what: board list sheet")
@@ -114,7 +115,7 @@ internal fun BytecodePatchContext.legacyBoardSheet(what: String): Pair<String, F
 }
 
 /** The list's fragment's onCreateView, the one that loads [FULL_SCREEN_EXTRA] and makes a [BOTTOM_SHEET] from a view. */
-internal fun BytecodePatchContext.legacyBoardSheetView(what: String): Method =
+internal fun legacyBoardSheetView(what: String): Method =
     methodsWithString(FULL_SCREEN_EXTRA).filter { method ->
         method.name == "onCreateView" && method.calls().any {
             it.definingClass == BOTTOM_SHEET && it.returnType == BOTTOM_SHEET && it.parameters() == listOf("Landroid/view/View;")
@@ -128,17 +129,36 @@ internal const val SECTION_PICKER_STATE = "com.pinterest.EXTRA_SECTION_PICKER_BO
  * The onCreateView of the sheet for picking a board's section, the list Save to sheet's sibling: the
  * one onCreateView answering a View that loads [SECTION_PICKER_STATE].
  */
-internal fun BytecodePatchContext.sectionPickerView(what: String): Method =
+internal fun sectionPickerView(what: String): Method =
     methodsWithString(SECTION_PICKER_STATE).filter { method ->
         method.name == "onCreateView" && method.returnType == "Landroid/view/View;"
     }.one("$what: board section picker")
+
+/**
+ * Hands the view each of [views], a sheet's onCreateView, answers to [hook], in front of every one of
+ * its returns. Every one is checked before any changes, and another patch's hook there stays.
+ */
+internal fun handOverAnswers(what: String, views: List<Method>, hook: String) {
+    val answers = views.map { view ->
+        val body = view.instructions()
+        val returns = body.indices.filter { body[it].opcode == Opcode.RETURN_OBJECT }
+        if (returns.isEmpty()) throw PatchException("$what: ${view.definingClass} never answers its view")
+        returns.sortedDescending().map { at -> at to (body[at] as OneRegisterInstruction).registerA }
+    }
+    views.zip(answers).forEach { (view, returns) ->
+        val method = mutable(view)
+        for ((at, answer) in returns) {
+            method.addInstructionsAtControlFlowLabel(at, "invoke-static/range { v$answer .. v$answer }, $hook")
+        }
+    }
+}
 
 /**
  * Where the list's sheet is told which state to open in, once the fragment shows: the one call of
  * a [BOTTOM_SHEET] method taking an int, after [OPEN_EXPANDED_EXTRA] loads, on the behavior the
  * fragment keeps, read from the fragment right before with nothing in between but a null check.
  */
-internal fun BytecodePatchContext.legacySheetState(what: String): LegacySheetState {
+internal fun legacySheetState(what: String): LegacySheetState {
     val (_, kept) = legacyBoardSheet(what)
     val sites = methodsWithString(OPEN_EXPANDED_EXTRA).filter { !it.definingClass.startsWith(EXTENSION_ROOT) }.flatMap { method ->
         val body = method.instructions()
@@ -176,7 +196,7 @@ internal data class LegacySavePause(val method: Method, val index: Int, val regi
  * method that loads both "is_profile_save" and [ALREADY_SAVED] and has one. The grid sheet's board
  * tap loads both strings too and waits for nothing.
  */
-internal fun BytecodePatchContext.legacySavePause(what: String): LegacySavePause =
+internal fun legacySavePause(what: String): LegacySavePause =
     methodsWithString(ALREADY_SAVED).filter { method ->
         !method.definingClass.startsWith(EXTENSION_ROOT) && "is_profile_save" in method.strings()
     }.flatMap { method ->

@@ -3,7 +3,7 @@
  * https://github.com/BholeyKaBhakt/android-patches-xtra
  *
  * Ported from the Solid Explorer "Disable Telemetry" patch in BholeyKaBhakt/android-patches-xtra
- * (GPLv3), re-resolved for 3.6.5 and re-resolved for 3.7.0b.
+ * (GPLv3), re-resolved for 3.6.5, 3.7.0b and 3.7.2b.
  */
 
 package dev.hyzor.patches.solidexplorer.telemetry
@@ -16,11 +16,12 @@ import com.android.tools.smali.dexlib2.Opcode
 import dev.hyzor.patches.solidexplorer.shared.Constants.SE_APP
 
 /**
- * `SEApp.setAnalyticsEnabled(Z)V` (`p` in 3.7.0b) — the app's single analytics/Crashlytics
- * switch.
+ * `SEApp.setAnalyticsEnabled(Z)V` (`q` in 3.7.2b, `p` in 3.7.0b) — the app's single
+ * analytics/Crashlytics switch.
  *
  * It is `public static`, and the first thing it does is `sput-boolean p0` into the
- * `analyticsEnabled` field (`P` in 3.7.0b, the only static boolean field on `SEApp`), so the
+ * `analyticsEnabled` field (`S` in 3.7.2b, `P` in 3.7.0b, the only static boolean field on
+ * `SEApp`), so the
  * argument register `p0` is free to overwrite. The rest of the body only reacts to that value:
  * when it is false, the analytics tracker and the crash service are never created, and any
  * instance that already exists is told `setAnalyticsCollectionEnabled(false)` /

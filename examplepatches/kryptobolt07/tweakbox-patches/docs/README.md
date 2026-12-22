@@ -24,6 +24,10 @@ Minimal, 5-bucket knowledge base built for **progressive disclosure** and **two-
 
 ## Review prompts
 
+Run `npm run audit:sizes` for the 25 longest Git-visible text files, including new work. Use `npm run --silent audit:sizes -- --json` for all paths, line counts and bytes, including generated files.
+
+`file-growth` advises on source, tests, scripts, XML and workflows growing against HEAD at 500 lines or 32 KiB. Staged and unstaged edits count together. New files count too. The prompt appears in checks, tooling tests and `verify:behavior`. No Git baseline means no growth prompt. Review distinct responsibilities and keep cohesive files intact when a split would only add indirection. No waiver is required.
+
 `npm run check` and `npm run verify` display review prompts separately from blocking checks. [ADR 0011](decisions/0011-review-responsibilities-and-document-size.md) explains the policy.
 
 - `doc-budget` flags authored content above 12 KB for specs, dossiers and their parts, 8 KB for journals and 6 KB for ADRs. Generated parts and Kotlin reference tables do not count. Review the backlog above 120 lines.

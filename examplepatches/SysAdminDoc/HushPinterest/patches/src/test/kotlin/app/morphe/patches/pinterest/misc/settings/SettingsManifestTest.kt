@@ -8,10 +8,10 @@
  */
 package app.morphe.patches.pinterest.misc.settings
 
+import app.morphe.PatchContexts
+import app.morphe.execute
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatchContext
-import app.morphe.patcher.resource.ResourceMode
 import com.reandroid.apk.ApkModule
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock
 import com.reandroid.arsc.chunk.TableBlock
@@ -134,11 +134,8 @@ class SettingsManifestTest {
             module.writeApk(apk)
         }
         val config = PatcherConfig(apkFile = apk, temporaryFilesPath = File(work, "patcher"))
-        // The constructor is Kotlin-internal; this is the JVM signature pinned to patcher 1.14.1.
-        ResourcePatchContext::class.java.getConstructor(PatcherConfig::class.java).newInstance(config).use { context ->
-            // Unlike manifest-only tests, a values document needs the real FULL resource initialization.
-            ResourcePatchContext::class.java.getMethod("decodeResources\$morphe_patcher", ResourceMode::class.java)
-                .invoke(context, ResourceMode.FULL)
+        // Unlike manifest-only tests, a values document needs the real FULL resource initialization.
+        PatchContexts.resources(config, decode = true).use { context ->
             val manifest = context["AndroidManifest.xml"]
             manifest.parentFile.mkdirs()
             manifest.writeText(

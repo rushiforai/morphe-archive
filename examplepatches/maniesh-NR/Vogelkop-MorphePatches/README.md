@@ -4,10 +4,7 @@
 
 # Vogelkop-MorphePatches
 
-> **Startup warning for v1.3.0** · Users have reported force closes, including
-> [Opera 103.3.5234.91185 on Android 16](https://github.com/maniesh-NR/Vogelkop-MorphePatches/issues/4).
-> A listed patch target does not guarantee a successful launch. See the
-> [compatibility results and open issues](docs/compatibility-status.md) before installing.
+> **[v1.3.1 startup hotfix](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.3.1)** fixes the Android 16 launch error in [#4](https://github.com/maniesh-NR/Vogelkop-MorphePatches/issues/4). Repatch a clean APK. The old bundle signing key was exposed and is retired. Verify the [new public key](morphe-signing.pub) before trusting the update. See [compatibility results](docs/compatibility-status.md).
 
 Morphe patches repository. This project is named after the Vogelkop bowerbird, a
 species of bird that has its males build an elaborate fort made of shiny things

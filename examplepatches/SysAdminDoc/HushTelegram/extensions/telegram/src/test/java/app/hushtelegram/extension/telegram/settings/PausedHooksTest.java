@@ -473,7 +473,10 @@ public class PausedHooksTest {
                 // Typing and going online are kept back too, and a pause lets both go out.
                 () -> app.hushtelegram.extension.telegram.misc.GhostMode.drop(new org.telegram.tgnet.TLRPC.TL_messages_setTyping(), null),
                 () -> app.hushtelegram.extension.telegram.misc.GhostMode.drop(new org.telegram.tgnet.TLRPC.TL_messages_setEncryptedTyping(), null),
-                () -> app.hushtelegram.extension.telegram.misc.GhostMode.drop(new org.telegram.tgnet.tl.TL_account.updateStatus(), null),
+                () -> {
+                    org.telegram.tgnet.tl.TL_account.updateStatus status = new org.telegram.tgnet.tl.TL_account.updateStatus();
+                    return app.hushtelegram.extension.telegram.misc.GhostMode.drop(status, null) || status.offline;
+                },
                 // Instant lock shortens Auto-lock, and a pause gives the user's own delay back.
                 () -> app.hushtelegram.extension.telegram.misc.InstantLock.autoLockIn(60) != 60,
                 // Don't notify contacts asks for a quiet sign-up, and a pause leaves Telegram's own request.

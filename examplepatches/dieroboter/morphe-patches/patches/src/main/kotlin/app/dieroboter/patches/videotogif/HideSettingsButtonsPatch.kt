@@ -86,7 +86,7 @@ private val hideSettingsButtonsResourcePatch = resourcePatch {
 }
 
 /**
- * Hide settings buttons (GIF Maker 2.0.8).
+ * Hide settings buttons (GIF Maker 2.0.9).
  *
  * The settings rows are hidden by the resource step above. This
  * bytecode step hides the remaining rate surface: the star button on
@@ -145,8 +145,12 @@ val hideSettingsButtonsPatch = bytecodePatch(
             val instruction = instructions[index]
             // TwoRegisterInstruction extends OneRegisterInstruction, so
             // this also catches two-register writes to registerC.
-            (instruction as? OneRegisterInstruction)?.registerA ==
-                arrayInstruction.registerC
+            // setsRegister() excludes read-only opcodes (if-*, sput*, ...)
+            // whose registerA is an operand, not a destination.
+            val regA = (instruction as? OneRegisterInstruction)?.registerA
+            (instruction.opcode.setsRegister() && regA == arrayInstruction.registerC) ||
+                (instruction.opcode.setsWideRegister() && regA != null &&
+                    regA + 1 == arrayInstruction.registerC)
         }
         val rateRef = rateLoad?.let {
             if (instructions[it].opcode == Opcode.SGET_OBJECT) {

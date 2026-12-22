@@ -21,7 +21,7 @@ Bundle index. The full description of every patch, its options and its supported
 is in [PATCHES.md](PATCHES.md).
 
 <!-- PATCHES_START -->
-> **[v1.22.6](https://github.com/hyzor/hyzor-morphe-patches/releases/tag/v1.22.6)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**57 patches** across **15 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.23.0](https://github.com/hyzor/hyzor-morphe-patches/releases/tag/v1.23.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**63 patches** across **16 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -30,16 +30,17 @@ is in [PATCHES.md](PATCHES.md).
 | 3 | <img src="https://publicmetadata.co.uk/com.chess" width="24" height="24" align="absmiddle" alt=""> [**Chess.com**](PATCHES.md#chesscom-comchess) | 20 | `4.10.36-googleplay` | [`com.chess`](https://play.google.com/store/apps/details?id=com.chess) |
 | 4 | <img src="https://publicmetadata.co.uk/com.duolingo" width="24" height="24" align="absmiddle" alt=""> [**Duolingo**](PATCHES.md#duolingo-comduolingo) | 6 | `6.107.4` | [`com.duolingo`](https://play.google.com/store/apps/details?id=com.duolingo) |
 | 5 | <img src="https://publicmetadata.co.uk/dk.tacit.android.foldersync.lite" width="24" height="24" align="absmiddle" alt=""> [**FolderSync**](PATCHES.md#foldersync-dktacitandroidfoldersynclite) | 2 | `4.17.0` | [`dk.tacit.android.foldersync.lite`](https://play.google.com/store/apps/details?id=dk.tacit.android.foldersync.lite) |
-| 6 | <img src="https://publicmetadata.co.uk/com.streetwriters.notesnook" width="24" height="24" align="absmiddle" alt=""> [**Notesnook**](PATCHES.md#notesnook-comstreetwritersnotesnook) | 2 | `3.4.18` | [`com.streetwriters.notesnook`](https://play.google.com/store/apps/details?id=com.streetwriters.notesnook) |
-| 7 | <img src="https://publicmetadata.co.uk/com.teslacoilsw.launcher" width="24" height="24" align="absmiddle" alt=""> [**Nova Launcher**](PATCHES.md#nova-launcher-comteslacoilswlauncher) | 3 | `90800 (9.0.8)` | [`com.teslacoilsw.launcher`](https://play.google.com/store/apps/details?id=com.teslacoilsw.launcher) |
-| 8 | <img src="https://publicmetadata.co.uk/com.nytimes.crossword" width="24" height="24" align="absmiddle" alt=""> [**NYT Games**](PATCHES.md#nyt-games-comnytimescrossword) | 3 | `6.52.0` | [`com.nytimes.crossword`](https://play.google.com/store/apps/details?id=com.nytimes.crossword) |
-| 9 | <img src="https://publicmetadata.co.uk/com.kevinforeman.nzb360" width="24" height="24" align="absmiddle" alt=""> [**nzb360**](PATCHES.md#nzb360-comkevinforemannzb360) | 2 | `25.5` | [`com.kevinforeman.nzb360`](https://play.google.com/store/apps/details?id=com.kevinforeman.nzb360) |
-| 10 | <img src="https://publicmetadata.co.uk/com.spocky.projengmenu" width="24" height="24" align="absmiddle" alt=""> [**Projectivy Launcher (Android TV)**](PATCHES.md#projectivy-launcher-android-tv-comspockyprojengmenu) | 2 | `4.74` | [`com.spocky.projengmenu`](https://play.google.com/store/apps/details?id=com.spocky.projengmenu) |
-| 11 | <img src="https://publicmetadata.co.uk/com.urbandroid.sleep" width="24" height="24" align="absmiddle" alt=""> [**Sleep as Android**](PATCHES.md#sleep-as-android-comurbandroidsleep) | 3 | `20261206` | [`com.urbandroid.sleep`](https://play.google.com/store/apps/details?id=com.urbandroid.sleep) |
-| 12 | <img src="https://publicmetadata.co.uk/com.snorelab.app" width="24" height="24" align="absmiddle" alt=""> [**SnoreLab**](PATCHES.md#snorelab-comsnorelabapp) | 2 | `2.34.0.8791` | [`com.snorelab.app`](https://play.google.com/store/apps/details?id=com.snorelab.app) |
-| 13 | <img src="https://publicmetadata.co.uk/pl.solidexplorer2" width="24" height="24" align="absmiddle" alt=""> [**Solid Explorer**](PATCHES.md#solid-explorer-plsolidexplorer2) | 2 | `3.7.0b` | [`pl.solidexplorer2`](https://play.google.com/store/apps/details?id=pl.solidexplorer2) |
-| 14 | <img src="https://publicmetadata.co.uk/se.hedekonsult.sparkle" width="24" height="24" align="absmiddle" alt=""> [**Sparkle TV (Android TV)**](PATCHES.md#sparkle-tv-android-tv-sehedekonsultsparkle) | 2 | `2.4.1` | [`se.hedekonsult.sparkle`](https://play.google.com/store/apps/details?id=se.hedekonsult.sparkle) |
-| 15 | <img src="https://publicmetadata.co.uk/tv.trakt.trakt" width="24" height="24" align="absmiddle" alt=""> [**Trakt**](PATCHES.md#trakt-tvtrakttrakt) | 3 | `3.32.0` | [`tv.trakt.trakt`](https://play.google.com/store/apps/details?id=tv.trakt.trakt) |
+| 6 | <img src="https://publicmetadata.co.uk/com.imdb.mobile" width="24" height="24" align="absmiddle" alt=""> [**IMDb**](PATCHES.md#imdb-comimdbmobile) | 6 | `9.3.8.109380300` | [`com.imdb.mobile`](https://play.google.com/store/apps/details?id=com.imdb.mobile) |
+| 7 | <img src="https://publicmetadata.co.uk/com.streetwriters.notesnook" width="24" height="24" align="absmiddle" alt=""> [**Notesnook**](PATCHES.md#notesnook-comstreetwritersnotesnook) | 2 | `3.4.18` | [`com.streetwriters.notesnook`](https://play.google.com/store/apps/details?id=com.streetwriters.notesnook) |
+| 8 | <img src="https://publicmetadata.co.uk/com.teslacoilsw.launcher" width="24" height="24" align="absmiddle" alt=""> [**Nova Launcher**](PATCHES.md#nova-launcher-comteslacoilswlauncher) | 3 | `90800 (9.0.8)` | [`com.teslacoilsw.launcher`](https://play.google.com/store/apps/details?id=com.teslacoilsw.launcher) |
+| 9 | <img src="https://publicmetadata.co.uk/com.nytimes.crossword" width="24" height="24" align="absmiddle" alt=""> [**NYT Games**](PATCHES.md#nyt-games-comnytimescrossword) | 3 | `6.52.0` | [`com.nytimes.crossword`](https://play.google.com/store/apps/details?id=com.nytimes.crossword) |
+| 10 | <img src="https://publicmetadata.co.uk/com.kevinforeman.nzb360" width="24" height="24" align="absmiddle" alt=""> [**nzb360**](PATCHES.md#nzb360-comkevinforemannzb360) | 2 | `25.5` | [`com.kevinforeman.nzb360`](https://play.google.com/store/apps/details?id=com.kevinforeman.nzb360) |
+| 11 | <img src="https://publicmetadata.co.uk/com.spocky.projengmenu" width="24" height="24" align="absmiddle" alt=""> [**Projectivy Launcher (Android TV)**](PATCHES.md#projectivy-launcher-android-tv-comspockyprojengmenu) | 2 | `4.74` | [`com.spocky.projengmenu`](https://play.google.com/store/apps/details?id=com.spocky.projengmenu) |
+| 12 | <img src="https://publicmetadata.co.uk/com.urbandroid.sleep" width="24" height="24" align="absmiddle" alt=""> [**Sleep as Android**](PATCHES.md#sleep-as-android-comurbandroidsleep) | 3 | `20261206` | [`com.urbandroid.sleep`](https://play.google.com/store/apps/details?id=com.urbandroid.sleep) |
+| 13 | <img src="https://publicmetadata.co.uk/com.snorelab.app" width="24" height="24" align="absmiddle" alt=""> [**SnoreLab**](PATCHES.md#snorelab-comsnorelabapp) | 2 | `2.34.0.8791` | [`com.snorelab.app`](https://play.google.com/store/apps/details?id=com.snorelab.app) |
+| 14 | <img src="https://publicmetadata.co.uk/pl.solidexplorer2" width="24" height="24" align="absmiddle" alt=""> [**Solid Explorer**](PATCHES.md#solid-explorer-plsolidexplorer2) | 2 | `3.7.2b` | [`pl.solidexplorer2`](https://play.google.com/store/apps/details?id=pl.solidexplorer2) |
+| 15 | <img src="https://publicmetadata.co.uk/se.hedekonsult.sparkle" width="24" height="24" align="absmiddle" alt=""> [**Sparkle TV (Android TV)**](PATCHES.md#sparkle-tv-android-tv-sehedekonsultsparkle) | 2 | `2.4.1` | [`se.hedekonsult.sparkle`](https://play.google.com/store/apps/details?id=se.hedekonsult.sparkle) |
+| 16 | <img src="https://publicmetadata.co.uk/tv.trakt.trakt" width="24" height="24" align="absmiddle" alt=""> [**Trakt**](PATCHES.md#trakt-tvtrakttrakt) | 3 | `3.32.0` | [`tv.trakt.trakt`](https://play.google.com/store/apps/details?id=tv.trakt.trakt) |
 <!-- PATCHES_END -->
 
 ## 📱 Apps
@@ -105,6 +106,18 @@ turns off Firebase Analytics, Crashlytics and Sentry, removes the advertising-ID
 install-referrer permissions, and skips Google's ad-consent form and ad requests.
 
 [Port notes, billing details and verification →](docs/apps/foldersync.md)
+
+### IMDb
+
+Hides IMDb's own "Sponsored" banners and the video ads before trailers, stops the Amazon
+Publisher Services and Google Mobile Ads SDKs from starting, and blocks the third-party trackers
+(comScore, Branch, AWS Pinpoint, the Amazon clickstream and the Play install-referrer lookup) while
+removing the advertising-ID and tracking permissions. Google sign-in and push notifications are
+routed through MicroG-RE; a separate, off-by-default *Disable Braze* patch turns off Braze
+(including push), and *Hide rating prompt* removes the rate-app dialog. IMDb is free with no paid
+ad-removal tier, so nothing paid is unlocked. APK only; arm64-v8a/armeabi-v7a, Android 11+.
+
+[Port notes, hook map and verification →](docs/apps/imdb.md)
 
 ### Notesnook
 
@@ -319,6 +332,11 @@ attribution:
 - **FolderSync:** port of
   [arandomhooman/hoomans-morphe-patches](https://github.com/arandomhooman/hoomans-morphe-patches)
   (GPLv3).
+- **IMDb:** port of
+  [JoFSlash/morphe-patches](https://github.com/JoFSlash/morphe-patches) (GPLv3); the extension
+  package moved to `dev.hyzor.extension.imdb`, and the hooks and GMS string replacement were
+  re-resolved for the supported target. The GMS permission/action/authority lists come from
+  Morphe Patches' GmsCoreSupportPatch.
 - **Projectivy Launcher:** port of the "Unlock Premium" patch in
   [Entree3k/Morning-Entree-Patches](https://github.com/Entree3k/Morning-Entree-Patches)
   (GPLv3); the "Disable tracking" patch is ported from
@@ -348,9 +366,9 @@ rushiranpise, Entree3k, PrathxmOp, arandomhooman, ineednotitle, HSlightsteel, ru
 contributors. New code in this repository is © hyzor.
 
 Not affiliated with Calm, Urbandroid, SnoreLab, The New York Times, Chess.com, Duolingo, Nova
-Launcher, TeslaCoil Software, Tacit Dynamics, OneLouder Apps (1Weather), Projectivy Launcher,
-Solid Explorer, nzb360, Trakt, Sparkle TV, Streetwriters (Notesnook), the Morphe project, or
-the above authors.
+Launcher, TeslaCoil Software, Tacit Dynamics, OneLouder Apps (1Weather), IMDb, Amazon,
+Projectivy Launcher, Solid Explorer, nzb360, Trakt, Sparkle TV, Streetwriters (Notesnook), the
+Morphe project, or the above authors.
 
 ## ⚠️ Disclaimer
 

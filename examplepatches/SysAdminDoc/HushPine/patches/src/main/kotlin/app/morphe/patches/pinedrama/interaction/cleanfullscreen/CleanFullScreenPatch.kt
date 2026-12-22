@@ -6,16 +6,20 @@ package app.morphe.patches.pinedrama.interaction.cleanfullscreen
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.pinedrama.interaction.looping.LANDSCAPE_AUTOPLAY_HINT
+import app.morphe.patches.pinedrama.interaction.videofit.videoFitPatch
 import app.morphe.patches.pinedrama.misc.extension.sharedExtensionPatch
 import app.morphe.patches.pinedrama.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.pinedrama.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.pinedrama.misc.settings.settingsPatch
 import app.morphe.patches.pinedrama.shared.guardAtEntry
+import app.morphe.patches.pinedrama.shared.requireLocals
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.addInstructionsWithLabels
 import app.morphe.util.getReference
 import app.morphe.util.implementationOrPatchException
 import app.morphe.util.singleOrPatchException
@@ -26,6 +30,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.util.MethodUtil
 
 private const val PATCH = "Clean full screen"
 private const val EXTENSION = "Lapp/morphe/extension/pinedrama/interaction/CleanFullScreen;"
@@ -39,6 +44,9 @@ internal const val COUNTDOWN_HANDLER = "onPlayerControllerVideoPlayProgressChang
 
 /** The value the viewer's clean mode takes while the title shows over a new episode. */
 internal const val TITLE_CLEAN = "TITLE_CLEAN"
+
+/** The value it takes with nothing over the video. */
+internal const val FULL_CLEAN = "FULL_CLEAN"
 
 /** What the two clear display bars call themselves in their own log, and the line they build under. */
 internal const val CLEAR_BAR = "ClearModeImmersiveBarController"
@@ -58,7 +66,7 @@ internal object LandscapeCountdownFingerprint : Fingerprint(
 /**
  * What the viewer runs as an episode starts: it asks one static question, and on yes shows the
  * title and the uploader for three seconds before going clean. It is the only method of the class
- * that reads [TITLE_CLEAN]; its own name is R8's (`qE` on 48.2.4).
+ * that reads [TITLE_CLEAN]; its own name is R8's (`kF` on 48.3.3).
  */
 internal object LandscapeEpisodeStartFingerprint : Fingerprint(
     definingClass = LANDSCAPE_CLEAN_MODE,
@@ -81,6 +89,23 @@ internal object DramaClearBarFingerprint : Fingerprint(
     strings = listOf(DRAMA_CLEAR_BAR),
     custom = { method, _ -> method.holdsString(DRAMA_CLEAR_BAR) },
 )
+
+/**
+ * The view model's setter the episode start hands a clean mode to: the one call it makes that
+ * takes nothing but a value of the mode's type and returns nothing. Its scheduling twin also
+ * takes a delay, so it doesn't count.
+ */
+internal fun cleanModeSetterOf(start: Method): MethodReference {
+    val code = start.implementationOrPatchException(PATCH).instructions
+    val mode = code.firstNotNullOfOrNull { instruction ->
+        instruction.takeIf { it.opcode == Opcode.SGET_OBJECT }?.getReference<FieldReference>()
+            ?.takeIf { it.name == TITLE_CLEAN }?.type
+    } ?: throw PatchException("$PATCH: ${start.definingClass}->${start.name} no longer reads $TITLE_CLEAN")
+    return code.mapNotNull { it.getReference<MethodReference>() }
+        .filter { it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf(mode) }
+        .distinctBy { "${it.definingClass}->${it.name}" }
+        .singleOrPatchException("$PATCH: the clean mode setter ${start.definingClass}->${start.name} calls")
+}
 
 internal fun Method.readsField(name: String): Boolean =
     implementation?.instructions?.any {
@@ -109,13 +134,15 @@ internal fun Method.buildsClearBar(): Boolean =
 val cleanFullScreenPatch = bytecodePatch(
     name = "Clean full screen",
     description = "In PineDrama's full screen view, takes away the Up next countdown and the " +
-        "title that shows over each new episode. In clear display, the bottom bar stays hidden " +
-        "until you tap the video, and Android's status and navigation bars hide too. Starts " +
-        "off. Turn it on in HushPine settings > Playback.",
+        "title that shows over each new episode. In clear display, the bottom bar and the " +
+        "progress bar stay hidden until you tap the video, Android's status and navigation bars " +
+        "hide too, and the whole video fits the screen instead of stretching. Starts off. Turn " +
+        "it on in HushPine settings > Playback.",
     default = true,
 ) {
     category("Playback")
-    dependsOn(settingsPatch, sharedExtensionPatch)
+    // Clear display fits the video through Fit the video to the screen's hook (#15).
+    dependsOn(settingsPatch, sharedExtensionPatch, videoFitPatch)
     compatibleWith(*AppCompatibilities.pineDrama())
 
     execute {
@@ -142,6 +169,25 @@ val cleanFullScreenPatch = bytecodePatch(
             """
                 invoke-static/range { v$answer .. v$answer }, $EXTENSION->titleOverNewEpisode(I)Z
                 move-result v$answer
+            """,
+        )
+
+        // Every mode the viewer takes goes through one setter, so the title-only mode is also
+        // swapped for the fully clean one there, whatever path asked for it.
+        val setter = cleanModeSetterOf(start).let { found ->
+            mutableClassDefBy(found.definingClass).methods.first { MethodUtil.methodSignaturesMatch(it, found) }
+        }
+        val mode = setter.parameterTypes.single().toString()
+        setter.requireLocals(PATCH, 1)
+        setter.addInstructionsWithLabels(
+            0,
+            """
+                invoke-static/range { p1 .. p1 }, $EXTENSION->dropTitleMode(Ljava/lang/Enum;)Z
+                move-result v0
+                if-eqz v0, :morphe_keep_clean_mode
+                sget-object p1, $mode->$FULL_CLEAN:$mode
+                :morphe_keep_clean_mode
+                nop
             """,
         )
 

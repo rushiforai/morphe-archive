@@ -92,7 +92,7 @@ class TopTabLongPressTest {
         val lookup = findTopTabBind { null }
 
         assertNull(lookup.site)
-        assertTrue(lookup.miss!!, lookup.miss!!.contains("has no $TOP_TAB_LAYOUT_ABILITY"))
+        assertTrue(lookup.miss!!, lookup.miss.contains("has no $TOP_TAB_LAYOUT_ABILITY"))
     }
 
     @Test

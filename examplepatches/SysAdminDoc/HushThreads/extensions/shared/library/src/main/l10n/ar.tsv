@@ -503,3 +503,6 @@ Swiping from your feed into Search	السحب من خلاصتك إلى البح�
 # context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
 Copy text, post times and post buttons	نسخ النص وأوقات المنشورات وأزرارها
 Copy text and the buttons on posts	نسخ النص والأزرار على المنشورات
+Hide live chats	إخفاء الدردشات المباشرة
+Live Chats cards come out of your feed before Threads shows them, leaving ordinary posts untouched.	تُزال بطاقات الدردشات المباشرة من موجزك قبل أن يعرضها Threads، مع إبقاء المنشورات العادية كما هي.
+Live Chats cards in your feed	بطاقات الدردشات المباشرة في موجزك

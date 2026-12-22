@@ -7,6 +7,7 @@
 package app.czyeru.extension.tiktok.privacy;
 
 import android.net.Uri;
+import android.annotation.SuppressLint;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -76,6 +77,8 @@ public final class BrowserPrivacyGuard {
     /** How long a request thread waits for the decision to reach the WebView's own thread. */
     private static final long DECISION_WAIT_MS = 250;
 
+    // The bridge objects are TikTok's own, already annotated @JavascriptInterface in its classes.
+    @SuppressLint("JavascriptInterface")
     public static void filterJsInterface(WebView webView, Object object, String name) {
         if (object == null || name == null) {
             webView.addJavascriptInterface(object, name);
@@ -340,12 +343,14 @@ public final class BrowserPrivacyGuard {
             return bridgesAllowed;
         }
 
+        @SuppressLint("JavascriptInterface") // TikTok's own bridge object, annotated in its class.
         synchronized void bind(WebView webView, String name, Object object) {
             interfaces.put(name, object);
             if (bridgesAllowed) webView.addJavascriptInterface(object, name);
             else webView.removeJavascriptInterface(name);
         }
 
+        @SuppressLint("JavascriptInterface") // TikTok's own bridge objects, annotated in their classes.
         synchronized boolean setBridgesAllowed(WebView webView, boolean allowed) {
             if (bridgesAllowed == allowed) return false;
             bridgesAllowed = allowed;

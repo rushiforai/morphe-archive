@@ -26,7 +26,7 @@ val hideMorePostsLikeThisPatch = bytecodePatch(
         " Starts off. Turn it on in Tumblr settings > HushTumblr > Interface.",
     default = true,
 ) {
-    category("Interface")
+    category("Feed")
     dependsOn(settingsPatch, tumblrExtensionPatch, timelineListHookPatch)
     compatibleWith(*AppCompatibilities.tumblr())
 

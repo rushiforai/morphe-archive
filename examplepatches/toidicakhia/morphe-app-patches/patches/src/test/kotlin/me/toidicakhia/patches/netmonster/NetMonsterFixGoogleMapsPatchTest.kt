@@ -1,7 +1,7 @@
 package me.toidicakhia.patches.netmonster
 
-import app.morphe.patcher.patch.Option
-import app.morphe.patcher.patch.OptionException
+import app.morphe.patcher.patch.*
+
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

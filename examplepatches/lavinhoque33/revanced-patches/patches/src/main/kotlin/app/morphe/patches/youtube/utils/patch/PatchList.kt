@@ -1,3 +1,4 @@
+// Modified by lavin33, 2026-12-04.
 package app.morphe.patches.youtube.utils.patch
 
 import app.morphe.patches.shared.misc.assistant.SETTINGS_ASSISTANT_DESCRIPTION
@@ -380,6 +381,11 @@ internal enum class PatchList(
         "Adds options to widen playlist drag handles, reorder videos by long press, " +
                 "hide removal confirmations, and restore the old button that opens the playlist below the player."
     ),
+    PLAYLIST_SEARCH(
+        "Playlist search",
+        "Adds options to search the videos of a playlist from its page, " +
+                "and to find a playlist by its name in the Save to playlist menu."
+    ),
     SAVE_TO_WATCH_LATER(
         "Save to Watch later",
         "Adds options to save videos to Watch later from the video player or feed flyout menu."
@@ -447,6 +453,10 @@ internal enum class PatchList(
     TOOLBAR_COMPONENTS(
         "Toolbar components",
         "Adds options to hide or change components located on the toolbar, such as the search bar, header, and toolbar buttons."
+    ),
+    TRANSCRIPT_TOOLS(
+        "Transcript tools",
+        "Adds options to search the transcript of a video, and to copy it or save it to a file."
     ),
     TRANSLATE_LIVE_CHAT(
         "Translate live chat",

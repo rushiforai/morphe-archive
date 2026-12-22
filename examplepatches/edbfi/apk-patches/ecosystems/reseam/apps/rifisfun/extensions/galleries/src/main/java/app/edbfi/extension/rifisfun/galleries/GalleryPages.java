@@ -5,9 +5,11 @@ package app.edbfi.extension.rifisfun.galleries;
 import android.net.Uri;
 import app.edbfi.behaviour.reddit.api.PostPage;
 import app.edbfi.behaviour.reddit.media.GalleryRepair;
+import app.edbfi.runtime.net.http.Http;
+import app.edbfi.runtime.reddit.api.RedditApi;
+import app.edbfi.runtime.reddit.media.ImageProbe;
 import app.reseam.runtime.Export;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URISyntaxException;
@@ -17,10 +19,15 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * rif's gallery and inline-video requests, sent to the post's page and read back as the listing rif expects. A
- * gallery's images Reddit marks as failed are repaired by {@link GalleryRepair}.
+ * rif's gallery, inline-video and post lookups, sent to the post's page and read back as the listing rif expects. In
+ * the gallery viewer, images Reddit marks as failed are repaired by {@link GalleryRepair}. rif parses each answer
+ * once, so the probe remembers nothing.
  */
 public final class GalleryPages {
+    // As long as rif's own requests wait.
+    private static final int PROBE_TIMEOUT_MS = 20_000;
+    private static final ImageProbe PROBE = new ImageProbe(PROBE_TIMEOUT_MS, false);
+
     private GalleryPages() {}
 
     /** The post's page for a request for one post, or the app's URI for any other request. */
@@ -51,7 +58,18 @@ public final class GalleryPages {
     public static InputStream galleryListing(InputStream body, Uri request) throws IOException {
         String requestUrl = request == null ? null : request.toString();
         if (PostPage.pagePostId(requestUrl) == null) throw new IOException("Not a post page: " + requestUrl);
-        return new ByteArrayInputStream(listing(readAll(body), requestUrl, ImageProbe.INSTANCE));
+        return new ByteArrayInputStream(listing(readAll(body), requestUrl, PROBE));
+    }
+
+    /** As {@link #listing(InputStream, Uri)} for a request for one post. Any other request's answer is unchanged. */
+    @Export
+    public static InputStream thingsListing(InputStream body, Uri request) throws IOException {
+        return things(body, request == null ? null : request.toString());
+    }
+
+    static InputStream things(InputStream body, String requestUrl) throws IOException {
+        if (PostPage.pagePostId(requestUrl) == null) return body;
+        return new ByteArrayInputStream(listing(readAll(body), requestUrl));
     }
 
     static byte[] listing(byte[] body, String requestUrl) throws IOException {
@@ -75,10 +93,8 @@ public final class GalleryPages {
         }
     }
 
+    /** The page, up to the size a Reddit page may have. */
     static byte[] readAll(InputStream input) throws IOException {
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
-        byte[] buffer = new byte[8192];
-        for (int count; (count = input.read(buffer)) != -1; ) output.write(buffer, 0, count);
-        return output.toByteArray();
+        return Http.read(input, RedditApi.MAX_BYTES);
     }
 }

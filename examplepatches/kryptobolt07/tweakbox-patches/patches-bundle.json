@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-20T13:52:08",
-  "description": "## [1.4.0](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.3.0...v1.4.0) (2026-12-20)\n\n### ✨ New Features\n\n* customize profile tabs and improve Reddit search, chat and navigation ([4cf718f](https://github.com/kryptobolt07/tweakbox-patches/commit/4cf718fb92429515f8b4475479fba61c490bc398))",
-  "download_url": "https://github.com/kryptobolt07/tweakbox-patches/releases/download/v1.4.0/patches-1.4.0.mpp",
+  "created_at": "2026-12-21T18:42:18",
+  "description": "## [1.8.0](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.7.0...v1.8.0) (2026-12-21)\n\n### ✨ New Features\n\n* add Reddit search filters, post body copying and chat media layout options ([0970502](https://github.com/kryptobolt07/tweakbox-patches/commit/09705028aa96706bc711ba7e9ef2e9810b1651b5))\n\n### 🐛 Bug Fixes\n\n* isolate tooling Git fixtures from linked worktree hooks ([f59a305](https://github.com/kryptobolt07/tweakbox-patches/commit/f59a305e25f52773fd7a82a3bf7ad3977a39f37d))",
+  "download_url": "https://github.com/kryptobolt07/tweakbox-patches/releases/download/v1.8.0/patches-1.8.0.mpp",
   "signature_download_url": "",
-  "version": "1.4.0",
+  "version": "1.8.0",
   "public_key": "uZEm76I7mJHtksHN0rv1zkhfSVTMjEp89fuMCi/mOAI="
 }

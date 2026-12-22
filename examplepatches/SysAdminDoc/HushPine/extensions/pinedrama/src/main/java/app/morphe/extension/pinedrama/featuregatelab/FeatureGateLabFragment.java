@@ -125,16 +125,6 @@ public final class FeatureGateLabFragment extends Fragment {
     private static volatile Runnable searchWorkHookForTests;
     private static final int REQUEST_EXPORT_LOADED = 0x6f10;
     private static final int REQUEST_IMPORT_LOADED = 0x6f11;
-    /*
-     * A loaded-values export holds every value TikTok loaded (14,747 on 47.4.3, 5.7 MB of JSON
-     * and 177,709 values counted the parser's way) plus up to 2,048 settings-manager
-     * observations. The import turns only the values that differ into rules, and the rule store
-     * refuses more than it keeps, so these bounds are for the file alone. Sized at the Lab's own
-     * rule cap, they refused every real export.
-     */
-    private static final int MAX_JSON_IMPORT_BYTES = 16 * 1024 * 1024;
-    private static final SettingsJson.Limits IMPORT_JSON_LIMITS = new SettingsJson.Limits(
-            24, 1 << 20, 64 * 1024, 1 << 16, MAX_JSON_IMPORT_BYTES);
     private static final int FILTER_ALL = 0;
     private static final int FILTER_BOOLEAN = 1;
     private static final int FILTER_ENABLED = 2;
@@ -158,7 +148,7 @@ public final class FeatureGateLabFragment extends Fragment {
 
     /** Written on the main thread, and read by the worker that reviews an import against it. */
     private volatile FeatureGateCatalog.Snapshot snapshot;
-    private GateAdapter adapter;
+    private FeatureGateListAdapter adapter;
     private TextView count;
     private TextView empty;
     private TextView emptyAction;
@@ -510,7 +500,7 @@ public final class FeatureGateLabFragment extends Fragment {
         list.setPadding(FeatureGateLabUi.dp(context, 16), 0, FeatureGateLabUi.dp(context, 16), FeatureGateLabUi.dp(context, 24));
         list.setClipToPadding(false);
         list.setScrollBarStyle(View.SCROLLBARS_OUTSIDE_OVERLAY);
-        adapter = new GateAdapter(context, visible);
+        adapter = new FeatureGateListAdapter(context, visible, list, selection);
         list.setAdapter(adapter);
         list.setOnItemClickListener((parent, view, position, id) -> {
             FeatureGateCatalog.Entry gate = visible.get(position);
@@ -1535,7 +1525,7 @@ public final class FeatureGateLabFragment extends Fragment {
         ContentResolver resolver = context.getContentResolver();
         boolean opened = false;
         try {
-            ExportPayload payload = buildExportPayload(values);
+            FeatureGateLabExport.ExportPayload payload = FeatureGateLabExport.buildExportPayload(values);
             if (!file.publish()) {
                 DocumentOperation.removeUnsaved(resolver, uri, false);
                 return;
@@ -1573,7 +1563,7 @@ public final class FeatureGateLabFragment extends Fragment {
         try {
             byte[] encoded;
             try (InputStream input = file.openForRead(context.getContentResolver(), uri)) {
-                encoded = readLimited(input, MAX_JSON_IMPORT_BYTES);
+                encoded = FeatureGateLabExport.readLimited(input, FeatureGateLabExport.MAX_JSON_IMPORT_BYTES);
             }
             JSONObject imported = readLoadedJson(encoded);
             if (!file.commit()) return;
@@ -1716,8 +1706,10 @@ public final class FeatureGateLabFragment extends Fragment {
                     malformed++;
                     continue;
                 }
-                if (!isStringField(item, "manager") || !isStringField(item, "key")
-                        || !isStringField(item, "type") || !isStringField(item, "value")) {
+                if (!FeatureGateLabExport.isStringField(item, "manager")
+                        || !FeatureGateLabExport.isStringField(item, "key")
+                        || !FeatureGateLabExport.isStringField(item, "type")
+                        || !FeatureGateLabExport.isStringField(item, "value")) {
                     malformed++;
                     continue;
                 }
@@ -1768,32 +1760,11 @@ public final class FeatureGateLabFragment extends Fragment {
                 notice -> showImportResult(accepted, matched, notAvailable, rejected, firstRejection));
     }
 
-    /** The import's counts as lines a reader can take in, with the first rejection selectable. */
+    /** Delegates to {@link FeatureGateLabExport#importResultView}. */
     static LinearLayout importResultView(Context context, int accepted, int matched, int unavailable,
                                          int rejected, String firstRejection) {
-        LinearLayout lines = new LinearLayout(context);
-        lines.setOrientation(LinearLayout.VERTICAL);
-        int side = FeatureGateLabUi.dp(context, 20);
-        lines.setPadding(side, FeatureGateLabUi.dp(context, 8), side, 0);
-        // The title already says nothing came in.
-        if (accepted > 0) {
-            lines.addView(FeatureGateLabUi.body(context, L10n.f(context, "Imported %1$d values", accepted)),
-                    FeatureGateLabUi.matchWrap());
-        }
-        lines.addView(FeatureGateLabUi.label(context, L10n.f(context, "%1$d already matched", matched)),
-                FeatureGateLabUi.matchWrap());
-        lines.addView(FeatureGateLabUi.label(context, L10n.f(context, "%1$d unavailable", unavailable)),
-                FeatureGateLabUi.matchWrap());
-        lines.addView(FeatureGateLabUi.label(context, L10n.f(context, "%1$d rejected", rejected)),
-                FeatureGateLabUi.matchWrap());
-        if (firstRejection != null) {
-            lines.addView(FeatureGateLabUi.label(context, L10n.t(context, "First rejection:")),
-                    FeatureGateLabUi.matchWrap());
-            TextView rejection = FeatureGateLabUi.body(context, firstRejection);
-            rejection.setTextIsSelectable(true);
-            lines.addView(rejection, FeatureGateLabUi.matchWrap());
-        }
-        return lines;
+        return FeatureGateLabExport.importResultView(
+                context, accepted, matched, unavailable, rejected, firstRejection);
     }
 
     private void showImportResult(int accepted, int matched, int unavailable, int rejected,
@@ -1821,97 +1792,13 @@ public final class FeatureGateLabFragment extends Fragment {
         showStyled(builder.create());
     }
 
-    private static ExportPayload buildExportPayload(FeatureGateCatalog.Snapshot currentSnapshot)
-            throws Exception {
-        if (currentSnapshot == null) throw new IllegalStateException("No loaded Feature Gate Lab snapshot");
-
-        JSONArray rules = new JSONArray();
-        for (FeatureGateCatalog.Entry entry : currentSnapshot.entries) {
-            if (!entry.loaded || !entry.actionable) continue;
-            String type = entry.type.toUpperCase(Locale.ROOT);
-            if (!isPrimitiveType(type)) continue;
-            String value = entry.currentValue == null ? "" : entry.currentValue;
-            if (value.isEmpty() && !"STRING".equals(type)) continue;
-
-            JSONObject item = new JSONObject();
-            item.put("manager", entry.manager);
-            item.put("key", entry.key);
-            item.put("type", type);
-            item.put("value", value);
-            item.put("force", false);
-            rules.put(item);
-        }
-
-        JSONObject root = new JSONObject();
-        root.put("schema", 1);
-        root.put("payload_kind", "loaded_values");
-        root.put("target", "TikTok global");
-        root.put("tiktok_version", FeatureGateLabStore.targetVersion());
-        root.put("exported_at_ms", System.currentTimeMillis());
-        root.put("entry_count", rules.length());
-        root.put("rules", rules);
-        JSONArray settingsManagerObservations =
-                FeatureGateLabRuntime.settingsManagerObservationsJson();
-        root.put("settings_manager_observation_count", settingsManagerObservations.length());
-        root.put("settings_manager_observations", settingsManagerObservations);
-
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (GZIPOutputStream gzip = new GZIPOutputStream(bytes)) {
-            gzip.write(root.toString().getBytes(StandardCharsets.UTF_8));
-        }
-        return new ExportPayload(bytes.toByteArray(), rules.length());
-    }
-
+    /** Delegates to {@link FeatureGateLabExport#readLoadedJson(byte[])} (retained for reflection tests). */
     private static JSONObject readLoadedJson(byte[] encoded) throws Exception {
-        byte[] json = isGzip(encoded) ? readGzipJson(encoded) : encoded;
-        return SettingsJson.parseObject(json, IMPORT_JSON_LIMITS);
-    }
-
-    private static boolean isGzip(byte[] encoded) {
-        return encoded.length >= 2 && (encoded[0] & 0xff) == 0x1f
-                && (encoded[1] & 0xff) == 0x8b;
-    }
-
-    private static byte[] readGzipJson(byte[] compressed) throws Exception {
-        try (GZIPInputStream gzip = new GZIPInputStream(new ByteArrayInputStream(compressed))) {
-            return readLimited(gzip, MAX_JSON_IMPORT_BYTES);
-        }
-    }
-
-    private static byte[] readLimited(InputStream input, int maxBytes) throws Exception {
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
-        byte[] buffer = new byte[8192];
-        long total = 0;
-        int read;
-        while ((read = input.read(buffer)) != -1) {
-            total += read;
-            if (total > maxBytes) throw new IllegalArgumentException("File exceeds the import size limit");
-            output.write(buffer, 0, read);
-        }
-        return output.toByteArray();
-    }
-
-    private static boolean isPrimitiveType(String type) {
-        return "BOOLEAN".equals(type) || "INT".equals(type) || "LONG".equals(type)
-                || "FLOAT".equals(type) || "DOUBLE".equals(type) || "STRING".equals(type);
-    }
-
-    private static boolean isStringField(JSONObject object, String key) {
-        return object.has(key) && object.opt(key) instanceof String;
+        return FeatureGateLabExport.readLoadedJson(encoded);
     }
 
     private void postToast(String text) {
         new Handler(Looper.getMainLooper()).post(() -> Utils.showToastLong(text));
-    }
-
-    private static final class ExportPayload {
-        final byte[] gzipBytes;
-        final int count;
-
-        ExportPayload(byte[] gzipBytes, int count) {
-            this.gzipBytes = gzipBytes;
-            this.count = count;
-        }
     }
 
     private void reset(boolean allData) {
@@ -2055,89 +1942,11 @@ public final class FeatureGateLabFragment extends Fragment {
             String[] queryTokens,
             boolean fuzzy
     ) {
-        String key = entry.normalizedKey;
-        String title = entry.normalizedTitle;
-        if (key.equals(query)) return 0;
-        if (title.equals(query)) return 1;
-        if (key.startsWith(query)) return 2;
-        if (title.startsWith(query)) return 3;
-        if (key.contains(query)) return 4;
-        if (title.contains(query)) return 5;
-        if (!fuzzy) return -1;
-
-        int score = 10;
-        for (String queryToken : queryTokens) {
-            int bestTokenScore = Integer.MAX_VALUE;
-            for (String candidateToken : entry.searchTokens) {
-                bestTokenScore = Math.min(
-                        bestTokenScore,
-                        tokenMatchScore(queryToken, candidateToken)
-                );
-                if (bestTokenScore == 0) break;
-            }
-            if (bestTokenScore == Integer.MAX_VALUE) return -1;
-            score += bestTokenScore;
-        }
-        return score;
+        return FeatureGateSearchRanker.searchRank(entry, query, queryTokens, fuzzy);
     }
 
     private static String normalizeSearchText(String text) {
-        return FeatureGateCatalog.normalizeSearchText(text);
-    }
-
-    private static int tokenMatchScore(String queryToken, String candidateToken) {
-        if (queryToken.equals(candidateToken)) return 0;
-        if (candidateToken.startsWith(queryToken)) return 1;
-        if (queryToken.length() >= 3 && queryToken.startsWith(candidateToken)) return 2;
-        if (queryToken.length() >= 4 && candidateToken.contains(queryToken)) return 3;
-
-        int allowedDistance;
-        if (queryToken.length() >= 7) {
-            allowedDistance = 2;
-        } else if (queryToken.length() >= 4) {
-            allowedDistance = 1;
-        } else {
-            return Integer.MAX_VALUE;
-        }
-        int distance = editDistanceWithin(queryToken, candidateToken, allowedDistance);
-        return distance < 0 ? Integer.MAX_VALUE : 4 + distance;
-    }
-
-    private static int editDistanceWithin(String left, String right, int maximum) {
-        if (Math.abs(left.length() - right.length()) > maximum) return -1;
-
-        int[] previousPrevious = new int[right.length() + 1];
-        int[] previous = new int[right.length() + 1];
-        int[] current = new int[right.length() + 1];
-        for (int column = 0; column <= right.length(); column++) previous[column] = column;
-
-        for (int row = 1; row <= left.length(); row++) {
-            current[0] = row;
-            int rowMinimum = current[0];
-            for (int column = 1; column <= right.length(); column++) {
-                int substitutionCost = left.charAt(row - 1) == right.charAt(column - 1) ? 0 : 1;
-                current[column] = Math.min(
-                        Math.min(current[column - 1] + 1, previous[column] + 1),
-                        previous[column - 1] + substitutionCost
-                );
-                if (row > 1
-                        && column > 1
-                        && left.charAt(row - 1) == right.charAt(column - 2)
-                        && left.charAt(row - 2) == right.charAt(column - 1)) {
-                    current[column] = Math.min(
-                            current[column],
-                            previousPrevious[column - 2] + 1
-                    );
-                }
-                rowMinimum = Math.min(rowMinimum, current[column]);
-            }
-            if (rowMinimum > maximum) return -1;
-            int[] reusable = previousPrevious;
-            previousPrevious = previous;
-            previous = current;
-            current = reusable;
-        }
-        return previous[right.length()] <= maximum ? previous[right.length()] : -1;
+        return FeatureGateSearchRanker.normalizeSearchText(text);
     }
 
     private static int findFragmentContainer(Activity activity) {
@@ -2158,237 +1967,6 @@ public final class FeatureGateLabFragment extends Fragment {
             }
         }
         return View.NO_ID;
-    }
-
-    private final class GateAdapter extends BaseAdapter {
-        private final Context context;
-        private final List<FeatureGateCatalog.Entry> entries;
-        private Map<String, FeatureGateLabStore.Rule> rules = Collections.emptyMap();
-
-        /**
-         * A delegate of the row's own keeps the list from installing the one that offers its
-         * items' click, so the row offers both actions itself and hands each to the list's own
-         * listeners. Set on every bind: the list's recycler clears a delegate from each row it
-         * scraps, so one set only when the row was built was gone after the first scroll. Before
-         * this, Switch Access and Voice Access could not open a gate, and Select did nothing.
-         */
-        private final View.AccessibilityDelegate rowActions = new View.AccessibilityDelegate() {
-            @Override
-            public void onInitializeAccessibilityNodeInfo(
-                    View host, android.view.accessibility.AccessibilityNodeInfo info) {
-                super.onInitializeAccessibilityNodeInfo(host, info);
-                // What the list's own delegate would have said: the row's place in the list.
-                ListView gates = list;
-                int position = gates == null ? android.widget.AdapterView.INVALID_POSITION
-                        : gates.getPositionForView(host);
-                if (position != android.widget.AdapterView.INVALID_POSITION) {
-                    gates.onInitializeAccessibilityNodeInfoForItem(host, position, info);
-                }
-                info.setClickable(true);
-                info.setLongClickable(true);
-                info.addAction(android.view.accessibility.AccessibilityNodeInfo
-                        .AccessibilityAction.ACTION_CLICK);
-                info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(
-                        android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK.getId(),
-                        L10n.t(host.getContext(), "Select")));
-            }
-
-            @Override
-            public boolean performAccessibilityAction(View host, int action, Bundle arguments) {
-                boolean click = action == android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK;
-                boolean hold = action == android.view.accessibility.AccessibilityNodeInfo.ACTION_LONG_CLICK;
-                ListView gates = list;
-                if ((click || hold) && gates != null) {
-                    int position = gates.getPositionForView(host);
-                    if (position != android.widget.AdapterView.INVALID_POSITION) {
-                        long id = gates.getItemIdAtPosition(position);
-                        if (click) return gates.performItemClick(host, position, id);
-                        android.widget.AdapterView.OnItemLongClickListener listener =
-                                gates.getOnItemLongClickListener();
-                        return listener != null && listener.onItemLongClick(gates, host, position, id);
-                    }
-                }
-                return super.performAccessibilityAction(host, action, arguments);
-            }
-        };
-
-        GateAdapter(Context context, List<FeatureGateCatalog.Entry> entries) {
-            this.context = context;
-            this.entries = entries;
-        }
-
-        void setRules(Map<String, FeatureGateLabStore.Rule> rules) {
-            this.rules = rules;
-        }
-
-        @Override public int getCount() { return entries.size(); }
-        @Override public Object getItem(int position) { return entries.get(position); }
-        @Override public long getItemId(int position) { return ruleIdentity(entries.get(position)).hashCode(); }
-
-        @Override
-        public View getView(int position, View convertView, ViewGroup parent) {
-            RowHolder holder;
-            if (convertView == null) {
-                // Two columns work while the text is small enough for both to fit. Past that
-                // the state column is squeezing three labels into a width that does not grow
-                // with them, so the row stacks and each half gets the whole width.
-                boolean stacked = context.getResources().getConfiguration().fontScale > 1.3f;
-
-                LinearLayout row = new LinearLayout(context);
-                row.setOrientation(stacked ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-                row.setGravity(stacked ? Gravity.START : Gravity.CENTER_VERTICAL);
-                row.setMinimumHeight(FeatureGateLabUi.dp(context, 84));
-                row.setPadding(
-                        FeatureGateLabUi.dp(context, 16),
-                        FeatureGateLabUi.dp(context, 16),
-                        FeatureGateLabUi.dp(context, 16),
-                        FeatureGateLabUi.dp(context, 16)
-                );
-
-                // Ahead of the text, and only there while the row is one of the chosen ones. The
-                // activated fill behind the row says the same thing in colour; this says it
-                // again in a shape, for a reader who cannot tell the two fills apart.
-                android.widget.ImageView chosenMark = new android.widget.ImageView(context);
-                chosenMark.setImageDrawable(SettingsUi.checkMark(context));
-                chosenMark.setVisibility(View.GONE);
-                chosenMark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(
-                        FeatureGateLabUi.dp(context, 24), FeatureGateLabUi.dp(context, 24));
-                markParams.setMarginEnd(FeatureGateLabUi.dp(context, 8));
-                row.addView(chosenMark, markParams);
-
-                LinearLayout textColumn = new LinearLayout(context);
-                textColumn.setOrientation(LinearLayout.VERTICAL);
-                TextView title = FeatureGateLabUi.text(context, "", 16, SettingsUi.textPrimary(), Typeface.BOLD);
-                title.setMaxLines(2);
-                TextView key = FeatureGateLabUi.label(context, "");
-                key.setTypeface(Typeface.MONOSPACE);
-                key.setPadding(0, FeatureGateLabUi.dp(context, 6), 0, 0);
-                key.setSingleLine(!stacked);
-                key.setMaxLines(stacked ? 2 : 1);
-                key.setEllipsize(stacked ? null : TextUtils.TruncateAt.MIDDLE);
-                textColumn.addView(title, FeatureGateLabUi.matchWrap());
-                textColumn.addView(key, FeatureGateLabUi.matchWrap());
-                row.addView(textColumn, stacked
-                        ? new LinearLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                ViewGroup.LayoutParams.WRAP_CONTENT)
-                        : new LinearLayout.LayoutParams(
-                                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-                int sideGravity = stacked ? Gravity.START : Gravity.END;
-                LinearLayout stateColumn = new LinearLayout(context);
-                stateColumn.setOrientation(LinearLayout.VERTICAL);
-                stateColumn.setGravity(sideGravity | Gravity.CENTER_VERTICAL);
-                TextView type = FeatureGateLabUi.text(context, "", SettingsUi.TEXT_LABEL, SettingsUi.textSecondary(), Typeface.BOLD);
-                type.setGravity(sideGravity);
-                TextView state = FeatureGateLabUi.text(context, "", SettingsUi.TEXT_LABEL, SettingsUi.textSecondary(), Typeface.NORMAL);
-                state.setGravity(sideGravity);
-                TextView value = FeatureGateLabUi.text(context, "", SettingsUi.TEXT_LABEL, SettingsUi.textPrimary(), Typeface.NORMAL);
-                value.setGravity(sideGravity);
-                // The value is the reason the row is worth reading. Given the width it wraps
-                // rather than shortening; only past three lines is there nothing else to do.
-                value.setSingleLine(false);
-                value.setMaxLines(3);
-                value.setEllipsize(TextUtils.TruncateAt.END);
-                stateColumn.addView(type, FeatureGateLabUi.matchWrap());
-                stateColumn.addView(value, FeatureGateLabUi.matchWrap());
-                stateColumn.addView(state, FeatureGateLabUi.matchWrap());
-                LinearLayout.LayoutParams stateParams = stacked
-                        ? new LinearLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                ViewGroup.LayoutParams.WRAP_CONTENT)
-                        : new LinearLayout.LayoutParams(
-                                FeatureGateLabUi.dp(context, 116),
-                                ViewGroup.LayoutParams.WRAP_CONTENT);
-                if (stacked) stateParams.setMargins(0, FeatureGateLabUi.dp(context, 8), 0, 0);
-                row.addView(stateColumn, stateParams);
-
-                holder = new RowHolder(title, key, type, value, state, chosenMark);
-                row.setTag(holder);
-                convertView = row;
-            } else {
-                holder = (RowHolder) convertView.getTag();
-            }
-            convertView.setAccessibilityDelegate(rowActions);
-
-            FeatureGateCatalog.Entry entry = entries.get(position);
-            FeatureGateLabStore.Rule rule = rules.get(ruleIdentity(entry));
-            holder.title.setText(entry.title);
-            holder.key.setText(entry.key);
-            holder.type.setText(L10n.t(holder.type.getContext(), entry.shortSourceName()) + " " + entry.type);
-            String shownValue;
-            if (rule != null && rule.enabled && FeatureGateLabStore.masterEnabled()) {
-                shownValue = L10n.f(getContext(), "Returns %1$s", rule.value);
-            } else if (entry.loaded) {
-                shownValue = L10n.f(getContext(), "Current %1$s", entry.currentValue);
-            } else if (rule != null) {
-                shownValue = L10n.f(getContext(), "Saved %1$s", rule.value);
-            } else {
-                shownValue = L10n.t(getContext(), "No current value");
-            }
-            holder.value.setText(shownValue);
-            holder.value.setVisibility(entry.loaded || rule != null ? View.VISIBLE : View.GONE);
-            SettingsUi.applyGroupedRow(convertView, position == 0, position == entries.size() - 1);
-            // A chosen row is drawn as chosen, and says so to a screen reader further down: a
-            // selection you cannot see is a selection you act on by accident.
-            boolean chosen = selection.containsKey(entry.identity());
-            convertView.setActivated(chosen);
-            holder.chosenMark.setVisibility(chosen ? View.VISIBLE : View.GONE);
-            // Every row remains actionable in selection mode. The activated surface and spoken
-            // selected state carry the distinction without reducing 12sp labels below contrast.
-            convertView.setAlpha(1f);
-
-            String state;
-            int stateColor;
-            if (rule != null && rule.enabled && FeatureGateLabRuntime.isTriggered(entry.manager, entry.key, entry.type)) {
-                state = L10n.t(getContext(), "PineDrama read it");
-                stateColor = SettingsUi.accent();
-            } else if (rule != null && rule.enabled) {
-                state = L10n.t(getContext(), "Override set, not read yet");
-                stateColor = FeatureGateLabUi.warningColor(context);
-            } else if (rule != null) {
-                state = L10n.t(getContext(), "Saved, override off");
-                stateColor = SettingsUi.textSecondary();
-            } else {
-                state = L10n.t(getContext(), entry.loaded ? "Seen this session" : "Not seen yet");
-                // Both in the secondary colour. A gate PineDrama has not read yet was painted in
-                // the disabled colour, which is about 3.7:1 on the dark surface and 3.4:1 on
-                // white, under the 4.5:1 floor for 12sp text, and the row it sits on is fully
-                // tappable, so "disabled" was the wrong thing to say as well as unreadable.
-                // The word carries the meaning; the disabled colour stays for disabled controls.
-                stateColor = SettingsUi.textSecondary();
-            }
-            holder.state.setText(state);
-            holder.state.setTextColor(stateColor);
-            // The row read out as one sentence. The parts are the gate's own words, and
-            // only the last piece is ours, so only that one is a key.
-            String spoken = L10n.f(getContext(), "%1$s, %2$s, %3$s, %4$s, %5$s",
-                    entry.title, entry.key, entry.type, shownValue, state);
-            convertView.setContentDescription(chosen
-                    ? L10n.f(getContext(), "%1$s, selected", spoken)
-                    : spoken);
-            return convertView;
-        }
-    }
-
-    private static final class RowHolder {
-        final TextView title;
-        final TextView key;
-        final TextView type;
-        final TextView value;
-        final TextView state;
-        final android.widget.ImageView chosenMark;
-
-        RowHolder(TextView title, TextView key, TextView type, TextView value, TextView state,
-                android.widget.ImageView chosenMark) {
-            this.title = title;
-            this.key = key;
-            this.type = type;
-            this.value = value;
-            this.state = state;
-            this.chosenMark = chosenMark;
-        }
     }
 
     private static final class SimpleTextWatcher implements TextWatcher {

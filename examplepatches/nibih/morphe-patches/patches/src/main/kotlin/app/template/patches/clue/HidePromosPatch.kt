@@ -48,7 +48,7 @@ private val PaywallResponseConstructorFingerprint = Fingerprint(
 
 /**
  * Blocks Braze in-app promotional popups/banners and clears Sale offers on PaywallResponse.
- * Verified against Clue 275.0 (3195) and 281.0 (3201).
+ * Verified against Clue 275.0 (3195), 281.0 (3201), 282.0 (3202), and 283.0 (3203).
  */
 @Suppress("unused")
 val clueHidePromosPatch = bytecodePatch(

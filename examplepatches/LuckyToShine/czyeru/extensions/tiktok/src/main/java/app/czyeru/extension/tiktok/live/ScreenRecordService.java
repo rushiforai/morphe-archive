@@ -13,6 +13,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
 import android.graphics.drawable.Icon;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
@@ -34,8 +35,6 @@ public final class ScreenRecordService extends Service {
     static final String ACTION_STOP = "app.czyeru.extension.tiktok.live.STOP_SCREEN_RECORDING";
     private static final String CHANNEL = "hushfeed_screen_record";
     private static final int NOTIFICATION_ID = 3701;
-    /** ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION, API 29. */
-    private static final int TYPE_MEDIA_PROJECTION = 32;
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
@@ -96,7 +95,7 @@ public final class ScreenRecordService extends Service {
                 .setOngoing(true)
                 .build();
         if (Build.VERSION.SDK_INT >= 29) {
-            startForeground(NOTIFICATION_ID, notification, TYPE_MEDIA_PROJECTION);
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
         } else {
             startForeground(NOTIFICATION_ID, notification);
         }

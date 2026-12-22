@@ -21,6 +21,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 
+import java.lang.ref.WeakReference;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -44,7 +45,7 @@ final class VideoSaves {
 
     /** Saves still downloading, by DownloadManager id. Touched on the main thread only. */
     private static final Set<Long> PENDING = new HashSet<>();
-    private static Context listening;
+    private static WeakReference<Context> listening;
     /** The save waiting on Android 8 and 9's storage prompt, if one is. */
     private static AfterPrompt asking;
 
@@ -115,23 +116,23 @@ final class VideoSaves {
 
     /** Waits for the screen that asked to pause for Android's prompt and come back to it. */
     private static final class AfterPrompt implements Application.ActivityLifecycleCallbacks {
-        private final Activity asked;
+        private final WeakReference<Activity> asked;
         private final String address;
         private boolean left;
 
         AfterPrompt(Activity asked, String address) {
-            this.asked = asked;
+            this.asked = new WeakReference<>(asked);
             this.address = address;
         }
 
         @Override public void onActivityPaused(Activity activity) {
-            if (activity == asked) left = true;
+            if (activity == asked.get()) left = true;
         }
 
         @Override public void onActivityResumed(Activity activity) {
-            if (activity != asked || !left) return;
+            if (activity != asked.get() || !left) return;
             try {
-                done();
+                done(activity.getApplication());
                 if (canWrite(activity)) save(activity, address);
                 else Utils.showToastLong(L10n.t("Couldn't save the video"));
             } catch (Throwable failure) {
@@ -140,11 +141,11 @@ final class VideoSaves {
         }
 
         @Override public void onActivityDestroyed(Activity activity) {
-            if (activity == asked) done();
+            if (activity == asked.get()) done(activity.getApplication());
         }
 
-        private void done() {
-            asked.getApplication().unregisterActivityLifecycleCallbacks(this);
+        private void done(Application app) {
+            app.unregisterActivityLifecycleCallbacks(this);
             if (asking == this) asking = null;
         }
 
@@ -181,14 +182,14 @@ final class VideoSaves {
         Utils.runOnMainThread(() -> {
             try {
                 PENDING.add(id);
-                if (listening != null) return;
+                if (listening != null && listening.get() != null) return;
                 IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     app.registerReceiver(FINISHED, filter, SENDER_PERMISSION, null, Context.RECEIVER_EXPORTED);
                 } else {
                     app.registerReceiver(FINISHED, filter, SENDER_PERMISSION, null);
                 }
-                listening = app;
+                listening = new WeakReference<>(app);
             } catch (Throwable failure) {
                 // The save still runs and Android's own notification still says when it's done.
                 PENDING.remove(id);
@@ -216,8 +217,9 @@ final class VideoSaves {
 
     private static void stopWhenIdle(BroadcastReceiver receiver) {
         if (!PENDING.isEmpty() || listening == null) return;
-        Context app = listening;
+        Context app = listening.get();
         listening = null;
+        if (app == null) return;
         try {
             app.unregisterReceiver(receiver);
         } catch (Throwable failure) {

@@ -11,7 +11,8 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.patch.BytecodePatch
+import app.morphe.execute
+import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -28,7 +29,7 @@ import org.junit.experimental.categories.Category
 /** The base closeup module, whose updatePin every section of a pin page passes through. */
 @Category(FixtureTests::class)
 class HidePinSectionsFixtureTest {
-    private class Case(val patch: BytecodePatch, val hook: String, val status: String, val capability: String)
+    private class Case(val patch: Patch, val hook: String, val status: String, val capability: String)
 
     private val cases = listOf(
         Case(hidePinDescriptionPatch, PIN_DESCRIPTION_HOOK, "hidePinDescription", "pinDescription"),

@@ -11,6 +11,8 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.TestPatchContext
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
@@ -34,11 +36,11 @@ class BoardOrderFixtureTest {
             (DEFAULT_BOARD_SORT in method.strings() && method.fields().any { it.name == BOARD_PICKER_FIELDS }) ||
                 BOARD_SORT_UTILS in method.strings()
         }
-        val user = PatchContexts.of(found).profileBoardSort().user.definingClass
+        val user = PatchContexts.of(found).asCurrent { profileBoardSort() }.user.definingClass
         return (found + FixtureDex.classes(build, setOf(user)).values).distinctBy { it.type }
     }
 
-    private fun mutableOf(context: app.morphe.patcher.patch.BytecodePatchContext, method: Method) =
+    private fun mutableOf(context: TestPatchContext, method: Method) =
         context.mutableClassDefBy(method.definingClass).methods.single {
             it.name == method.name && it.parameters() == method.parameters() && it.returnType == method.returnType
         } as MutableMethod
@@ -48,8 +50,8 @@ class BoardOrderFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val classes = read(build)
             val clean = PatchContexts.of(classes)
-            val request = clean.boardPickerRequest()
-            val profile = clean.profileBoardSort()
+            val request = clean.asCurrent { boardPickerRequest() }
+            val profile = clean.asCurrent { profileBoardSort() }
             val getter = classes.single { it.type == profile.user.definingClass }.methods.single {
                 it.name == profile.user.name && it.parameters().isEmpty() && it.returnType == profile.user.returnType
             }
@@ -104,7 +106,7 @@ class BoardOrderFixtureTest {
     @Test
     fun `a missing stub, request or board order reader refuses with Pinterest's code untouched`() {
         val classes = read(Fixtures.declaredBuilds().last())
-        val requestOwner = PatchContexts.of(classes).boardPickerRequest().method.definingClass
+        val requestOwner = PatchContexts.of(classes).asCurrent { boardPickerRequest() }.method.definingClass
         val utils = classes.single { owner -> owner.methods.any { BOARD_SORT_UTILS in it.strings() } }.type
         val cases = linkedMapOf(
             "no boardOrderWhenSaving stub" to (PinPageKit.extensionWithout("boardOrderWhenSaving") + classes to "boardOrderWhenSaving"),

@@ -41,8 +41,9 @@ import java.util.WeakHashMap;
  * renders keyless raster map tiles (OpenStreetMap roads, Esri satellite, Esri terrain and
  * a filtered dark OSM style), owns pan/pinch/double-tap gestures, draws a directional
  * heading arrow with an accuracy ring, mirrors the route polyline, and provides native
- * map-style and recenter controls. A camera poller mirrors the wrapper's CameraPosition
- * into the overlay; location updates auto-follow the user and can be re-centered.</p>
+ * map-style and recenter controls. The overlay owns its camera and follows accepted
+ * location fixes immediately in one JS bridge call; a lightweight route poller mirrors
+ * only changed route geometry from the host feature list.</p>
  *
  * <p>Fail-open by contract: any reflection/WebView/location failure is caught and logged
  * once; the host app keeps running with whatever the stock map shows.</p>
@@ -56,7 +57,7 @@ public final class RunnaOsmMap {
     private static final String STYLE_SATELLITE = "satellite";
     private static final String STYLE_TERRAIN = "terrain";
     private static final String STYLE_DARK = "dark";
-    private static final long CAMERA_POLL_MS = 50L;
+    private static final long ROUTE_POLL_MS = 500L;
     private static final Map<View, Overlay> OVERLAYS = new WeakHashMap<>();
     private static boolean failureLogged = false;
 
@@ -112,12 +113,29 @@ public final class RunnaOsmMap {
         double lastSentZoom = Double.NaN;
         double lastSentBearing = Double.NaN;
         double lastSentTilt = Double.NaN;
+        double lastSentAccuracy = Double.NaN;
+        double lastSentHeading = Double.NaN;
         int locationUpdatesSeen = 0;
         int forwardedLocationEvents = 0;
         int cameraReadsLogged = 0;
         int hostCameraCalls = 0;
         String lastRoutesJson = "";
+        String lastRouteSignature = "";
+        int lastRouteLineCount = -1;
+        int[] lastRouteCounts = new int[0];
+        double[] lastRouteFirstLat = new double[0];
+        double[] lastRouteFirstLng = new double[0];
+        Method routeCountMethod;
+        Method routeChildMethod;
+        Class<?> routeCoordsOwner;
+        Field routeCoordsField;
+        Class<?> routeLatLngOwner;
+        Method routeGetLatitude;
+        Method routeGetLongitude;
+        Field routeLatitudeField;
+        Field routeLongitudeField;
         long lastFeaturePoll = 0L;
+        long lastMockLocationTime = 0L;
         boolean followUser = true;
         boolean userInteracted = false;
         float downX;
@@ -140,7 +158,7 @@ public final class RunnaOsmMap {
         String mapStyle = STYLE_ROADS;
         double lastHeading = 0.0;
 
-        final Runnable cameraPoll = new Runnable() {
+        final Runnable routePoll = new Runnable() {
             @Override
             public void run() {
                 if (!hostView.isAttachedToWindow()) {
@@ -148,22 +166,16 @@ public final class RunnaOsmMap {
                 }
                 try {
                     ensureAttached();
-                    long now = System.currentTimeMillis();
-                    if (now - lastFeaturePoll >= 200L) {
-                        lastFeaturePoll = now;
+                    if (webView != null && getWindowVisibility() == View.VISIBLE) {
                         mirrorRouteFeatures();
                     }
-                    if (googleMap != null && pageLoaded && !directCamera && !userInteracted) {
-                        CameraSnapshot camera = readCamera(googleMap);
-                        if (camera != null) pushCamera(camera);
-                    }
                 } catch (Throwable t) {
-                    // Stop polling once the reflection path is unavailable; the overlay
-                    // remains a harmless blank OSM surface and the app stays alive.
-                    Log.w(TAG, "camera poll stopped: " + t);
+                    // Stop polling once the optional feature shape is unavailable; the
+                    // base map stays usable and the app stays alive.
+                    Log.w(TAG, "route poll stopped: " + t);
                     return;
                 }
-                handler.postDelayed(this, CAMERA_POLL_MS);
+                handler.postDelayed(this, ROUTE_POLL_MS);
             }
         };
 
@@ -200,9 +212,10 @@ public final class RunnaOsmMap {
                     pageLoaded = true;
                     evalJs("window.osmSetStyle&&window.osmSetStyle('" + mapStyle + "')");
                     if (lastLocation != null) {
-                        pushLocationDot(lastLocation);
                         if (directCamera && followUser) {
-                            pushDirectCamera(lastLocation);
+                            pushDirectCameraAndLocation(lastLocation);
+                        } else {
+                            pushLocationDot(lastLocation);
                         }
                     }
                 }
@@ -395,6 +408,8 @@ public final class RunnaOsmMap {
             lastSentZoom = Double.NaN;
             lastSentBearing = Double.NaN;
             lastSentTilt = Double.NaN;
+            lastSentAccuracy = Double.NaN;
+            lastSentHeading = Double.NaN;
             if (!directCamera) {
                 try {
                     setHostCamera(target, 15.5f);
@@ -404,7 +419,7 @@ public final class RunnaOsmMap {
                 }
             }
             if (directCamera) {
-                pushDirectCamera(target);
+                pushDirectCameraAndLocation(target);
             } else {
                 pushCamera(new CameraSnapshot(target.getLatitude(), target.getLongitude(),
                         15.5, 0.0, 0.0));
@@ -439,10 +454,13 @@ public final class RunnaOsmMap {
             googleMap = map;
             followUser = true;
             userInteracted = false;
+            // The OSM overlay is the visible map; keep its camera local instead of
+            // polling Runna's unauthorized GoogleMap wrapper on the main thread.
+            directCamera = true;
             ensureAttached();
             startLocation();
-            handler.removeCallbacks(cameraPoll);
-            handler.postDelayed(cameraPoll, CAMERA_POLL_MS);
+            handler.removeCallbacks(routePoll);
+            handler.postDelayed(routePoll, ROUTE_POLL_MS);
         }
 
         void pushCamera(CameraSnapshot c) {
@@ -535,8 +553,16 @@ public final class RunnaOsmMap {
         boolean shouldAcceptLocation(Location candidate, Location current) {
             if (candidate == null) return false;
             if (current == null) return true;
-            if (current.isFromMockProvider() && !candidate.isFromMockProvider()) return false;
-            if (candidate.isFromMockProvider() && !current.isFromMockProvider()) return true;
+            if (candidate.isFromMockProvider()) {
+                // An active mock provider should drive the route (and make simulated
+                // routes reproducible); a fresh mock wins over a non-mock fix.
+                if (!current.isFromMockProvider()) return true;
+            } else if (current.isFromMockProvider()) {
+                // Once the mock provider stops updating, let real fixes take over again
+                // after a short grace window instead of rejecting them forever.
+                long mockAge = candidate.getTime() - lastMockLocationTime;
+                if (lastMockLocationTime > 0L && mockAge >= 0L && mockAge < 5000L) return false;
+            }
             long timeDelta = candidate.getTime() - current.getTime();
             if (timeDelta > 10000L) return true;
             if (timeDelta < -3000L) return false;
@@ -571,6 +597,9 @@ public final class RunnaOsmMap {
                             return;
                         }
                         updateHeading(location, lastAcceptedLocation);
+                        if (location.isFromMockProvider()) {
+                            lastMockLocationTime = location.getTime();
+                        }
                         lastAcceptedLocation = location;
                         locationUpdatesSeen++;
                         pushLocation(location);
@@ -592,7 +621,6 @@ public final class RunnaOsmMap {
                 String[] providers = new String[]{
                         LocationManager.GPS_PROVIDER,
                         LocationManager.NETWORK_PROVIDER,
-                        LocationManager.PASSIVE_PROVIDER,
                 };
                 Location last = null;
                 for (String provider : providers) {
@@ -636,26 +664,52 @@ public final class RunnaOsmMap {
         void mirrorRouteFeatures() {
             if (!pageLoaded || webView == null) return;
             try {
-                Method countMethod = hostView.getClass().getMethod("getFeatureCount");
-                Object countValue = countMethod.invoke(hostView);
+                if (routeCountMethod == null) {
+                    routeCountMethod = hostView.getClass().getMethod("getFeatureCount");
+                    routeChildMethod = hostView.getClass().getMethod("e0", int.class);
+                }
+                Object countValue = routeCountMethod.invoke(hostView);
                 if (!(countValue instanceof Integer)) return;
                 int count = (Integer) countValue;
-                Method getChild = hostView.getClass().getMethod("e0", int.class);
-                StringBuilder sb = new StringBuilder("[");
-                boolean firstLine = true;
+                java.util.ArrayList<List<?>> lines = new java.util.ArrayList<>();
+                StringBuilder sig = new StringBuilder().append(count);
                 for (int i = 0; i < count; i++) {
-                    Object child = getChild.invoke(hostView, i);
+                    Object child = routeChildMethod.invoke(hostView, i);
                     if (child == null) continue;
                     if (!child.getClass().getName().equals("com.rnmaps.maps.u")) continue;
                     List<?> coords = findLatLngList(child);
                     if (coords == null || coords.size() < 2) continue;
+                    Object first = coords.get(0);
+                    Object last = coords.get(coords.size() - 1);
+                    if (first == null || last == null) continue;
+                    double fLat = routeLat(first);
+                    double fLng = routeLng(first);
+                    double lLat = routeLat(last);
+                    double lLng = routeLng(last);
+                    if (!isFinite(fLat) || !isFinite(fLng) || !isFinite(lLat) || !isFinite(lLng)) continue;
+                    sig.append('|').append(coords.size())
+                            .append(':').append(System.identityHashCode(coords))
+                            .append(':').append(System.identityHashCode(first))
+                            .append(':').append(System.identityHashCode(last))
+                            .append(':').append(fLat).append(',').append(fLng);
+                    lines.add(coords);
+                }
+                String signature = sig.toString();
+                if (signature.equals(lastRouteSignature)) return;
+                if (tryAppendRoutes(lines)) {
+                    lastRouteSignature = signature;
+                    return;
+                }
+                StringBuilder sb = new StringBuilder("[");
+                boolean firstLine = true;
+                for (List<?> coords : lines) {
                     StringBuilder line = new StringBuilder("[");
                     int points = 0;
                     for (int j = 0; j < coords.size(); j++) {
                         Object latLng = coords.get(j);
                         if (latLng == null) continue;
-                        double lat = numberField(latLng, "a", 0);
-                        double lng = numberField(latLng, "b", 1);
+                        double lat = routeLat(latLng);
+                        double lng = routeLng(latLng);
                         if (!isFinite(lat) || !isFinite(lng)) continue;
                         if (points > 0) line.append(',');
                         line.append(lat).append(',').append(lng);
@@ -673,27 +727,173 @@ public final class RunnaOsmMap {
                     lastRoutesJson = json;
                     evalJs("window.osmSetRoutes&&window.osmSetRoutes(" + json + ")");
                 }
+                updateRouteBaseline(lines);
+                lastRouteSignature = signature;
             } catch (Throwable ignored) {
                 // Host feature shape is optional; the base map stays usable without route mirroring.
             }
         }
 
+        boolean tryAppendRoutes(java.util.List<List<?>> lines) {
+            int n = lines.size();
+            if (n == 0 || n != lastRouteLineCount || n != lastRouteCounts.length) return false;
+            for (int i = 0; i < n; i++) {
+                List<?> coords = lines.get(i);
+                int oldSize = lastRouteCounts[i];
+                if (coords.size() < oldSize) return false;
+                if (i < n - 1 && coords.size() != oldSize) return false;
+                Object first = coords.get(0);
+                if (first == null) return false;
+                double fLat = routeLat(first);
+                double fLng = routeLng(first);
+                if (!isFinite(fLat) || !isFinite(fLng)
+                        || fLat != lastRouteFirstLat[i] || fLng != lastRouteFirstLng[i]) return false;
+            }
+            boolean anyGrowth = false;
+            StringBuilder updates = new StringBuilder("[");
+            int updateCount = 0;
+            for (int i = 0; i < n; i++) {
+                List<?> coords = lines.get(i);
+                int oldSize = lastRouteCounts[i];
+                if (coords.size() == oldSize) continue;
+                anyGrowth = true;
+                StringBuilder pts = new StringBuilder("[");
+                int p = 0;
+                for (int j = oldSize; j < coords.size(); j++) {
+                    Object latLng = coords.get(j);
+                    if (latLng == null) continue;
+                    double lat = routeLat(latLng);
+                    double lng = routeLng(latLng);
+                    if (!isFinite(lat) || !isFinite(lng)) continue;
+                    if (p > 0) pts.append(',');
+                    pts.append(lat).append(',').append(lng);
+                    p++;
+                }
+                if (p == 0) return false;
+                pts.append(']');
+                if (updateCount > 0) updates.append(',');
+                updates.append("{\"index\":").append(i)
+                        .append(",\"points\":").append(pts).append('}');
+                updateCount++;
+            }
+            if (!anyGrowth) return false;
+            updates.append(']');
+            evalJs("window.osmAppendRoutes&&window.osmAppendRoutes(" + updates + ")");
+            updateRouteBaseline(lines);
+            return true;
+        }
+
+        void updateRouteBaseline(java.util.List<List<?>> lines) {
+            lastRouteLineCount = lines.size();
+            lastRouteCounts = new int[lines.size()];
+            lastRouteFirstLat = new double[lines.size()];
+            lastRouteFirstLng = new double[lines.size()];
+            for (int i = 0; i < lines.size(); i++) {
+                List<?> coords = lines.get(i);
+                lastRouteCounts[i] = coords.size();
+                Object first = coords.get(0);
+                lastRouteFirstLat[i] = first == null ? Double.NaN : routeLat(first);
+                lastRouteFirstLng[i] = first == null ? Double.NaN : routeLng(first);
+            }
+        }
+
         List<?> findLatLngList(Object feature) {
             try {
-                for (Field field : feature.getClass().getDeclaredFields()) {
-                    if (!List.class.isAssignableFrom(field.getType())) continue;
-                    field.setAccessible(true);
-                    Object value = field.get(feature);
-                    if (!(value instanceof List)) continue;
-                    List<?> list = (List<?>) value;
-                    if (!list.isEmpty() && list.get(0) != null
-                            && list.get(0).getClass().getSimpleName().equals("LatLng")) {
-                        return list;
+                Class<?> cls = feature.getClass();
+                if (cls != routeCoordsOwner || routeCoordsField == null) {
+                    Field found = null;
+                    for (Field field : cls.getDeclaredFields()) {
+                        if (!List.class.isAssignableFrom(field.getType())) continue;
+                        field.setAccessible(true);
+                        Object value = field.get(feature);
+                        if (!(value instanceof List)) continue;
+                        List<?> list = (List<?>) value;
+                        if (!list.isEmpty() && list.get(0) != null
+                                && list.get(0).getClass().getSimpleName().equals("LatLng")) {
+                            found = field;
+                            break;
+                        }
                     }
+                    routeCoordsOwner = cls;
+                    routeCoordsField = found;
+                    if (found == null) return null;
+                }
+                routeCoordsField.setAccessible(true);
+                Object value = routeCoordsField.get(feature);
+                return value instanceof List ? (List<?>) value : null;
+            } catch (Throwable ignored) {
+                return null;
+            }
+        }
+
+        void ensureRouteLatLngHandles(Object latLng) {
+            Class<?> cls = latLng.getClass();
+            if (cls == routeLatLngOwner && (routeGetLatitude != null || routeLatitudeField != null)) {
+                return;
+            }
+            Method latMethod = null;
+            Method lngMethod = null;
+            try {
+                latMethod = cls.getMethod("getLatitude");
+                latMethod.setAccessible(true);
+            } catch (Throwable ignored) {
+            }
+            try {
+                lngMethod = cls.getMethod("getLongitude");
+                lngMethod.setAccessible(true);
+            } catch (Throwable ignored) {
+            }
+            Field latField = null;
+            Field lngField = null;
+            if (latMethod == null) latField = declaredField(cls, "a");
+            if (lngMethod == null) lngField = declaredField(cls, "b");
+            routeLatLngOwner = cls;
+            routeGetLatitude = latMethod;
+            routeGetLongitude = lngMethod;
+            routeLatitudeField = latField;
+            routeLongitudeField = lngField;
+        }
+
+        Field declaredField(Class<?> cls, String name) {
+            try {
+                Field field = cls.getDeclaredField(name);
+                field.setAccessible(true);
+                return field;
+            } catch (Throwable ignored) {
+                return null;
+            }
+        }
+
+        double routeLat(Object latLng) {
+            try {
+                ensureRouteLatLngHandles(latLng);
+                if (routeGetLatitude != null) {
+                    Object value = routeGetLatitude.invoke(latLng);
+                    if (value instanceof Number) return ((Number) value).doubleValue();
+                }
+                if (routeLatitudeField != null) {
+                    Object value = routeLatitudeField.get(latLng);
+                    if (value instanceof Number) return ((Number) value).doubleValue();
                 }
             } catch (Throwable ignored) {
             }
-            return null;
+            return numberField(latLng, "a", 0);
+        }
+
+        double routeLng(Object latLng) {
+            try {
+                ensureRouteLatLngHandles(latLng);
+                if (routeGetLongitude != null) {
+                    Object value = routeGetLongitude.invoke(latLng);
+                    if (value instanceof Number) return ((Number) value).doubleValue();
+                }
+                if (routeLongitudeField != null) {
+                    Object value = routeLongitudeField.get(latLng);
+                    if (value instanceof Number) return ((Number) value).doubleValue();
+                }
+            } catch (Throwable ignored) {
+            }
+            return numberField(latLng, "b", 1);
         }
 
         /**
@@ -732,6 +932,33 @@ public final class RunnaOsmMap {
             webView.evaluateJavascript(js, null);
         }
 
+        void pushDirectCameraAndLocation(Location location) {
+            if (!pageLoaded || webView == null || location == null) return;
+            try {
+                double lat = location.getLatitude();
+                double lng = location.getLongitude();
+                double accuracy = location.getAccuracy();
+                double heading = isFinite(lastHeading) ? lastHeading : 0.0;
+                if (Math.abs(lat - lastSentLat) < 1e-7
+                        && Math.abs(lng - lastSentLng) < 1e-7
+                        && Math.abs(accuracy - lastSentAccuracy) < 1e-2
+                        && Math.abs(heading - lastSentHeading) < 1e-2) {
+                    return;
+                }
+                lastSentLat = lat;
+                lastSentLng = lng;
+                lastSentZoom = 15.5;
+                lastSentBearing = 0.0;
+                lastSentTilt = 0.0;
+                lastSentAccuracy = accuracy;
+                lastSentHeading = heading;
+                String js = "window.osmSetCameraAndLocation&&window.osmSetCameraAndLocation("
+                        + lat + "," + lng + ",15.5," + accuracy + "," + heading + ")";
+                webView.evaluateJavascript(js, null);
+            } catch (Throwable ignored) {
+            }
+        }
+
         void pushLocationDot(Location location) {
             if (!pageLoaded || webView == null || location == null) return;
             try {
@@ -747,7 +974,7 @@ public final class RunnaOsmMap {
         void maybeFollowUser(Location location) {
             if (!followUser || location == null || googleMap == null) return;
             if (directCamera) {
-                pushDirectCamera(location);
+                pushDirectCameraAndLocation(location);
                 return;
             }
             if (!hostCameraControlFailed && hostView.isAttachedToWindow()) {
@@ -768,13 +995,21 @@ public final class RunnaOsmMap {
             if (location == null) return;
             lastLocation = location;
             forwardLocationToHost(location);
-            maybeFollowUser(location);
-            pushLocationDot(location);
+            if (directCamera) {
+                if (followUser) {
+                    pushDirectCameraAndLocation(location);
+                } else {
+                    pushLocationDot(location);
+                }
+            } else {
+                maybeFollowUser(location);
+                pushLocationDot(location);
+            }
         }
 
         void cleanup() {
             attached = false;
-            handler.removeCallbacks(cameraPoll);
+            handler.removeCallbacks(routePoll);
             if (locationManager != null && locationListener != null) {
                 try {
                     locationManager.removeUpdates(locationListener);
@@ -807,6 +1042,10 @@ public final class RunnaOsmMap {
         protected void onAttachedToWindow() {
             super.onAttachedToWindow();
             ensureAttached();
+            if (googleMap != null) {
+                handler.removeCallbacks(routePoll);
+                handler.postDelayed(routePoll, ROUTE_POLL_MS);
+            }
         }
 
         /**
@@ -1082,7 +1321,7 @@ public final class RunnaOsmMap {
             "};",
             "var mapStyle='roads';",
             "var view={lat:0,lng:0,zoom:2,bearing:0,tilt:0};",
-            "var tiles={}; var scheduled=false; var routes=[]; var markers=[]; var userLoc=null;",
+            "var tiles={}; var tileKeys=[]; var TILE_LIMIT=192; var scheduled=false; var routes=[]; var markers=[]; var userLoc=null;",
             "function clampZoom(z){var m=STYLES[mapStyle]&&STYLES[mapStyle].maxZoom?STYLES[mapStyle].maxZoom:19; return Math.max(1,Math.min(m,z));}",
             "function resize(){var w=window.innerWidth||document.documentElement.clientWidth||1;",
             "var h=window.innerHeight||document.documentElement.clientHeight||1;",
@@ -1098,7 +1337,8 @@ public final class RunnaOsmMap {
             "return 180/Math.PI*Math.atan(0.5*(Math.exp(n)-Math.exp(-n)));}",
             "function tileUrl(z,x,y){return STYLES[mapStyle].url.replace('{z}',z).replace('{x}',x).replace('{y}',y);}",
             "function getTile(z,x,y){var key=mapStyle+'/'+z+'/'+x+'/'+y; var rec=tiles[key];",
-            "if(rec)return rec; rec={img:new Image(),ok:false}; tiles[key]=rec;",
+            "if(rec)return rec; if(tileKeys.length>=TILE_LIMIT){var old=tileKeys.shift(); delete tiles[old];}",
+            "rec={img:new Image(),ok:false}; tiles[key]=rec; tileKeys.push(key);",
             "rec.img.onload=function(){rec.ok=true;scheduleDraw();};",
             "rec.img.onerror=function(){rec.ok=false;};",
             "rec.img.src=tileUrl(z,x,y); return rec;}",
@@ -1152,8 +1392,10 @@ public final class RunnaOsmMap {
             "scheduleDraw();};",
             "window.osmSetRoute=function(points){routes=points?[points]:[]; scheduleDraw();};",
             "window.osmSetRoutes=function(lines){routes=lines||[]; scheduleDraw();};",
+            "window.osmAppendRoutes=function(updates){if(!updates)return; for(var u=0;u<updates.length;u++){var item=updates[u]; if(!item||!item.points)continue; var idx=item.index||0; if(!routes[idx])routes[idx]=[]; for(var j=0;j<item.points.length;j++){routes[idx].push(item.points[j]);}} scheduleDraw();};",
             "window.osmSetMarkers=function(items){markers=items||[]; scheduleDraw();};",
             "window.osmSetLocation=function(lat,lng,accuracy,heading){userLoc={lat:lat,lng:lng,accuracy:accuracy||0,heading:heading||0}; scheduleDraw();};",
+            "window.osmSetCameraAndLocation=function(lat,lng,zoom,accuracy,heading){if(!isFinite(lat)||!isFinite(lng)||!isFinite(zoom))return; view.lat=lat; view.lng=lng; view.zoom=clampZoom(zoom); view.bearing=0; view.tilt=0; userLoc={lat:lat,lng:lng,accuracy:accuracy||0,heading:heading||0}; scheduleDraw();};",
             "window.osmPanByPixels=function(dx,dy){panByPixels(dx,dy);};",
             "window.osmZoomBy=function(dz){view.zoom=clampZoom(view.zoom+dz);scheduleDraw();};",
             "window.osmZoomIn=function(){view.zoom=clampZoom(view.zoom+1);scheduleDraw();};",

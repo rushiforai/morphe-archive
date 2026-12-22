@@ -26,6 +26,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          [ -f karma_farmers.txt.gz ] || { echo "no new list; the release keeps the last one"; exit 0; }
           for i in 1 2 3 4 5; do
             gh release upload karma-farmers karma_farmers.txt.gz --clobber && exit 0
             sleep $((i * 30))

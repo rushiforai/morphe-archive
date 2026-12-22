@@ -1050,6 +1050,11 @@ export class Store {
         object_key TEXT PRIMARY KEY,
         created_at INTEGER NOT NULL
       );
+      -- The Slack app HuddleFM made for itself, with its tokens: one row.
+      CREATE TABLE IF NOT EXISTS slack_app (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        data TEXT NOT NULL
+      );
       CREATE INDEX IF NOT EXISTS sessions_status_resume
         ON sessions(status, resume_until);
       CREATE INDEX IF NOT EXISTS tracks_session_status
@@ -3163,6 +3168,28 @@ export class Store {
         "DELETE FROM scrobbles WHERE user_id = ? AND status = 'pending' AND confirmed = 0",
       )
       .run(userId);
+  }
+
+  /** HuddleFM's own Slack app, as src/slack-setup.ts saved it. */
+  slackApp(): unknown {
+    const data = this.scalar<string>("SELECT data FROM slack_app WHERE id = 1");
+    if (!data) return undefined;
+    try {
+      return JSON.parse(data);
+    } catch {
+      return undefined;
+    }
+  }
+
+  setSlackApp(app: object | undefined) {
+    if (!app) this.db.run("DELETE FROM slack_app");
+    else
+      this.db
+        .query(
+          `INSERT INTO slack_app (id, data) VALUES (1, ?)
+          ON CONFLICT (id) DO UPDATE SET data = excluded.data`,
+        )
+        .run(JSON.stringify(app));
   }
 
   close() {

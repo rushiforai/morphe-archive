@@ -16,6 +16,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import org.gradle.api.internal.tasks.testing.filter.DefaultTestFilter
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 /**
  * The moment the bundle says it was built.
@@ -307,7 +308,7 @@ group = "app.morphe"
 patches {
     about {
         name = "HushPine"
-        description = "HushPine patches for PineDrama 48.2.4, built for Morphe. Less noise, more control over the feed, inbox, comments and downloads."
+        description = "HushPine patches for PineDrama 48.3.3, built for Morphe. Less noise, more control over the feed, inbox, comments and downloads."
         source = "https://github.com/SysAdminDoc/HushPine"
         author = "SysAdminDoc"
         contact = "https://github.com/SysAdminDoc/HushPine/issues"
@@ -422,6 +423,13 @@ val verifyBouncyCastleBuildGraph = tasks.register("verifyBouncyCastleBuildGraph"
     }
 }
 
+// Keep Kotlin main and test sources free of deprecation and compiler warning debt.
+tasks.withType<KotlinCompile>().configureEach {
+    compilerOptions {
+        allWarningsAsErrors.set(true)
+    }
+}
+
 // By type rather than by the one name, so a second test task cannot start on a graph nothing
 // has looked at.
 tasks.withType<Test>().configureEach {
@@ -483,6 +491,7 @@ val extensionClasses = listOf(
     "app/morphe/patches/pinedrama/misc/inbox/InboxQueryOwnerFixturesTest.class",
     "app/morphe/patches/pinedrama/misc/inbox/InboxRenderedModelsFixturesTest.class",
     "app/morphe/patches/pinedrama/misc/onboarding/FirstLaunchSkipListTest.class",
+    "app/morphe/patches/pinedrama/misc/theme/AmoledThemeSwitchHooksTest.class",
     "app/morphe/patches/pinedrama/privacy/StoreIdentityExtensionTest.class",
 )
 // The plugin copies extensions/*.mpe into the main resources. nativeTest reads this copy instead,

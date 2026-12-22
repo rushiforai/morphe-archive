@@ -16,7 +16,7 @@ class SourceSyncTest {
         // 1. Every named user-facing patch on disk matches W3SchoolsPatchesTest.allPatches 1:1.
         val patchNameConstRegex = Regex("""private const val PATCH_NAME\s*=\s*"([^"]+)"""")
         val namedPatchRegex = Regex(
-            """(?:bytecodePatch|resourcePatch|rawResourcePatch|sharedDisablePlayStoreUpdatesPatch|disablePlayStoreUpdatesPatch)\(\s*name\s*=\s*(?:"([^"]+)"|(PATCH_NAME))""",
+            """(?:patch|patch|patch|sharedDisablePlayStoreUpdatesPatch|disablePlayStoreUpdatesPatch)\(\s*name\s*=\s*(?:"([^"]+)"|(PATCH_NAME))""",
             RegexOption.DOT_MATCHES_ALL,
         )
 

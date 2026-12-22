@@ -1,5 +1,5 @@
 {
-  "version": "5.0.3",
+  "version": "5.0.4-dev.2",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -427,7 +427,7 @@
     },
     {
       "name": "Per-App Language",
-      "description": "記住每個應用程式最後使用的鍵盤語言，切換到該應用程式時自動切回。\nRemembers the keyboard language you last used in each app and switches back to it when you return.",
+      "description": "自動切回上次在每個應用程式使用的鍵盤語言。\nSwitches back to the keyboard language you last used in each app.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -439,7 +439,7 @@
     },
     {
       "name": "Per-App Suggestions Off",
-      "description": "在選定的應用程式中關閉建議列與自動更正，其他應用程式不受影響。\nTurns off suggestions and autocorrect in the apps you pick, and leaves every other app alone.",
+      "description": "在選定的應用程式中關閉建議列與自動更正。\nTurns off suggestions and autocorrect in the apps you pick.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -523,7 +523,7 @@
     },
     {
       "name": "Suggestion Strip Slots",
-      "description": "讓鍵盤上方的建議列可顯示 5 個字詞，而不是 3 個（預設仍為 3）。\nLets the suggestion strip above the keys show 5 words instead of 3 (3 by default).",
+      "description": "建議列最多可顯示 5 個字詞，而不是 3 個。\nShows up to 5 words in the suggestion strip instead of 3.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -559,7 +559,7 @@
     },
     {
       "name": "Text Expander",
-      "description": "輸入縮寫後按空白鍵，自動換成預先設定的長文字，也可直接取代 Gboard 個人字典的捷徑。也能移除所選文字的變音符號。\nType a shortcut and press Space to replace it with longer text you set up, or with its word from Gboard's personal dictionary. Also removes accents from selected text.",
+      "description": "輸入縮寫後按空白鍵，即可插入較長的文字。\nType a shortcut and press Space to insert longer text.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {

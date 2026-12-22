@@ -6,7 +6,7 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
 import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
@@ -22,7 +22,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
  * own gate and isn't touched.
  */
 @Suppress("unused")
-val hideAssistantPatch = bytecodePatch(
+val hideAssistantPatch = patch(
     name = "Hide Assistant",
     description = "Removes Pinterest's AI Assistant from search, boards and pins, so you don't get its buttons or " +
         "its suggestion row. Regular search keeps working. Starts off. Turn it on in HushPinterest settings > " +

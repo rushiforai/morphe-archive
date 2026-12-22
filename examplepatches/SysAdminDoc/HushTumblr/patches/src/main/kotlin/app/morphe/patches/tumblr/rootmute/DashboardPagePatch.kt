@@ -26,7 +26,7 @@ import app.morphe.patches.tumblr.misc.extension.requireStub
 import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
 import app.morphe.patches.tumblr.misc.extension.writeStub
 import app.morphe.patches.tumblr.timeline.POST
-import app.morphe.patches.tumblr.ui.isJumpTarget
+import app.morphe.util.isJumpTarget
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation

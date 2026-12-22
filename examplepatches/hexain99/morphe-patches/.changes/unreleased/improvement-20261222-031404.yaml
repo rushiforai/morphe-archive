@@ -1,0 +1,3 @@
+kind: improvement
+body: '**Crack:** Discard a learning answer with an invalid observation and ask the model once more'
+time: 2026-12-22T03:14:04.973868175Z

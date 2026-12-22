@@ -8,7 +8,6 @@ package app.morphe.util
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction as patcherAddInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions as patcherAddInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels as patcherAddInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -44,10 +43,10 @@ fun MutableMethod.addInstructions(smali: String) =
     keepsEvery(smali) { patcherAddInstructions(0, smali) }
 
 fun MutableMethod.addInstructionsWithLabels(index: Int, smali: String, vararg externalLabels: ExternalLabel) =
-    keepsEvery(smali) { patcherAddInstructionsWithLabels(index, smali, *externalLabels) }
+    keepsEvery(smali) { patcherAddInstructions(index, smali, *externalLabels) }
 
 fun MutableMethod.addInstructionsWithLabels(smali: String, vararg externalLabels: ExternalLabel) =
-    keepsEvery(smali) { patcherAddInstructionsWithLabels(0, smali, *externalLabels) }
+    keepsEvery(smali) { patcherAddInstructions(0, smali, *externalLabels) }
 
 // Built instructions go in as they are; there is nothing to compile and nothing to drop.
 fun MutableMethod.addInstruction(index: Int, instruction: BuilderInstruction) =

@@ -1,6 +1,6 @@
 # Oto Music Patches
 
-Twelve individually selectable patches for Oto Music `com.piyush.music`, version `5.1.8`, version code `280050108`. All patches are off by default. The build produces `build/libs/oto-patches-1.2.11.mpp`.
+Fourteen individually selectable patches for Oto Music `com.piyush.music`, version `5.1.8`, version code `280050108`. All patches are off by default. The build produces `build/libs/oto-patches-1.2.12.mpp`.
 
 ## Add to Morphe Manager
 
@@ -30,6 +30,8 @@ The table shows English descriptions alongside the Italian patch names displayed
 | Lyrics sources (`Fonti dei testi`) | Adds 14 lyrics sources you can enable and reorder, with word-by-word timing where available. | <a href="docs/images/lyrics-sources.png"><img src="docs/images/lyrics-sources.png" alt="Lyrics sources with reorder handles and word-by-word badges" width="170"></a> |
 | Paused playback notification (`Notifica di riproduzione in pausa`) | Keeps the playback service available to the notification's **Play** button when you dismiss Oto from Recents with a track paused. | — |
 | Custom app icon (`Icona app personalizzata`) | Imports an adaptive icon made in Morphe Manager and uses it in the launcher. | — |
+| ReplayGain tags (`Tag ReplayGain`) | Shows existing track and album tags and writes missing track gain and peak to selected files individually or in bulk. | — |
+| ABX test and compression (`Test ABX e compressione`) | Compares a local track with an AAC copy in a blind test, shows the space savings, and exports smaller copies. | — |
 
 ## Custom app icon
 
@@ -75,7 +77,7 @@ Morphe Desktop 2.6.3 accepts the APKM, merges its 36 modules, and generates a si
 
 ```powershell
 $apkm = (Resolve-Path -LiteralPath (Read-Host 'Path to the Oto Music 5.1.8 APKM')).Path
-$mpp = (Resolve-Path .\build\libs\oto-patches-1.2.11.mpp).Path
+$mpp = (Resolve-Path .\build\libs\oto-patches-1.2.12.mpp).Path
 java -jar $cli list-patches --patches $mpp --with-versions --with-packages
 $verify = @('--exclusive', '--validate', "--verify-with-sdk=$sdk", '-p', $mpp)
 java -jar $cli patch @verify -e 'Coda prioritaria' -o "$work\queue.apk" -r "$work\queue.json" $apkm
@@ -89,10 +91,26 @@ java -jar $cli patch @verify -e 'Fonti dei brani e Canvas' -o "$work\sources.apk
 java -jar $cli patch @verify -e 'Ricerca e streaming online' -o "$work\online.apk" -r "$work\online.json" $apkm
 java -jar $cli patch @verify -e 'Fonti dei testi' -o "$work\lyrics.apk" -r "$work\lyrics.json" $apkm
 java -jar $cli patch @verify -e 'Notifica di riproduzione in pausa' -o "$work\notification.apk" -r "$work\notification.json" $apkm
-java -jar $cli patch @verify -e 'Coda prioritaria' -e 'Scrobbling Last.fm' -e 'Brani mancanti negli album' -e 'Copertine per Collegamento al telefono' -e 'Barra di navigazione fluttuante' -e 'Personalizzazione tema Glow' -e 'Gesti per la coda' -e 'Fonti dei brani e Canvas' -e 'Ricerca e streaming online' -e 'Fonti dei testi' -e 'Notifica di riproduzione in pausa' -o "$work\all.apk" -r "$work\all.json" $apkm
+java -jar $cli patch @verify -e 'Tag ReplayGain' -o "$work\replaygain.apk" -r "$work\replaygain.json" $apkm
+java -jar $cli patch @verify -e 'Test ABX e compressione' -o "$work\abx.apk" -r "$work\abx.json" $apkm
+java -jar $cli patch @verify -e 'Tag ReplayGain' -e 'Test ABX e compressione' -o "$work\audio-tools.apk" -r "$work\audio-tools.json" $apkm
+java -jar $cli patch @verify -e 'Coda prioritaria' -e 'Scrobbling Last.fm' -e 'Brani mancanti negli album' -e 'Copertine per Collegamento al telefono' -e 'Barra di navigazione fluttuante' -e 'Personalizzazione tema Glow' -e 'Gesti per la coda' -e 'Fonti dei brani e Canvas' -e 'Ricerca e streaming online' -e 'Fonti dei testi' -e 'Notifica di riproduzione in pausa' -e 'Tag ReplayGain' -e 'Test ABX e compressione' -o "$work\all.apk" -r "$work\all.json" $apkm
 ```
 
 The output and test signing files are in the temporary folder. Use an emulator or a test device separate from the profile containing your Oto data. Check the target serial with `adb devices -l`, then install with `adb -s SERIAL_TEST install "$work\all.apk"`. These commands build an app with package name `com.piyush.music`.
+
+## Audio tools
+
+Find both entries under **Settings → Playback → Audio → Audio tools** (`Strumenti audio`). Morphe lets you enable either patch independently.
+
+- **ReplayGain tags** reads the track and album gain and peak values through Oto's TagLib. Select multiple files or a folder to inspect them, then tap a track or **Add missing tags** to confirm the write. The patch measures mono and stereo files with Android's audio decoder. It uses integrated BS.1770 loudness at a −18 LUFS reference and stores the track's sample peak. It preserves pre-existing ReplayGain values and does not calculate album gain. When a provider supports in-place writing, it verifies the staged tags before updating the selected file. If a failed write cannot be undone, the screen offers the original file as a recovery export. [ReplayGain specification](https://wiki.hydrogenaudio.org/index.php?title=ReplayGain_2.0_specification)
+- **ABX test and compression** generates an AAC-LC M4A at 96 to 320 kbps using Android's codecs. The test plays A and B from the same position and randomly assigns X for each trial. After answering, you see whether you were right and which sample X was. The final screen shows the score and chance probability. You can compare the actual file sizes and export the smaller copy through Android's file picker. Your original stays in place. The patch copies common tags and artwork when TagLib and the target container support them. [Android media formats](https://developer.android.com/media/platform/supported-formats)
+
+To try the patches on Android, copy a few tagged and untagged FLAC, MP3 or M4A files into a test folder. Check the four ReplayGain values before and after a batch and scan the folder again to confirm the new values. For ABX, select a lossless file, prepare a 128 kbps copy, listen to A, B and X at the same position, and finish the selected number of trials. Export the compressed copy and open it in the library to verify playback and metadata.
+
+During a folder scan, ReplayGain first shows how many folders and audio files it has found. During tag reading, it shows the current file, a progress bar, and the number of files processed. **Stop** keeps the results already read.
+
+**Scan Oto library** uses the indexed local tracks from Oto's active folders. ReplayGain saves the latest results on the device and restores them when you reopen the page. Android can request permission before changing tags on library tracks. The ABX track picker searches the same Oto library by title, artist or album.
 
 ## Lyrics sources
 
@@ -208,8 +226,8 @@ The settings were compared with the YouTube Music Scrobbling patch from the offi
 | --- | --- |
 | Input identity | APKM SHA-256 `bb01ef8ee44ed3ff77036a1c819c23315331c25f8827076f2f27b8ac8ef6e25e`. Base APK SHA-256 `0afb5611ab5fcb10513f34d0691b6f636d57110b998d59e38f7dc32f7fb82cd1`. |
 | Input analysis | The manifest, resource table, `classes.dex`, and `classes2.dex` were inspected outside the repository. Fingerprints check descriptors, references, and the expected number of insertion points. |
-| Automated tests | 296 JVM checks cover queue ordering, player page and YouTube Music track IDs, missing-track matching, Spotify links, lyrics sources, cover art, audio source reuse and information, and Last.fm defaults. A mock server verifies authentication, scrobbling, charts by period, and Last.fm responses including error code 33. |
-| APKM patching | Morphe and the Android SDK validated the bundle with all 12 patches applied to a copy with a separate package name. JSON reports and logs are in `$work`. |
+| Automated tests | 322 JVM checks cover queue ordering, player page and YouTube Music track IDs, missing-track matching, Spotify links, lyrics sources, cover art, audio source reuse and information, Last.fm defaults, ReplayGain loudness, and ABX scoring and feedback. A mock server verifies authentication, scrobbling, charts by period, and Last.fm responses including error code 33. |
+| APKM patching | Morphe and the Android SDK validated the bundle with all 14 patches applied to a copy with a separate package name. |
 | Device testing | The copy with a separate package name was installed and launched on Android. Tests on a Galaxy covered queue and playlist gestures, cover art in the YouTube Music player, more than one minute of streaming at normal speed, and playback resuming after seeking. |
 | Live Last.fm account | Connecting a real account and displaying its stats on Android still need verification. |
 

@@ -33,6 +33,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean hideLiveChats() {
+        return false;
+    }
+
     public static boolean returnRefresh() {
         return false;
     }
@@ -62,6 +66,10 @@ public final class SettingsStatus {
     }
 
     public static boolean openLinksExternally() {
+        return false;
+    }
+
+    public static boolean skipBatchAlarm() {
         return false;
     }
 

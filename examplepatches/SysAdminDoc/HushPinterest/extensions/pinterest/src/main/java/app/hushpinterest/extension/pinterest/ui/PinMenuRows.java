@@ -108,6 +108,18 @@ public final class PinMenuRows {
         return keys;
     }
 
+    /** True when [key] names a row the list offers in some build: the keys a settings file may carry. */
+    public static boolean isRow(String key) {
+        if (REASON.equals(key)) return true;
+        for (String own : OWN_ROWS) {
+            if (own.equals(key)) return true;
+        }
+        for (String[] row : PINTEREST_ROWS) {
+            if (row[0].equals(key)) return true;
+        }
+        return false;
+    }
+
     public static void pick(String key, boolean hide) {
         Set<String> keys = picked();
         if (hide) keys.add(key);

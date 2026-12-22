@@ -10,12 +10,18 @@ function Get-StremioPage {
   return $list | Where-Object { $_.type -eq 'page' -and $_.url -like 'https://web.stremio.com/*' } | Select-Object -First 1
 }
 
-function Invoke-Cdp {
-  param([string]$WsUrl, [string]$Method, [hashtable]$Params = @{}, [int]$TimeoutMs = 15000)
+function Connect-Cdp([string]$WsUrl, [int]$TimeoutMs = 15000) {
   $ws = New-Object System.Net.WebSockets.ClientWebSocket
+  if (-not $ws.ConnectAsync([Uri]$WsUrl, [Threading.CancellationToken]::None).Wait($TimeoutMs)) { $ws.Dispose(); throw 'CDP connect timeout' }
+  return $ws
+}
+
+function Invoke-Cdp {
+  # Pass an open -Socket to make several calls on one connection (the caller closes it).
+  param([string]$WsUrl, [string]$Method, [hashtable]$Params = @{}, [int]$TimeoutMs = 15000, $Socket)
+  $ws = if ($Socket) { $Socket } else { Connect-Cdp $WsUrl $TimeoutMs }
   $ct = [Threading.CancellationToken]::None
   try {
-    if (-not $ws.ConnectAsync([Uri]$WsUrl, $ct).Wait($TimeoutMs)) { throw 'CDP connect timeout' }
     $json = @{ id = 1; method = $Method; params = $Params } | ConvertTo-Json -Depth 20 -Compress
     $bytes = [Text.Encoding]::UTF8.GetBytes($json)
     $seg = New-Object 'System.ArraySegment[byte]' -ArgumentList @(, $bytes)
@@ -32,6 +38,19 @@ function Invoke-Cdp {
       $reply = [Text.Encoding]::UTF8.GetString($ms.ToArray()) | ConvertFrom-Json
       if ($reply.id -eq 1) { return $reply }
     }
+  } finally {
+    if (-not $Socket) { $ws.Dispose() }
+  }
+}
+
+# A page can't see where a chosen file is on disk. Returns the path of the File object
+# that $Expression evaluates to, or nothing.
+function Get-StremioFilePath($Page, [string]$Expression) {
+  $ws = Connect-Cdp $Page.webSocketDebuggerUrl # object ids only live as long as the connection
+  try {
+    $r = Invoke-Cdp -Socket $ws -Method 'Runtime.evaluate' -Params @{ expression = $Expression }
+    $id = $r.result.result.objectId
+    if ($id) { return (Invoke-Cdp -Socket $ws -Method 'DOM.getFileInfo' -Params @{ objectId = $id }).result.path }
   } finally {
     $ws.Dispose()
   }

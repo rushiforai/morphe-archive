@@ -299,6 +299,7 @@ public final class FeedSeekBar {
                 return;
             }
             FeedDoubleTapSkip.fed(player, position, duration);
+            FeedHoldSeek.fed(player, position, duration);
             if (!BackgroundWork.inFront()) return;
             Overlay overlay = current;
             if (overlay == null || overlay.removed || overlay.player.get() != player) {

@@ -483,3 +483,6 @@ Swiping from your feed into Search	Wischen von deinem Feed in die Suche
 # context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
 Copy text, post times and post buttons	Text kopieren, Beitragszeiten und Beitragsbuttons
 Copy text and the buttons on posts	Text kopieren und die Buttons unter Beiträgen
+Hide live chats	Live-Chats ausblenden
+Live Chats cards come out of your feed before Threads shows them, leaving ordinary posts untouched.	Live-Chat-Karten werden aus deinem Feed entfernt, bevor Threads sie anzeigt. Normale Beiträge bleiben unverändert.
+Live Chats cards in your feed	Live-Chat-Karten in deinem Feed

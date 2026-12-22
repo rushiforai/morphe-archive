@@ -152,7 +152,7 @@ final class ChatHistory {
         JSONObject unsigned = event.optJSONObject("unsigned");
         if (content == null || (unsigned != null && unsigned.has("redacted_because"))
                 || content.optBoolean("removed") || content.optBoolean("redacted")
-                || content.has("moderation_status") || ChatCache.isDeletedPlaceholder(content.optString("body"))) {
+                || content.has("moderation_status") || ChatEventParser.isDeletedPlaceholder(content.optString("body"))) {
             suppress(id);
             return;
         }
@@ -160,7 +160,7 @@ final class ChatHistory {
         String target = relation == null ? "" : relation.optString("event_id");
         String kind = relation == null ? "" : relation.optString("rel_type");
         if ("m.thread".equals(kind) && !target.isEmpty() && roots.add(target)) dirty.add(target);
-        if (ChatCache.hasReplies(unsigned)) {
+        if (ChatEventParser.hasReplies(unsigned)) {
             if (roots.add(id)) dirty.add(id);
             thread(event.optString("seq_id"), event.optLong("origin_server_ts"), unsigned);
         }
@@ -173,7 +173,7 @@ final class ChatHistory {
                 && !edit.has("state_key") && !edit.optJSONObject("content").has("moderation_status")) {
             JSONObject updated = edit.optJSONObject("content").optJSONObject("m.new_content");
             if (updated != null) {
-                if (ChatCache.isDeletedPlaceholder(updated.optString("body")) || updated.optBoolean("removed")
+                if (ChatEventParser.isDeletedPlaceholder(updated.optString("body")) || updated.optBoolean("removed")
                         || updated.optBoolean("redacted") || updated.has("moderation_status")) {
                     suppress(id);
                     return;
@@ -181,7 +181,7 @@ final class ChatHistory {
                 content = updated;
             }
         }
-        ChatSearchIndex.Message row = ChatCache.parseEvent(room.id, room.name, id, time, sender,
+        ChatSearchIndex.Message row = ChatEventParser.parseEvent(room.id, room.name, id, time, sender,
                 state.names.get(sender), state.portraits.get(sender), type, content.toString(), pins.contains(id));
         if (row == null) {
             if (content.has("m.new_content") || edit != null) suppress(id);

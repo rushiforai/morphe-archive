@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.4.0** (`main`) · **8 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.8.0** (`main`) · **15 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -10,13 +10,20 @@
 
 | Patch | Details |
 |---|---|
-| **Customize navigation bar** | Adds options to reorder, hide and add tabs in the bottom navigation bar, including Chat. |
-| **Faster chats** | Refreshes chats after joining or creating a room and loads pinned chats with the first page. |
-| **Hide app update prompts** | Stops Reddit from opening Google Play's full-screen update page when the app starts. |
-| **Open blocked profiles directly** | Adds a checkbox and a setting to open profiles you blocked without Reddit's warning screen. |
-| **Recover hidden and deleted content** | Finds public profile activity and optionally restores comments, accounts and community posts from Arctic Shift. |
-| **Search chat messages** | Adds scoped search on Chats home and inside Reddit conversations. |
-| **View posts signed out** | Loads eligible mature posts, communities and profiles from Reddit's public signed-out view, view only and inside their normal screens, and hides the mature banner. |
+| **Copy post text** | Adds a menu option that copies the text of a post. Reddit's own option copies only the title of most posts. |
+| **Customize navigation bar** | Lets you reorder, hide and add tabs in the bottom navigation bar, including Chat. |
+| **Customize profile and Search tabs** | Lets you reorder or hide profile and Search tabs, stay on your active tab when searching a profile, and allow empty searches. |
+| **Faster chats** | Speeds up joining, creating and inviting in chats, loads pinned chats sooner and lets you tune chat sync. |
+| **Hide app update prompts** | Stops Reddit from opening Google Play's full-screen update prompt on startup. |
+| **Hide chat typing indicator** | Adds a privacy option to stop Reddit from sending typing indicators in chats. |
+| **Mark chat messages unread** | Lets you mark messages unread from the message menu and customize unread indicators in Chats. |
+| **Open blocked profiles directly** | Lets you open profiles you blocked directly without Reddit's warning screen. |
+| **Profile and list filters** | Adds Reddit's Feed Options filter sheet to profile Posts, Comments, Saved, Hidden, Upvoted and Downvoted tabs, with multi-select community, author and site pickers. |
+| **Profile comment cards** | Adds an optional card layout for profile comments, like Reddit's post cards: community icon, post title, who you replied to, full text, media, voting, sharing and saving. |
+| **Recover hidden and deleted content** | Shows hidden profile activity and optionally recovers deleted comments, accounts and banned communities from Arctic Shift. |
+| **Saved, History and personal lists** | Adds Hidden, Upvoted and Downvoted tabs to your profile, searchable Saved and History lists, and automatic History refresh after opening posts. |
+| **Search chat messages** | Adds search on Chats home and inside conversations, with filters, media gallery and local history options. |
+| **View posts signed out** | Loads mature posts, communities and profiles from Reddit's public signed-out view (read-only) inside native screens and hides the mature banner. |
 
 ---
 

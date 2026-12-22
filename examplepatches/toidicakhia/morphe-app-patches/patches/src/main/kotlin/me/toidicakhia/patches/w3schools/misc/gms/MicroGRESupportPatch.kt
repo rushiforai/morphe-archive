@@ -1,8 +1,9 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/gms/MicroGRESupportPatch.kt
 package me.toidicakhia.patches.w3schools.misc.gms
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.gms.*
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
@@ -12,7 +13,7 @@ import me.toidicakhia.patches.w3schools.shared.Constants.W3S_PACKAGE_NAME
 import me.toidicakhia.patches.w3schools.shared.Constants.W3S_SIGNATURE_SHA1
 
 @Suppress("unused")
-val microGRESupportPatch = bytecodePatch(
+val microGRESupportPatch = patch(
     name = "MicroG-RE support",
     description = "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) " +
         "with package and signature spoofing so Google Sign-In works on re-signed builds. Applied at APK build time (not runtime-toggleable).",

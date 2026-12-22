@@ -52,7 +52,7 @@ public final class CallRecordingUi {
             View existingCluster = cluster(activity, root);
             if (existingCluster instanceof ViewGroup) purge(activity, (ViewGroup) existingCluster);
             final int generation = ++installGeneration;
-            if (!ZaxorPrefs.bool(activity, ZaxorPrefs.CALL_RECORDING, true)) return;
+            if (!ZaxorPrefs.bool(activity, ZaxorPrefs.CALL_RECORDING, false)) return;
             // GroupCallActivity only exists during group calls; its button drives the group recorder.
             final boolean group = CallScreen.isGroupCallScreen(activity);
 

@@ -60,7 +60,7 @@ val visibleAltTextPatch = bytecodePatch(
         "Starts off. Turn it on in Tumblr settings > HushTumblr > Posts.",
     default = true,
 ) {
-    category("Posts")
+    category("Media")
     dependsOn(settingsPatch, tumblrExtensionPatch)
     compatibleWith(*AppCompatibilities.tumblr())
 

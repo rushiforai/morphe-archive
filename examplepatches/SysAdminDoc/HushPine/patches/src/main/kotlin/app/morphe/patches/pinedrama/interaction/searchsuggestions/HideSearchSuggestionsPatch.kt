@@ -9,6 +9,7 @@ package app.morphe.patches.pinedrama.interaction.searchsuggestions
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.checkCast
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -55,7 +56,7 @@ internal const val SEARCH_REWARDS_SERVICE =
  * since the feature ships as an optional module, so null is the answer an account without
  * rewards already gets. The accessor's class is renamed on every build (0OHX, 0OS5, 0OID, 0HgS,
  * 0IgL); its return type is a real name and nothing else returns it from a static no-argument
- * method, except on 48.2.4 the banner's own getter in the same class (LX/0GfZ;->LIZIZ), which the
+ * method, except on 48.3.3 the banner's own getter in the same class (LX/0GaO;->LIZIZ), which the
  * accessor calls. That one asks pluggableSpi for the service, and the accessor never does.
  */
 internal fun isSearchRewardsAccessor(method: Method): Boolean =
@@ -139,8 +140,8 @@ private object LynxFirstScreenCacheFingerprint : Fingerprint(
  *
  * <p>Four statics together name it: the reader this hooks, the two that answer with a name and a
  * map, and one that writes a value into a gson object. That last signature is what makes the set
- * specific, and exactly one class in the app carries all four on each of the three builds. 48.2.4
- * (`LX/07id;`) swapped the writer's value and name.
+ * specific, and exactly one class in the app carries all four on each of the three builds. 48.3.3
+ * (`LX/07jy;`) swapped the writer's value and name.
  */
 private val LYNX_PARAMETER_SHAPES = setOf(
     "Ljava/lang/String;[]",
@@ -388,7 +389,7 @@ internal fun MutableMethod.hookReentryVisibility() {
     val read = instructions.getOrNull(keyIndex + 1)
     val reference = read?.getReference<MethodReference>()
     val result = instructions.getOrNull(keyIndex + 2)
-    // The settings reader was named here as LX/07nd;->LJIIJJI, both of which R8 assigns. Its
+    // The settings reader was named here as LX/07bZ;->LJIIJJI, both of which R8 assigns. Its
     // signature is what identifies it at this call site: two ints, the key this method just
     // loaded, a boolean, and an int back.
     if (read !is FiveRegisterInstruction || read.registerCount != 5 || read.registerF != keyRegister ||

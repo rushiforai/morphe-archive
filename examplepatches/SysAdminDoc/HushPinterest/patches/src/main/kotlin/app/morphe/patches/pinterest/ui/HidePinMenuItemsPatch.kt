@@ -8,7 +8,9 @@ package app.morphe.patches.pinterest.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinterest.actions.pinSheetView
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
@@ -34,7 +36,7 @@ internal const val PIN_MENU_SHEET_HOOK = "$INTERFACE_CONTROLS->pinMenuSheet(Land
 
 /** The menu still creates its own rows and actions. Only the requested optional rows are folded. */
 @Suppress("unused")
-val hidePinMenuItemsPatch = bytecodePatch(
+val hidePinMenuItemsPatch = patch(
     name = "Filter pin menu",
     description = "Lets you hide Add to collage, Remix collage, Search image and Promote pin in a pin's menu, each " +
         "with its own switch. Another switch takes out the rows you pick from a list, including the ones " +

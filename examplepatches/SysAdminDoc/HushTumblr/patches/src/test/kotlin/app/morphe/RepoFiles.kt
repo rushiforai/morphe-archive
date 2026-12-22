@@ -26,11 +26,10 @@ internal object RepoFiles {
             ?: error("Could not find the repository root from ${File("").absolutePath}")
     }
 
-    /** Every Java and Kotlin source that ships: patches, the patch stub and every extension module. */
+    /** Every Java and Kotlin source that ships: patches and every extension module. */
     fun shippedSources(): List<File> {
         val roots = listOf(
             File(root, "patches/src/main"),
-            File(root, "patches/stub/src/main"),
         ) + (File(root, "extensions").walkTopDown()
             .onEnter { it.name != "build" && it.name != "test" }
             .filter { it.isDirectory && it.name == "main" && it.parentFile?.name == "src" }

@@ -37,3 +37,17 @@ internal object PlayerProgressAidFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("Ljava/lang/String;", "J", "J"),
 )
+
+internal const val PLAYED_AWEME = "Lcom/ss/android/ugc/aweme/feed/model/Aweme;"
+
+/**
+ * PlayerController's play method, which every play of a feed video goes through: the panel's
+ * resume, a new surface, a network change. Its name and parameter order change with each build
+ * (`b3(Aweme, I, Z, Z)` on 48.2.3), and its log line does not.
+ */
+internal object PlayerPlayFingerprint : Fingerprint(
+    definingClass = "Lcom/ss/android/ugc/aweme/feed/controller/PlayerController;",
+    returnType = "Ljava/lang/String;",
+    strings = listOf("resumePlay, initialStartTimeMs:"),
+    custom = { method, _ -> method.parameterTypes.count { it.toString() == PLAYED_AWEME } == 1 },
+)

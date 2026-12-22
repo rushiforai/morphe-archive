@@ -11,6 +11,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewParent;
+import android.view.ViewTreeObserver;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.Setting;
@@ -123,7 +124,79 @@ public final class AutoAdvance {
         Control next = new Control(view);
         Control previous = CONTROLS.put(component, next);
         next.owned = previous != null && previous.owned;
+        ButtonKeeper.follow(component, view);
         onResume(component);
+    }
+
+    /**
+     * The component's own view is the round button PineDrama shows over the video while auto
+     * scroll runs, the one that reads "Manual scroll" and turns it off. The component has to
+     * stay, since it's what advances on end, so the hide switch keeps its view out of sight
+     * instead. PineDrama shows it again whenever its state changes, so it's checked before each
+     * frame. With the switch turned off it comes back only while a scroll is running, since
+     * PineDrama keeps it gone otherwise.
+     */
+    static final class ButtonKeeper implements ViewTreeObserver.OnPreDrawListener,
+            View.OnAttachStateChangeListener {
+        private static final Map<View, ButtonKeeper> KEPT = new WeakHashMap<>();
+        private final WeakReference<Object> component;
+        private final View button;
+        private ViewTreeObserver observer;
+        /** This class put the button away, so it puts it back. */
+        private boolean hidden;
+
+        private ButtonKeeper(Object component, View button) {
+            this.component = new WeakReference<>(component);
+            this.button = button;
+        }
+
+        static void follow(Object component, View button) {
+            try {
+                if (KEPT.containsKey(button)) return;
+                ButtonKeeper keeper = new ButtonKeeper(component, button);
+                KEPT.put(button, keeper);
+                button.addOnAttachStateChangeListener(keeper);
+                if (button.isAttachedToWindow()) keeper.onViewAttachedToWindow(button);
+                keeper.apply();
+            } catch (Throwable error) {
+                Logger.printException(() -> "Could not follow the Auto scroll button", error);
+            }
+        }
+
+        @Override public void onViewAttachedToWindow(View view) {
+            observer = view.getViewTreeObserver();
+            observer.addOnPreDrawListener(this);
+        }
+
+        @Override public void onViewDetachedFromWindow(View view) {
+            ViewTreeObserver seen = observer;
+            observer = null;
+            if (seen != null && seen.isAlive()) seen.removeOnPreDrawListener(this);
+        }
+
+        @Override public boolean onPreDraw() {
+            try {
+                apply();
+            } catch (Throwable error) {
+                Logger.printException(() -> "Could not keep the Auto scroll button hidden", error);
+            }
+            return true;
+        }
+
+        void apply() {
+            if (Settings.AUTO_ADVANCE_HIDE_PANEL_ACTION.get()) {
+                if (button.getVisibility() == View.VISIBLE) {
+                    button.setVisibility(View.GONE);
+                    hidden = true;
+                }
+            } else if (hidden) {
+                hidden = false;
+                Object owner = component.get();
+                boolean running = owner != null && readState(owner) instanceof Enum<?>
+                        && !named(readState(owner), "AUTO_SCROLL_STATE_STOP");
+                if (running && button.getVisibility() == View.GONE) button.setVisibility(View.VISIBLE);
+            }
+        }
     }
 
     /** The activity a view sits in, by class name, through any theme wrappers. */

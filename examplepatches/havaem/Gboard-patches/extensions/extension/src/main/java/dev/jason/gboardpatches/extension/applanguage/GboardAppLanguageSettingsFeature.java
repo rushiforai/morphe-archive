@@ -65,11 +65,13 @@ public final class GboardAppLanguageSettingsFeature
                         save(host, preferences, updated);
                     }));
         }
-        rows.add(new GboardPatchesSettingsContract.CommandRow(
+        rows.add(new GboardPatchesSettingsContract.DangerRow(
                 text(R.string.gboard_patches_app_language_forget_all),
                 apps.isEmpty() ? text(R.string.gboard_patches_app_language_empty) : "",
                 writable && !apps.isEmpty(),
-                () -> save(host, preferences, new LinkedHashMap<>())));
+                () -> save(host, preferences, new LinkedHashMap<>()),
+                text(R.string.gboard_patches_app_language_forget_all),
+                text(R.string.gboard_patches_app_language_forget_all_confirm)));
 
         return new GboardPatchesSettingsContract.Screen(
                 getEntryTitle(), text(R.string.gboard_patches_header_badge), getEntryTitle(),

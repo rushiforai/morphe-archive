@@ -80,7 +80,7 @@ private val pluginCategories = mapOf(
     "creationDate" to SERVERS_PROFILES, "hiddenChannels" to SERVERS_PROFILES, "favoriteChannels" to SERVERS_PROFILES,
     "recentChannels" to SERVERS_PROFILES, "serverEmojiBrowser" to SERVERS_PROFILES, "serverInfo" to SERVERS_PROFILES,
     "localNicknames" to SERVERS_PROFILES, "betterFolders" to SERVERS_PROFILES, "lastSeen" to SERVERS_PROFILES,
-    "wordMute" to CHAT, "noMosaic" to APPEARANCE, "silentRead" to CHAT,
+    "wordMute" to CHAT, "noMosaic" to APPEARANCE, "sharpEmojiCorners" to APPEARANCE, "silentRead" to CHAT,
     "channelNotes" to SERVERS_PROFILES, "readingAnchor" to CHAT,
     "swipeGuards" to CHAT, "hideReactions" to CHAT, "unreadDigest" to SERVERS_PROFILES, "linkSafety" to PRIVACY,
     "collapseCategories" to SERVERS_PROFILES, "quickPins" to CHAT,
@@ -116,7 +116,8 @@ private val knownRuntimeFeatures = linkedSetOf(
     "noMosaic", "silentRead", "channelNotes", "readingAnchor",
     "swipeGuards", "hideReactions", "unreadDigest", "linkSafety", "shareMediaAsFile", "originalQuality",
     "collapseCategories", "quickPins",
-    "voicePlayback", "hideIcymi", "messageRequests", "pollTools", "codecControl", "modView"
+    "voicePlayback", "hideIcymi", "messageRequests", "pollTools", "codecControl", "modView",
+    "sharpEmojiCorners"
 )
 /** Turns on a runtime feature from a patch kept in another file. */
 internal fun selectRuntimeFeature(key: String) { knownRuntimeFeatures += key; additionalSelections += key }
@@ -2165,6 +2166,10 @@ val lastSeen = bundledPlugin("lastSeen", "Local last seen tracker",
 @Suppress("unused")
 val noMosaic = bundledPlugin("noMosaic", "Disable media mosaic grid",
     "Client-only: Shows multiple photos and videos one per row instead of cropping them into a mosaic grid.")
+
+@Suppress("unused")
+val sharpEmojiCorners = bundledPlugin("sharpEmojiCorners", "Sharp emoji corners",
+    "Client-only: Custom and animated (Nitro) emojis in chat are drawn with sharp corners instead of rounded ones. Only how this phone draws them; the emoji images themselves never change. Thanks to @itserenx for the suggestion (#23).")
 
 @Suppress("unused")
 val shareMediaAsFile = bundledPlugin("shareMediaAsFile", "Share media as file",

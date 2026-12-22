@@ -126,7 +126,7 @@ internal val logBars = methodCheck { _, m ->
 
 /** Reads the recipe from the one bar that builds the new message button, or null. */
 internal fun resolveMessageLogButtonRecipe(classes: Iterable<ClassDef>): MessageLogButtonRecipe? {
-    val byType = classes.associateBy { it.type }
+    val byType = classes.classesByType()
     val bar = logBars.methods(classes).singleOrNull() ?: return null
     val barClass = byType[bar.definingClass] ?: return null
     // The bar's tap handler gets each button's id second, and the new message button's id is one it knows.

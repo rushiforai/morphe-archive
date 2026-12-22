@@ -61,6 +61,7 @@ import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
@@ -608,7 +609,7 @@ public final class LocketTimer {
         overlay.setClickable(true);
         overlay.setFocusable(true);
         overlay.setFocusableInTouchMode(true);
-        overlay.setContentDescription("Self-timer countdown active. Tap anywhere or press Back to cancel");
+        overlay.setContentDescription(LocketStrings.t("locket.self_timer_countdown_active_tap_anywhere_or_press_back_to_cancel"));
         overlay.setOnClickListener(v -> cancelCountdown(activity));
 
         int dialSizePx = LocketUiKit.dp(density, DIAL_SIZE_DP);
@@ -724,7 +725,9 @@ public final class LocketTimer {
                     display.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                             computeCountdownTextSizePx(secsLeft, density, fontScale));
                     display.setText(String.valueOf(secsLeft));
-                    display.setContentDescription(secsLeft + (secsLeft == 1 ? " second" : " seconds"));
+                    display.setContentDescription(secsLeft == 1
+                            ? LocketStrings.t("locket.cd_one_second")
+                            : LocketStrings.t("locket.cd_d_seconds", secsLeft));
                     performSafeHaptic(overlay, HapticFeedbackConstants.CLOCK_TICK);
                     if (animationsEnabled) {
                         display.animate().cancel();
@@ -760,7 +763,7 @@ public final class LocketTimer {
         pill.setFocusable(true);
         pill.setMinimumWidth(touchPx);
         pill.setMinimumHeight(touchPx);
-        pill.setContentDescription("Cancel self-timer countdown");
+        pill.setContentDescription(LocketStrings.t("locket.cancel_self_timer_countdown"));
         LocketUiKit.setButtonRole(pill);
 
         GradientDrawable shape = LocketUiKit.roundedRect(COLOR_CANCEL_BG, radius, strokePx, COLOR_CANCEL_STROKE);
@@ -778,7 +781,7 @@ public final class LocketTimer {
         pill.addView(closeIcon, iconLp);
 
         TextView label = new TextView(activity);
-        label.setText("Cancel");
+        label.setText(LocketStrings.t("locket.cancel"));
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
         label.setTypeface(LocketFonts.brandSemiBold(activity));
         label.setTextColor(LocketUiKit.COLOR_TEXT_PRIMARY);

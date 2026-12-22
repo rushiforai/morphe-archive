@@ -1,11 +1,11 @@
 package me.toidicakhia.patches.gnav.watch
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -62,7 +62,7 @@ internal object SettingsLoadFingerprint : Fingerprint(
 )
 
 @Suppress("unused")
-val gnavUnlockMiFitnessPatch = bytecodePatch(
+val gnavUnlockMiFitnessPatch = patch(
     name = "Unlock Mi Fitness host & watch models",
     description = "Allows modded or alternate-signed Mi Fitness hosts, removes the Xiaomi/Redmi watch model blocklist, and optionally defaults hidden Mi Fitness tools to enabled.",
     default = true,

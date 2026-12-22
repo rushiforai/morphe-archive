@@ -120,6 +120,79 @@ public class PictureInPictureHoldTest {
     }
 
     @Test
+    public void aPreloadedPlayerPausingDoesNotCancelTheVisibleInlineStart() {
+        PictureInPicture.playerPlaying(player);
+        PictureInPicture.playerPlaying(other);
+        PictureInPicture.playerPaused(other);
+        assertTrue(PictureInPicture.pendingInline(player));
+        assertFalse(PictureInPicture.pendingInline(other));
+        PictureInPicture.armed(screen, other, null);
+        assertFalse(PictureInPicture.pendingInline(player));
+    }
+
+    private enum WindowTrigger { ACTIVITY_PAUSED, ACTIVITY_PAUSING, AUDIO_FOCUS_LOST, BY_USER }
+
+    @Test
+    public void onlyThePlayingInlineVideoSkipsTheStoryPauseDuringWindowEntry() {
+        Object params = new Object();
+        PictureInPicture.InlineEntry entry = new PictureInPicture.InlineEntry(player, params);
+        WindowTrigger request = WindowTrigger.ACTIVITY_PAUSED;
+        assertFalse(entry.keeps(other, params, request, true, true));
+        assertFalse(entry.keeps(player, new Object(), request, true, true));
+        assertFalse(entry.keeps(player, params, request, false, true));
+        assertFalse(entry.keeps(player, params, request, true, false));
+        assertFalse(entry.keeps(player, params, WindowTrigger.AUDIO_FOCUS_LOST, true, true));
+        assertFalse(entry.keeps(player, params, WindowTrigger.BY_USER, true, true));
+        assertFalse(entry.keeps(player, params, WindowTrigger.ACTIVITY_PAUSING, true, true));
+        assertFalse(entry.keeps(player, params, "ACTIVITY_PAUSED", true, true));
+        assertFalse(entry.keeps(player, params, null, true, true));
+        assertTrue(entry.keeps(player, params, request, true, true));
+        Settings.PICTURE_IN_PICTURE_FROM_MENU.save(true);
+        assertFalse(entry.keeps(player, params, request, true, true));
+        Settings.PICTURE_IN_PICTURE_FROM_MENU.save(false);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse(entry.keeps(player, params, request, true, true));
+        PauseForTests.resume();
+        Settings.PICTURE_IN_PICTURE.save(false);
+        assertFalse(entry.keeps(player, params, request, true, true));
+    }
+
+    @Test
+    public void keepTheReelsScrubberMountedUnderTheFloatingPlayer() {
+        Object account = new Object();
+        Object[] args = new Object[11];
+        args[3] = account;
+        args[4] = player;
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        try {
+            assertTrue(ProgressBar.suppressForWindow(true, account));
+            PictureInPicture.armed(screen, player, args);
+            screen.inWindow = true;
+            assertFalse("the window must not unmount the bar", ProgressBar.suppressForWindow(true, account));
+            screen.inWindow = false;
+            assertFalse("the window flag can outlive the window", ProgressBar.suppressForWindow(true, account));
+            assertFalse(ProgressBar.suppressForWindow(false, account));
+            assertTrue(ProgressBar.suppressForWindow(true, new Object()));
+            assertTrue(ProgressBar.suppressForWindow(true, null));
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            assertTrue(ProgressBar.suppressForWindow(true, account));
+            PauseForTests.resume();
+            Settings.PICTURE_IN_PICTURE.save(false);
+            assertTrue(ProgressBar.suppressForWindow(true, account));
+            Settings.PICTURE_IN_PICTURE.save(true);
+            Settings.KEEP_PROGRESS_BAR.save(false);
+            assertTrue(ProgressBar.suppressForWindow(true, account));
+            Settings.KEEP_PROGRESS_BAR.save(true);
+            PictureInPicture.armed(screen, other, args);
+            assertTrue(ProgressBar.suppressForWindow(true, account));
+            PictureInPicture.armed(screen, player, null);
+            assertTrue(ProgressBar.suppressForWindow(true, account));
+        } finally {
+            Settings.KEEP_PROGRESS_BAR.resetToDefault();
+        }
+    }
+
+    @Test
     public void theArmedPlayerPausingHoldsAutoEnterUntilItPlays() {
         PictureInPicture.armed(screen, player, null);
         PictureInPicture.playerPaused(player);

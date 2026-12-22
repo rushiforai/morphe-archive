@@ -54,6 +54,11 @@ import dev.utaa.linimal.extension.i18n.LinimalText;
 /** LINE の設定画面に合わせた見た目で、Linimal の設定と適用状況を表示します。 */
 public final class LinimalSettingsActivity extends Activity {
     private static final String STATE_PAGE_PATH = "linimal.settings.page_path";
+    private static final String EXTRA_FROM_FONT_SETTINGS = "linimal.settings.from_font_settings";
+
+    public static Intent fontSettingsIntent(Context context) {
+        return new Intent(context, LinimalSettingsActivity.class).putExtra(EXTRA_FROM_FONT_SETTINGS, true);
+    }
     private static final String KEEP_UNREAD_AFTER_SEND_TITLE = "送信後も既読をつけない";
     private static final String KEEP_UNREAD_AFTER_SEND_SUMMARY =
             "既読をつけずに開いたトークで、メッセージを送っても既読をつけません。"
@@ -81,8 +86,9 @@ public final class LinimalSettingsActivity extends Activity {
     private PatchStatus customFontPatchStatus;
     private LinearLayout customFontFileRow;
     private TextView customFontFileSummary;
-    /** 取り込みは別スレッドで行うため、画面を描き直しても状態を保ちます。 */
-    private boolean customFontImporting;
+    private CustomFontPreview customFontPreview;
+    private TextView restartAction;
+    private FontImportTask fontImport;
 
     private static final class FeatureRow {
         private final FeatureCatalog.Entry entry;
@@ -113,10 +119,39 @@ public final class LinimalSettingsActivity extends Activity {
 
         // patch status は LinimalConfig が初期化時に読んだ結果を共有し、hook の判定と表示を一致させます。
         patchStatusResult = LinimalConfig.get().getPatchStatusResult();
+        boolean fromFonts = getIntent().getBooleanExtra(EXTRA_FROM_FONT_SETTINGS, false);
         if (savedInstanceState != null) {
-            navigation.restore(savedInstanceState.getStringArray(STATE_PAGE_PATH));
+            navigation.restore(savedInstanceState.getStringArray(STATE_PAGE_PATH), fromFonts);
+        } else if (fromFonts) {
+            navigation.openFromFontSettings();
+        }
+        if (getLastNonConfigurationInstance() instanceof FontImportTask) {
+            fontImport = (FontImportTask) getLastNonConfigurationInstance();
         }
         renderCurrentPage();
+    }
+
+    @Override
+    public Object onRetainNonConfigurationInstance() {
+        return fontImport;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (fontImport != null) {
+            fontImport.attach(this::onCustomFontImported);
+        } else if (customFontPreview != null) {
+            renderRuntimeConfig();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        if (fontImport != null) {
+            fontImport.detach();
+        }
+        super.onPause();
     }
 
     @Override
@@ -127,6 +162,7 @@ public final class LinimalSettingsActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        clearRenderedReferences();
         unregisterSystemBackCallback();
         super.onDestroy();
     }
@@ -246,6 +282,11 @@ public final class LinimalSettingsActivity extends Activity {
         customFontPatchStatus = null;
         customFontFileRow = null;
         customFontFileSummary = null;
+        if (customFontPreview != null) {
+            customFontPreview.clear();
+            customFontPreview = null;
+        }
+        restartAction = null;
     }
 
     private void addRootPage(LinearLayout parent) {
@@ -340,6 +381,15 @@ public final class LinimalSettingsActivity extends Activity {
 
         if (!hasEntry) {
             addUnavailableFeatureMessage(parent, LinimalText.t("このページで利用できる機能はありません。"));
+        } else {
+            // 「あとで」を選んだ後や起動要求が失敗したときも、設定を変え直さずに再試行できます。
+            restartAction = createText(LinimalText.t("再起動して反映"), 16, palette.accentText);
+            restartAction.setPadding(dp(20), dp(12), dp(20), dp(12));
+            restartAction.setMinHeight(dp(52));
+            restartAction.setGravity(Gravity.CENTER_VERTICAL);
+            restartAction.setBackground(rowRipple());
+            restartAction.setOnClickListener(view -> AppRestarter.confirm(this));
+            parent.addView(restartAction, matchWidth());
         }
     }
 
@@ -412,6 +462,8 @@ public final class LinimalSettingsActivity extends Activity {
             }
         });
         customFontFileRow = row;
+        customFontPreview = new CustomFontPreview(this, palette);
+        parent.addView(customFontPreview, matchWidth());
         return true;
     }
 
@@ -434,26 +486,16 @@ public final class LinimalSettingsActivity extends Activity {
             return;
         }
         Uri uri = data.getData();
-        if (uri == null || customFontImporting) {
+        if (uri == null || fontImport != null) {
             return;
         }
-        customFontImporting = true;
+        // onActivityResult のあとに来る onResume で、表示中の画面だけが結果を受け取ります。
+        fontImport = new FontImportTask(getApplicationContext(), uri);
         renderRuntimeConfig();
-        Context application = getApplicationContext();
-        new Thread(() -> {
-            CustomFontFiles.ImportResult result;
-            try {
-                result = CustomFontFiles.importFont(application, uri);
-            } catch (RuntimeException exception) {
-                result = CustomFontFiles.ImportResult.READ_FAILED;
-            }
-            CustomFontFiles.ImportResult finished = result;
-            runOnUiThread(() -> onCustomFontImported(finished));
-        }, "linimal-custom-font-import").start();
     }
 
     private void onCustomFontImported(CustomFontFiles.ImportResult result) {
-        customFontImporting = false;
+        fontImport = null;
         if (isFinishing() || isDestroyed()) {
             return;
         }
@@ -462,7 +504,7 @@ public final class LinimalSettingsActivity extends Activity {
         LinimalConfig config = LinimalConfig.get();
         if (result == CustomFontFiles.ImportResult.OK
                 && config.getRuntimeHealth() == LinimalConfigHealth.OK
-                && config.isCustomFontEnabled()) {
+                && config.isSuppressionEnabled(LinimalFeature.CUSTOM_FONT)) {
             AppRestarter.confirm(this);
         }
     }
@@ -633,6 +675,13 @@ public final class LinimalSettingsActivity extends Activity {
         renderKeepUnreadAfterSendConfig(config, health);
         renderReadReceiptConfig(config, health);
         renderCustomFontFileConfig(health);
+        if (restartAction != null) {
+            boolean replaced = CustomFontFiles.importRevision() > 0
+                    && config.isSuppressionEnabled(LinimalFeature.CUSTOM_FONT);
+            boolean pending = config.isAnyRestartPending() || replaced;
+            restartAction.setVisibility(health == LinimalConfigHealth.OK && pending && fontImport == null
+                    ? View.VISIBLE : View.GONE);
+        }
     }
 
     private void renderCustomFontFileConfig(LinimalConfigHealth health) {
@@ -640,19 +689,18 @@ public final class LinimalSettingsActivity extends Activity {
             return;
         }
         boolean available = customFontPatchStatus == PatchStatus.OK && health == LinimalConfigHealth.OK;
-        customFontFileRow.setEnabled(available && !customFontImporting);
+        customFontFileRow.setEnabled(available && fontImport == null);
         customFontFileSummary.setTextColor(available ? palette.secondaryText : palette.statusError);
-        if (!available) {
-            customFontFileSummary.setText(unavailableSummary(customFontPatchStatus, health));
-            return;
-        }
-        if (customFontImporting) {
-            customFontFileSummary.setText(LinimalText.t("取り込んでいます…"));
-            return;
-        }
-        if (!CustomFontFiles.hasFont(this)) {
-            customFontFileSummary.setText(LinimalText.t(
-                    "未選択です。TrueType（.ttf）か OpenType（.otf）を選べます。"));
+        if (!available || fontImport != null || !CustomFontFiles.hasFont(this)) {
+            customFontPreview.clear();
+            if (!available) {
+                customFontFileSummary.setText(unavailableSummary(customFontPatchStatus, health));
+            } else if (fontImport != null) {
+                customFontFileSummary.setText(LinimalText.t("取り込んでいます…"));
+            } else {
+                customFontFileSummary.setText(LinimalText.t(
+                        "未選択です。TrueType（.ttf）か OpenType（.otf）を選べます。"));
+            }
             return;
         }
         File file = CustomFontFiles.fontFile(this);
@@ -664,6 +712,9 @@ public final class LinimalSettingsActivity extends Activity {
             summary = summary + "\n" + LinimalText.t(
                     "LINE の起動が続けて止まったため、取り込んだフォントを使うのを止めています。ファイルを選び直すと再開します。");
             customFontFileSummary.setTextColor(palette.statusError);
+            customFontPreview.clear();
+        } else {
+            customFontPreview.showImportedFont();
         }
         customFontFileSummary.setText(summary);
     }

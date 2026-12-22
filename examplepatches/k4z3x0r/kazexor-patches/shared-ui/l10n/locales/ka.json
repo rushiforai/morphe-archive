@@ -116,7 +116,7 @@
   "about_installed": "დაინსტალირებულია",
   "about_changelog_heading": "ინტეგრირებული ცვლილებების ჟურნალი",
   "about_oss_heading": "ღია კოდის ატრიბუცია",
-  "about_oss_body": "შექმნილია Morphe Patcher-ის (GPL-3.0) ბაზაზე. Aurora X0R Design System არის ორიგინალი 100% Root-ის გარეშე UI ძრავა. რეპოზიტორია: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · GitHub პროექტი და ვერსიები: %1$s",
   "lang_title": "ენა და რეგიონი",
   "lang_subtitle": "%1$d დამოწმებული ენა • RTL მხარდაჭერა",
   "lang_search_hint": "ენის, დამწერლობის ან კოდის ძიება...",

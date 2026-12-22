@@ -1,7 +1,7 @@
 package me.toidicakhia.patches.locket
 
-import app.morphe.patcher.patch.Option
-import app.morphe.patcher.patch.OptionException
+import app.morphe.patcher.patch.*
+
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c

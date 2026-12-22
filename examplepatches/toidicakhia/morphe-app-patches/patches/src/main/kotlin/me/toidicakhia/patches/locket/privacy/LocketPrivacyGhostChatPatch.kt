@@ -20,11 +20,12 @@
 
 package me.toidicakhia.patches.locket.privacy
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -48,7 +49,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val GHOST_MODE = "Lme/toidicakhia/extension/locket/privacy/LocketGhostMode;"
 
 @Suppress("unused")
-val locketPrivacyGhostChatPatch = bytecodePatch(
+val locketPrivacyGhostChatPatch = patch(
     name = "Ghost mode for chat",
     description = "Stops Locket from telling the other person that you read their chat " +
         "messages, with a live manual Mark-as-Read eye button in the Chat header. " +

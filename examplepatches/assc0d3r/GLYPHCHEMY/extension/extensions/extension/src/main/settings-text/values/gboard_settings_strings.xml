@@ -1370,6 +1370,8 @@
     <string name="gboard_patches_custom_sounds_title">Custom key sounds</string>
     <string name="gboard_patches_custom_sounds_volume_title">Custom sound volume</string>
         <string name="gboard_patches_custom_section">Custom Tweaks</string>
+        <string name="gboard_patches_custom_settings_title">Custom Settings</string>
+        <string name="gboard_patches_custom_settings_summary">Swipe Selection, Favemoji, digit snippets and flag overrides</string>
         <string name="gboard_patches_custom_swipe_selection_title">Swipe Selection</string>
         <string name="gboard_patches_custom_swipe_selection_summary">Swipe across the keyboard to select text and move the cursor</string>
         <string name="gboard_patches_custom_swipe_selection_section">Swipe Selection</string>

@@ -342,6 +342,50 @@ val keepAudioPlayingPatch = patch(
 
 */
 
+private object AppIconMonitorFingerprint : Fingerprint(
+    definingClass = "Lcom/x/appicon/impl/i;",
+    name = "emit",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;", "Lkotlin/coroutines/Continuation;"),
+)
+
+@Suppress("unused")
+val unlockAppIconsPatch = patch(
+    name = "Unlock app icons",
+    description = "Use the X Premium custom app icons without a subscription. The chosen icon is no longer reset to default for non-subscribers, and no analytics event is sent when you change it. Pick the icon in Piko settings > Swipe Patches > Video viewer > App icon (needs the Patch settings patch).",
+    default = true
+) {
+    compatibleWith(COMPATIBILITY_X)
+
+    execute {
+        // The monitor that resets the icon for non-subscribers: return Unit at once.
+        AppIconMonitorFingerprint.method.addInstructions(
+            0,
+            """
+                sget-object v0, Lkotlin/Unit;->a:Lkotlin/Unit;
+                return-object v0
+            """
+        )
+
+        // Silence the APP_ICON_UPDATED analytics event in the apply method.
+        var silenced = 0
+        classDefForEach { classDef ->
+            if (classDef.type != "Lcom/x/appicon/impl/f;") return@classDefForEach
+            for (method in mutableClassDefBy(classDef).methods) {
+                val instructions = method.implementation?.instructions?.toList() ?: continue
+                for ((index, instruction) in instructions.withIndex()) {
+                    val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                    if (ref.definingClass == "Lcom/x/scribing/analytics/d;" && ref.name == "c") {
+                        method.replaceInstruction(index, "nop")
+                        silenced++
+                    }
+                }
+            }
+        }
+        check(silenced > 0) { "Unlock app icons: analytics call not found in this X version" }
+    }
+}
+
 private object LeaseAcquireFingerprint : Fingerprint(
     definingClass = "Lcom/x/audiofocus/e;",
     name = "b",
@@ -459,6 +503,8 @@ private val SETTINGS_STRINGS = linkedMapOf(
     "swipepatches_rotation_summary" to "Fullscreen landscape follows how the phone is held",
     "swipepatches_audio_title" to "Keep audio playing",
     "swipepatches_audio_summary" to "Do not take audio focus from other apps or stop when they play audio",
+    "swipepatches_app_icon_title" to "App icon",
+    "swipepatches_app_icon_summary" to "Change the X app icon (Premium icons included)",
     "swipepatches_group_account_title" to "Account",
     "swipepatches_group_account_summary" to "Move your signed-in account between profiles or devices",
     "swipepatches_export_token_title" to "Export login token",

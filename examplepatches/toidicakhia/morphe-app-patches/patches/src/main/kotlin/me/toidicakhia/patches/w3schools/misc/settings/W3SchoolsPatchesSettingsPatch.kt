@@ -1,9 +1,9 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/settings/W3SchoolsPatchesSettingsPatch.kt
 package me.toidicakhia.patches.w3schools.misc.settings
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.rawResourcePatch
 import me.toidicakhia.patches.shared.option.textOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
@@ -193,7 +193,7 @@ internal fun w3schoolsSettingsModalPostProcessor(menuTitle: String = "W3Schools 
     }
 
 @Suppress("unused")
-val w3schoolsPatchesSettingsPatch = rawResourcePatch(
+val w3schoolsPatchesSettingsPatch = patch(
     name = PATCH_NAME,
     description = "Adds a \"W3Schools patches\" menu in Profile -> Settings, matching the app UI, to turn installed runtime patches and sub-options on/off grouped by category, plus Export/Import backup and Debug info.",
     default = true,
@@ -223,7 +223,7 @@ val w3schoolsPatchesSettingsPatch = rawResourcePatch(
         val initialMaster = startEnabled ?: true
         val resolvedTitle = menuTitle
 
-        CssWorkspace.ensureAkiraUiStyles(this)
+        CssWorkspace.ensureAkiraUiStyles()
         JsChunkWorkspace.configureRuntime(startEnabled = initialMaster)
         JsChunkWorkspace.registerPostProcessor(PATCH_NAME, w3schoolsSettingsModalPostProcessor(resolvedTitle))
     }

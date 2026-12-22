@@ -133,11 +133,11 @@ public final class ImageOcrTool {
     public static String bakedMessageAttachField() { return "F1"; }
 
     public static boolean isEnabled(Context context) {
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.IMAGE_OCR_ENABLED, true);
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.IMAGE_OCR_ENABLED, false);
     }
 
     public static boolean isViewerButtonEnabled(Context context) {
-        return isEnabled(context) && ZaxorPrefs.bool(context, ZaxorPrefs.IMAGE_OCR_VIEWER_BUTTON, true);
+        return isEnabled(context) && ZaxorPrefs.bool(context, ZaxorPrefs.IMAGE_OCR_VIEWER_BUTTON, false);
     }
 
     public static final class VietQrInfo {

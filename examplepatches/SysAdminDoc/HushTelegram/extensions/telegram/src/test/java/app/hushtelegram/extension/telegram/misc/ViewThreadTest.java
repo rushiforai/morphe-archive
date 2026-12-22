@@ -81,4 +81,104 @@ public class ViewThreadTest {
         assertEquals(1, ViewThread.linked(1));
         assertFalse(HookStatus.missing(FamilyNames.MESSAGE_MENU_REPEAT).isEmpty());
     }
+
+    /** Minimal stand-ins matching Telegram's kept TLRPC public field names. */
+    private static final class FakeChat {
+        public boolean has_link;
+    }
+
+    private static final class FakeReplies {
+        public int replies;
+    }
+
+    private static final class FakeReplyHeader {
+        public int reply_to_top_id;
+        public int reply_to_msg_id;
+        public Object reply_to_peer_id;
+    }
+
+    private static final class FakeMessage {
+        public FakeReplies replies;
+        public FakeReplyHeader reply_to;
+    }
+
+    private static FakeChat chat(boolean hasLink) {
+        FakeChat chat = new FakeChat();
+        chat.has_link = hasLink;
+        return chat;
+    }
+
+    private static FakeMessage reply(int topId, int replyMsgId, Object replyPeer, int repliesCount) {
+        FakeMessage message = new FakeMessage();
+        if (repliesCount >= 0) {
+            message.replies = new FakeReplies();
+            message.replies.replies = repliesCount;
+        }
+        if (topId > 0 || replyMsgId > 0 || replyPeer != null) {
+            message.reply_to = new FakeReplyHeader();
+            message.reply_to.reply_to_top_id = topId;
+            message.reply_to.reply_to_msg_id = replyMsgId;
+            message.reply_to.reply_to_peer_id = replyPeer;
+        }
+        return message;
+    }
+
+    @Test public void repliesInOrdinarySupergroupsRedirectToThreadRootAndScrollToTappedReply() {
+        Settings.MESSAGE_MENU_VIEW_THREAD.save(true);
+        FakeChat plain = chat(false);
+
+        // Direct reply to thread root: reply_to_top_id == 0, reply_to_msg_id == root.
+        FakeMessage direct = reply(0, 100, null, -1);
+        assertEquals(100, ViewThread.threadId(plain, direct, 105));
+        assertEquals(105, ViewThread.scrollToId(plain, direct, 105));
+
+        // Nested reply: reply_to_top_id wins over reply_to_msg_id (even when quoting across chats).
+        FakeMessage nested = reply(100, 105, new Object(), 0);
+        assertEquals(100, ViewThread.threadId(plain, nested, 112));
+        assertEquals(112, ViewThread.scrollToId(plain, nested, 112));
+
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains("view thread redirected to root"));
+    }
+
+    @Test public void threadRootsLinkedGroupsCrossChatRepliesAndOffOrPausedKeepStockIds() {
+        FakeChat plain = chat(false);
+        FakeChat linked = chat(true);
+        FakeMessage direct = reply(0, 100, null, -1);
+
+        // Switch off keeps stock.
+        assertEquals(105, ViewThread.threadId(plain, direct, 105));
+        assertEquals(0, ViewThread.scrollToId(plain, direct, 105));
+
+        Settings.MESSAGE_MENU_VIEW_THREAD.save(true);
+        // Linked discussion group stays stock.
+        assertEquals(105, ViewThread.threadId(linked, direct, 105));
+        assertEquals(0, ViewThread.scrollToId(linked, direct, 105));
+
+        // Message that already has replies of its own stays stock.
+        FakeMessage root = reply(0, 50, null, 3);
+        assertEquals(100, ViewThread.threadId(plain, root, 100));
+        assertEquals(0, ViewThread.scrollToId(plain, root, 100));
+
+        // Cross-chat reply without reply_to_top_id stays stock.
+        FakeMessage crossChat = reply(0, 77, new Object(), -1);
+        assertEquals(105, ViewThread.threadId(plain, crossChat, 105));
+        assertEquals(0, ViewThread.scrollToId(plain, crossChat, 105));
+
+        // Standalone message without reply_to stays stock.
+        FakeMessage standalone = reply(0, 0, null, -1);
+        assertEquals(105, ViewThread.threadId(plain, standalone, 105));
+        assertEquals(0, ViewThread.scrollToId(plain, standalone, 105));
+
+        // Paused keeps stock.
+        PauseForTests.pause(HushTelegramPause.Reason.SWITCH);
+        assertEquals(105, ViewThread.threadId(plain, direct, 105));
+        assertEquals(0, ViewThread.scrollToId(plain, direct, 105));
+        PauseForTests.resume();
+
+        // Missing capability keeps stock.
+        PatchFamilyForTests.installed();
+        assertEquals(105, ViewThread.threadId(plain, direct, 105));
+        assertEquals(0, ViewThread.scrollToId(plain, direct, 105));
+    }
 }

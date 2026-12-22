@@ -14,7 +14,6 @@
 package app.morphe.patches.pinterest.misc.extension
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.RegisterLiveness
@@ -49,7 +48,7 @@ class InjectionRegistersTest {
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
             ImmutableMethodImplementation(registers, emptyList(), null, null),
         ),
-    ).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+    ).apply { addInstructions(0, body.trimIndent()) }
 
     private fun method(registers: Int, instructions: List<Instruction>, tryBlock: ImmutableTryBlock? = null, params: List<String> = emptyList()) =
         MutableMethod(

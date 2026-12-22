@@ -7,7 +7,6 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.template.patches.mydialog.HOOKS
 import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY
-import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY_PROD
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -37,7 +36,7 @@ val myDialogSettingsPatch = patch(
     default = true,
 ) {
     category("Settings")
-    compatibleWith(MYDIALOG_COMPATIBILITY, MYDIALOG_COMPATIBILITY_PROD)
+    compatibleWith(MYDIALOG_COMPATIBILITY)
     extendWith("extensions/extension.mpe")
 
     execute {

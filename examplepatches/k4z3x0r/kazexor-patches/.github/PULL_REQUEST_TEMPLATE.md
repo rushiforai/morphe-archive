@@ -9,7 +9,7 @@
 
 ## 🧠 Nguyên Nhân Gốc & Thiết Kế / Root Cause & Implementation
 
-<!-- Giải thích LÝ DO cần thay đổi, nguyên nhân gốc (nếu sửa lỗi) và hướng thiết kế Clean-Room. -->
+<!-- Giải thích LÝ DO cần thay đổi, nguyên nhân gốc (nếu sửa lỗi) và hướng triển khai. -->
 
 -
 
@@ -23,7 +23,7 @@
 - [ ] **An Toàn Bytecode & API 26+:** Đã bảo vệ hook `RETURN_VOID` (`ReturnVoidSafety` / `ReturnHookSafety`), tách API 28–35+ vào lớp `Api28`..`Api33`
 - [ ] **Smart Defaults & Zero Dead Controls:** Nút nổi `X0R` mặc định TẮT, mọi nút trong Aurora Hub đều khóa theo `isApplied(...)`/bitmask, công tắc hoàn nguyên sạch khi TẮT
 - [ ] **Nhắm Đúng Nhánh `dev` (`dev`-First):** PR phát triển nhắm thẳng vào nhánh **`dev`** (không commit trực tiếp lên `main`)
-- [ ] **100% Clean-Room & GPL-3.0 §7(b)/(c):** Không sao chép mã bên thứ ba trái phép; ghi công nguồn hợp lệ đầy đủ trong `NOTICE` & `docs/UPSTREAM.md`
+- [ ] **Bản quyền & Ghi công GPL-3.0 §4/§5(a):** Giữ nguyên copyright/license gốc, ghi `Modified by` trên file phái sinh, và cập nhật `NOTICE` & `docs/provenance-registry.json`
 - [ ] **Không Chứa Tệp Nhạy Cảm:** Không commit APK/APKM/XAPK, keystore, khóa riêng tư, `.env` hay token
 
 ---

@@ -70,9 +70,17 @@ billing code (`ag0.g1`, including the `z(SharedPreferences)` freshness helper). 
 use instruction shapes rather than obfuscated names wherever possible: the static gate stays
 fully structural (instance + static boolean reads, then a static `(Context)Z` call, pinned to
 the `()Z` public-final-static shape — verified to match `ve0.l1.b()` exactly once under
-`--validate`, where earlier ports pinned the field and grant descriptors). The consent
-fingerprint still anchors on the `oj0/l` region call plus the Korea preferences string, so
-re-resolve that one when the obfuscation moves the region helper again.
+`--validate`, where earlier ports pinned the field and grant descriptors).
+
+Issue #174 reported a 9.0.8 build where the consent fingerprint failed to match while the other
+Nova patches applied. The fingerprint was still pinning the country/region helper
+`Loj0/l;c(Context)` and the `Lcom/teslacoilsw/launcher/preferences/Pref3;j()` descriptor; it now
+anchors on the `korea_analytics_consent` literal plus JDK calls (`java.lang.Enum.ordinal()` before
+the string and `java.lang.Boolean.booleanValue()` after it), which still resolves uniquely on the
+APKMirror 9.0.8 APK and survives an obfuscation mapping that renames the app's helpers. The issue
+reporter's UPM run logged prior low-memory exits, but the failure itself was a clean
+`PatchException` after 4.8 s, not an OOM: the fingerprint returned no match and the patcher
+completed normally.
 
 One naming detail matters for compatibility: Nova's `versionName` is literally
 `90800 (9.0.8)`, not `9.0.8`. Morphe compares the version name exactly, so
@@ -307,6 +315,23 @@ Toolchain: Morphe CLI **2.7.0** (2.8.0 update offered, not installed), bundle
     capture. `Manage Subscription` still appears as a settings row and was not opened. The
     Amplitude/network checks and the Hide apps gate were repeated; the Themes, local Nova Now
     cards and 20 s delayed re-check checks from the 9.0.7 record were not.
+
+#### Issue #174 fingerprint hardening
+
+Toolchain: Morphe CLI **2.8.0** (updated from 2.7.0), bundle `patches-1.22.5.mpp` rebuilt from
+the working tree, JDK 21, `ANDROID_HOME=~/Android/Sdk`.
+
+- `./gradlew :patches:buildAndroid` passed, including `checkAndroidApi`.
+- The default set (`Disable telemetry`, `Enable Prime`, `Remove internet & tracking
+  permissions`) applied to the stock 9.0.8 APK with `--validate` (`Changed 7 of 57221 classes
+  to mutable`); the structural consent fingerprint resolved exactly once. Patched DEX read back:
+  `le0.e.V()` starts with `const/4 v0, 0x1; return v0`, and the signer is the project key
+  (`07c15a63…`). Output:
+  `out/nova-9.0.8-issue174-defaults.apk` / `out/apply-issue174-defaults.json`.
+- Static-only re-check: no emulator or device install was run for this fingerprint-only change.
+  The issue reporter's UPM log showed previous low-memory exits, but the failing run itself
+  completed with `PatchException: Failed to match the fingerprint…ConsentNotGrantedFingerprint`
+  in 4.8 s — an ordinary no-match, not an OOM kill.
 
 ### 9.0.7 (retained rollback target)
 

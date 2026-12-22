@@ -36,7 +36,7 @@ final class OwnFont {
     /** The saved move, held to the steps the settings offer. */
     static int shift(SharedPreferences prefs) {
         int shift = prefs.getInt(SHIFT_KEY, 0);
-        return Math.abs(shift) > FontFile.SHIFT_MOST ? 0 : shift;
+        return shift < -FontFile.SHIFT_MOST || shift > FontFile.SHIFT_MOST ? 0 : shift;
     }
 
     /**

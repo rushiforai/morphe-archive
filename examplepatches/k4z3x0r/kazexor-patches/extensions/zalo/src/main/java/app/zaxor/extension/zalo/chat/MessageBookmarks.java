@@ -130,7 +130,7 @@ public final class MessageBookmarks {
     }
 
     public static boolean isEnabled(Context context) {
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.MESSAGE_BOOKMARKS, true);
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.MESSAGE_BOOKMARKS, false);
     }
 
     /** Pure JSON serializer/parser helpers for unit tests and SettingsBackup. */
@@ -379,7 +379,9 @@ public final class MessageBookmarks {
             @Override
             public boolean handleClick(int itemId, Object menuView, Context context, Object message, Object chatSession) {
                 if (itemId != MENU_ITEM_ID) return false;
-                if (context != null) {
+                Context safeCtx = context != null ? context : ZaloEnv.topActivity(null);
+                if (safeCtx == null) safeCtx = ZaloEnv.appContext(Patch.MESSAGE_BOOKMARKS);
+                if (safeCtx != null) {
                     String text = MessageMenuRegistry.extractText(message);
                     if (text != null && !text.trim().isEmpty()) {
                         String key = MessageMenuRegistry.extractMessageKey(message);
@@ -387,13 +389,32 @@ public final class MessageBookmarks {
                         String sender = MessageMenuRegistry.extractSenderName(message);
                         if (sender.isEmpty()) sender = MessageMenuRegistry.extractSenderUid(message);
                         long ts = MessageMenuRegistry.extractTimestamp(message);
-                        boolean added = toggle(context, new Entry(key, convId, sender, text.trim(), ts, System.currentTimeMillis()));
-                        boolean vi = ZaloEnv.isVietnamese(Patch.MESSAGE_BOOKMARKS, context);
-                        Toast.makeText(context,
-                            added
-                                ? (vi ? "Đã lưu vào Kho tin nhắn đánh dấu" : "Saved to Message Bookmarks")
-                                : (vi ? "Đã gỡ khỏi Kho tin nhắn đánh dấu" : "Removed from Message Bookmarks"),
-                            Toast.LENGTH_SHORT).show();
+                        boolean added = toggle(safeCtx, new Entry(key, convId, sender, text.trim(), ts, System.currentTimeMillis()));
+                        boolean vi = ZaloEnv.isVietnamese(Patch.MESSAGE_BOOKMARKS, safeCtx);
+                        final Context toastCtx = safeCtx;
+                        final String msg = added
+                            ? (vi ? "Đã lưu vào Kho tin nhắn đánh dấu" : "Saved to Message Bookmarks")
+                            : (vi ? "Đã gỡ khỏi Kho tin nhắn đánh dấu" : "Removed from Message Bookmarks");
+                        Runnable show = () -> Toast.makeText(toastCtx, msg, Toast.LENGTH_SHORT).show();
+                        if (Looper.myLooper() == Looper.getMainLooper()) {
+                            show.run();
+                        } else {
+                            new Handler(Looper.getMainLooper()).post(show);
+                        }
+                    } else {
+                        ZaxorLog.swallowedOnce(
+                            Patch.MESSAGE_BOOKMARKS,
+                            TAG,
+                            "bookmark click had empty text (msg=" + (message == null ? "null" : message.getClass().getName()) + ")",
+                            new IllegalStateException("empty message text")
+                        );
+                        final Context toastCtx = safeCtx;
+                        final boolean vi = ZaloEnv.isVietnamese(Patch.MESSAGE_BOOKMARKS, toastCtx);
+                        new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(
+                            toastCtx,
+                            vi ? "Không đọc được nội dung tin nhắn để đánh dấu" : "Could not read message text to bookmark",
+                            Toast.LENGTH_SHORT
+                        ).show());
                     }
                 }
                 return true;

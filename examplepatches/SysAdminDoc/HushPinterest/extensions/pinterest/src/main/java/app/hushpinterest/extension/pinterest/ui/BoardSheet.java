@@ -9,6 +9,7 @@ package app.hushpinterest.extension.pinterest.ui;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.widget.EditText;
 
 import androidx.annotation.Nullable;
 
@@ -17,6 +18,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import app.hushpinterest.extension.pinterest.settings.FamilyNames;
+import app.hushpinterest.extension.shared.Logger;
 import app.hushpinterest.extension.shared.ResourceType;
 import app.hushpinterest.extension.shared.ResourceUtils;
 import app.hushpinterest.extension.shared.Utils;
@@ -31,10 +33,12 @@ import app.hushpinterest.extension.shared.settings.StringSetting;
  * the sheet already fills the screen when it's all the way up. Both sizes make the box the screen's
  * height so the sheet sits at the bottom whatever its height. Full screen then makes the sheet the
  * box's height. Fit your boards makes it as tall as the header plus every row the list holds, Create
- * board's space included, each time the list lays out. It only grows while the sheet is open, so
- * typing in the search box doesn't make it jump around, except to drop a guess the list made
- * before it held every row (see {@link Fitter}). Pinterest's own height leaves the sheet
- * alone, for people who want the switch's other rows without the taller sheet.
+ * board's space included, each time the list lays out. While the search box holds text it only
+ * grows, so typing doesn't make it jump around. With the box empty and every row in view it takes
+ * the rows' real height, so a row that went away (the loading row once the last boards came) leaves
+ * no gap above Create board (#67), and it drops a guess the list made before it held every row
+ * (see {@link Fitter}). Pinterest's own height leaves the sheet alone, for people who want the
+ * switch's other rows without the taller sheet.
  */
 public final class BoardSheet {
     private BoardSheet() {}
@@ -182,15 +186,16 @@ public final class BoardSheet {
      * its scroll range is an estimate (the rows it laid out times how many there are), and with rows
      * of mixed heights it can run past the real one, as far as the whole screen (#48). So the layout
      * right after the sheet grew, once the list holds every row, takes the rows' real height even
-     * when it's lower. Any other time the sheet only grows.
+     * when it's lower. So does any layout that shows every row with the search box empty: a sheet
+     * kept at a height its rows no longer fill shows the difference as a gap between the last board
+     * and Create board, which Pinterest pins to the bottom of the screen (#67). While a search
+     * narrows the list the sheet only grows.
      */
     static final class Fitter implements View.OnLayoutChangeListener, Runnable {
         private final View sheet;
         private final View box;
         /** The tallest the rows have needed while this sheet was open. */
         private int tallest;
-        /** Whether the last run made the sheet taller, so this layout shows rows the list only estimated before. */
-        private boolean grew;
         private boolean posted;
 
         Fitter(View sheet, View box) {
@@ -212,18 +217,52 @@ public final class BoardSheet {
             posted = false;
             try {
                 int need = needed(sheet);
-                boolean exact = grew && holdsEveryRow(sheet);
-                grew = false;
+                boolean exact = holdsEveryRow(sheet) && !searching(scope(box));
                 if (need > 0) tallest = exact ? need : Math.max(tallest, need);
                 if (tallest <= 0) return;
                 int room = box.getHeight() - box.getPaddingTop() - box.getPaddingBottom() - margins(sheet);
                 if (room <= 0) return;
                 int height = Math.min(tallest, room);
-                grew = height > sheet.getHeight();
+                Logger.printDebug(() -> "List sheet fit: sheet " + sheet.getHeight() + ", rows need " + need
+                        + (exact ? " (measured)" : " (kept the tallest)") + ", room " + room + ", now " + height
+                        + ", rows end " + rowsEnd(sheet) + " above the sheet's bottom");
                 height(sheet, height);
             } catch (RuntimeException failure) {
                 HookStatus.threw(FamilyNames.EXPAND_BOARD_LIST, "list sheet fit", failure);
             }
+        }
+
+        /** The sheet's fragment view, which holds the search box as well as the sheet. */
+        private static View scope(View box) {
+            ViewParent parent = box.getParent();
+            return parent instanceof View ? (View) parent : box;
+        }
+
+        /** Whether a text field under [view] holds text, so the list shows only the boards that match. */
+        static boolean searching(View view) {
+            if (view instanceof EditText) return ((EditText) view).length() > 0;
+            if (!(view instanceof ViewGroup)) return false;
+            ViewGroup group = (ViewGroup) view;
+            for (int index = 0; index < group.getChildCount(); index++) {
+                if (searching(group.getChildAt(index))) return true;
+            }
+            return false;
+        }
+
+        /** How far the list's lowest row ends above the sheet's bottom, for the debug log, or -1. */
+        private static int rowsEnd(View sheet) {
+            View list = list(sheet);
+            if (!(list instanceof ViewGroup)) return -1;
+            ViewGroup rows = (ViewGroup) list;
+            int lowest = 0;
+            for (int index = 0; index < rows.getChildCount(); index++) {
+                lowest = Math.max(lowest, rows.getChildAt(index).getBottom());
+            }
+            int[] at = new int[2];
+            rows.getLocationInWindow(at);
+            int[] sheetAt = new int[2];
+            sheet.getLocationInWindow(sheetAt);
+            return sheetAt[1] + sheet.getHeight() - (at[1] + lowest);
         }
 
         /** Whether the sheet's list shows every row, with nothing to scroll either way, so its range is measured. */

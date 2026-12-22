@@ -39,7 +39,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: read
 
     steps:
       - name: Checkout
@@ -53,9 +52,6 @@ jobs:
           cache: 'gradle'
 
       - name: Run patch and extension unit tests
-        env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:test :extensions:extension:testDebugUnitTest --no-daemon
 
       - name: Run workflow script unit tests
@@ -68,7 +64,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: read
       security-events: write
 
     steps:
@@ -94,7 +89,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: read
       security-events: write
 
     steps:
@@ -114,15 +108,10 @@ jobs:
           languages: java-kotlin
           build-mode: manual
 
-      # The build needs credentials for https://maven.pkg.github.com/MorpheApp/registry,
-      # which CodeQL's autobuild does not provide, so the build runs manually.
       # CodeQL extracts Java/Kotlin while the compiler runs, so the Gradle build
       # cache must be bypassed: a cache hit replays compiled outputs without
       # invoking the compiler and leaves CodeQL with no code.
       - name: Build
-        env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew --no-daemon --no-build-cache :patches:classes :extensions:extension:compileDebugJavaWithJavac
 
       - name: Perform CodeQL Analysis
@@ -138,5 +127,4 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
     permissions:
       contents: write
-      packages: read
     uses: ./.github/workflows/dev-build.yml

@@ -12,6 +12,9 @@ import org.json.JSONObject;
  * open as albums: a missing album is looked up as an image.
  */
 public final class ImgurAlbums {
+    /** The most an Imgur reply may hold: a transport refuses a larger one, other than with IOException. */
+    public static final int MAX_REPLY_BYTES = 2 * 1024 * 1024;
+
     /** Imgur's API, {@code https://api.imgur.com/3/<path>}, sent the client ID; a fake in tests. */
     public interface Api {
         /** Imgur's reply, whatever its status. Throws only when there is none, such as for a lost connection. */

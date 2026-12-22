@@ -133,7 +133,7 @@ internal fun applyMaxVersionCode(root: Element, guardPackageName: String? = null
 }
 
 internal fun disablePlayStoreUpdatesResourcePatch(session: PlayStoreUpdatesSession,
-    guardPackageName: String? = null): ResourcePatch = resourcePatch {
+    guardPackageName: String? = null): Patch = patch {
     execute {
         session.reset()
 
@@ -165,7 +165,7 @@ internal fun disablePlayStoreUpdatesResourcePatch(session: PlayStoreUpdatesSessi
     }
 }
 
-internal fun BytecodePatchContext.applyDisablePlayStoreUpdatesBytecode(session: PlayStoreUpdatesSession,
+internal fun applyDisablePlayStoreUpdatesBytecode(session: PlayStoreUpdatesSession,
     packageName: String, mainActivityType: String, helperMethodPrefix: String) {
     val capturedVersionCode = session.originalVersionCode
     if (capturedVersionCode <= 0) {
@@ -278,12 +278,12 @@ internal fun BytecodePatchContext.applyDisablePlayStoreUpdatesBytecode(session: 
 internal fun disablePlayStoreUpdatesPatch(name: String, description: String, default: Boolean,
     compatibilities: List<Compatibility>, packageName: String, mainActivityType: String, helperMethodPrefix: String,
     category: String? = null,
-    extraDependencies: List<Patch<*>> = emptyList(), onlyWhenPackageMatches: Boolean = false): BytecodePatch {
+    extraDependencies: List<Patch> = emptyList(), onlyWhenPackageMatches: Boolean = false): Patch {
     val session = PlayStoreUpdatesSession()
     val resourceDependency = disablePlayStoreUpdatesResourcePatch(session = session,
         guardPackageName = if (onlyWhenPackageMatches) packageName else null)
 
-    return bytecodePatch(name = name, description = description, default = default) {
+    return patch(name = name, description = description, default = default) {
         compatibleWith(*compatibilities.toTypedArray())
         if (category != null) {
             category(category)

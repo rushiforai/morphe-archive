@@ -1451,6 +1451,116 @@ public class MessageLogAttachmentTest {
         assertTrue(Settings.hookErrors.isEmpty());
     }
 
+    @Test public void downloadUrlChecksRefuseNonHttpsUserinfoAndLoopbackHosts() throws Exception {
+        assertTrue(MessageLogAttachment.allowedDownloadUrl(new java.net.URL("https://scontent.xx.fbcdn.net/v/photo.jpg")));
+        assertFalse(MessageLogAttachment.allowedDownloadUrl(new java.net.URL("http://scontent.xx.fbcdn.net/v/photo.jpg")));
+        assertFalse(MessageLogAttachment.allowedDownloadUrl(new java.net.URL("https://user:pass@scontent.xx.fbcdn.net/v/photo.jpg")));
+        assertFalse(MessageLogAttachment.allowedDownloadUrl(new java.net.URL("https://127.0.0.1/secret")));
+        assertFalse(MessageLogAttachment.allowedDownloadUrl(new java.net.URL("https://127.0.0.2/secret")));
+        assertFalse(MessageLogAttachment.allowedDownloadUrl(new java.net.URL("https://0.0.0.0/secret")));
+        assertFalse(MessageLogAttachment.allowedDownloadUrl(new java.net.URL("https://localhost/secret")));
+        assertFalse(MessageLogAttachment.allowedDownloadUrl(new java.net.URL("https://localhost./secret")));
+        assertFalse(MessageLogAttachment.allowedDownloadUrl(new java.net.URL("https://[::1]/secret")));
+        assertFalse(MessageLogAttachment.allowedDownloadUrl(new java.net.URL("https://[0:0:0:0:0:0:0:1]/secret")));
+        assertFalse(MessageLogAttachment.allowedDownloadUrl(new java.net.URL("https://[::]/secret")));
+        assertFalse(MessageLogAttachment.allowedDownloadUrl(new java.net.URL("https://[::ffff:127.0.0.1]/secret")));
+        assertFalse(MessageLogAttachment.allowedDownloadUrl(new java.net.URL("https://10.0.0.1/secret")));
+        assertFalse(MessageLogAttachment.allowedDownloadUrl(new java.net.URL("https://169.254.169.254/latest/meta-data")));
+        assertFalse(MessageLogAttachment.allowedDownloadUrl(new java.net.URL("https://192.168.1.1/secret")));
+        assertFalse(MessageLogAttachment.allowedDownloadUrl(new java.net.URL("https://[fe80::1]/secret")));
+        assertFalse(MessageLogAttachment.allowedDownloadUrl(new java.net.URL("https://[fc00::1]/secret")));
+        assertFalse(MessageLogAttachment.allowedDownloadUrl(new java.net.URL("https://[::127.0.0.1]/secret")));
+        assertFalse(MessageLogAttachment.allowedDownloadUrl(new java.net.URL("https://[::ffff:0:127.0.0.1]/secret")));
+        assertFalse(MessageLogAttachment.allowedDownloadUrl(new java.net.URL("https://0x7f000001/secret")));
+        assertFalse(MessageLogAttachment.allowedDownloadUrl(new java.net.URL("https://127.0.0.0x1/secret")));
+        assertFalse(MessageLogAttachment.allowedDownloadUrl(new java.net.URL("https://10.0x0.0.1/secret")));
+        assertFalse(MessageLogAttachment.allowedRedirectHost("cdn.co.uk", "evil.co.uk"));
+        assertTrue(MessageLogAttachment.allowedRedirectHost("scontent.xx.fbcdn.net", "lookaside.fbsbx.com"));
+        assertNull(MessageLogAttachment.signed("https://localhost/a.jpg"));
+        assertNull(MessageLogAttachment.signed("https://user:pass@scontent.xx.fbcdn.net/a.jpg"));
+        assertEquals("https://scontent.xx.fbcdn.net/a.jpg", MessageLogAttachment.signed("https://scontent.xx.fbcdn.net/a.jpg"));
+        assertNull(MessageLogAttachment.get("http://127.0.0.1/secret"));
+        assertEquals(-1L, MessageLogAttachment.length("https://localhost/secret"));
+    }
+
+    @Test public void openCheckedEnforcesRedirects64BitLengthDisconnectAndRuntimeLogging() throws Exception {
+        MessageLogAttachment.ConnectionOpener saved = MessageLogAttachment.opener;
+        List<String> visited = new java.util.ArrayList<>();
+        java.util.concurrent.atomic.AtomicInteger disconnects = new java.util.concurrent.atomic.AtomicInteger();
+        try {
+            // 1. 307 + relative redirect within fbcdn.net -> 200 with 64-bit Content-Length (> Integer.MAX_VALUE)
+            long huge = 3_000_000_000L;
+            MessageLogAttachment.opener = url -> {
+                visited.add(url.toString());
+                return new java.net.HttpURLConnection(url) {
+                    @Override public void disconnect() { disconnects.incrementAndGet(); }
+                    @Override public boolean usingProxy() { return false; }
+                    @Override public void connect() {}
+                    @Override public int getResponseCode() {
+                        if (url.getPath().equals("/start")) return 307;
+                        if (url.getPath().equals("/hop")) return 308;
+                        return 200;
+                    }
+                    @Override public String getHeaderField(String name) {
+                        if (!"Location".equalsIgnoreCase(name)) return null;
+                        if (url.getPath().equals("/start")) return "/hop";
+                        if (url.getPath().equals("/hop")) return "https://video.xx.fbcdn.net/final";
+                        return null;
+                    }
+                    @Override public long getContentLengthLong() { return huge; }
+                    @Override public java.io.InputStream getInputStream() {
+                        return new java.io.ByteArrayInputStream(new byte[] {1, 2, 3});
+                    }
+                };
+            };
+            assertEquals(huge, MessageLogAttachment.length("https://scontent.xx.fbcdn.net/start"));
+            assertEquals(3, visited.size());
+            assertEquals(3, disconnects.get());
+            // get() rejects > MAX_VIDEO_BYTES via 64-bit getContentLengthLong() without wrapping to negative int
+            assertNull(MessageLogAttachment.get("https://scontent.xx.fbcdn.net/final"));
+
+            // 2. Cross-host redirect is refused
+            MessageLogAttachment.opener = url -> new java.net.HttpURLConnection(url) {
+                @Override public void disconnect() { disconnects.incrementAndGet(); }
+                @Override public boolean usingProxy() { return false; }
+                @Override public void connect() {}
+                @Override public int getResponseCode() { return 302; }
+                @Override public String getHeaderField(String name) {
+                    return "Location".equalsIgnoreCase(name) ? "https://evil.example/payload" : null;
+                }
+            };
+            assertNull(MessageLogAttachment.openChecked("https://scontent.xx.fbcdn.net/photo", "GET"));
+
+            // 3. Exceeding MAX_REDIRECTS is refused
+            MessageLogAttachment.opener = url -> new java.net.HttpURLConnection(url) {
+                @Override public void disconnect() { disconnects.incrementAndGet(); }
+                @Override public boolean usingProxy() { return false; }
+                @Override public void connect() {}
+                @Override public int getResponseCode() { return 302; }
+                @Override public String getHeaderField(String name) {
+                    return "Location".equalsIgnoreCase(name) ? "https://scontent.xx.fbcdn.net/loop" : null;
+                }
+            };
+            assertNull(MessageLogAttachment.openChecked("https://scontent.xx.fbcdn.net/loop", "GET"));
+
+            // 4. Connection is disconnected when getResponseCode() throws, and RuntimeException is logged privately
+            int beforeDisconnects = disconnects.get();
+            Settings.hookErrors.clear();
+            MessageLogAttachment.opener = url -> new java.net.HttpURLConnection(url) {
+                @Override public void disconnect() { disconnects.incrementAndGet(); }
+                @Override public boolean usingProxy() { return false; }
+                @Override public void connect() {}
+                @Override public int getResponseCode() { throw new IllegalStateException("unexpected"); }
+            };
+            assertNull(MessageLogAttachment.get("https://scontent.xx.fbcdn.net/boom"));
+            assertEquals("connection must be disconnected when getResponseCode throws", beforeDisconnects + 1, disconnects.get());
+            assertTrue("unexpected RuntimeException must be recorded in hookErrors", Settings.hookErrors.containsKey(MessageLog.KEY));
+        } finally {
+            MessageLogAttachment.opener = saved;
+            Settings.hookErrors.clear();
+        }
+    }
+
     /**
      * Messenger's own server for an encrypted chat's media: it answers a typed open with the first of the address's
      * tokens it holds a file for, and refuses a plain open, the way Messenger's does.

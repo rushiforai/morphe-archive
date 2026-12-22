@@ -94,7 +94,7 @@ public final class FeatureGateLabStore {
                 result.add(rule);
             }
         }
-        result.sort((left, right) -> Long.compare(right.updatedAtMs, left.updatedAtMs));
+        Collections.sort(result, (left, right) -> Long.compare(right.updatedAtMs, left.updatedAtMs));
         return result;
     }
 

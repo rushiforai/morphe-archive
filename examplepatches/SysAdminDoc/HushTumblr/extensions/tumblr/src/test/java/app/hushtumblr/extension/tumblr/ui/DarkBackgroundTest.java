@@ -13,6 +13,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.res.Resources;
 import android.util.TypedValue;
 
@@ -28,8 +29,12 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
 import java.util.EnumSet;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.hushtumblr.extension.shared.SettingsContextRule;
+import app.hushtumblr.extension.shared.Utils;
 import app.hushtumblr.extension.shared.diagnostics.HookStatus;
 import app.hushtumblr.extension.shared.settings.HushTumblrPause;
 import app.hushtumblr.extension.shared.settings.PauseForTests;
@@ -324,6 +329,43 @@ public class DarkBackgroundTest {
         String report = String.join("\n", HookStatus.report());
         assertTrue(report, report.contains("design colors read early 1"));
         assertFalse(report, report.contains("painted"));
+    }
+
+    /** A gray read on a second thread while the first works the answer out waits for it, not Tumblr's gray. */
+    @Test
+    public void aGrayReadWhileTheSetIsBeingDecidedGetsTheDecision() throws Exception {
+        Settings.DARK_BACKGROUND.save(true);
+        int page = standInStyle();
+        CountDownLatch entered = new CountDownLatch(1), release = new CountDownLatch(1);
+        AtomicBoolean armed = new AtomicBoolean();
+        Utils.setContext(new ContextWrapper(app()) {
+            @Override
+            public Resources getResources() {
+                if (armed.compareAndSet(true, false)) {
+                    entered.countDown();
+                    try {
+                        release.await(10, TimeUnit.SECONDS);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+                return super.getResources();
+            }
+        });
+        armed.set(true);
+        long[] first = new long[1], second = new long[1];
+        Thread deciding = new Thread(() -> first[0] = DarkBackground.designPage(PAGE_GRAY));
+        deciding.start();
+        assertTrue("the first read reached the decision", entered.await(10, TimeUnit.SECONDS));
+        Thread waiting = new Thread(() -> second[0] = DarkBackground.designPanel(PANEL_GRAY));
+        waiting.start();
+        long until = System.currentTimeMillis() + 10_000;
+        while (waiting.isAlive() && waiting.getState() != Thread.State.BLOCKED && System.currentTimeMillis() < until) Thread.sleep(5);
+        release.countDown();
+        deciding.join(10_000);
+        waiting.join(10_000);
+        assertEquals(DarkBackground.packed(page), first[0]);
+        assertEquals("the second thread's panel", DarkBackground.packed(DarkBackground.raised(page)), second[0]);
     }
 
     /** Only a solid color packed the plain way is a gray to swap: anything else goes back as it came. */

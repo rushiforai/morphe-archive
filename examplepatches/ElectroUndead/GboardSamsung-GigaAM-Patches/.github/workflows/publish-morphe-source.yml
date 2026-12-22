@@ -48,6 +48,16 @@ jobs:
           echo "skip=false" >> "${GITHUB_OUTPUT}"
           echo "Publishing source commit ${actual_sha}."
 
+      - name: Set up Python
+        if: steps.source.outputs.skip != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify release metadata (hard blocking gate)
+        if: steps.source.outputs.skip != 'true'
+        run: python3 scripts/verify_release.py
+
       - name: Verify Morphe package credentials
         if: steps.source.outputs.skip != 'true'
         env:

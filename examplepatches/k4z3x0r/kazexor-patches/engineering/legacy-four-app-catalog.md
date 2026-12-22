@@ -29,9 +29,9 @@ This guide summarizes the **4 applications** currently included in the KazeXor P
 | Application | Package | Patches | Declared Target Version | Classification | Detailed Docs |
 | :--- | :--- | ---: | :--- | :---: | :--- |
 | **Zalo** | `com.zing.zalo` | 20 | `26.12.01` | **A** | [Catalog](../docs/zalo/RESEARCH_AND_CATALOG.md) · [Tests](../docs/zalo/TEST_MATRIX_AND_NON_ROOT.md) · [All Patches](../PATCHES.md#zalo-comzingzalo) |
-| **Google Photos** | `com.google.android.apps.photos` | 19 | `8.3.0.1035852144` | **A** | [Catalog](../docs/photos/PATCH_CATALOG.md) · [Tests](../docs/photos/TEST_RESULTS.md) · [All Patches](../PATCHES.md#google-photos-comgoogleandroidappsphotos) |
+| **Google Photos** | `com.google.android.apps.photos` | 19 | `8.3.0.1035852144` | **A** | [Catalog](../docs/photos/PATCH_CATALOG.md) · [Tests](../docs/photos/TEST_RESULTS.md) · `All Patches` *(removed)* |
 | **Locket Widget** | `com.locket.Locket` | 65 | `2.2.3` | **A** | [All Patches](../PATCHES.md#locket-widget-comlocketlocket) |
-| **Netflix** | `com.netflix.mediaclient` | 14 | `9.95.0 build 3 74836` | **A** *(clean-room `libkxguard.so`)* | [Tests](../docs/netflix/TEST_RESULTS.md) · [All Patches](../PATCHES.md#netflix-comnetflixmediaclient) |
+| **Netflix** | `com.netflix.mediaclient` | 14 | `9.95.0 build 3 74836` | **A** *(clean-room `libkxguard.so`)* | [Tests](../docs/netflix/TEST_RESULTS.md) · `All Patches` *(removed)* |
 
 ## Removed Applications (Historical Consolidation)
 

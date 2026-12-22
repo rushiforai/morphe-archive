@@ -267,6 +267,7 @@ final class ChatSettings {
 
     private void pick(String title, CharSequence[] labels, int checked, java.util.function.IntConsumer selected) {
         if (question != null) question.dismiss();
+        SoftKeyboard.hide(activity);
         question = new AlertDialog.Builder(activity)
                 .setTitle(string(activity, title))
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
@@ -316,6 +317,7 @@ final class ChatSettings {
 
     private void ask(String title, String message, String action, Runnable yes, Runnable no) {
         boolean[] accepted = {false};
+        SoftKeyboard.hide(activity);
         question = new AlertDialog.Builder(activity)
                 .setTitle(string(activity, title))
                 .setMessage(string(activity, message))

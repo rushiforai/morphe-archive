@@ -1,8 +1,9 @@
 package me.toidicakhia.patches.vtvgo
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -21,7 +22,7 @@ private const val KEEP_SCREEN_ON_METHOD = "vtvgoKeepScreenOn"
  * helper with its own registers is injected and called from onResume.
  */
 @Suppress("unused")
-val vtvgoKeepScreenAwakePatch = bytecodePatch(name = "Keep screen awake",
+val vtvgoKeepScreenAwakePatch = patch(name = "Keep screen awake",
     description = "Keeps the screen on while VTVGo is open so playback is not interrupted by the display timeout.",
     default = true) {
     compatibleWith(VTVGO_COMPATIBILITY)

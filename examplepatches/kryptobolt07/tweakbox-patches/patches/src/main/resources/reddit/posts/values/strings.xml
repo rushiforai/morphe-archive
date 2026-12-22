@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tweakbox_reddit_posts_settings_section">Posts</string>
+    <string name="tweakbox_reddit_settings_copy_post_text">Copy post text</string>
+    <string name="tweakbox_reddit_settings_copy_post_text_summary">Adds it to a post’s menu, next to Copy text</string>
+    <string name="tweakbox_reddit_post_copy_text">Copy post text</string>
+    <string name="tweakbox_reddit_post_text_copied">Post text copied</string>
+    <string name="tweakbox_reddit_post_text_not_copied">Couldn’t copy the post text</string>
+</resources>

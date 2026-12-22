@@ -3,10 +3,12 @@
 package app.edbfi.extension.rifisfun.galleries;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.fail;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import org.json.JSONObject;
 import org.junit.Test;
@@ -50,6 +52,18 @@ public final class GalleryPagesTest {
             fail("Answered with a page that isn't JSON");
         } catch (IOException expected) {
             // As above.
+        }
+    }
+
+    @Test
+    public void readsThePostALookupAskedForAndLeavesOtherLookupsAlone() throws Exception {
+        InputStream answer = GalleryPages.things(new ByteArrayInputStream(page("abc", "")),
+                "https://www.reddit.com/comments/abc.json?limit=1");
+        assertEquals("abc", new JSONObject(new String(GalleryPages.readAll(answer), StandardCharsets.UTF_8))
+                .getJSONObject("data").getJSONArray("children").getJSONObject(0).getJSONObject("data").getString("id"));
+        for (String other : new String[] {"https://www.reddit.com/api/info.json?id=t3_abc,t1_def", null}) {
+            InputStream body = new ByteArrayInputStream(page("abc", ""));
+            assertSame(body, GalleryPages.things(body, other));
         }
     }
 

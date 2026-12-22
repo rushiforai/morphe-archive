@@ -79,6 +79,15 @@ whose quota every RedReader user shares too.
 """
 
 [[patch]]
+id = "medialinks"
+area = "links"
+name = "Fix media links"
+description = "Opens reddit.com/media links and Reddit's video player links as the image or video they show."
+default = true
+ecosystems = ["morphe", "reseam"]
+reseam_id = "app.edbfi.patches.syncforreddit.links.medialinks.fixMediaLinks"
+
+[[patch]]
 id = "otherdiscussions"
 area = "api"
 name = "Fix Other discussions"
@@ -186,15 +195,6 @@ RedReader user shares:
 
 After a client change, the app keeps its old logged-out token for up to an hour.
 """
-
-[[patch]]
-id = "userendpoint"
-area = "api"
-name = "Use /user/ endpoint"
-description = "Requests user profiles from /user/ instead of /u/. Not needed today: Reddit redirects /u/ to /user/, and the app follows the redirect."
-default = false
-ecosystems = ["morphe", "reseam"]
-reseam_id = "app.edbfi.patches.syncforreddit.api.userendpoint.useUserEndpoint"
 
 [[note]]
 ecosystems = ["morphe", "reseam"]

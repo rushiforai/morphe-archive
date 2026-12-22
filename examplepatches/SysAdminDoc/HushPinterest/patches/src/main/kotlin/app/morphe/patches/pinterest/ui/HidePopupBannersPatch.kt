@@ -6,11 +6,12 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
@@ -67,7 +68,7 @@ internal const val OFFLINE_BANNER_HOOK = "$UI_HOOKS->hideOfflineBanner(I)Z"
 internal fun Method.isOnContainer() = implementation != null &&
     (!AccessFlags.STATIC.isSet(accessFlags) || parameterTypes.firstOrNull()?.toString() == EDUCATION_CONTAINER)
 
-internal fun BytecodePatchContext.offlineHandler(): MutableMethod {
+internal fun offlineHandler(): MutableMethod {
     val activity = classDefByOrNull(MAIN_ACTIVITY) ?: throw PatchException("$PATCH: $MAIN_ACTIVITY is missing")
     val bar = activity.fields.map { it.type }.distinct().filter { type ->
         val candidate = if (type.startsWith("L")) classDefByOrNull(type) else null
@@ -119,7 +120,7 @@ internal class TipTargets(
  * names include TOOLTIP, GUIDE and NUX is how an experience is shown. The store's lookup and take
  * are the only methods from the spot to the model whose one HashMap call is get, or remove.
  */
-internal fun BytecodePatchContext.tipTargets(): TipTargets {
+internal fun tipTargets(): TipTargets {
     val what = "$PATCH: tips"
     val routers = mutableListOf<Method>()
     classDefForEach { owner ->
@@ -210,7 +211,7 @@ private fun nameStub(model: String, field: String, enum: String) = """
  * changes. Hide Save button hint turns down one experience through the same hooks, by the name the
  * stub reads, so its switch is there only where the experience enum still has that name.
  */
-internal fun BytecodePatchContext.educationTips() {
+internal fun educationTips() {
     val targets = tipTargets()
     requireStatusMethod("tips")
     requireStatusMethod("saveButtonHint")
@@ -232,7 +233,7 @@ internal fun BytecodePatchContext.educationTips() {
         """)
     }
     val model = router.parameterRegister(1)
-    router.addInstructionsWithLabels(0, """
+    router.addInstructions(0, """
         invoke-static/range { $model .. $model }, $TIP_DECLINE_HOOK
         move-result v0
         if-eqz v0, :hush_tip
@@ -248,7 +249,7 @@ internal fun BytecodePatchContext.educationTips() {
 }
 
 @Suppress("unused")
-val hidePopupBannersPatch = bytecodePatch(
+val hidePopupBannersPatch = patch(
     name = PATCH,
     description = "Closes pop-up banners such as \"Shop recommended merchants\" the way their X does, so " +
         "Pinterest records that you dismissed them. A second switch hides the bar at the top that says you're " +
@@ -301,7 +302,7 @@ val hidePopupBannersPatch = bytecodePatch(
 
         if (handler != null) {
             val online = handler.parameterRegister(0)
-            handler.addInstructionsWithLabels(0, """
+            handler.addInstructions(0, """
                 invoke-static/range { $online .. $online }, $OFFLINE_BANNER_HOOK
                 move-result v0
                 if-eqz v0, :hush_offline_bar

@@ -1,6 +1,8 @@
 package me.toidicakhia.patches.gnav.integrity
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.patch.*
+
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -35,7 +37,7 @@ internal fun patchHuaweiWearEngineFingerprint(method: MutableMethod): Boolean {
         )
     }
 
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             const-string v0, "${GNAV_PACKAGE_NAME}"

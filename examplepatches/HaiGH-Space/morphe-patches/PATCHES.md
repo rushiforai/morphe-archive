@@ -1,266 +1,346 @@
-# Patches
+# 🧩 Patches Reference
 
-> Generated from `patches-list.json` — **v1.14.1** (`main`) · **41 patches** across **20 apps** · back to [README](README.md)
+> Automatically generated for **v1.15.0** from `patches-list.json`. Do not edit by hand.
 
----
+## Universal Patches <img src=".github/assets/universal-icon.svg" width="28" height="28" alt="universal" style="vertical-align: middle;">
 
-## Chess Patterns (com.chesspatterns.app)
+Patches that apply to any package.
 
-<img src="https://publicmetadata.co.uk/com.chesspatterns.app" width="48" height="48" alt="">
+### MicroG Auth &amp; Play Services Bypass
+*Bypasses Google Play Services availability checks and routes GMS calls to MicroG RE for Google Sign-In.*
 
-**Supported versions:** `1.6.0`
+- **Default**: `False`
 
-| Patch | Details |
-|---|---|
-| **MicroG Auth &amp; Play Services Bypass** | Bypasses Google Play Services availability checks and routes GMS calls to MicroG RE for Google Sign-In. |
-| **Remove PairIP Protection** | Removes Google PairIP license verification checks and prevents startup paywall/error triggers. |
-| **Unlock Pro** | Unlocks Chess Patterns Pro features by injecting active subscription data into RevenueCat CustomerInfoFactory and removing PairIP protection. |
+### Remove PairIP Protection
+*Removes Google PairIP license verification checks and prevents startup paywall/error triggers.*
 
----
+- **Default**: `False`
 
-## Chill Wallpaper (com.chilllive.chillwallpaperproject)
+## Chess Patterns (`com.chesspatterns.app`) <img src="https://play-lh.googleusercontent.com/pcsb/AEecphYotbrlZx11f9TDO1rMoryNQSgHf16w0SgEn0xQpx31mei2ZDoo3JnoL4lU1dFcDYf2dSpFGhJw7xDy8zvApa4hIQLSVPg=s96-rw" width="28" height="28" alt="com.chesspatterns.app" style="vertical-align: middle;">
 
-<img src="https://publicmetadata.co.uk/com.chilllive.chillwallpaperproject" width="48" height="48" alt="">
+**Supported Versions**: `1.6.0`
 
-**Supported versions:** `1.2.7.6`
+### Patches
 
-| Patch | Details |
-|---|---|
-| **Remove PairIP Protection** | Removes Google PairIP license verification checks and prevents startup paywall/error triggers. |
-| **Unlock Ultimate Chill Pass Permanent** | Permanently unlocks the Ultimate Chill Pass, lifetime subscription, and all premium wallpaper packs in Chill Wallpaper. |
+#### MicroG Support
+*Support login via MicroG RE*
 
----
+- **Default**: `False`
 
-## ChineseSkill (com.chineseskill)
+#### Unlock Pro
+*Unlocks Chess Patterns Pro features by injecting active subscription data into RevenueCat CustomerInfoFactory and removing PairIP protection.*
 
-<img src="https://publicmetadata.co.uk/com.chineseskill" width="48" height="48" alt="">
+- **Default**: `True`
 
-**Supported versions:** `6.6.84`
+## Chill Wallpaper (`com.chilllive.chillwallpaperproject`) <img src="https://play-lh.googleusercontent.com/1j9ETKhdM6QH0ZxYFIBgbHB71Wj6dR-xVIGGsUiMYhpiSlfRbEvTowAowptkqMh30WtHnXAWBP1szbvREs71Ow=s96-rw" width="28" height="28" alt="com.chilllive.chillwallpaperproject" style="vertical-align: middle;">
 
-| Patch | Details |
-|---|---|
-| **MicroG Auth &amp; Play Services Bypass** | Bypasses Google Play Services availability checks and routes GMS calls to MicroG RE for Google Sign-In. |
-| **Remove PairIP Protection** | Removes Google PairIP license verification checks and prevents startup paywall/error triggers. |
-| **Unlock Premium** | Unlocks Premium features in ChineseSkill (Some features may not work ) |
+**Supported Versions**: `1.2.7.6`
 
----
+### Patches
 
-## Duolingo (com.duolingo)
+#### Unlock Ultimate Chill Pass Permanent
+*Permanently unlocks the Ultimate Chill Pass, lifetime subscription, and all premium wallpaper packs in Chill Wallpaper.*
 
-<img src="https://publicmetadata.co.uk/com.duolingo" width="48" height="48" alt="">
+- **Default**: `True`
 
-**Supported versions:** `6.107.4`
+## ChineseSkill (`com.chineseskill`) <img src="https://play-lh.googleusercontent.com/N6FzWKwrry0q0mUo_OPpMvxYzbXjsf6a4jygKXBPp41NFgXYL1KWRfuS6-IeJgHgOJfwJhwPOJPwjEzM8uxgfA=s96-rw" width="28" height="28" alt="com.chineseskill" style="vertical-align: middle;">
 
-| Patch | Details |
-|---|---|
-| **Unlimited RampUp time** | The timer for RampUp challenges will never decrease. |
-| **Unlock Duolingo Super / Max** | Unlocks Super or Max premium subscription status and keeps energy full. |
+**Supported Versions**: `6.6.84`
 
----
+### Patches
 
-## Elevate - Brain Training (com.wonder)
+#### MicroG Support
+*Support login via MicroG RE*
 
-<img src="https://publicmetadata.co.uk/com.wonder" width="48" height="48" alt="">
+- **Default**: `False`
 
-**Supported versions:** `5.268.0`
+#### Unlock Premium
+*Unlocks Premium features in ChineseSkill (Some features may not work )*
 
-| Patch | Details |
-|---|---|
-| **Unlock Premium** | Unlocks Premium (Pro) features, workouts, puzzles, and all games/exercises in Elevate - Brain Training. |
+- **Default**: `True`
 
----
+## Duolingo (`com.duolingo`) <img src="https://play-lh.googleusercontent.com/Q-wEiKezZQEspFNNrWfKjcEgAqdWy_b98_tXTAZaXGgm9y1HZ1zi-JSZXA7Tmur9MjcM0xoIA0BdXEN0Bt54=s96-rw" width="28" height="28" alt="com.duolingo" style="vertical-align: middle;">
 
-## Expressive Island (app.expressiveisland)
+**Supported Versions**: `6.107.4`
 
-<img src="https://publicmetadata.co.uk/app.expressiveisland" width="48" height="48" alt="">
+### Patches
 
-**Supported versions:** `0.1.29` `0.1.46`
+#### Unlimited RampUp time
+*The timer for RampUp challenges will never decrease.*
 
-| Patch | Details |
-|---|---|
-| **Remove PairIP Protection** | Removes Google PairIP license verification checks and prevents startup paywall/error triggers. |
-| **Unlock Pro** | Unlocks Expressive Island Pro features, lifetime subscription status, and all premium integrations permanently. |
+- **Default**: `False`
 
----
+#### Unlock Duolingo Super / Max
+*Unlocks Super or Max premium subscription status and keeps energy full.*
 
-## Foxit PDF Editor (com.foxit.mobile.pdf.lite)
+- **Default**: `True`
 
-<img src="https://publicmetadata.co.uk/com.foxit.mobile.pdf.lite" width="48" height="48" alt="">
+## Elevate - Brain Training (`com.wonder`) <img src="https://play-lh.googleusercontent.com/TwDRIekqMRBFSZef-olqyuq-u4HjhsGs99VjQDw_-fKaM_V-72zfPHV_z7dmUsxAOFOHnQJXsCLhs1jQjoFXeg=s96-rw" width="28" height="28" alt="com.wonder" style="vertical-align: middle;">
 
-**Supported versions:** `2026.6.0.1026.0325`
+**Supported Versions**: `5.268.0`
 
-| Patch | Details |
-|---|---|
-| **Bypass Security Warning** | Bypasses Foxit root and certificate security warnings and Intune MAM signature verification. |
-| **Fix AppComponentFactory** | Fixes ClassNotFoundException when launching app by replacing invalid appComponentFactory attribute with CoreComponentFactory in AndroidManifest.xml. |
-| **Unlock Foxit PDF Editor+** | Unlocks Foxit PDF Editor+ Pro features (AI is not include). |
+### Patches
 
----
+#### Unlock Premium
+*Unlocks Premium (Pro) features, workouts, puzzles, and all games/exercises in Elevate - Brain Training.*
 
-## Gaminik (com.gaminik.i18n)
+- **Default**: `True`
 
-<img src="https://publicmetadata.co.uk/com.gaminik.i18n" width="48" height="48" alt="">
+## Expressive Island (`app.expressiveisland`) <img src="https://play-lh.googleusercontent.com/8V5bgOrPvwkDlOaTqH9nuz4J0HWjvIyMCBq8aPP9ow9dfDHRqF-HlQmgW3IZnwXJa3_p-LofZnwQKIcxBw33=s96-rw" width="28" height="28" alt="app.expressiveisland" style="vertical-align: middle;">
 
-**Supported versions:** `6.1.1`
+**Supported Versions**: `0.1.29`, `0.1.46`
 
-| Patch | Details |
-|---|---|
-| **Ad &amp; Tracker Removal** | Bypasses rewarded ads by automatically granting rewards and finishing ad activities instantly, and strips ad trackers. |
-| **Bypass Unofficial Version Warning** | Completely bypasses Gaminik's native security verification, Play Integrity warmup, neutralizes unofficial version dialogs, and safely intercepts all error toasts. |
-| **Offline &amp; Local OCR Default** | Defaults OCR engine to local on-device ML Kit (FastLocal/AccurateLocal) for reliable offline translation and text recognition. |
-| **Unlock Pro &amp; Bypass Login** | Unlocks active points/trial windows, bypasses login checks, and enables offline translation unlimited. |
+### Patches
 
----
+#### Unlock Pro
+*Unlocks Expressive Island Pro features, lifetime subscription status, and all premium integrations permanently.*
 
-## Locus Map (menion.android.locus)
+- **Default**: `True`
 
-<img src="https://publicmetadata.co.uk/menion.android.locus" width="48" height="48" alt="">
+## Foxit PDF Editor (`com.foxit.mobile.pdf.lite`) <img src="https://play-lh.googleusercontent.com/FlxJ1nPxOLWPqiNAVh54NWHT0J7lxizvtYgtNyHQOjjV15rIcxm53eAfE6kOQMAcvfI76l0BFcPwEdXkbkT1qA=s96-rw" width="28" height="28" alt="com.foxit.mobile.pdf.lite" style="vertical-align: middle;">
 
-**Supported versions:** `4.37.1`
+**Supported Versions**: `2026.6.0.1026.0325`
 
-| Patch | Details |
-|---|---|
-| **Unlock Locus Map Gold** | Unlocks Locus Map Gold features without requiring an active subscription. Note: Google Sign-In is unavailable, but you can still sign in using email. |
+### Patches
 
----
+#### Bypass Security Warning
+*Bypasses Foxit root and certificate security warnings and Intune MAM signature verification.*
 
-## LWP+ (com.lb.lwp_plus)
+- **Default**: `True`
 
-<img src="https://publicmetadata.co.uk/com.lb.lwp_plus" width="48" height="48" alt="">
+#### Fix AppComponentFactory
+*Fixes ClassNotFoundException when launching app by replacing invalid appComponentFactory attribute with CoreComponentFactory in AndroidManifest.xml.*
 
-**Supported versions:** `3.83`
+- **Default**: `True`
 
-| Patch | Details |
-|---|---|
-| **Unlock subscription &amp; Remove Ads** | Unlocks full subscription status and completely removes ads in LWP+. |
+#### Unlock Foxit PDF Editor+
+*Unlocks Foxit PDF Editor+ Pro features (AI is not include).*
 
----
+- **Default**: `True`
 
-## MAPS.ME (com.mapswithme.maps.pro)
+## Gaminik (`com.gaminik.i18n`) <img src="https://play-lh.googleusercontent.com/QFkl81Gm2q1J6FOlkRcDgN8W2ztVead5IBE35egJRo9RiVN4rybhj_fkk6rpxhlJd8InKaTJW8nS_0CLF7Qxzw=s96-rw" width="28" height="28" alt="com.gaminik.i18n" style="vertical-align: middle;">
 
-<img src="https://publicmetadata.co.uk/com.mapswithme.maps.pro" width="48" height="48" alt="">
+**Supported Versions**: `6.1.1`
 
-**Supported versions:** `v18.0.72060-googleRelease`
+### Patches
 
-| Patch | Details |
-|---|---|
-| **Disable Analytics &amp; Tracking** | Disables Alohalytics, Firebase, and AppAnalytics telemetry event tracking in MAPS.ME. |
-| **MicroG Auth &amp; Play Services Bypass** | Bypasses Google Play Services availability checks and routes GMS calls to MicroG RE for Google Sign-In. |
+#### Ad &amp; Tracker Removal
+*Bypasses rewarded ads by automatically granting rewards and finishing ad activities instantly, and strips ad trackers.*
 
----
+- **Default**: `False`
 
-## Niagara Launcher (bitpit.launcher)
+#### Bypass Unofficial Version Warning
+*Completely bypasses Gaminik&#x27;s native security verification, Play Integrity warmup, neutralizes unofficial version dialogs, and safely intercepts all error toasts.*
 
-<img src="https://publicmetadata.co.uk/bitpit.launcher" width="48" height="48" alt="">
+- **Default**: `True`
 
-**Supported versions:** `1.16.41`
+#### Offline &amp; Local OCR Default
+*Defaults OCR engine to local on-device ML Kit (FastLocal/AccurateLocal) for reliable offline translation and text recognition.*
 
-| Patch | Details |
-|---|---|
-| **Unlock Pro** | Unlocks Niagara Launcher Pro features and premium options by forcing JWT session Pro claims to active. |
+- **Default**: `False`
 
----
+#### Unlock Pro &amp; Bypass Login
+*Unlocks active points/trial windows, bypasses login checks, and enables offline translation unlimited.*
 
-## Nova Launcher (com.teslacoilsw.launcher)
+- **Default**: `True`
 
-<img src="https://publicmetadata.co.uk/com.teslacoilsw.launcher" width="48" height="48" alt="">
+## Locus Map (`menion.android.locus`) <img src="https://play-lh.googleusercontent.com/LQBIpPK6vjMZrU7xm1kbi3ZROMHYx2c1Xx91qumFJ9UMARb4U-9SD1kDuV4HWXC-LAs2vkJBMsrkH1wyyWH0CLg=s96-rw" width="28" height="28" alt="menion.android.locus" style="vertical-align: middle;">
 
-**Supported versions:** `90100 (9.0.1)` `90200 (9.0.2)` `90301 (9.0.3)` `90400 (9.0.4)`
+**Supported Versions**: `4.37.1`
 
-| Patch | Details |
-|---|---|
-| **Hide Paywall** | Instantly finishes and hides NovaPaywallActivity. |
-| **Unlock Nova Prime** | Unlocks Nova Prime features and premium options. |
+### Patches
 
----
+#### Unlock Locus Map Gold
+*Unlocks Locus Map Gold features without requiring an active subscription. Note: Google Sign-In is unavailable, but you can still sign in using email.*
 
-## Pitch Trainer (com.eartraining.pitchtrainer)
+- **Default**: `True`
 
-<img src="https://publicmetadata.co.uk/com.eartraining.pitchtrainer" width="48" height="48" alt="">
+## LWP+ (`com.lb.lwp_plus`) <img src="https://play-lh.googleusercontent.com/WNG0BIPJ32bJHPPY6nmol4IfjxZ3Eu3MMr-P8uv0z7isy97wpNsDT1JCgU1Zn5hJYB0lTYzUEqRR0Cn5nhp5=s96-rw" width="28" height="28" alt="com.lb.lwp_plus" style="vertical-align: middle;">
 
-**Supported versions:** `6.7.2`
+**Supported Versions**: `3.83`
 
-| Patch | Details |
-|---|---|
-| **MicroG Auth &amp; Play Services Bypass** | Bypasses Google Play Services availability checks and routes GMS calls to MicroG RE for Google Sign-In. |
-| **Remove PairIP Protection** | Removes Google PairIP license verification checks and prevents startup paywall/error triggers. |
-| **Unlock Premium** | Unlocks Premium features and exercises by forcing RevenueCat entitlement status and active subscriptions. |
+### Patches
 
----
+#### Unlock subscription &amp; Remove Ads
+*Unlocks full subscription status and completely removes ads in LWP+.*
 
-## PlayLingo (app.playlingo.android)
+- **Default**: `True`
 
-<img src="https://publicmetadata.co.uk/app.playlingo.android" width="48" height="48" alt="">
+## MAPS.ME (`com.mapswithme.maps.pro`) <img src="https://play-lh.googleusercontent.com/5hxv4Qjfr3i_vZW3Ex9Slvv56U7IgksXjnMFnprTMAJ_BFu_zCUKzUUPlsMuRqRsVItqXlye9Kt1K1QG1Rhmvw=s96-rw" width="28" height="28" alt="com.mapswithme.maps.pro" style="vertical-align: middle;">
 
-**Supported versions:** `6.44`
+*Since the app already has all paid features unlocked by default, there will be no patch for &quot;unlocking premium&quot;; instead, there are minor patches for specific features that were otherwise restricted. If you need a patching for a specific feature, just open an issue on my GitHub repository.*
 
-| Patch | Details |
-|---|---|
-| **Remove PairIP Protection** | Removes Google PairIP license verification checks and prevents startup paywall/error triggers. |
-| **Unlock Premium** | Unlocks Pro / Premium features and bypasses paywalls for PlayLingo. |
+**Supported Versions**: `v18.0.72060-googleRelease`
 
----
+### Patches
 
-## Simply Piano (com.joytunes.simplypiano)
+#### Disable Analytics &amp; Tracking
+*Disables Alohalytics, Firebase, and AppAnalytics telemetry event tracking in MAPS.ME.*
 
-<img src="https://publicmetadata.co.uk/com.joytunes.simplypiano" width="48" height="48" alt="">
+- **Default**: `True`
 
-**Supported versions:** `7.33.11`
+#### MicroG Support
+*Support login via MicroG RE*
 
-| Patch | Details |
-|---|---|
-| **MicroG Auth &amp; Play Services Bypass** | Bypasses Google Play Services availability checks and routes GMS calls to MicroG RE for Google Sign-In. |
-| **Unlock Simply Piano Premium** | Unlocks Pro / Premium subscription status, courses, and journey items without requiring an active subscription. |
+- **Default**: `False`
 
----
+## Mealbird (`app.mealbird`) <img src="https://play-lh.googleusercontent.com/tai75Z_AKAlpEacz5dTM_JwsROMTQEFBb5vA_QExlyZollSCz5BIJkDvIPw4tW2PqpzE1z-pWMtXY6KtvGVY=s96-rw" width="28" height="28" alt="app.mealbird" style="vertical-align: middle;">
 
-## Tap Translate Screen - EZ Screen Translator (com.tap_to_translate.snap_translate)
+### Patches
 
-<img src="https://publicmetadata.co.uk/com.tap_to_translate.snap_translate" width="48" height="48" alt="">
+#### Unlock subscription
+*Unlocks subscription and features for Mealbird.*
 
-**Supported versions:** `1.127`
+- **Default**: `True`
 
-| Patch | Details |
-|---|---|
-| **Remove PairIP Protection** | Removes Google PairIP license verification checks and prevents startup paywall/error triggers. |
-| **Unlock Premium** | Unlocks VIP/Premium features, Manga mode, screen translation, removes ads, hides VIP icons, and purchase dialogs. |
+## Muviz Edge (`com.sparkine.muvizedge`) <img src="https://play-lh.googleusercontent.com/JlMECY2mkbb_OHc8BJhK4jkkGEcAuvRTKcO7DG3lIAfCBpucicYnPdMkHIQnhD3TbMFBstVuXPOjU74X56gxcg=s96-rw" width="28" height="28" alt="com.sparkine.muvizedge" style="vertical-align: middle;">
 
----
+### Patches
 
-## Video Converter (com.inverseai.video_converter)
+#### Unlock Pro
+*Unlocks premium features, all lighting &amp; AOD packs, and removes PairIP protection in Muviz Edge.*
 
-<img src="https://publicmetadata.co.uk/com.inverseai.video_converter" width="48" height="48" alt="">
+- **Default**: `True`
 
-**Supported versions:** `20.19.0`
+## Niagara Launcher (`bitpit.launcher`) <img src="https://play-lh.googleusercontent.com/ICu0sx5FFQHp03c1DS8L48ULnXDUDDyqSWwi62VktysMO4ZFwVaGSqFKjZ9Iv-1Mu1plJVSB2CvIrdygkKtRFg=s96-rw" width="28" height="28" alt="bitpit.launcher" style="vertical-align: middle;">
 
-| Patch | Details |
-|---|---|
-| **MicroG Auth &amp; Play Services Bypass** | Bypasses Google Play Services availability checks and routes GMS calls to MicroG RE for Google Sign-In. |
-| **Unlock Pro** | Unlocks Pro / Premium features and removes restrictions in Video Converter. |
+**Supported Versions**: `1.16.41`
 
----
+### Patches
 
-## Wish - Habit & Todo (com.habits.todolist.plan.wish)
+#### Unlock Pro
+*Unlocks Niagara Launcher Pro features and premium options by forcing JWT session Pro claims to active.*
 
-<img src="https://publicmetadata.co.uk/com.habits.todolist.plan.wish" width="48" height="48" alt="">
+- **Default**: `True`
 
-**Supported versions:** `3.0.21`
+## NodeMotion (`com.shallwaystudio.nodemotion`) <img src="https://play-lh.googleusercontent.com/EjZ_GvtqfnMOzFh9X-WB3FnuNeqCuBKPC9Hc6UOWGKN8gniMN-Mebc89UE-sfFfD4286t_oIZr28RV0Yy99uAWM=s96-rw" width="28" height="28" alt="com.shallwaystudio.nodemotion" style="vertical-align: middle;">
 
-| Patch | Details |
-|---|---|
-| **Unlock Wish Permanent VIP** | Unlocks Permanent VIP features and bypasses free limits for Wish - Habit Tracker &amp; Todo List. (Backup cloud is not work, Local backup is work well) |
+### Patches
 
----
+#### Unlock NodeMotion Membership
+*Unlocks full membership and yearly subscription features in NodeMotion.*
 
-## WPS Office (cn.wps.moffice_eng)
+- **Default**: `True`
 
-<img src="https://publicmetadata.co.uk/cn.wps.moffice_eng" width="48" height="48" alt="">
+## Nova Launcher (`com.teslacoilsw.launcher`) <img src="https://play-lh.googleusercontent.com/EihoqDPSzditTLnmP-N0GjXmbvNdnZyW7YZKxRocA_kVIsaXhM9lBlfPrJmhBcSQmiydPXgise1ZTAlOOH7ZsQ=s96-rw" width="28" height="28" alt="com.teslacoilsw.launcher" style="vertical-align: middle;">
 
-**Supported versions:** `26.11.2`
+**Supported Versions**: `90100 (9.0.1)`, `90200 (9.0.2)`, `90301 (9.0.3)`, `90400 (9.0.4)`
 
-| Patch | Details |
-|---|---|
-| **MicroG Auth &amp; Play Services Bypass** | Bypasses Google Play Services availability checks and routes GMS calls to MicroG RE for Google Sign-In. |
-| **Unlock Premium &amp; VIP** | Bypasses WPS Office premium and VIP checks to unlock all premium features.<br><sub>Options: Unlock premium tools (main switch), Show a Pro account, Open Pro menus, +7 more</sub> |
+### Patches
 
----
+#### Hide Paywall
+*Instantly finishes and hides NovaPaywallActivity.*
+
+- **Default**: `True`
+
+#### Unlock Nova Prime
+*Unlocks Nova Prime features and premium options.*
+
+- **Default**: `True`
+
+## Overdrop - Weather &amp; Widgets (`widget.dd.com.overdrop.free`) <img src="https://play-lh.googleusercontent.com/yr6t6JVOX2JU4iKPMWqhyY-K7A8aLkauXWocjBs_x7Izt1HP6SkXx-XAZa58pZfTNEeNI8w7fYsGMGxWqNqIVA=s96-rw" width="28" height="28" alt="widget.dd.com.overdrop.free" style="vertical-align: middle;">
+
+### Patches
+
+#### Unlock Overdrop Pro
+*Unlocks Pro features, premium weather providers, themes, and widgets in Overdrop - Weather &amp; Widgets.*
+
+- **Default**: `True`
+
+## Pitch Trainer (`com.eartraining.pitchtrainer`) <img src="https://play-lh.googleusercontent.com/nVet2k0kxF1WjZOSQ1scL6Fn9dHZqy_zBPeFoy97vsCVG4F5rtXDGKnnboKp4aaAwByTYWudFIScutMj4Dzwmw=s96-rw" width="28" height="28" alt="com.eartraining.pitchtrainer" style="vertical-align: middle;">
+
+**Supported Versions**: `6.7.2`
+
+### Patches
+
+#### MicroG Support
+*Support login via MicroG RE*
+
+- **Default**: `False`
+
+#### Unlock Premium
+*Unlocks Premium features and exercises by forcing RevenueCat entitlement status and active subscriptions.*
+
+- **Default**: `True`
+
+## PlayLingo (`app.playlingo.android`) <img src="https://play-lh.googleusercontent.com/TSvFhk5kNnBlYf2epE87NWwQLCFnCcks7_US4l489ctxJG98ONb2Dfzyo6QATrAOzJeOmdsq2_puEqOf2YOgpP0=s96-rw" width="28" height="28" alt="app.playlingo.android" style="vertical-align: middle;">
+
+**Supported Versions**: `6.44`
+
+### Patches
+
+#### Unlock Premium
+*Unlocks Pro / Premium features and bypasses paywalls for PlayLingo.*
+
+- **Default**: `True`
+
+## Simply Piano (`com.joytunes.simplypiano`) <img src="https://play-lh.googleusercontent.com/rfs0SbXy-yC2IfkSOxpFS-rxP5_8_2zQpFq5WSE8rv37L3Xv2GFZ18BlTFJjy6xXJfKhBg92Z-rQm1ETNZC5tuk=s96-rw" width="28" height="28" alt="com.joytunes.simplypiano" style="vertical-align: middle;">
+
+**Supported Versions**: `7.33.11`
+
+### Patches
+
+#### MicroG Support
+*Support login via MicroG RE*
+
+- **Default**: `False`
+
+#### Unlock Simply Piano Premium
+*Unlocks Pro / Premium subscription status, courses, and journey items without requiring an active subscription.*
+
+- **Default**: `True`
+
+## Tap Translate Screen - EZ Screen Translator (`com.tap_to_translate.snap_translate`) <img src="https://play-lh.googleusercontent.com/harkQsLsZBrXUHlbbq7ZMVbWffu_wlx6KiK3wWMd_TI9n9PW95P4lh3UrcPLT4MHEOSpga4IsScuHFS2C6Mv=s96-rw" width="28" height="28" alt="com.tap_to_translate.snap_translate" style="vertical-align: middle;">
+
+**Supported Versions**: `1.127`
+
+### Patches
+
+#### Unlock Premium
+*Unlocks VIP/Premium features, Manga mode, screen translation, removes ads, hides VIP icons, and purchase dialogs.*
+
+- **Default**: `True`
+
+## Video Converter (`com.inverseai.video_converter`) <img src="https://play-lh.googleusercontent.com/MXa_SjB_z2mVWNDByY4RdKi0B2wf1RF4Hmdt4nHG6GQF6tSYEW3aK5ORcH3ioFoTYh_b1gV2wnlH6n8LCv4VRQ=s96-rw" width="28" height="28" alt="com.inverseai.video_converter" style="vertical-align: middle;">
+
+**Supported Versions**: `20.19.0`
+
+### Patches
+
+#### MicroG Support
+*Support login via MicroG RE*
+
+- **Default**: `False`
+
+#### Unlock Pro
+*Unlocks Pro / Premium features and removes restrictions in Video Converter.*
+
+- **Default**: `True`
+
+## Wish - Habit &amp; Todo (`com.habits.todolist.plan.wish`) <img src="https://play-lh.googleusercontent.com/vljCNuTpkSWuUx4jxZjI3x4ACZgekxp5VHwQequQ-J30bAPKgHACqMtz8dyKom_DFXFj8jQ3kGTWsS4n7yXe=s96-rw" width="28" height="28" alt="com.habits.todolist.plan.wish" style="vertical-align: middle;">
+
+**Supported Versions**: `3.0.21`
+
+### Patches
+
+#### Unlock Wish Permanent VIP
+*Unlocks Permanent VIP features and bypasses free limits for Wish - Habit Tracker &amp; Todo List. (Backup cloud is not work, Local backup is work well)*
+
+- **Default**: `True`
+
+## WPS Office (`cn.wps.moffice_eng`) <img src="https://play-lh.googleusercontent.com/IrviqpGmCduI8CYHUyUVPa2V4a8e1FOxO8tYCUUvaYSHGhih4BdPyjtInBf8SZokbpT6-NImQP6-BM2rQu_UgA=s96-rw" width="28" height="28" alt="cn.wps.moffice_eng" style="vertical-align: middle;">
+
+**Supported Versions**: `26.11.2`
+
+### Patches
+
+#### MicroG Support
+*Support login via MicroG RE*
+
+- **Default**: `False`
+
+#### Unlock Premium &amp; VIP
+*Bypasses WPS Office premium and VIP checks to unlock all premium features.*
+
+- **Default**: `True`
+- **Options**: <code>bypassPrivilegeInterceptor</code> (Unlock premium tools (main switch)), <code>unlockPremiumIdentity</code> (Show a Pro account), <code>unlockMemberLevel</code> (Open Pro menus), <code>unlockPrivilegeChecks</code> (Pass ownership checks), <code>removeAds</code> (Remove ads), <code>hideOwnedPrivilegeDialog</code> (Hide the &quot;already a member&quot; popup), <code>bypassAsyncPrivilegeChecks</code> (Hide the upgrade banner on tool pages), <code>denyAiPrivileges</code> (Turn AI features off), <code>reportAdGateOffline</code> (Skip the ad pre-check), <code>passSignatureCheck</code> (Report the stock signature)

@@ -6,6 +6,7 @@
  */
 package app.czyeru.extension.tiktok.download;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
@@ -334,6 +335,7 @@ final class ScreenSource implements LiveRecorder.Source {
         }
 
         /** Sound is optional: any failure here leaves a recording of the picture alone. */
+        @SuppressLint("MissingPermission") // TikTok declares RECORD_AUDIO; a SecurityException lands in the catch below.
         void setUpAudio(MediaProjection projection) {
             screenAudio = LiveRecorder.ScreenAudio.VIDEO_ONLY;
             if (!wantAudio || Build.VERSION.SDK_INT < 29) return;

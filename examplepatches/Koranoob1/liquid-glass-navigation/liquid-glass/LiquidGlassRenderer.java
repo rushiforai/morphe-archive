@@ -42,6 +42,11 @@ final class LiquidGlassRenderer {
         uniform float darkTheme;
         uniform float tintStrength;
         uniform float magnification;
+        uniform float frost;
+        uniform float frostLevel;
+        uniform float outline;
+        uniform float sheen;
+        uniform float dim;
         float2 safeNormalize(float2 v) {
             return v / max(length(v), 0.0001);
         }
@@ -120,6 +125,27 @@ final class LiquidGlassRenderer {
                 half lift = max(half(0.0),half(0.57+(tintStrength-0.25)*0.20)*a-low);
                 color.rgb = min(color.rgb+lift,half3(a));
             }
+            // V12.21: even grey frosted body (iOS-style). Desaturate, then pull toward one
+            // grey level so the bar reads the same over any content.
+            if (frost > 0.001) {
+                half luma = dot(color.rgb, half3(0.299,0.587,0.114));
+                half3 grey = half3(mix(luma, half(frostLevel)*a, half(0.8)));
+                color.rgb = mix(color.rgb, grey, half(frost));
+            }
+            // V12.22: darkened clear glass (reference photos): content keeps its colour and shape.
+            if (dim > 0.001) color.rgb *= half(1.0 - dim);
+            // V12.21.2: soft light sheen in the upper part, so the grey reads as glass, not plastic.
+            if (sheen > 0.001) {
+                float hgt = max(1.0, capsule.w - capsule.y);
+                half glow = half(sheen * (1.0 - smoothstep(0.0, 0.55*hgt, coord.y - capsule.y)));
+                color.rgb = min(color.rgb + half3(glow*a), half3(a));
+            }
+            // V12.21: thin dark outer outline; the specular rim stays just inside it.
+            if (outline > 0.001) {
+                float ow = max(1.0, outline);
+                half edge = half(1.0 - smoothstep(0.35*ow, ow, depth));
+                color.rgb *= half(1.0) - half(darkTheme > 0.5 ? 0.75 : 0.30)*edge;
+            }
             return color;
         }
         """;
@@ -189,6 +215,13 @@ final class LiquidGlassRenderer {
         return true;
     }
     private boolean rawSources;
+    // V12.22.4: a playing feed video (SurfaceView/TextureView) is never captured, so the raw
+    // copy shows the still thumbnail left below it. With the clear V12.22 glass that reads as
+    // a wrong picture inside the bar and lens. While such a surface is under the bar, blur
+    // more so only its colours remain. Updated at discovery cadence only.
+    private static final float SURFACE_BLUR_DP = 14f;
+    private boolean surfaceUnderBar, blurSurface, selectionSurface;
+    private final Rect surfaceRect = new Rect();
     private float density = 1f, cachedDensity = -1f, previousProgress = -1f;
     private RenderEffect cachedBlur;
     private boolean lastDark, selectionDark;
@@ -345,30 +378,47 @@ final class LiquidGlassRenderer {
         }
         final float l=capsule.left-bounds.left,t=capsule.top-bounds.top;
         final float rr=capsule.right-bounds.left,b=capsule.bottom-bounds.top;
+        final boolean surfaceBlur=raw&&surfaceUnderBar;
         if(w!=lastWidth||h!=lastHeight||radius!=lastRadius||rawSources!=raw
+                ||blurSurface!=surfaceBlur
                 ||cachedDensity!=density||lastDark!=dark
                 ||lastCapsule.left!=l||lastCapsule.top!=t||lastCapsule.right!=rr||lastCapsule.bottom!=b) {
             shader.setFloatUniform("size",(float)w,(float)h);
             shader.setFloatUniform("capsule",l,t,rr,b);
             shader.setFloatUniform("radius",Math.max(1f,Math.min(radius,Math.min(rr-l,b-t)/2)));
             shader.setFloatUniform("refractionHeight",Math.min(22f*density*bend,(b-t)*0.49f));
-            shader.setFloatUniform("refractionAmount",Math.min(29f*density*bend,(b-t)*0.72f));
+            // V12.20: stronger edge refraction. A larger pull than the band width makes the
+            // outer few dp show content from deeper inside, flipped, like a thick glass rim.
+            // Same sample count; only the displacement changes.
+            shader.setFloatUniform("refractionAmount",Math.min(42f*density*bend,(b-t)*1.0f));
             shader.setFloatUniform("chromaticAberration",quality==2&&bend>0f?0.10f:0f);
             shader.setFloatUniform("edgeLight",Math.min(0.48f,0.25f*shine));
             shader.setFloatUniform("tintStrength",tint);
             shader.setFloatUniform("darkTheme",dark?1f:0f);
             shader.setFloatUniform("magnification",0f);
+            // V12.21: frosted grey body + dark outline (reference: iOS YouTube bar).
+            // V12.21.1: more neutral and darker grey (user feedback: body followed content colour).
+            // V12.22: the reference bar is darkened clear glass, not grey frost: over white it is
+            // grey, over a face it is a darker face. No grey mix; dim instead; light blur.
+            shader.setFloatUniform("frost",dark?0f:0.12f);
+            shader.setFloatUniform("frostLevel",dark?0.27f:0.80f);
+            shader.setFloatUniform("sheen",dark?0.03f:0.02f);
+            shader.setFloatUniform("dim",dark?0.15f:0f);
+            shader.setFloatUniform("outline",2.0f*density);
             RenderEffect effect=RenderEffect.createRuntimeShaderEffect(shader,"content");
             float blurDpActual=raw?blurDp*(quality==2?0.45f:quality==1?0.62f:1f):Math.max(0f,blurDp-2.8f);
+            // V12.22: light blur floor on the raw path (reference: shapes stay readable).
+            if(raw) blurDpActual=Math.max(blurDpActual,3f);
+            if(surfaceBlur) blurDpActual=Math.max(blurDpActual,SURFACE_BLUR_DP);
             if(blurDpActual>0.01f) {
-                if(cachedBlur==null||cachedDensity!=density||rawSources!=raw) {
+                if(cachedBlur==null||cachedDensity!=density||rawSources!=raw||blurSurface!=surfaceBlur) {
                     float blur=Math.max(0.5f,blurDpActual*density);
                     cachedBlur=RenderEffect.createBlurEffect(blur,blur,Shader.TileMode.CLAMP);
                 }
                 effect=RenderEffect.createChainEffect(effect,cachedBlur);
             }
             node.setRenderEffect(effect);
-            rawSources=raw;cachedDensity=density;lastDark=dark;
+            rawSources=raw;blurSurface=surfaceBlur;cachedDensity=density;lastDark=dark;
             lastWidth=w;lastHeight=h;lastRadius=radius;lastCapsule.set(l,t,rr,b);
         }
         int save=canvas.save();
@@ -407,7 +457,8 @@ final class LiquidGlassRenderer {
         final boolean cropChanged=!previousCrop.equals(selectionCrop);
         final boolean shapeChanged=!previousSelection.equals(rect)||radius!=previousSelectionRadius;
         if (cropChanged || shapeChanged
-                || previousProgress != progress || selectionDark != lastDark || selectionDensity != density) {
+                || previousProgress != progress || selectionDark != lastDark || selectionDensity != density
+                || selectionSurface != blurSurface) {
             selectionShader.setFloatUniform("size",(float)w,(float)h);
             selectionShader.setFloatUniform("capsule",
                     rect.left-bounds.left-selectionCrop.left, rect.top-bounds.top-selectionCrop.top,
@@ -417,8 +468,17 @@ final class LiquidGlassRenderer {
             selectionShader.setFloatUniform("refractionAmount",(13f+9f*progress)*density*bend);
             selectionShader.setFloatUniform("chromaticAberration",bend>0f?(quality==2?0.20f+0.12f*progress:0.12f*progress):0f);
             selectionShader.setFloatUniform("magnification",Math.min(0.32f,(0.16f+0.08f*progress)*bend));
-            selectionShader.setFloatUniform("edgeLight",Math.min(0.52f,(0.26f+0.12f*progress)*shine));
-            selectionShader.setFloatUniform("tintStrength",tint);
+            // V12.21: brighter, separate lens: lighter grey at rest, clearer when held, strong rim.
+            selectionShader.setFloatUniform("edgeLight",Math.min(0.85f,(0.50f+0.15f*progress)*shine));
+            selectionShader.setFloatUniform("frost",(lastDark?0.30f:0.20f)*(1f-0.7f*progress));
+            selectionShader.setFloatUniform("frostLevel",lastDark?0.62f:0.95f);
+            selectionShader.setFloatUniform("dim",0f);
+            selectionShader.setFloatUniform("outline",0f);
+            selectionShader.setFloatUniform("sheen",lastDark?0.05f:0.03f);
+            // V12.22: brighter clear lens than the body (less dark-theme compression).
+            // V12.22.1: -0.6 left the lens as vivid, sharp raw content next to the dimmed body
+            // (looked like a sticker/glitch). Keep it lighter than the body, not unprocessed.
+            selectionShader.setFloatUniform("tintStrength",lastDark?tint-0.3f:tint);
             selectionShader.setFloatUniform("darkTheme",lastDark?1f:0f);
             selectionDark=lastDark;
             selectionDensity=density;
@@ -428,7 +488,11 @@ final class LiquidGlassRenderer {
             // the press lens reads sharp (LiquidBottomTabs/YTXTube). Progress is quantised
             // to 1/20, so effects are rebuilt at most 20 times per press.
             RenderEffect selectionEffect=RenderEffect.createRuntimeShaderEffect(selectionShader,"content");
-            float frost=Math.min(6f,Math.max(2f,blurDp*0.5f))*density*(1f-progress);
+            // V12.22.1: at rest blur at least as much as the body (raw floor 3dp).
+            float frost=Math.max(3f,Math.min(6f,Math.max(2f,blurDp*0.5f)))*density*(1f-progress);
+            // V12.22.4: over a playing video keep the lens blurred (less while held).
+            if(blurSurface) frost=Math.max(frost,SURFACE_BLUR_DP*density*(1f-0.5f*progress));
+            selectionSurface=blurSurface;
             if(frost>0.5f) selectionEffect=RenderEffect.createChainEffect(selectionEffect,
                     RenderEffect.createBlurEffect(frost,frost,Shader.TileMode.CLAMP));
             selectionNode.setRenderEffect(selectionEffect);
@@ -479,6 +543,7 @@ final class LiquidGlassRenderer {
     private void collectSources(View target) {
         sources.clear();
         sourceParents.clear();
+        surfaceUnderBar = false;
         if (!targetRect(target)) {
             staleOffscreen = true;
             frameStale = true;
@@ -491,6 +556,87 @@ final class LiquidGlassRenderer {
         if((long)coverage.width()*coverage.height()<Math.max(1L,(long)targetVisible.width()*targetVisible.height())*0.55f) {
             sources.clear();sourceParents.clear();
         }
+        for (int i = 0; i < sources.size() && !surfaceUnderBar; i++) findSurface(sources.get(i), 0);
+        surfDiag(target);
+    }
+
+    // TEMP SURF_DIAG (V12.22.5): why V12.22.4 does not see the feed video. At most once per
+    // 2s, walk the window for SurfaceView/TextureView and log only when the summary changes;
+    // at most 20 lines per process. No pixel reads, no extra frames. Remove after diagnosis.
+    private static int surfDiagLines;
+    private long surfDiagAt = Long.MIN_VALUE;
+    private String surfDiagLast;
+    private final List<View> surfDiagFound = new ArrayList<>();
+    private int surfDiagVisited;
+    private void surfDiag(View target) {
+        if (surfDiagLines >= 20) return;
+        final long now = SystemClock.uptimeMillis();
+        if (now - surfDiagAt < 2000L) return;
+        surfDiagAt = now;
+        try {
+            surfDiagFound.clear(); surfDiagVisited = 0;
+            surfDiagWalk(target.getRootView(), 0);
+            int hit = 0;
+            final StringBuilder d = new StringBuilder();
+            for (int i = 0; i < surfDiagFound.size() && i < 4; i++) {
+                View v = surfDiagFound.get(i);
+                Rect r = new Rect();
+                boolean vis = v.getGlobalVisibleRect(r);
+                boolean meets = vis && Rect.intersects(r, targetVisible);
+                if (meets) hit++;
+                d.append(" s").append(i).append('=').append(v.getClass().getName())
+                        .append(vis ? r.toShortString() : "[novis]")
+                        .append(" shown=").append(v.isShown()).append(" a=").append(v.getAlpha())
+                        .append(" meets=").append(meets).append(" up=[");
+                View c = v;
+                for (int k = 0; k < 8 && c.getParent() instanceof View p; k++) {
+                    c = p;
+                    if (k > 0) d.append(',');
+                    d.append(c.getClass().getSimpleName());
+                    int id = c.getId();
+                    if (id != View.NO_ID) {
+                        try { d.append('@').append(c.getResources().getResourceEntryName(id)); }
+                        catch (RuntimeException ignored) { }
+                    }
+                    if (sources.contains(c)) d.append("*SRC");
+                    if (c == target.getParent()) d.append("*BARPARENT");
+                }
+                d.append(']');
+            }
+            final StringBuilder src = new StringBuilder();
+            for (int i = 0; i < sources.size() && i < 4; i++) {
+                if (i > 0) src.append(',');
+                src.append(sources.get(i).getClass().getSimpleName());
+            }
+            final String sig = surfaceUnderBar + "/" + sources.size() + "/" + surfDiagFound.size() + "/" + hit;
+            if (sig.equals(surfDiagLast)) return;
+            surfDiagLast = sig;
+            surfDiagLines++;
+            android.util.Log.i("LiquidGlassNavigation", "SURF_DIAG under=" + surfaceUnderBar
+                    + " n=" + sources.size() + " src=[" + src + "] bar=" + targetVisible.toShortString()
+                    + " surfaces=" + surfDiagFound.size() + " meets=" + hit + " visited=" + surfDiagVisited + d);
+        } catch (RuntimeException ex) {
+            surfDiagLines = 20;
+        }
+    }
+    private void surfDiagWalk(View v, int depth) {
+        if (depth > 40 || surfDiagVisited > 4000 || surfDiagFound.size() >= 8) return;
+        surfDiagVisited++;
+        if (v instanceof SurfaceView || v instanceof TextureView) { surfDiagFound.add(v); return; }
+        if (v instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) surfDiagWalk(g.getChildAt(i), depth + 1);
+    }
+
+    // Only descends into children whose visible area meets the bar; depth bounded.
+    private void findSurface(View view, int depth) {
+        if (surfaceUnderBar || depth > 10 || !(view instanceof ViewGroup group)) return;
+        for (int i = 0; i < group.getChildCount() && !surfaceUnderBar; i++) {
+            View child = group.getChildAt(i);
+            if (!child.isShown() || child.getAlpha() <= 0f
+                    || !child.getGlobalVisibleRect(surfaceRect)
+                    || !Rect.intersects(surfaceRect, targetVisible)) continue;
+            if (child instanceof SurfaceView || child instanceof TextureView) surfaceUnderBar = true;
+            else findSurface(child, depth + 1);
+        }
     }
 
     private void collectEarlierSiblings(View branch, int depth) {
@@ -500,6 +646,9 @@ final class LiquidGlassRenderer {
             View child = group.getChildAt(i);
             if (child == branch) break;
             if (sources.size() >= 12) break;
+            if ((child instanceof SurfaceView || child instanceof TextureView)
+                    && child.isShown() && child.getGlobalVisibleRect(surfaceRect)
+                    && Rect.intersects(surfaceRect, targetVisible)) surfaceUnderBar = true;
             if (child instanceof SurfaceView || child instanceof TextureView
                     || !child.isShown() || child.getAlpha() <= 0
                     || child.getZ() > branch.getZ()

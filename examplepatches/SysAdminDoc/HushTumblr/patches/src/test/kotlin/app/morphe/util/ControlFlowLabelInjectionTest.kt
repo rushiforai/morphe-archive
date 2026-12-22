@@ -1,6 +1,6 @@
 package app.morphe.util
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -37,6 +37,33 @@ class ControlFlowLabelInjectionTest {
         assertEquals(Opcode.INVOKE_STATIC, instructions[targetIndex].opcode)
         assertEquals(1, execute(method, parameter = 0))
         assertEquals(1, execute(method, parameter = 1))
+    }
+
+    @Test
+    fun `a hook's own label keeps working with a comment after it`() {
+        // A label taken for one the code doesn't hold got a stand-in of the same name, and smali
+        // refused the hook for defining it twice.
+        val method = branchTargetReturn()
+        val returnIndex = method.implementation!!.instructions.indexOfFirst { it.opcode == Opcode.RETURN_VOID }
+
+        method.addInstructionsAtControlFlowLabel(
+            returnIndex,
+            """
+                if-nez p0, :hush_skip
+                invoke-static {}, Lcom/example/Probe;->hit()V
+                :hush_skip # past the probe when the flag is set
+                nop
+            """,
+        )
+
+        val instructions = method.implementation!!.instructions.toList()
+        assertEquals(
+            listOf(Opcode.IF_EQZ, Opcode.GOTO, Opcode.NOP, Opcode.IF_NEZ, Opcode.INVOKE_STATIC, Opcode.NOP, Opcode.RETURN_VOID),
+            instructions.map { it.opcode },
+        )
+        val addresses = codeAddresses(method)
+        val skip = addresses[3] + (instructions[3] as OffsetInstruction).codeOffset
+        assertEquals("the hook's branch lands on its own label", 5, addresses.indexOf(skip))
     }
 
     @Test
@@ -95,7 +122,7 @@ class ControlFlowLabelInjectionTest {
             ImmutableMethodImplementation(2, emptyList(), null, null),
         ),
     ).apply {
-        addInstructionsWithLabels(0, "new-array v0, p0, [I\n$user\n:first\nreturn-void\n$payload")
+        addInstructions(0, "new-array v0, p0, [I\n$user\n:first\nreturn-void\n$payload")
     }
 
     private fun branchTargetReturn() = MutableMethod(
@@ -110,7 +137,7 @@ class ControlFlowLabelInjectionTest {
             ImmutableMethodImplementation(1, emptyList(), null, null),
         ),
     ).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 if-eqz p0, :fall_through

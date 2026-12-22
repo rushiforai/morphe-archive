@@ -362,10 +362,8 @@ public final class PinDownloads {
                     .append("\n").append(L10n.f("File type: %s", fromFile(checked.mime)))
                     .append("\n").append(L10n.f("File size: %s", checked.size == null ? L10n.t("Unknown")
                             : fromFile(Formatter.formatFileSize(L10n.localized(context), checked.size))))
-                    // A stand-in whose original the media host didn't give was checked as itself.
-                    .append("\n").append(PinMedia.standIn(media) && checked.url.equals(media.source.url)
-                            ? L10n.f("Checked file: the %s size Pinterest supplied", media.size)
-                            : L10n.t("Checked file: the original image"));
+                    // A stand-in whose original the media host didn't give was checked as a sized copy.
+                    .append("\n").append(checkedFileLine(media, checked));
             return text.toString();
         }
         text.append(failed ? L10n.t("Couldn't check the file, so these are still the details Pinterest supplied.")
@@ -383,6 +381,17 @@ public final class PinDownloads {
         // Pinterest never says how big the file is. Only a check can.
         if (FileCheck.checkable(media)) text.append("\n").append(L10n.f("File size: %s", L10n.t("Unknown")));
         return text.toString();
+    }
+
+    private static String checkedFileLine(PinMedia.Resolution media, FileCheck.Facts checked) {
+        if (PinMedia.standIn(media)) {
+            if (checked.url.equals(media.source.url)) {
+                return L10n.f("Checked file: the %s size Pinterest supplied", media.size);
+            }
+            String sized = PinMedia.sizedKey(checked.url);
+            if (sized != null) return L10n.f("Checked file: the %s size Pinterest supplied", sized);
+        }
+        return L10n.t("Checked file: the original image");
     }
 
     private static String supplied(String value) {

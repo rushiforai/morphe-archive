@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { AudioEngine } from "./audio-engine.ts";
 import { Compressor } from "./compressor.ts";
-import { sampleRate, type Decoder, type DurationProbe } from "./decoder.ts";
+import { sampleRate, type Decoder } from "./decoder.ts";
 
 class FakeDecoder implements Decoder {
   closed = false;
   error: string | undefined;
+  duration?: number;
   /** Frames that may be read right now; Infinity means decoding keeps up. */
   available = Infinity;
 
@@ -37,7 +38,7 @@ class FakeDecoder implements Decoder {
   }
 }
 
-function setup(trackSeconds = 30, probe?: DurationProbe, value?: number) {
+function setup(trackSeconds = 30, value?: number) {
   const events: { type: string; details?: any }[] = [];
   const decoders: FakeDecoder[] = [];
   const engine = new AudioEngine(
@@ -52,7 +53,6 @@ function setup(trackSeconds = 30, probe?: DurationProbe, value?: number) {
       return decoder;
     },
     (type, details) => events.push({ type, details }),
-    probe,
   );
   const run = (seconds: number) => {
     for (let frame = 0; frame < seconds * 50; frame++) engine.render(960);
@@ -72,6 +72,20 @@ const play = (entryId: string, extra: Record<string, unknown> = {}) => ({
 });
 
 describe("AudioEngine", () => {
+  test("the pacer can reuse its buffer without mixing in the previous frame", () => {
+    const { engine } = setup();
+    const reference = setup().engine;
+    const buffer: Float32Array = new Float32Array(1920).fill(1);
+    expect(engine.render(960, buffer)).toBe(buffer);
+    expect(buffer.every((x) => x === 0)).toBeTrue();
+    engine.handle(play("a"));
+    reference.handle(play("a"));
+    for (let i = 0; i < 4; i++) {
+      expect(engine.render(960, buffer)).toBe(buffer);
+      expect(buffer).toEqual(reference.render(960));
+    }
+  });
+
   test("plays a track, reports positions like timeupdate, and ends", () => {
     const { engine, run, of } = setup(12);
     engine.handle(play("a", { duration: 12 }));
@@ -145,42 +159,15 @@ describe("AudioEngine", () => {
     ).toBeGreaterThan(10);
   });
 
-  test("the file's own duration replaces the listed one once probed", async () => {
-    const probed: string[] = [];
-    const { engine, of } = setup(31.5, async (url) => {
-      probed.push(url);
-      return 31.5;
-    });
+  test("the decoder's file duration replaces the listed one and survives seeks", () => {
+    const { engine, decoders, of } = setup(31.5);
     engine.handle(play("a", { duration: 30 }));
     expect(engine.progress()!.duration).toBe(30);
-    await Bun.sleep(0);
-    expect(probed).toEqual(["http://127.0.0.1/audio/a"]);
-    expect(engine.progress()!.duration).toBe(31.5);
+    decoders[0]!.duration = 31.5;
     engine.handle({ type: "seek", seconds: 42 });
     expect(of("playback_position").at(-1)!.details.seconds).toBe(31.5);
-    // Seeking reopens the decoder, not the probe.
-    expect(probed).toHaveLength(1);
-  });
-
-  test("a deck that goes stops its duration probe", () => {
-    const signals: AbortSignal[] = [];
-    const { engine } = setup(30, (_url, signal) => {
-      signals.push(signal);
-      return new Promise(() => {});
-    });
-    engine.handle(play("a"));
-    expect(signals[0]!.aborted).toBe(false);
-    engine.handle({ type: "stop" });
-    expect(signals[0]!.aborted).toBe(true);
-  });
-
-  test("a failed probe keeps the listed duration", async () => {
-    const { engine } = setup(30, async () => {
-      throw new Error("no ffprobe");
-    });
-    engine.handle(play("a", { duration: 30 }));
-    await Bun.sleep(0);
-    expect(engine.progress()!.duration).toBe(30);
+    expect(decoders).toHaveLength(2);
+    expect(engine.progress()!.duration).toBe(31.5);
   });
 
   test("a play for the entry already playing does not restart it", () => {
@@ -408,7 +395,7 @@ describe("AudioEngine", () => {
   });
 
   test("rests on silence once a pause is through the limiter, and wakes at once", () => {
-    const { engine, run } = setup(30, undefined, 0.5);
+    const { engine, run } = setup(30, 0.5);
     engine.setVolume(1);
     engine.handle(play("a"));
     run(2);
@@ -493,26 +480,23 @@ describe("AudioEngine", () => {
 });
 
 describe("streams", () => {
-  test("a stream is read as it arrives and never probed", () => {
+  test("a stream keeps the listed duration even when a segment reports one", () => {
     const inputs: unknown[] = [];
-    const probed: string[] = [];
     const engine = new AudioEngine(
       (url, start, input) => {
         inputs.push(input);
-        return new FakeDecoder(url, start, sampleRate * 30);
+        return Object.assign(new FakeDecoder(url, start, sampleRate * 30), {
+          duration: 8,
+        });
       },
       () => {},
-      async (url) => {
-        probed.push(url);
-        return 30;
-      },
     );
     const stream = { proxy: "http://127.0.0.1:1", live: true };
     engine.handle(play("a", { url: "https://example.com/live.m3u8", stream }));
     expect(inputs).toEqual([stream]);
-    expect(probed).toEqual([]);
+    expect(engine.progress()?.duration).toBe(30);
     engine.handle(play("b"));
-    expect(probed).toEqual(["http://127.0.0.1/audio/b"]);
+    expect(engine.progress()?.duration).toBe(8);
   });
 
   test("playing a failed or stalled stream again starts it afresh", () => {
@@ -562,7 +546,7 @@ describe("streams", () => {
     return engine.render(960)[0]!;
   };
   const reference = (value: number) => {
-    const { engine } = setup(30, undefined, value);
+    const { engine } = setup(30, value);
     engine.handle(play("a"));
     return settled(engine);
   };

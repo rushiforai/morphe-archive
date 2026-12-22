@@ -79,7 +79,7 @@ private val manifestPatch = resourcePatch {
 @Suppress("unused")
 val googleMapsMicroGPatch = bytecodePatch(
     name = "Google Maps for MicroG-RE",
-    description = "Connects supported Google Maps builds to MicroG-RE 7.2.1 and prefers synthesized navigation speech with the existing audio fallback.",
+    description = "Connects supported Google Maps builds to MicroG-RE 7.6.1 and prefers synthesized navigation speech with the existing audio fallback.",
     default = true,
 ) {
     compatibleWith(compatibility)

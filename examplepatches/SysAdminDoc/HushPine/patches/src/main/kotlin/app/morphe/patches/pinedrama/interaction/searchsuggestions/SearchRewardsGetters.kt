@@ -5,8 +5,9 @@
 package app.morphe.patches.pinedrama.interaction.searchsuggestions
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.addInstructions
 import app.morphe.util.findMutableMethodOf
@@ -45,7 +46,7 @@ internal data class SearchRewardsGetter(val placeholder: String, val loadedResul
 /**
  * PineDrama downloads its search rewards code (the points banner, the coin and their tasks) only
  * where the program runs, and the base APK carries a real-named placeholder for each service.
- * Each service comes from a getter of one shape (a lazy's invoke, or on 48.2.4 the static helper
+ * Each service comes from a getter of one shape (a lazy's invoke, or on 48.3.3 the static helper
  * that answers the service's interface): it asks whether the "coin" or "incentive"
  * feature is loaded and returns the placeholder if not, then asks pluggableSpi for the real
  * service and falls back to the placeholder again. The coin's service never passes through the
@@ -93,7 +94,7 @@ internal fun searchRewardsGetter(method: Method): SearchRewardsGetter? {
  * build where the coin's or the banner's getter can't be found fails here, before anything is
  * written.
  */
-internal fun BytecodePatchContext.searchRewardsGetters(): List<Pair<MutableMethod, SearchRewardsGetter>> {
+internal fun searchRewardsGetters(): List<Pair<MutableMethod, SearchRewardsGetter>> {
     val found = SEARCH_REWARDS_FEATURES
         .flatMap { feature -> classDefByStrings(feature) }
         .distinctBy { it.type }

@@ -50,6 +50,7 @@ $scripts = Split-Path -Parent $PSScriptRoot
 $root = Split-Path -Parent $scripts
 . (Join-Path $scripts 'common.ps1')
 . (Join-Path $scripts 'Resolve-Java.ps1')
+. (Join-Path $scripts 'Resolve-Python.ps1')
 . (Join-Path $scripts 'apk-facts.ps1')
 
 function Get-FixtureApk {
@@ -60,12 +61,15 @@ function Get-FixtureApk {
     return $apks[0].FullName
 }
 
+$script:RetargetPython = $null
 function Invoke-RetargetPython {
     param([string]$Log, [string]$Script, [string[]]$Arguments)
+    if (-not $script:RetargetPython) { $script:RetargetPython = Resolve-Python }
     $preference = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
-        $output = @(& py.exe '-3.13' '-X' 'utf8' (Join-Path $PSScriptRoot $Script) @Arguments 2>&1 | ForEach-Object { "$_" })
+        $pyArgs = @($script:RetargetPython.PrefixArgs) + @('-X', 'utf8', (Join-Path $PSScriptRoot $Script)) + @($Arguments)
+        $output = @(& $script:RetargetPython.Executable @pyArgs 2>&1 | ForEach-Object { "$_" })
         $code = $LASTEXITCODE
     } finally {
         $ErrorActionPreference = $preference

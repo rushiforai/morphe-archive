@@ -11,7 +11,8 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
 import com.android.tools.smali.dexlib2.Opcode
@@ -91,7 +92,7 @@ class ShowPostedDateFixtureTest {
         }
     }
 
-    private fun flag(context: BytecodePatchContext, name: String) =
+    private fun flag(context: TestPatchContext, name: String) =
         (context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.implementation!!.instructions.first() as NarrowLiteralInstruction).narrowLiteral
 
     /** The opcodes without the nop that only pads a payload onto its 4-byte boundary. */
@@ -99,7 +100,7 @@ class ShowPostedDateFixtureTest {
         instruction.opcode != Opcode.NOP || body.getOrNull(at + 1)?.opcode !in PAYLOADS
     }.map { it.opcode }
 
-    private fun patched(context: BytecodePatchContext, method: Method) =
+    private fun patched(context: TestPatchContext, method: Method) =
         context.mutableClassDefBy(method.definingClass).methods.single {
             it.name == method.name && it.parameterTypes == method.parameterTypes && it.returnType == method.returnType
         }.implementation!!.instructions.toList()

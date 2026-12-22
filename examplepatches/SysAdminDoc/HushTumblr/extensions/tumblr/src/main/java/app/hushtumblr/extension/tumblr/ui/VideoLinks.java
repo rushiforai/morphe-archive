@@ -113,8 +113,16 @@ public final class VideoLinks {
 
     /** Copied in the open, unlike the shared helper's clips: a public link is what the preview should show. */
     static void copy(Context context, String address) {
-        ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-        clipboard.setPrimaryClip(ClipData.newPlainText(L10n.t("Video link"), address));
+        // Runs from the menu's click, outside the long press's catch, so a refusal mustn't escape it.
+        try {
+            ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard == null) throw new IllegalStateException("no clipboard service");
+            clipboard.setPrimaryClip(ClipData.newPlainText(L10n.t("Video link"), address));
+        } catch (RuntimeException failure) {
+            HookStatus.threw(FamilyNames.SHARE_VIDEO_LINKS, "link copy", failure);
+            Utils.showToastShort(L10n.t("Couldn't copy the link. Try again."));
+            return;
+        }
         // Android 13 and newer say so themselves.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Utils.showToastShort(L10n.t("Video link copied"));
     }

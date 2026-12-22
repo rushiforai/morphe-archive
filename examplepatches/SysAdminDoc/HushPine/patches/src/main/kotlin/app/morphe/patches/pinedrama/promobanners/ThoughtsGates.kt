@@ -4,8 +4,8 @@
  */
 package app.morphe.patches.pinedrama.promobanners
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.pinedrama.shared.checkBooleanWhenOn
 import app.morphe.patches.pinedrama.shared.isLazyAbRead
@@ -30,7 +30,7 @@ internal const val THOUGHTS_CONSUMPTION_KEY = "story_note_enable_consumption"
 private const val THOUGHTS_WHAT = "Turn on Thoughts"
 
 /**
- * PineDrama's two Thoughts gates, `X.0Uf8.LIZ()` (publish) and `X.0GuT.LIZ()` (consumption) on
+ * PineDrama's two Thoughts gates, `X.0Tds.LIZ()` (publish) and `X.0Ghh.LIZ()` (consumption) on
  * 47.5.3, and `X.07fW.LIZ()` (publish) alone on 48.2.3 (see [THOUGHTS_CONSUMPTION_INLINED]).
  * Each is a static no-argument boolean on a class of its own that reads its key's lazy
  * value and answers yes when it is 1 and the account's Stories experiment (tt_story2_exp) is
@@ -42,29 +42,28 @@ internal class ThoughtsGates(val publish: MutableMethod, val consumption: Mutabl
 
 /**
  * Builds where R8 inlined the consumption gate into its readers, so no method of the gate's shape
- * reads [THOUGHTS_CONSUMPTION_KEY]. On 48.2.4 its lazy value sits alone in a class with no getter,
+ * reads [THOUGHTS_CONSUMPTION_KEY]. On 48.3.3 its lazy value sits alone in a class with no getter,
  * and its only two readers, the helper that ORs the gates and the profile picture's onViewCreated,
  * both ask the publish gate first and skip the consumption read when it says yes. The publish gate
  * is the whole switch there. ProfileThoughtsAnchorsTest holds every reader of the key to that on
  * each build listed here, and holds every other declared build to having the gate.
  */
-internal val THOUGHTS_CONSUMPTION_INLINED = setOf("48.2.4")
+internal val THOUGHTS_CONSUMPTION_INLINED = setOf("48.3.3")
 
 /** A Thoughts gate's shape: a no-argument boolean that reads its key's lazy value. */
 internal fun isThoughtsGate(method: Method): Boolean =
     method.returnType == "Z" && method.parameterTypes.none() && method.isLazyAbRead()
 
-private fun BytecodePatchContext.resolveThoughtsGate(key: String): MutableMethod =
+private fun resolveThoughtsGate(key: String): MutableMethod =
     resolveLazyAbGate(THOUGHTS_WHAT, key) { method, _ -> isThoughtsGate(method) }
 
 /** Both gates, checked for the hook before either is written. Throws when either is missing. */
-context(patchContext: BytecodePatchContext)
 internal fun resolveThoughtsGates(): ThoughtsGates {
-    val publish = patchContext.resolveThoughtsGate(THOUGHTS_PUBLISH_KEY)
-    val consumption = if (patchContext.packageMetadata.versionName in THOUGHTS_CONSUMPTION_INLINED) {
+    val publish = resolveThoughtsGate(THOUGHTS_PUBLISH_KEY)
+    val consumption = if (packageMetadata.versionName in THOUGHTS_CONSUMPTION_INLINED) {
         null
     } else {
-        patchContext.resolveThoughtsGate(THOUGHTS_CONSUMPTION_KEY)
+        resolveThoughtsGate(THOUGHTS_CONSUMPTION_KEY)
     }
     if (consumption != null && publish.definingClass == consumption.definingClass && publish.name == consumption.name) {
         throw PatchException("$THOUGHTS_WHAT: both keys led to ${publish.definingClass}->${publish.name}")
@@ -78,7 +77,6 @@ internal fun resolveThoughtsGates(): ThoughtsGates {
  * With the switch on both gates answer yes, and with it off, or while HushPine is paused, PineDrama
  * reads its own values. Whether a Thought written this way posts is still up to PineDrama's servers.
  */
-context(patchContext: BytecodePatchContext)
 internal fun ThoughtsGates.installThoughtsSwitch() {
     publish.returnBooleanWhenOn(THOUGHTS_WHAT, THOUGHTS_SWITCH, true)
     consumption?.returnBooleanWhenOn(THOUGHTS_WHAT, THOUGHTS_SWITCH, true)

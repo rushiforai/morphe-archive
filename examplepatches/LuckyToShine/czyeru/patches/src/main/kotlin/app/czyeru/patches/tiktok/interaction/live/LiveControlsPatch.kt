@@ -387,20 +387,27 @@ internal fun hookFullScreenAttach(method: MutableMethod) = method.apply {
 /**
  * LIVE's per-room controller (X.0MCy on 48.0.2, whose obfuscated name moves every build), found by
  * its constructor. It owns the actual clear state, including swipe gestures, and that constructor
- * may restore Clear screen before the room page has resumed.
+ * may restore Clear screen before the room page has resumed. 48.3.2's (`LX/0V3s;`) takes only the
+ * data channel, its room holder and the widget manager, so there it is also asked to own the
+ * clear state change.
  */
 internal object LiveClearScreenControllerFingerprint : Fingerprint(
     name = "<init>",
     returnType = "V",
-    parameters = listOf(
-        "Landroidx/fragment/app/Fragment;",
-        "Lcom/bytedance/ies/sdk/datachannel/DataChannel;",
-        "Landroid/view/View;",
-        "Lcom/bytedance/ies/sdk/widgets/LayeredElementManager;",
-        "L",
-        "Lcom/bytedance/ies/sdk/widgets/RecyclableWidgetManager;",
-    ),
+    custom = { method, classDef ->
+        val parameters = method.parameterTypes.map(CharSequence::toString)
+        parameters.size == 6 && parameters.take(4) == listOf(
+            "Landroidx/fragment/app/Fragment;",
+            "Lcom/bytedance/ies/sdk/datachannel/DataChannel;",
+            "Landroid/view/View;",
+            "Lcom/bytedance/ies/sdk/widgets/LayeredElementManager;",
+        ) && parameters[4].startsWith("L") && parameters[5] == WIDGET_MANAGER ||
+            parameters.size == 3 && parameters[0] == "Lcom/bytedance/ies/sdk/datachannel/DataChannel;" &&
+            parameters[1].startsWith("L") && parameters[2] == WIDGET_MANAGER &&
+            classDef.methods.count(::liveClearStateChange) == 1
+    },
 )
+private const val WIDGET_MANAGER = "Lcom/bytedance/ies/sdk/widgets/RecyclableWidgetManager;"
 
 /** The controller sets its own state here, regardless of how Clear screen was triggered: (Z, source, Z, Z, Z). */
 internal fun liveClearStateChange(method: Method): Boolean {
@@ -541,12 +548,13 @@ internal const val AUDIO_SWITCH_REFUSED = "not support switch to audio, streamFo
 /**
  * The LIVE player's resolution switch (X.0Jg4.LJJJJZ on 48.0.2, called from its message loop). A switch to "ao", a room's sound on its own,
  * goes through there only while the server's EnableOnlyAudioInAoRes flag is on, and logs
- * [AUDIO_SWITCH_REFUSED] otherwise (#265).
+ * [AUDIO_SWITCH_REFUSED] otherwise (#265). On 48.3.2 it is VideoLiveManager.LLIIIL and returns
+ * whether it switched.
  */
 internal object LiveAudioSwitchGateFingerprint : Fingerprint(
-    returnType = "V",
     parameters = listOf("Ljava/lang/String;"),
     strings = listOf(AUDIO_SWITCH_REFUSED),
+    custom = { method, _ -> method.returnType == "V" || method.returnType == "Z" },
 )
 
 /**

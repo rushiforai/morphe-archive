@@ -465,4 +465,58 @@ public class MaterialYouThemeTest {
         assertEquals("switch off passthrough", grey, MaterialYouTheme.mig(grey));
     }
 
+    @Test public void repeatedBindFailuresStopRetryingAfterBoundCap() {
+        android.content.Context savedApp = Settings.appContext;
+        AtomicInteger attempts = new AtomicInteger();
+        try {
+            org.robolectric.util.ReflectionHelpers.setStaticField(MaterialYouTheme.class, "bound", false);
+            org.robolectric.util.ReflectionHelpers.setStaticField(MaterialYouTheme.class, "bindFailures", 0);
+            Settings.hookErrors.clear();
+            Settings.appContext = new android.content.ContextWrapper(RuntimeEnvironment.getApplication()) {
+                @Override public void registerComponentCallbacks(android.content.ComponentCallbacks callback) {
+                    attempts.incrementAndGet();
+                    throw new IllegalStateException("host callbacks broken");
+                }
+            };
+            for (int i = 0; i < MaterialYouTheme.MAX_BIND_FAILURES + 5; i++) MaterialYouTheme.bind();
+            assertEquals("bind() must stop retrying after MAX_BIND_FAILURES", MaterialYouTheme.MAX_BIND_FAILURES, attempts.get());
+            assertTrue("exhausted bind() records a private hook error", Settings.hookErrors.containsKey(MaterialYouTheme.KEY));
+        } finally {
+            Settings.appContext = savedApp;
+            org.robolectric.util.ReflectionHelpers.setStaticField(MaterialYouTheme.class, "bound", false);
+            org.robolectric.util.ReflectionHelpers.setStaticField(MaterialYouTheme.class, "bindFailures", 0);
+            Settings.hookErrors.clear();
+        }
+    }
+
+    @Test public void bindBeforePreferencesReadyDoesNotBurnRetriesOrLeakCallbacks() {
+        android.content.Context savedApp = Settings.appContext;
+        android.content.SharedPreferences savedPrefs = Settings.preferences;
+        AtomicInteger registered = new AtomicInteger();
+        try {
+            org.robolectric.util.ReflectionHelpers.setStaticField(MaterialYouTheme.class, "bound", false);
+            org.robolectric.util.ReflectionHelpers.setStaticField(MaterialYouTheme.class, "bindFailures", 0);
+            Settings.hookErrors.clear();
+            Settings.preferences = null;
+            Settings.appContext = new android.content.ContextWrapper(RuntimeEnvironment.getApplication()) {
+                @Override public void registerComponentCallbacks(android.content.ComponentCallbacks callback) {
+                    registered.incrementAndGet();
+                    super.registerComponentCallbacks(callback);
+                }
+            };
+            for (int i = 0; i < MaterialYouTheme.MAX_BIND_FAILURES + 2; i++) MaterialYouTheme.bind();
+            assertEquals("no callbacks registered while preferences are null", 0, registered.get());
+            assertFalse("no failure recorded while preferences are not yet initialized", Settings.hookErrors.containsKey(MaterialYouTheme.KEY));
+            Settings.preferences = savedPrefs;
+            MaterialYouTheme.bind();
+            assertEquals("binds cleanly once preferences arrive", 1, registered.get());
+        } finally {
+            Settings.appContext = savedApp;
+            Settings.preferences = savedPrefs;
+            org.robolectric.util.ReflectionHelpers.setStaticField(MaterialYouTheme.class, "bound", false);
+            org.robolectric.util.ReflectionHelpers.setStaticField(MaterialYouTheme.class, "bindFailures", 0);
+            Settings.hookErrors.clear();
+        }
+    }
+
 }

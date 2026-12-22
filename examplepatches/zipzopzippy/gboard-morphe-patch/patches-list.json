@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "patches": [
     {
       "name": "Enable feature flags",
@@ -24,6 +24,13 @@
               "version": "18.6.10.1002251336-release-arm64-v8a",
               "versionCodes": null,
               "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.8.4.1022711984-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": true,
               "minSdk": null,
               "description": null
             },
@@ -54,7 +61,7 @@
     },
     {
       "name": "Network guard",
-      "description": "Blocks all network requests from Gboard except for hosts in an allowlist. Adds a 'Network access' screen to Gboard settings to edit the allowlist and view a request log. Emoji Kitchen, language packs, translation and offline voice packs are allowed by default.",
+      "description": "Blocks all network requests from Gboard except for hosts in an allowlist. Adds a 'Network access' screen to Gboard settings to allow blocked hosts and Play services requests with a checkbox and view a request log. Emoji Kitchen, GIFs, stickers, language packs, translation and offline voice packs are allowed by default.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -78,6 +85,13 @@
               "description": null
             },
             {
+              "version": "18.8.4.1022711984-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
@@ -97,6 +111,10 @@
           "default": [
             "*.gstatic.com",
             "tenor.googleapis.com",
+            "*.tenor.com",
+            "media.tenor.co",
+            "media.googleusercontent.com",
+            "sticker-pa.googleapis.com",
             "translation.googleapis.com",
             "dl.google.com/android/voice/gboard/"
           ],
@@ -108,10 +126,7 @@
           "description": "Play services actions Gboard may still connect to when Play services hand-offs are blocked. A trailing * matches a prefix.",
           "required": false,
           "type": "kotlin.collections.List<kotlin.String>",
-          "default": [
-            "com.google.android.gms.chimera.container.moduleinstall.ModuleInstallService.START",
-            "com.google.android.chimera.BoundService.START"
-          ],
+          "default": [],
           "values": null
         },
         {
@@ -156,6 +171,13 @@
               "version": "18.6.10.1002251336-release-arm64-v8a",
               "versionCodes": null,
               "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "18.8.4.1022711984-release-arm64-v8a",
+              "versionCodes": null,
+              "isExperimental": true,
               "minSdk": null,
               "description": null
             },

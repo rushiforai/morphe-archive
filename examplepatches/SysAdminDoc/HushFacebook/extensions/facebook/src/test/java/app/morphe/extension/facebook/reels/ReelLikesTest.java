@@ -141,6 +141,40 @@ public class ReelLikesTest {
         return item;
     }
 
+    private boolean keptOnTab(Object viewer, Reel reel) {
+        ReelMidCardsForTests.Section section = new ReelMidCardsForTests.Section(
+                new ArrayList<>(List.of(reel)));
+        return !FollowedReels.followedSections(viewer, List.of(section), FollowedReelsForTests.MODEL,
+                FollowedReelsForTests.STATUSES, readers).isEmpty();
+    }
+
+    @Test
+    public void tenQuietVideosDoNotTurnOffTheMinimumForTheRestOfTheTab() {
+        Settings.REEL_COMMENT_FLOOR.save("1000");
+        Object tab = new Object();
+        assertTrue(keptOnTab(tab, counts(8, 0)));
+        for (int r = 0; r < 2; r++) {
+            for (int i = 0; i < 16; i++) {
+                assertFalse("quiet reel " + (i + 1), keptOnTab(tab, counts(300, 19)));
+            }
+            assertTrue(keptOnTab(tab, counts(40, 1000)));
+        }
+        assertFalse(line(FollowedReels.SECTIONS_ROUTE).contains(FollowedReels.SHOWING_ALL));
+    }
+
+    @Test
+    public void anUnreachableMinimumCanLetOneVideoThroughThenStartsFilteringAgain() {
+        Settings.REEL_VIEW_FLOOR.save("999999");
+        Object tab = new Object();
+        assertTrue(keptOnTab(tab, counts(8, 1000)));
+        for (int i = 0; i < 30; i++) assertFalse(keptOnTab(tab, counts(7, 11)));
+        Reel visible = counts(8, 18);
+        assertTrue(keptOnTab(tab, visible));
+        List<Object> insert = List.of(visible);
+        assertSame(insert, filter(insert));
+        assertFalse(keptOnTab(tab, counts(99, 1000)));
+    }
+
     @Test
     public void viewMinimumUsesActualPlaysAndKeepsMissingCountsAndTheOpenedReel() {
         Reel tapped = counts(0, -1);
@@ -190,6 +224,36 @@ public class ReelLikesTest {
         reel.story.with("attachments", List.of(new TreeJNI().with("media",
                 new TreeJNI("Video").with("id", video).number("play_count", 1))));
         return reel;
+    }
+
+    @Test
+    public void sidebarCommentTotalWinsAndAnAbsentTotalStillFallsBackOrStaysUnknown() {
+        // The comment button reads this feedback field before top_level_comments on 589 and 590.
+        int context = -444159457;
+        Reel under = reel(200);
+        under.story.with("feedback", new TreeJNI().with(context,
+                new TreeJNI().with("comments", new TreeJNI().number("total_count", 104))));
+        Reel at = counts(500, 4);
+        at.story.getTree("feedback".hashCode()).with(context,
+                new TreeJNI().with("comments", new TreeJNI().number("total_count", 1000)));
+        Reel quiet = counts(500, 2000);
+        quiet.story.getTree("feedback".hashCode()).with(context,
+                new TreeJNI().with("comments", new TreeJNI().number("total_count", 0)));
+        Reel missing = reel(200);
+        missing.story.with("feedback", new TreeJNI().with(context,
+                new TreeJNI().with("comments", new TreeJNI().number("count", 2))));
+        Reel fallback = counts(500, 3);
+        fallback.story.getTree("feedback".hashCode()).with(context, new TreeJNI().with("comments", new TreeJNI()));
+        assertEquals(104, ReelLikes.PROBED.comments(under.story));
+        assertEquals(1000, ReelLikes.PROBED.comments(at.story));
+        assertEquals(0, ReelLikes.PROBED.comments(quiet.story));
+        assertEquals(-1, ReelLikes.PROBED.comments(missing.story));
+        assertEquals(3, ReelLikes.PROBED.comments(fallback.story));
+        Settings.REEL_COMMENT_FLOOR.save("1000");
+        List<Object> page = Arrays.asList(under, at, quiet, missing, fallback);
+        assertEquals(List.of(at, missing), new ArrayList<>(filter(page)));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame(page, filter(page));
     }
 
     @Test

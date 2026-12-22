@@ -1,3 +1,17 @@
+## [1.13.3](https://github.com/ch3thanhs/stylus/compare/v1.13.2...v1.13.3) (2026-12-21)
+
+### 🚀 Updated App Support
+
+* **ChatGPT:** Update app support to 1.2026.349 ([bb154b2](https://github.com/ch3thanhs/stylus/commit/bb154b2b89c9cccb780c2dc8b3ab91e952c56d33))
+* **GitHub:** Update app support to 1.289.1 ([8a91275](https://github.com/ch3thanhs/stylus/commit/8a91275739cc550c883c66b42aa85899dcd6844f))
+
+## [1.13.3-dev.1](https://github.com/ch3thanhs/stylus/compare/v1.13.2...v1.13.3-dev.1) (2026-12-21)
+
+### 🚀 Updated App Support
+
+* **ChatGPT:** Update app support to 1.2026.349 ([bb154b2](https://github.com/ch3thanhs/stylus/commit/bb154b2b89c9cccb780c2dc8b3ab91e952c56d33))
+* **GitHub:** Update app support to 1.289.1 ([8a91275](https://github.com/ch3thanhs/stylus/commit/8a91275739cc550c883c66b42aa85899dcd6844f))
+
 ## [1.13.2](https://github.com/ch3thanhs/stylus/compare/v1.13.1...v1.13.2) (2026-12-14)
 
 ### 🐛 Bug Fixes

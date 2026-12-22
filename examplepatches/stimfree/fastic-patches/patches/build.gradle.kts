@@ -14,8 +14,8 @@ group = "app.fastic"
 
 patches {
     about {
-        name = "Fastic Patches"
-        description = "Patches for Fastic"
+        name = "Stimfree Patches"
+        description = "Patches for Fastic and Journal"
         source = "https://github.com/stimfree/fastic-patches"
         author = "stimfree"
         contact = "https://github.com/stimfree/fastic-patches/issues"

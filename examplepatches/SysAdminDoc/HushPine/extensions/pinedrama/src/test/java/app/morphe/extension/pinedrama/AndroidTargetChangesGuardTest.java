@@ -109,7 +109,11 @@ public class AndroidTargetChangesGuardTest {
             new ReviewedWrites("feedfilter/FeedItemsFilter.java", 3,
                     "safe: writes the search results' mItems, friendFeedData and, since #12, the "
                             + "Following feed's items field (mItems up to 46.8.3, items from "
-                            + "46.9.3), each an instance field on the response the hook was given"));
+                            + "46.9.3), each an instance field on the response the hook was given"),
+            new ReviewedWrites("privacy/AppLock.java", 1,
+                    "safe: writes mViews on the WindowManagerGlobal instance getInstance() "
+                            + "returned, an instance field, with a list holding the same windows; "
+                            + "a refusal is caught and App lock finds the windows on its own passes"));
 
     /**
      * Addresses written into the payload, and what is done with them.
@@ -218,7 +222,7 @@ public class AndroidTargetChangesGuardTest {
         }
         int reviewed = REVIEWED_WRITES.stream().mapToInt(row -> row.writes).sum();
         assertEquals("the reviewed total no longer matches what the scan finds", reviewed, total);
-        assertEquals("the audit counted twelve reflective writes on 2026-11-28", 12, total);
+        assertEquals("the audit counted thirteen reflective writes on 2026-12-08", 13, total);
     }
 
     @Test

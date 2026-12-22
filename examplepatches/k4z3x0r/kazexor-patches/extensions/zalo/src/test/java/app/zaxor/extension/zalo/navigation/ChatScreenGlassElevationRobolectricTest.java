@@ -109,6 +109,13 @@ public class ChatScreenGlassElevationRobolectricTest {
         ShadowLooper.idleMainLooper();
     }
 
+    private void turnGlassOn() {
+        assertTrue(ZaxorPrefs.of(activity).edit()
+            .putBoolean(ZaxorPrefs.LIQUID_GLASS_NAV, true)
+            .putBoolean(ZaxorPrefs.CHAT_SCREEN_GLASS, true)
+            .commit());
+    }
+
     private void turnGlassOff() {
         ZaxorPrefs.of(activity).edit().putBoolean(ZaxorPrefs.CHAT_SCREEN_GLASS, false).commit();
     }
@@ -119,6 +126,7 @@ public class ChatScreenGlassElevationRobolectricTest {
 
     @Test
     public void composerIsNotRaisedWhenStyledWithADrawable() {
+        turnGlassOn();
         buildChat(false);
         attachChat();
 
@@ -131,6 +139,7 @@ public class ChatScreenGlassElevationRobolectricTest {
 
     @Test
     public void composerIsNotRaisedWhenStyledWithALiveGlassLayer() {
+        turnGlassOn();
         buildChat(true);
         attachChat();
 
@@ -141,6 +150,7 @@ public class ChatScreenGlassElevationRobolectricTest {
 
     @Test
     public void refreshingTheGlassKeepsTheComposerUnraised() {
+        turnGlassOn();
         buildChat(false);
         attachChat();
         Drawable attached = composer.getBackground();
@@ -153,6 +163,7 @@ public class ChatScreenGlassElevationRobolectricTest {
 
     @Test
     public void turningTheGlassOffGivesZaloItsHeaderBack() {
+        turnGlassOn();
         buildChat(false);
         attachChat();
         turnGlassOff();
@@ -166,6 +177,7 @@ public class ChatScreenGlassElevationRobolectricTest {
 
     @Test
     public void searchBarIsStillRaised() {
+        turnGlassOn();
         root = new FrameLayout(activity);
         ZdsActionBar bar = new ZdsActionBar(activity);
         Drawable barBackground = new ColorDrawable(0xFFFFFFFF);

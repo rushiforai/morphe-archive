@@ -2,9 +2,9 @@
 
 dependencies {
     compileOnly(project(":shared:behaviour-imgur-api"))
-    // Sync 23033 ships this version of OkHttp.
-    compileOnly("com.squareup.okhttp3:okhttp:5.0.0-alpha.8")
+    // Sync bundles OkHttp, so the extension calls the app's copy.
+    compileOnly(libs.okhttp)
     testImplementation(project(":shared:behaviour-imgur-api"))
-    testImplementation("com.squareup.okhttp3:okhttp:5.0.0-alpha.8")
-    testImplementation("org.json:json:20260814")
+    testImplementation(libs.okhttp)
+    testImplementation(libs.org.json)
 }

@@ -6,7 +6,6 @@ import com.android.tools.smali.dexlib2.AccessFlags
 internal object AdMetadataConstructorFingerprint : Fingerprint(
     returnType = "V",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
-    parameters = listOf("Z", "Z", "Z", "Z", "Z", "Ljava/lang/String;", "Ljava/util/List;"),
     strings = listOf("ssaiTag", "perPodPositions"),
 )
 
@@ -40,4 +39,17 @@ internal object LiveAdsManagerProcessFingerprint : Fingerprint(
 
 internal object AdCuePointsConverterFingerprint : Fingerprint(
     strings = listOf("getCuePointsList(...)"),
+)
+
+internal object PauseAdStateChangeFingerprint : Fingerprint(
+    definingClass = "Lcom/hotstar/page/watch/player/PauseAdManager;",
+    returnType = "V",
+    parameters = listOf("Z"),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { insn ->
+            val ref = (insn as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                ?.reference as? com.android.tools.smali.dexlib2.iface.reference.FieldReference
+            ref?.definingClass == "Lcom/hotstar/page/watch/player/binge/BingeState;"
+        } == true
+    },
 )

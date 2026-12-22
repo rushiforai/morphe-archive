@@ -15,20 +15,20 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.6.5](https://github.com/dieroboter/morphe-patches/releases/tag/v1.6.5)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;49 patches total
+> **[v1.6.6](https://github.com/dieroboter/morphe-patches/releases/tag/v1.6.6)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;49 patches total
 <details>
 <summary>File Manager&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
 <br>
 
 **Supported versions:**
 
-| 3.8.5 |
+| 3.8.7 |
 | :---: |
 
 | Patch | Description | Options |
 |----------|----------------|-----------|
 | [Disable analytics and telemetry](#disable-analytics-and-telemetry) | Stops the app's event reporting: its own analytics forwarder and Firebase Analytics' event and user-property methods are no-oped, and the developer crash reporter is never started. Firebase Analytics collection was already disabled by the developer; this removes the remaining plumbing. Remote Config is left running - it is the app's configuration channel, not an event pipeline. |  |
-| [Hide premium section in settings](#hide-premium-section-in-settings) | Hides the Premium category and its entry at the top of the Settings screen by setting both preferences invisible whenever the settings screen refreshes. Premium stays unlocked and the payment screen remains reachable from the main menu - only the Settings section is hidden. |  |
+| [Hide premium section in settings](#hide-premium-section-in-settings) | Hides the Premium entry at the top of the Settings screen by setting it invisible whenever the settings screen refreshes. The Premium header and the Theme setting under it stay visible, premium stays unlocked, and the payment screen remains reachable from the main menu. |  |
 | [Remove ad and tracking components](#remove-ad-and-tracking-components) | Removes from the manifest: the AdMob and Firebase auto-init providers and Firebase's measurement and sessions components, so those SDKs do not start at app start; and the ad-tracking permissions (AD_ID, the Ad Services permissions and the install referrer permission). |  |
 | [Unlock premium](#unlock-premium) | Reports a valid Premium Basic license to the app: the license manager's verdict methods are made to answer yes, so premium features unlock and ads stop (the app serves no ads to licensed users). The billing code itself is untouched - nothing is purchased. |  |
 
@@ -120,7 +120,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 
 **Supported versions:**
 
-| 2.0.8 |
+| 2.0.9 |
 | :---: |
 
 | Patch | Description | Options |
@@ -131,7 +131,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | [Disable ad consent flow](#disable-ad-consent-flow) | Disables the Google UMP ad-consent flow: the SDK's consent request returns immediately, so no consent information is requested and no consent form is ever loaded or shown. |  |
 | [Disable rate prompts](#disable-rate-prompts) | Disables the in-app rate-us prompts (the SDK's rate-dialog source gate always returns false) and hides the 'Rate us' row in the settings screen. |  |
 | [Hide settings buttons](#hide-settings-buttons) | Hides the 'VIP Customer Support', 'Rate us' and 'Share app' rows in the settings screen, and the rate button on the home screen bar. The support button on the home screen is not affected. |  |
-| [Strip ad tracking permissions](#strip-ad-tracking-permissions) | Removes the ad identifier permissions (AD_ID and the Ad Services permissions: ad ID, attribution and topics) from the manifest. |  |
+| [Strip ad tracking permissions](#strip-ad-tracking-permissions) | Removes the ad identifier and tracking permissions (AD_ID, the Ad Services permissions, the install referrer permissions and the Play license check permission) from the manifest. |  |
 | [Unlock premium](#unlock-premium) | Unlocks premium: forces the PremiumHelper SDK's isPremium check to always return true, which also suppresses banner/interstitial ads and the paywall and relaunch offers through the SDK's own premium paths. |  |
 
 </details>

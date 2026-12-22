@@ -44,8 +44,8 @@ public class FeedControlsTest {
         assertTrue(ActivityFilters.select(command("TYPE_IMAGE"), posts));
         assertTrue(ActivityFilters.select(command("ACT_ARCHIVE"), replies));
         JSONObject row = ProfilePagesTest.row("abc", 100);
-        assertTrue(ActivityFilters.matchesRecord(replies, row, true, ActivityBadges.Kind.ARCHIVE));
-        assertFalse(ActivityFilters.matchesRecord(replies, row, true, ActivityBadges.Kind.HIDDEN));
+        assertTrue(ActivityMatching.matchesRecord(replies, row, true, ActivityBadges.Kind.ARCHIVE));
+        assertFalse(ActivityMatching.matchesRecord(replies, row, true, ActivityBadges.Kind.HIDDEN));
         ActivityFilters.disable(ExtraFeatures.COMMENT_FILTERS);
         assertTrue(ActivityFilters.getOrCreate("c/u/fixture").isDefault());
         assertSame(posts, ActivityFilters.getOrCreate("u/fixture"));
@@ -71,7 +71,7 @@ public class FeedControlsTest {
             assertTrue(icons.add(icon));
             JSONObject image = ProfilePagesTest.row("a", 100).put("post_hint", "image");
             assertEquals(type == ActivityFilters.PostType.ALL || type == ActivityFilters.PostType.IMAGE,
-                    ActivityFilters.matchesRecord(state, image, false, ActivityBadges.Kind.ARCHIVE));
+                    ActivityMatching.matchesRecord(state, image, false, ActivityBadges.Kind.ARCHIVE));
             assertTrue(ActivityFilters.select(command("ITEM_RESET"), state));
             assertTrue(state.isDefault());
         }
@@ -82,14 +82,14 @@ public class FeedControlsTest {
         state.choices = Arrays.asList("sports", "News");
         assertEquals(Arrays.asList("News"), SubredditPicker.match(state.choices, " r/neW "));
         assertEquals(state.choices, SubredditPicker.match(state.choices, "r/"));
-        state.subreddit = SubredditPicker.match(state.choices, "news").get(0);
+        state.more.communities.add(SubredditPicker.match(state.choices, "news").get(0));
         LocalDate day = LocalDate.of(2024, 2, 29);
         long start = day.atStartOfDay(ZoneId.systemDefault()).toEpochSecond();
         state.dates = DateSheet.Choice.between(day, day.plusDays(1));
         JSONObject post = ProfilePagesTest.row("b", start);
-        assertTrue(ActivityFilters.matchesRecord(state, post, false, ActivityBadges.Kind.ARCHIVE));
-        assertTrue(ActivityFilters.matchesNode(state, ActivityRows.post(post, ""), false, true, null));
-        assertFalse(ActivityFilters.matchesRecord(state, post.put("subreddit", "sports"), false, null));
+        assertTrue(ActivityMatching.matchesRecord(state, post, false, ActivityBadges.Kind.ARCHIVE));
+        assertTrue(ActivityMatching.matchesNode(state, ActivityRows.post(post, ""), false, true, null));
+        assertFalse(ActivityMatching.matchesRecord(state, post.put("subreddit", "sports"), false, null));
         assertFalse(FeedCalendar.matches(state.dates, start - 1));
         assertTrue(FeedCalendar.matches(DateSheet.Choice.before(day), start - 1));
         assertFalse(FeedCalendar.matches(DateSheet.Choice.after(day), start));
@@ -151,5 +151,36 @@ public class FeedControlsTest {
         assertEquals("t3_a", id.get());
         ActivityBadges.setPostId("t3_a", Feed.HOME);
         assertNull(id.get());
+    }
+
+    @Test public void savedShowCommentsResetsPostOnlyFilters() throws Exception {
+        ActivityFilters.State state = new ActivityFilters.State();
+        state.postType = ActivityFilters.PostType.LINK;
+        state.more.minComments = 100;
+        state.more.sites.add("example.com");
+        assertEquals(2, state.more.moreCount(true));
+        assertEquals(0, state.more.moreCount(false));
+        assertFalse(state.isDefault(true));
+        assertTrue(state.isDefault(false));
+        assertFalse(state.filtersItems(false));
+        state.more.minScore = 10;
+        assertEquals(1, state.more.moreCount(false));
+        assertFalse(state.isDefault(false));
+        assertTrue(state.filtersItems(false));
+        assertTrue(ActivityFilters.select(command("MENU_SHOW") + 2, state));
+        assertTrue(state.savedComments);
+        assertEquals(ActivityFilters.PostType.ALL, state.postType);
+        assertEquals(0, state.more.minComments);
+        assertTrue(state.more.sites.isEmpty());
+        assertEquals(10, state.more.minScore);
+    }
+
+    @Test public void authorAndSiteRowsRequireChoicesAndCalendar() {
+        Set<String> empty = new HashSet<>();
+        Set<String> one = new HashSet<>(Arrays.asList("alice"));
+        assertFalse(ProfileFilterRows.hasPickerChoices(empty, empty, true));
+        assertFalse(ProfileFilterRows.hasPickerChoices(one, empty, false));
+        assertTrue(ProfileFilterRows.hasPickerChoices(one, empty, true));
+        assertTrue(ProfileFilterRows.hasPickerChoices(empty, one, true));
     }
 }

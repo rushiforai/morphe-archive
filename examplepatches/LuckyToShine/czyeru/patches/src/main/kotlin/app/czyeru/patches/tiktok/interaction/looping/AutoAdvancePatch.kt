@@ -50,6 +50,8 @@ private const val RAIL_SWITCH = "Lcom/ss/android/ugc/feed/platform/panel/autoscr
 internal const val INDICATOR_BASE = "Lcom/ss/android/ugc/feed/platform/panel/autoscroll/BaseAutoScrollUIComponent;"
 internal const val TABLET_BUTTON = "Lcom/ss/android/ugc/feed/platform/panel/autoscroll/TabletDefaultAutoScrollComponent;"
 private const val TABLET_DEFAULT_KEY = "ITabletAutoScroll.isDefaultAutoScroll"
+private const val TABLET_EXPERIMENT_KEY = "tablet_fyp_auto_scroll"
+private const val TABLET_EXPERIMENT_REFUSAL = "isExpAutoScroll not support auto scroll"
 private const val LAZY = "LAZY"
 private const val IMMEDIATE = "IMMEDIATE"
 private const val SEARCH_FLAG = "search_auto_scroll"
@@ -211,6 +213,38 @@ internal object TabletDefaultGate : Fingerprint(
     parameters = emptyList(),
     strings = listOf(TABLET_DEFAULT_KEY),
     custom = { method, _ -> method.loadsExactly(TABLET_DEFAULT_KEY) },
+)
+
+/**
+ * The tablet auto scroll experiment the gate reads (`LX/0KUr;->LIZ()Z` on 48.3.2). 48.3.2 dropped
+ * the gate's trace label, and its gate only returns this method's answer.
+ */
+internal object TabletAutoScrollExperiment : Fingerprint(
+    returnType = "Z",
+    parameters = emptyList(),
+    strings = listOf(TABLET_EXPERIMENT_KEY, TABLET_EXPERIMENT_REFUSAL),
+    custom = { method, _ -> AccessFlags.STATIC.isSet(method.accessFlags) },
+)
+
+/**
+ * 48.3.2's gate (`LX/0KUQ;->LJZI()Z`): an instance read on a class implementing one of the
+ * [services] the tablet button calls, whose body only returns [experiment]'s answer. The class
+ * check comes first, so only those classes' bodies are read.
+ */
+internal fun tabletGateWrapper(experiment: MethodReference, services: Set<String>) = Fingerprint(
+    returnType = "Z",
+    parameters = emptyList(),
+    custom = { method, classDef ->
+        classDef.interfaces.any { it in services } && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+            method.implementation?.instructions?.toList()?.let { code ->
+                code.size == 3 && code[0].opcode == Opcode.INVOKE_STATIC &&
+                    code[0].getReference<MethodReference>()?.let {
+                        it.definingClass == experiment.definingClass && it.name == experiment.name &&
+                            it.parameterTypes.isEmpty() && it.returnType == "Z"
+                    } == true &&
+                    code[1].opcode == Opcode.MOVE_RESULT && code[2].opcode == Opcode.RETURN
+            } == true
+    },
 )
 
 /**
@@ -547,8 +581,19 @@ val autoAdvancePatch = bytecodePatch(
         // shows or hides on the tablet's default auto scroll read rather than on the feed gate.
         // The button's own reads go through the same hide switch; the read's other callers keep
         // their answer (#234).
-        val tabletGate = TabletDefaultGate.originalMethod
-        val tabletServices = TabletDefaultGate.originalClassDef.interfaces
+        val tabletMatch = TabletDefaultGate.originalMethodOrNull?.let { it to TabletDefaultGate.originalClassDef }
+            ?: run {
+                val buttonServices = classDefBy(TABLET_BUTTON).methods.flatMap { method ->
+                    method.implementation?.instructions?.mapNotNull { instruction ->
+                        instruction.takeIf { it.opcode == Opcode.INVOKE_INTERFACE }?.getReference<MethodReference>()
+                            ?.takeIf { it.parameterTypes.isEmpty() && it.returnType == "Z" }?.definingClass
+                    }.orEmpty()
+                }.toSet()
+                val wrapper = tabletGateWrapper(TabletAutoScrollExperiment.originalMethod, buttonServices)
+                wrapper.originalMethod to wrapper.originalClassDef
+            }
+        val tabletGate = tabletMatch.first
+        val tabletServices = tabletMatch.second.interfaces
         val tabletReads = mutableClassDefBy(TABLET_BUTTON).methods
             .sumOf { it.answerTabletGate(tabletGate.name, tabletServices) }
         check(tabletReads > 0) {

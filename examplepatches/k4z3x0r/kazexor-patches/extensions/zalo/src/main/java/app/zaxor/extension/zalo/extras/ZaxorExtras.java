@@ -40,13 +40,13 @@ public final class ZaxorExtras {
     /** Hide story views (suppresses outgoing story-view socket packets 1343 / 1356). */
     public static boolean isStoryViewsHidden() {
         Context context = ZaloEnv.appContext(Patch.HIDE_STORY_VIEWS);
-        return context == null || ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_STORY_VIEWS, true);
+        return context == null || ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_STORY_VIEWS, false);
     }
 
     /** Force highest video quality (1080p, 8 Mbps, 60 fps) when compressing outgoing videos. */
     public static boolean isHighVideoQualityForced() {
         Context context = ZaloEnv.appContext(Patch.FORCE_HIGHEST_VIDEO_QUALITY);
-        return context == null || ZaxorPrefs.bool(context, ZaxorPrefs.FORCE_HIGH_VIDEO_QUALITY, true);
+        return context == null || ZaxorPrefs.bool(context, ZaxorPrefs.FORCE_HIGH_VIDEO_QUALITY, false);
     }
 
     /** Opt-in Skip Video Re-Encode / near-lossless pass-through ceiling (25 Mbps, 500 MB, ultrafast). */
@@ -126,13 +126,13 @@ public final class ZaxorExtras {
     /** Hide the "other party ended the call" toast popup. */
     public static boolean isCallEndedToastHidden() {
         Context context = ZaloEnv.appContext(Patch.HIDE_CALL_ENDED_TOAST);
-        return context == null || ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_CALL_ENDED_TOAST, true);
+        return context == null || ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_CALL_ENDED_TOAST, false);
     }
 
     /** Filter Timeline, Stories, and Zalo Video promo push notifications. */
     public static boolean isPromoNotificationsFiltered() {
         Context context = ZaloEnv.appContext(Patch.FILTER_PROMO_NOTIFICATIONS);
-        return context == null || ZaxorPrefs.bool(context, ZaxorPrefs.FILTER_PROMO_NOTIFICATIONS, true);
+        return context == null || ZaxorPrefs.bool(context, ZaxorPrefs.FILTER_PROMO_NOTIFICATIONS, false);
     }
 
     /** Allow out-of-app notifications for Stranger Box messages (opt-in, default off). */
@@ -144,7 +144,7 @@ public final class ZaxorExtras {
     /** Hide zStyle conversation and zBusiness/zStyle promotions in Personal tab; default on. */
     public static boolean isZStyleBusinessHidden() {
         Context context = ZaloEnv.appContext(Patch.HIDE_ZSTYLE_AND_ZBUSINESS);
-        return context == null || ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_ZSTYLE_BUSINESS, true);
+        return context == null || ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_ZSTYLE_BUSINESS, false);
     }
 
     /** Hide QR Wallet item in Personal tab (TabMeView); default off. */
@@ -168,7 +168,7 @@ public final class ZaxorExtras {
     /** Suppress Zalo's native in-app update reminders, warning red dots, and Play Core update prompts; default on. */
     public static boolean isZaloUpdatePromptsHidden() {
         Context context = ZaloEnv.appContext(Patch.HIDE_ZALO_UPDATE_PROMPTS);
-        return context == null || ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_ZALO_UPDATE_PROMPTS, true);
+        return context == null || ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_ZALO_UPDATE_PROMPTS, false);
     }
 
     /** Pure row-tag predicate for TabMeView cleaning (also unit-tested directly). */

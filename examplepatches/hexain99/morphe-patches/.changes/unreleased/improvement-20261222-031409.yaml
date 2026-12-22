@@ -1,0 +1,3 @@
+kind: improvement
+body: '**Crack:** Send AI requests through the AI SDK, and try Antigravity''s production host right after the daily one fails'
+time: 2026-12-22T03:14:09.034186875Z

@@ -7,8 +7,11 @@ package app.morphe.patches.pinedrama.shared
 import app.morphe.Fixtures
 import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinedrama.misc.login.passkey.PASSKEY_SIGN_IN_SWITCH
 import app.morphe.patches.pinedrama.misc.login.passkey.PasskeyDeviceSupportFingerprint
 import app.morphe.patches.pinedrama.misc.login.passkey.installPasskeySignInSwitch
@@ -108,7 +111,7 @@ class SwitchedReturnFixturesTest {
     )
 
     /** The splash gates the patch reviews: every public final no-argument boolean on the three classes. */
-    private fun BytecodePatchContext.splashGates(): List<Method> =
+    private fun splashGates(): List<Method> =
         listOf(SPLASH_SETTING_DESCRIPTOR, REALTIME_SPLASH_DESCRIPTOR, SPLASH_SERVICE_DESCRIPTOR).flatMap { type ->
             classDefBy(type).methods.filter { method ->
                 method.returnType == "Z" && method.parameterTypes.isEmpty() &&
@@ -123,9 +126,9 @@ class SwitchedReturnFixturesTest {
             var checked = 0
             var expected = -1
             var cacheChecked = false
-            val probe = bytecodePatch(name = "switched return probe") {
+            val probe = patch(name = "switched return probe") {
                 execute {
-                    val translateButton = findCommentTranslateButtonTargets(this::classDefByOrNull, this::classDefForEach)
+                    val translateButton = findCommentTranslateButtonTargets(::classDefByOrNull, ::classDefForEach)
                     val thoughts = resolveThoughtsGates()
                     val hooks = buildList {
                         listOf(
@@ -139,13 +142,13 @@ class SwitchedReturnFixturesTest {
                         add(before(UpdateBootFinishedTaskFingerprint.method, UPDATE_CHECKS_SWITCH))
                         add(before(PitayaPluginLookupFingerprint.method, AI_PROFILING_SWITCH))
                         add(before(PitayaRealProviderFingerprint.method, AI_PROFILING_SWITCH))
-                        // 48.2.4 never starts Pitaya Lite, so it has two Pitaya doors.
+                        // 48.3.3 never starts Pitaya Lite, so it has two Pitaya doors.
                         PitayaLiteStartFingerprint.methodOrNull?.let { add(before(it, AI_PROFILING_SWITCH)) }
                         add(before(resolveVoiceCommentPublishGate(), VOICE_COMMENTS_SWITCH, true))
                         add(before(PasskeyDeviceSupportFingerprint.method, PASSKEY_SIGN_IN_SWITCH, false))
                         add(before(translateButton.enabledRead, COMMENT_TRANSLATE_BUTTON_SWITCH, true))
                         add(before(translateButton.styleAnswer, COMMENT_TRANSLATE_BUTTON_SWITCH, true))
-                        // 48.2.4 inlines the consumption gate behind the publish one (ThoughtsGates.kt).
+                        // 48.3.3 inlines the consumption gate behind the publish one (ThoughtsGates.kt).
                         add(before(thoughts.publish, THOUGHTS_SWITCH, true))
                         thoughts.consumption?.let { add(before(it, THOUGHTS_SWITCH, true)) }
                     }

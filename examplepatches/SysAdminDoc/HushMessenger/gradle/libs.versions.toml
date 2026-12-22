@@ -1,15 +1,18 @@
 [versions]
-# The patcher stable Morphe Manager 2.11.0 and Desktop 2.7.0 bundle. A newer pin trips Manager's
+# The patcher stable Morphe Manager 2.12.0 and Desktop 2.8.0 bundle. A newer pin trips Manager's
 # Patcher-Version gate, and scripts/check_release.py holds the README's minimum client versions to
-# this pin. 2.9.0 (2026-12-11) keeps 2.8.2's smali, ARSCLib and Kotlin; it adds matchAllClasses() and
-# removeClasses(), takes any register in addInstructions() and loads only the classes a bundle's
-# index names. 2.8.2 went stable on 2026-12-03 with smali a68ae1212f and ARSCLib e016e76dcc (2.8.1 lets an
-# inserted snippet end on a label again); 2.7.0 (2026-11-30) moved ARSCLib to e016e76dcc, dropped
-# BytecodeMode from PatcherConfig and stopped shipping kotlin-reflect and kotlinx-serialization;
-# 2.6.0 went stable on 2026-11-26 with smali 5a5249e22f and ARSCLib 6435903152; 2.5.0
-# (2026-11-21) kept 2.4.0's smali and ARSCLib and moved kotlinx-serialization to 1.13.0; 2.4.0 went
-# stable on 2026-11-15; 2.1.0 (2026-10-30) began checking bundle signatures.
-morphe-patcher = "2.9.0"
+# this pin. 2.9.1 (2026-12-20) keeps 2.9.0's smali and Kotlin, moves ARSCLib to 07bc67108b for safe
+# parallel APK reads, caches binary resource child indexes, caps bundle index reads, and fixes
+# revisiting shared patch dependencies when adding patches (#348). 2.9.0 (2026-12-11) kept 2.8.2's
+# smali, ARSCLib and Kotlin; it adds matchAllClasses() and removeClasses(), takes any register in
+# addInstructions() and loads only the classes a bundle's index names. 2.8.2 went stable on
+# 2026-12-03 with smali a68ae1212f and ARSCLib e016e76dcc (2.8.1 lets an inserted snippet end on a
+# label again); 2.7.0 (2026-11-30) moved ARSCLib to e016e76dcc, dropped BytecodeMode from
+# PatcherConfig and stopped shipping kotlin-reflect and kotlinx-serialization; 2.6.0 went stable on
+# 2026-11-26 with smali 5a5249e22f and ARSCLib 6435903152; 2.5.0 (2026-11-21) kept 2.4.0's smali and
+# ARSCLib and moved kotlinx-serialization to 1.13.0; 2.4.0 went stable on 2026-11-15; 2.1.0
+# (2026-10-30) began checking bundle signatures.
+morphe-patcher = "2.9.1"
 # Read by the software.morphe.patches settings plugin (2.3.0 takes a library entry first and falls back to
 # this bare version). Keep it the smali commit the patcher above asks for (2.9.0 and 2.8.2 ask for a68ae1212f,
 # 2.8.0 and 2.7.0 asked for aee934e659, 2.6.0 for 5a5249e22f, 2.5.0 and 2.4.0 for 5eaff5a2c9, 2.3.0

@@ -483,3 +483,6 @@ Swiping from your feed into Search	Akışınızdan Aramaya kaydırma
 # context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
 Copy text, post times and post buttons	Metin kopyalama, gönderi saatleri ve gönderi düğmeleri
 Copy text and the buttons on posts	Metin kopyalama ve gönderi düğmeleri
+Hide live chats	Canlı sohbetleri gizle
+Live Chats cards come out of your feed before Threads shows them, leaving ordinary posts untouched.	Canlı Sohbet kartları Threads göstermeden önce akışından kaldırılır, normal gönderilere dokunulmaz.
+Live Chats cards in your feed	Akışındaki Canlı Sohbet kartları

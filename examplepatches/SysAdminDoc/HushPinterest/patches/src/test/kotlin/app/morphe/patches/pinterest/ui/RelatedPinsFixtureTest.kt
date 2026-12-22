@@ -11,7 +11,8 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
 import com.android.tools.smali.dexlib2.Opcode
@@ -97,7 +98,7 @@ class RelatedPinsFixtureTest {
      * COMPLETE, redraws the loading section when the section list is set, and returns before the
      * grid is followed. A no runs Pinterest's start unchanged.
      */
-    private fun loadingEndsEarly(name: String, classes: List<ClassDef>, context: BytecodePatchContext) {
+    private fun loadingEndsEarly(name: String, classes: List<ClassDef>, context: TestPatchContext) {
         val indicator = classes.single { owner -> owner.methods.any { LOADING_INDICATOR_CHECK in strings(it) } }
         val watch = indicator.methods.single { LOADING_INDICATOR_CHECK in strings(it) }
         val clean = watch.implementation!!.instructions.toList()
@@ -219,10 +220,10 @@ class RelatedPinsFixtureTest {
                 implementation.tryBlocks, implementation.debugItems))
     }
 
-    private fun flag(context: BytecodePatchContext, name: String) =
+    private fun flag(context: TestPatchContext, name: String) =
         (context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.implementation!!.instructions.first() as NarrowLiteralInstruction).narrowLiteral
 
-    private fun patched(context: BytecodePatchContext, method: Method) =
+    private fun patched(context: TestPatchContext, method: Method) =
         context.mutableClassDefBy(method.definingClass).methods.single {
             it.name == method.name && it.parameterTypes == method.parameterTypes && it.returnType == method.returnType
         }.implementation!!.instructions.toList()

@@ -39,6 +39,8 @@ final class ProfilePages {
     final FeedOrder order;
     final boolean comments;
     boolean publicLookup;
+    /** On a feed sorted by votes, rows ranked below this wait for a later page. */
+    private double rankFloor = Double.NEGATIVE_INFINITY;
 
     ProfilePages(FeedOrder order, boolean comments) {
         this.order = order;
@@ -54,6 +56,11 @@ final class ProfilePages {
         deferredNative.addAll(old.deferredNative);
         published.addAll(old.published);
         archived.addAll(old.archived);
+    }
+
+    /** Takes Reddit's page, so rows that rank below it wait while Reddit has more. */
+    void rankAfter(org.json.JSONArray edges, boolean nativeMore) {
+        rankFloor = nativeMore && order.ranked() ? order.lowest(edges, comments) : Double.NEGATIVE_INFINITY;
     }
 
     void nativeId(String id) {
@@ -133,7 +140,7 @@ final class ProfilePages {
         List<JSONObject> rows = new ArrayList<>();
         for (String key : new ArrayList<>(pending.keySet())) {
             JSONObject row = pending.get(key);
-            if (row.optLong("created_utc") < cutoff) continue;
+            if (row.optLong("created_utc") < cutoff || order.ranked() && order.rank(row) < rankFloor) continue;
             pending.remove(key);
             published.add(key);
             rows.add(row);
@@ -199,7 +206,8 @@ final class ProfilePages {
             }
             rows.addAll(take(nativeFloor));
             if (failed && rows.isEmpty() && continuation && nativeFloor == 0) throw new ActivityRecovery.Unavailable();
-            if (failed || work.isEmpty() || !rows.isEmpty() || !more()) break;
+            if (failed || work.isEmpty() || !rows.isEmpty() || !more()
+                    || order.ranked() && !pending.isEmpty()) break;
         }
         return rows;
     }

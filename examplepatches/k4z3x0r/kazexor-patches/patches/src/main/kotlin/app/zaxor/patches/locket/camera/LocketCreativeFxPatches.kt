@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCreativeFxPatches.kt
-// Kotlin / Morphe Patcher 2.7 / Independent Creative FX & Film Lab patches (7 patches) for Locket 2.6.0
+// Kotlin / Morphe Patcher 2.7 / Creative FX & Film Lab patches (7 patches) for Locket 2.6.0
 
 package app.zaxor.patches.locket.camera
 
@@ -16,8 +16,8 @@ import app.zaxor.patches.locket.shared.markLocketFeatureApplied
 
 @Suppress("unused")
 val locketAnalogFilmLabPatch = bytecodePatch(
-    name = "Locket Analog Film Filters & Grain Lab",
-    description = "Adds curated analog film presets (Classic, CineStill, Pastel, Noir) and organic 35mm film grain.",
+    name = "Locket Film Tones",
+    description = "Apply warm film or monochrome tones to a photo copy.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -30,8 +30,8 @@ val locketAnalogFilmLabPatch = bytecodePatch(
 
 @Suppress("unused")
 val locketCustomLutGradingPatch = bytecodePatch(
-    name = "Locket Custom 3D LUT Color Grading",
-    description = "Applies local .cube 3D LUT color grading profiles alongside Kelvin warmth and contrast tuning.",
+    name = "Locket 3D LUT Photo Grading",
+    description = "Apply a local 3D .cube file with a standard input range and a grid of up to 33 points per axis.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -44,8 +44,8 @@ val locketCustomLutGradingPatch = bytecodePatch(
 
 @Suppress("unused")
 val locketDualPhotoboothPatch = bytecodePatch(
-    name = "Locket Dual-Lens PiP & Photobooth Mode",
-    description = "Combines dual-camera PiP layouts, 35mm half-frame diptychs, and 4-frame photobooth strips.",
+    name = "Locket Two-Photo Collage",
+    description = "Place a second photo beside the first in the studio.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -58,8 +58,8 @@ val locketDualPhotoboothPatch = bytecodePatch(
 
 @Suppress("unused")
 val locketRetroDateStampPatch = bytecodePatch(
-    name = "Locket Retro Date Stamp & EXIF Badge",
-    description = "Stamps vintage quartz film dates and optional camera model signatures onto captured moments.",
+    name = "Locket Local Date Stamp",
+    description = "Add the current local date to the photo copy.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -72,8 +72,8 @@ val locketRetroDateStampPatch = bytecodePatch(
 
 @Suppress("unused")
 val locketDoodleStickerStudioPatch = bytecodePatch(
-    name = "Locket Doodle Mosaic & Sticker Studio",
-    description = "Provides freehand doodle drawing, privacy mosaic blur brushes, and PNG sticker overlays.",
+    name = "Locket Photo Drawing",
+    description = "Draw with your finger on a photo copy in the studio.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -86,8 +86,8 @@ val locketDoodleStickerStudioPatch = bytecodePatch(
 
 @Suppress("unused")
 val locketVideoPassthroughFxPatch = bytecodePatch(
-    name = "Locket Video Passthrough & Audio FX",
-    description = "Preserves square video streams without forced re-crop and adds slow-mo, 2x speed, and mute tools.",
+    name = "Locket Silent Video Copy",
+    description = "Save an MP4 copy of a selected video without its audio track.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -100,8 +100,8 @@ val locketVideoPassthroughFxPatch = bytecodePatch(
 
 @Suppress("unused")
 val locketOfflineDraftsVaultPatch = bytecodePatch(
-    name = "Locket Offline Camera Drafts Vault",
-    description = "Stores unfinished camera drafts offline and queues scheduled sends locally.",
+    name = "Locket Private Photo Draft",
+    description = "Save one photo draft on this device. Saving again replaces it.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)

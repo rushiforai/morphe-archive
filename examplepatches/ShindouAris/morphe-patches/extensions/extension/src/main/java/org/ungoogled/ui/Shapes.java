@@ -87,6 +87,7 @@ public final class Shapes {
     public static boolean timelinePatched() { return false; }
     public static boolean speedingChimePatched() { return false; }
     public static boolean phoneSpeedLimitPatched() { return false; }
+    public static boolean turnPreviewPatched() { return false; }
     public static boolean playingMediaPatched() { return false; }
     public static boolean anyMediaPatched() { return false; }
     public static boolean lightMapPatched() { return false; }
@@ -714,6 +715,8 @@ public final class Shapes {
     private static volatile String NAV_SCHEME_OWN;
     /** The navigation map's own night state while Black theme pins the scheme, null until known. */
     private static volatile Boolean NAV_MAP_NIGHT;
+    /** The exact value Maps had us return last time, for turn preview tiles (null until nav runs). */
+    private static volatile Boolean NAV_MAP_ACTUAL;
     private static volatile java.lang.ref.WeakReference<Object> navMap;
     private static volatile String navMapMethod;
     private static volatile boolean navMapRaw;
@@ -794,13 +797,47 @@ public final class Shapes {
      * Without Black theme the scheme is the user's own and the map follows it unchanged.
      */
     public static boolean navMapNight(Object map, boolean night, String method) {
-        if (!LIGHT_MAP) return night;
-        navMap = new java.lang.ref.WeakReference<>(map);
-        navMapMethod = method;
-        navMapRaw = night;
-        if (!BLACK) return night;
-        Boolean own = NAV_MAP_NIGHT;
-        return own != null ? own : night;
+        boolean result;
+        if (!LIGHT_MAP) {
+            result = night;
+        } else {
+            navMap = new java.lang.ref.WeakReference<>(map);
+            navMapMethod = method;
+            navMapRaw = night;
+            if (!BLACK) {
+                result = night;
+            } else {
+                Boolean own = NAV_MAP_NIGHT;
+                result = own != null ? own : night;
+            }
+        }
+        NAV_MAP_ACTUAL = result;
+        return result;
+    }
+
+    /**
+     * The day/night the navigation map itself is drawing, for the V2 turn preview tiles.
+     * MapNight() only sees the UI theme; the map follows navigation's own scheme in driving,
+     * so the tiles key off the real signals the extension already observes.
+     */
+    static boolean turnPreviewMapNight(Context c, boolean uiNight) {
+        if (powerSavingPatched() && PowerSaving.minModeStyle(false, true)) return true;
+        Boolean actual = NAV_MAP_ACTUAL;
+        if (actual != null) return actual;
+        if (LIGHT_MAP && BLACK) {
+            Boolean own = NAV_MAP_NIGHT;
+            if (own != null) return own;
+        }
+        try {
+            if (c != null) {
+                String scheme = c.getSharedPreferences("settings_preference", Context.MODE_PRIVATE)
+                        .getString(KEY_NAV_SCHEME, null);
+                if ("FORCE_DAY".equals(scheme)) return false;
+                if ("FORCE_NIGHT".equals(scheme)) return true;
+            }
+        } catch (Throwable ignored) {}
+        if (speedUnit != null) return navDarkScheme();
+        return mapNight(uiNight);
     }
 
     /**
@@ -919,6 +956,7 @@ public final class Shapes {
     public static Context wrap(Context base) {
         try {
             if (phoneSpeedLimitPatched()) org.ungoogled.car.PhoneSpeedLimit.install(base);
+            if (turnPreviewPatched()) TurnPreview.install(base);
             RECT = enabled(base);
             BLACK = blackEnabled(base) && !themePickedInMaps(base);
             refreshLightMap(base);

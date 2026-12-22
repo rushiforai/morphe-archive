@@ -4,7 +4,8 @@
  */
 package me.toidicakhia.patches.claude.network
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
 import me.toidicakhia.patches.util.addUserTrustAnchors
 
@@ -27,7 +28,7 @@ private const val NETWORK_SECURITY_CONFIG = "res/xml/network_security_config.xml
  * config; pair this with "Force OkHttp engine" if proxy traffic is missing.
  */
 @Suppress("unused")
-val claudeTrustUserCertificatesPatch = resourcePatch(
+val claudeTrustUserCertificatesPatch = patch(
     name = PATCH,
     description = "Trusts user-added certificates for TLS inspection. If app traffic " +
         "still bypasses the proxy, enable the Force OkHttp engine patch as well.",

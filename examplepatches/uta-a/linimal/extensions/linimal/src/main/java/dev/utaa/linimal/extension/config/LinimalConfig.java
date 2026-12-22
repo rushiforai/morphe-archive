@@ -186,6 +186,10 @@ public final class LinimalConfig {
         return isEnabled(LinimalFeature.PREMIUM_SETTINGS_ROW);
     }
 
+    public boolean isFontPremiumPromotionSuppressionEnabled() {
+        return isEnabled(LinimalFeature.FONT_PREMIUM_PROMOTION);
+    }
+
     public boolean isPremiumPreviewPromotionSuppressionEnabled() {
         return isEnabled(LinimalFeature.PREMIUM_PREVIEW_PROMOTION);
     }
@@ -204,6 +208,10 @@ public final class LinimalConfig {
 
     public boolean isOfficialFontsEnabled() {
         return isEnabled(LinimalFeature.OFFICIAL_FONTS);
+    }
+
+    public boolean isFontSettingsEntryEnabled() {
+        return isEnabled(LinimalFeature.FONT_SETTINGS_ENTRY);
     }
 
     public boolean isCustomFontEnabled() {

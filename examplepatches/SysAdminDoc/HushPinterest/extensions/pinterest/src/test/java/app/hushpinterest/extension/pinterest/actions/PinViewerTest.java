@@ -267,6 +267,31 @@ public class PinViewerTest {
         assertEquals(List.of("next", "previous", "close"), asked);
     }
 
+    /**
+     * A viewed picture is kept only while it's decoded, so one an hour old in View's folder was left
+     * by a delete that failed or a start that died, and the next View clears it. A newer one stays.
+     */
+    @Test public void aViewedPictureLeftBehindGoesAtTheNextView() throws Exception {
+        File dir = CopiedImages.viewDir(activity);
+        long realNow = System.currentTimeMillis();
+        File old = leftBehind(dir, "0123456789abcdef0123456789abcdef.png", realNow - StaleCacheFiles.AGE_MS - 60_000);
+        File recent = leftBehind(dir, "fedcba9876543210fedcba9876543210.png", realNow - 60_000);
+        table.picture(ORIGINAL, "image/png", FileHostForTests.picture(8, 8, Bitmap.CompressFormat.PNG));
+
+        assertTrue(PinViewer.open(IMAGE_PIN, activity));
+        settle();
+        assertNotNull("the View itself still works", screen().picture.bitmap());
+        assertFalse("an hour-old picture is swept", old.exists());
+        assertTrue("a recent one may still be decoding", recent.exists());
+    }
+
+    private static File leftBehind(File dir, String name, long modified) throws IOException {
+        File file = new File(dir, name);
+        java.nio.file.Files.write(file.toPath(), new byte[] {1});
+        assertTrue(file.setLastModified(modified));
+        return file;
+    }
+
     private PinViewer.Screen screen() {
         Dialog latest = ShadowDialog.getLatestDialog();
         assertTrue("the viewer's screen", latest instanceof PinViewer.Screen);

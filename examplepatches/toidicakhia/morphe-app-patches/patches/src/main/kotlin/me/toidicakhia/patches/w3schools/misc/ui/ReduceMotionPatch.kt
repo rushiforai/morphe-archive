@@ -1,8 +1,8 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/ui/ReduceMotionPatch.kt
 package me.toidicakhia.patches.w3schools.misc.ui
 
-import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
@@ -229,7 +229,7 @@ internal fun reduceMotionRules(instantMapSnapDefault: Boolean = true): List<Chun
 }
 
 @Suppress("unused")
-val reduceMotionPatch = rawResourcePatch(
+val reduceMotionPatch = patch(
     name = PATCH_NAME,
     description = "Eliminates CSS transitions and UI animations (while keeping loading spinners), reports prefers-reduced-motion: reduce, and optionally snaps Lynx instantly on the Phaser map instead of slow-walking. Off by default; enable in Settings -> W3Schools patches.",
     default = true,
@@ -248,7 +248,7 @@ val reduceMotionPatch = rawResourcePatch(
 
     execute {
         val snapDefault = instantMapSnap != false
-        CssWorkspace.appendToPrimaryStylesheet(this, REDUCE_MOTION_MARKER, REDUCE_MOTION_CSS)
+        CssWorkspace.appendToPrimaryStylesheet(REDUCE_MOTION_MARKER, REDUCE_MOTION_CSS)
         JsChunkWorkspace.registerToggle(reduceMotionToggle(snapDefault))
         JsChunkWorkspace.registerBootstrapSnippet("reduceMotion", REDUCE_MOTION_BOOTSTRAP_SNIPPET)
         JsChunkWorkspace.registerRules(PATCH_NAME, reduceMotionRules(snapDefault))

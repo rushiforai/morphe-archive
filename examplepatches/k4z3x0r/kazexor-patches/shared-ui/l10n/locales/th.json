@@ -116,7 +116,7 @@
   "about_installed": "ติดตั้งแล้ว",
   "about_changelog_heading": "บันทึกการเปลี่ยนแปลง",
   "about_oss_heading": "ลิขสิทธิ์โอเพนซอร์ส",
-  "about_oss_body": "พัฒนาบน Morphe Patcher (GPL-3.0) ระบบ Aurora X0R Design System เป็นเอนจิน UI ต้นฉบับที่ไม่ต้องรูท 100% คลังซอร์สโค้ด: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · โปรเจกต์ GitHub และเวอร์ชันเผยแพร่: %1$s",
   "lang_title": "ภาษาและภูมิภาค",
   "lang_subtitle": "%1$d ภาษาที่ตรวจสอบแล้ว • รองรับ RTL",
   "lang_search_hint": "ค้นหาภาษา อักษร หรือรหัส...",

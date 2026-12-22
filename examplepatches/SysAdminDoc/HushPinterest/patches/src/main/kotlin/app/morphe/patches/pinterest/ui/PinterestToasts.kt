@@ -6,8 +6,8 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.patchLog
 import app.morphe.patches.pinterest.misc.extension.requireStub
@@ -49,7 +49,7 @@ internal data class NativeToast(
  * toast. Answers false, leaving the stubs as they are and every message an Android toast, when
  * this build's toast code isn't the shape [nativeToast] reads. Only the extension's stubs change.
  */
-internal fun BytecodePatchContext.routeToastsToPinterest(): Boolean {
+internal fun routeToastsToPinterest(): Boolean {
     val toast = try {
         nativeToast()
     } catch (refused: PatchException) {
@@ -89,7 +89,7 @@ internal fun BytecodePatchContext.routeToastsToPinterest(): Boolean {
 }
 
 /** Throws naming what didn't match unless every part of [NativeToast] is found exactly once. */
-internal fun BytecodePatchContext.nativeToast(): NativeToast {
+internal fun nativeToast(): NativeToast {
     fun refuse(why: String): Nothing = throw PatchException("Pinterest's own toasts: $why")
     val containerShow = toastShowMethod()
     val model = containerShow.parameterTypes.single().toString()

@@ -123,6 +123,20 @@ public class ActivityHistoryPreferenceTest {
         assertEquals(text("Close"), list.getButton(AlertDialog.BUTTON_NEGATIVE).getText().toString());
     }
 
+    @Test public void aLikeFromBeforeTheListSaysSoInsteadOfADate() {
+        Map<String, Object> pin = new HashMap<>();
+        pin.put("id", "789");
+        pin.put("images", null);
+        pin.put("videos", null);
+        pin.put("title", "Red chair");
+        pin.put("reaction_by_me", 1);
+        ActivityHistory.pinOpened(pin);
+        AlertDialog list = open();
+        assertEquals(L10n.isolate("Red chair") + "\n" + text("Liked earlier"), rowText(list, 0).trim());
+        filter(list, "Likes");
+        assertEquals(1, entries(list).getAdapter().getCount());
+    }
+
     @Test public void theFilterShowsOnlyLikesOrOnlyCommentsAndReplies() {
         likedCommentedAndReplied();
         AlertDialog list = open();

@@ -71,16 +71,13 @@ internal fun main(args: Array<String>) {
     require(patchFile.isFile) { "Current patch bundle not found: ${patchFile.path}" }
     val patchFiles = setOf(patchFile)
     val loadedPatches = loadPatchesFromJar(patchFiles)
-    val patchClassLoader = URLClassLoader(patchFiles.map { it.toURI().toURL() }.toTypedArray())
-    val manifest = patchClassLoader.getResources("META-INF/MANIFEST.MF")
-
-    while (manifest.hasMoreElements()) {
-        Manifest(manifest.nextElement().openStream())
-            .mainAttributes
-            .getValue("Version")
-            ?.let {
-                generatePatchList(it, loadedPatches)
+    URLClassLoader(patchFiles.map { it.toURI().toURL() }.toTypedArray()).use { patchClassLoader ->
+        val manifest = patchClassLoader.getResources("META-INF/MANIFEST.MF")
+        while (manifest.hasMoreElements()) {
+            manifest.nextElement().openStream().use { stream ->
+                Manifest(stream).mainAttributes.getValue("Version")?.let { generatePatchList(it, loadedPatches) }
             }
+        }
     }
 }
 
@@ -89,7 +86,6 @@ internal fun main(args: Array<String>) {
  * `compatiblePackages`, **`compatibility`** (full `Compatibility` metadata for Manager UI),
  * and options. Requires morphe-patcher 1.3.x and `compatibleWith(Compatibility(...))` in patches.
  */
-@Suppress("DEPRECATION")
 private fun generatePatchList(version: String, patches: Set<Patch>) {
     val listJson = File("../patches-list.json")
 

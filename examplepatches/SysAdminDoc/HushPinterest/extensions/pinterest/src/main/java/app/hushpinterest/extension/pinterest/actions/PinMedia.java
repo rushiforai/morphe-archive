@@ -6,10 +6,13 @@
  */
 package app.hushpinterest.extension.pinterest.actions;
 
+import androidx.annotation.Nullable;
+
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -25,6 +28,18 @@ import app.hushpinterest.extension.shared.Logger;
 final class PinMedia {
     private PinMedia() {}
 
+    /** A pin's, board's or person's id: digits only, thirty at most. Compiled once, not per check. */
+    private static final Pattern NUMERIC_ID = Pattern.compile("[0-9]{1,30}");
+    /** An idea pin's total_video_duration that isn't all zeros. */
+    private static final Pattern SOME_DURATION = Pattern.compile(".*[1-9].*");
+    /** An images map's width-only size key, such as 736x. */
+    private static final Pattern SIZE_KEY = Pattern.compile("[1-9][0-9]{0,4}x");
+
+    /** True when [id] is a numeric id the way Pinterest writes a pin's, a board's or a person's. */
+    static boolean isNumericId(@Nullable String id) {
+        return id != null && NUMERIC_ID.matcher(id).matches();
+    }
+
     static Object field(Object model, String name) {
         if (model == null) return null;
         if (model instanceof Map<?, ?>) return ((Map<?, ?>) model).get(name);
@@ -35,7 +50,7 @@ final class PinMedia {
         // Download board keeps a loaded pin as its resolved media, which only a verified pin has.
         if (pin instanceof Resolution) return ((Resolution) pin).id;
         Object id = field(pin, "id");
-        if (!(id instanceof String) || !((String) id).matches("[0-9]{1,30}")) return null;
+        if (!(id instanceof String) || !isNumericId((String) id)) return null;
         // Boards and people also have numeric ids. A pin declares both media model fields,
         // even for an image whose videos field is null. A board cover can have images alone.
         if (pin instanceof Map<?, ?>) {
@@ -162,7 +177,7 @@ final class PinMedia {
         if (Boolean.TRUE.equals(field(pin, "is_video"))) return new Resolution(id, null, Refusal.MP4_MISSING, null, null);
         // A pin that says how long its pages run is a video even when none of them came with this model.
         Object duration = field(story, "total_video_duration");
-        if (duration instanceof String && ((String) duration).matches(".*[1-9].*")) {
+        if (duration instanceof String && SOME_DURATION.matcher((String) duration).matches()) {
             return new Resolution(id, null, Refusal.MP4_MISSING, null, null);
         }
         return imageFrom(id, field(pin, "images"));
@@ -175,19 +190,23 @@ final class PinMedia {
         Object original = field(images, supplied);
         Object url = field(original, "url");
         Source source = sourceUrl(url, false);
-        if (source != null) return new Resolution(id, source, null, original, supplied);
+        if (source != null && !isSizedUrl(source.url)) {
+            return remembered(new Resolution(id, source, null, original, supplied));
+        }
         // Pinterest's app asks its API for display sizes only, so a live pin seldom carries orig.
         // The largest uncropped size it did supply stands in, and downloads look for its original.
+        // If orig/originals carries a sized rendition path, let wider display sizes in the map beat it.
         Object refused = original;
+        Source largest = source;
+        Object selected = source != null ? original : null;
+        String size = source != null ? sizedKey(source.url) : null;
+        int bound = source != null ? sizedWidth(source.url) : -1;
+        int widest = -1;
         if (images instanceof Map<?, ?>) {
             // A size key bounds the width, so a wider key is never a smaller image. Keys with a
             // height too, such as 150x150, are crops of it.
-            Source largest = null;
-            Object selected = null;
-            String size = null;
-            int bound = -1, widest = -1;
             for (Map.Entry<?, ?> entry : ((Map<?, ?>) images).entrySet()) {
-                if (!(entry.getKey() instanceof String) || !((String) entry.getKey()).matches("[1-9][0-9]{0,4}x")) continue;
+                if (!(entry.getKey() instanceof String) || !SIZE_KEY.matcher((String) entry.getKey()).matches()) continue;
                 String key = (String) entry.getKey();
                 int width = Integer.parseInt(key.substring(0, key.length() - 1));
                 // Without an original, the widest size Pinterest supplied explains a refusal.
@@ -202,8 +221,8 @@ final class PinMedia {
                 size = key;
                 bound = width;
             }
-            if (largest != null) return new Resolution(id, largest, null, selected, size);
         }
+        if (largest != null) return remembered(new Resolution(id, largest, null, selected, size));
         Object link = field(refused, "url");
         Refusal refusal = !(link instanceof String) ? Refusal.IMAGE_MISSING
                 : mediaUri((String) link) == null ? Refusal.PUBLIC_LINK : Refusal.IMAGE_TYPE;
@@ -372,21 +391,124 @@ final class PinMedia {
     /** Pinterest's keys for the original upload in a pin's images. */
     static final String ORIGINAL = "orig", ORIGINALS = "originals";
 
+    /** Standard large display width Pinterest generates on its media host. */
+    static final int LARGE_WIDTH = 736;
+
     /** A supplied size's media-host path: the size, three folders named for the hash's start, then the hash. */
-    private static final Pattern SIZED = Pattern.compile("/[1-9][0-9]{0,4}x/((?:[0-9a-f]{2}/){3})([0-9a-f]{16,64})\\.[a-z]{3,4}");
+    private static final Pattern SIZED = Pattern.compile("/([1-9][0-9]{0,4})x/((?:[0-9a-f]{2}/){3})([0-9a-f]{16,64})\\.[a-z]{3,4}");
+
+    /** Any canonical media-host image path (original or sized) carrying the three-folder hash prefix. */
+    private static final Pattern HASHED = Pattern.compile("/(?:originals|[1-9][0-9]{0,4}x)/((?:[0-9a-f]{2}/){3})([0-9a-f]{16,64})\\.[a-z]{3,4}");
+
+    /**
+     * Highest-resolution single-image resolution seen per (pin id, media hash), so opening a pin
+     * whose closeup model carries only a small rendition (e.g. 236x) keeps the sharper copy already
+     * seen in the feed (#71). Keying by both pin id and hash ensures an edited pin or different
+     * picture is never crossed with an earlier one.
+     */
+    private static final int BEST_IMAGE_LIMIT = 128;
+    private static final Map<String, Resolution> BEST_IMAGE =
+            new LinkedHashMap<String, Resolution>(32, 0.75f, true) {
+                @Override protected boolean removeEldestEntry(Map.Entry<String, Resolution> eldest) {
+                    return size() > BEST_IMAGE_LIMIT;
+                }
+            };
+
+    private static Resolution remembered(Resolution resolved) {
+        if (resolved == null || resolved.source == null) return resolved;
+        String hash = mediaHash(resolved.source.url);
+        if (hash == null) return resolved;
+        String key = resolved.id + ":" + hash;
+        synchronized (BEST_IMAGE) {
+            Resolution known = BEST_IMAGE.get(key);
+            if (known != null && better(known, resolved)) return known;
+            if (known == null || better(resolved, known)) BEST_IMAGE.put(key, resolved);
+        }
+        return resolved;
+    }
+
+    /** Clears remembered per-pin resolutions. For test isolation only. */
+    static void forget() {
+        synchronized (BEST_IMAGE) {
+            BEST_IMAGE.clear();
+        }
+    }
+
+    private static boolean better(Resolution candidate, Resolution current) {
+        int cRank = qualityRank(candidate), curRank = qualityRank(current);
+        if (cRank != curRank) return cRank > curRank;
+        if (candidate.width != null && current.width != null && !candidate.width.equals(current.width)) {
+            return candidate.width > current.width;
+        }
+        if (candidate.width != null && current.width == null) return true;
+        if (candidate.width == null && current.width != null) return false;
+        return !hasQuery(candidate.source.url) && hasQuery(current.source.url);
+    }
+
+    private static int qualityRank(Resolution media) {
+        if (media == null || media.source == null) return -1;
+        if (!standIn(media)) return Integer.MAX_VALUE;
+        int width = sizedWidth(media.source.url);
+        if (width > 0) return width;
+        if (media.size != null && media.size.matches("[1-9][0-9]{0,4}x")) {
+            return Integer.parseInt(media.size.substring(0, media.size.length() - 1));
+        }
+        return media.width != null ? media.width : 0;
+    }
+
+    private static boolean hasQuery(String url) {
+        URI uri = mediaUri(url);
+        return uri != null && uri.getRawQuery() != null;
+    }
+
+    private static String mediaHash(String url) {
+        URI uri = mediaUri(url);
+        if (uri == null || uri.getRawFragment() != null || uri.getRawPath() == null) return null;
+        Matcher matcher = HASHED.matcher(uri.getRawPath());
+        if (!matcher.matches()) return null;
+        String folders = matcher.group(1), hash = matcher.group(2);
+        return hash.startsWith(folders.replace("/", "")) ? hash : null;
+    }
+
+    private static Matcher sizedMatch(String url) {
+        URI uri = mediaUri(url);
+        if (uri == null || uri.getRawFragment() != null || uri.getRawPath() == null) return null;
+        Matcher sized = SIZED.matcher(uri.getRawPath());
+        if (!sized.matches()) return null;
+        String folders = sized.group(2), hash = sized.group(3);
+        return hash.startsWith(folders.replace("/", "")) ? sized : null;
+    }
+
+    /** True when [url] is a sized rendition path (e.g. /236x/... or /736x/...) on Pinterest's media host. */
+    static boolean isSizedUrl(String url) {
+        return sizedMatch(url) != null;
+    }
+
+    /** The width prefix (e.g. 236, 736) of a sized media-host URL, or 0 for any other address. */
+    static int sizedWidth(String url) {
+        Matcher sized = sizedMatch(url);
+        return sized == null ? 0 : Integer.parseInt(sized.group(1));
+    }
+
+    /** The size key (e.g. "736x") of a sized media-host URL, or null for any other address. */
+    static String sizedKey(String url) {
+        Matcher sized = sizedMatch(url);
+        return sized == null ? null : sized.group(1) + "x";
+    }
 
     /**
      * Where Pinterest's media host keeps the original behind a supplied size, one address per
-     * image type it may have been uploaded as, in the order to ask. Empty for any other address.
+     * image type it may have been uploaded as, in the order to ask. Query parameters on the
+     * supplied display URL are stripped rather than forwarded (#71). Empty for any other address.
      */
     static List<Source> originals(Source supplied) {
         URI uri = supplied == null ? null : mediaUri(supplied.url);
-        if (uri == null || uri.getRawQuery() != null || uri.getRawFragment() != null || uri.getRawPath() == null) {
+        if (uri == null || uri.getRawFragment() != null || uri.getRawPath() == null) {
             return Collections.emptyList();
         }
         Matcher sized = SIZED.matcher(uri.getRawPath());
         if (!sized.matches()) return Collections.emptyList();
-        String folders = sized.group(1), hash = sized.group(2);
+        String folders = sized.group(2), hash = sized.group(3);
         if (!hash.startsWith(folders.replace("/", ""))) return Collections.emptyList();
         List<Source> found = new ArrayList<>();
         for (String suffix : new String[]{".jpg", ".png", ".gif", ".webp"}) {
@@ -394,6 +516,23 @@ final class PinMedia {
             if (original != null) found.add(original);
         }
         return found;
+    }
+
+    /**
+     * The standard 736x copy behind a smaller sized URL (such as a 236x-only closeup model, #71),
+     * tried only if the media host refuses every /originals/ address. Null for 736x and wider,
+     * originals, or any address without the hash path.
+     */
+    static Source largerFallback(Source supplied) {
+        URI uri = supplied == null ? null : mediaUri(supplied.url);
+        if (uri == null || uri.getRawFragment() != null || uri.getRawPath() == null) return null;
+        Matcher sized = SIZED.matcher(uri.getRawPath());
+        if (!sized.matches()) return null;
+        int width = Integer.parseInt(sized.group(1));
+        if (width >= LARGE_WIDTH) return null;
+        String folders = sized.group(2), hash = sized.group(3);
+        if (!hash.startsWith(folders.replace("/", ""))) return null;
+        return sourceUrl("https://" + uri.getHost() + "/" + LARGE_WIDTH + "x/" + folders + hash + ".jpg", false);
     }
 
     private static double dimension(Object value) {
@@ -491,8 +630,8 @@ final class PinMedia {
 
     /** True when the source is a supplied size standing in for an original Pinterest didn't supply. */
     static boolean standIn(Resolution media) {
-        return media != null && media.source != null && media.size != null &&
-                !ORIGINAL.equals(media.size) && !ORIGINALS.equals(media.size);
+        if (media == null || media.source == null || media.size == null) return false;
+        return (!ORIGINAL.equals(media.size) && !ORIGINALS.equals(media.size)) || isSizedUrl(media.source.url);
     }
 
     static final class Source {

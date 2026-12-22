@@ -58,6 +58,8 @@ final class FloatingMenu {
     static final int MIN_ACTIONS = 2, MAX_ACTIONS = 8;
     /** How much of the chat's width a message can take up. Anything wider is a whole line of the chat. */
     static final float LINE_SHARE = 0.9f;
+    /** Maximum width/height in dp of a small side icon (sender avatar or forward button) next to a message bubble. */
+    static final int SMALL_ICON_DP = 52;
     /** How many layers up from what took the press the whole message can sit, like the album around one photo. */
     static final int CLIMB_LIMIT = 4;
     /** The tag Messenger puts on its own emoji row, which it finds the row by too. */
@@ -180,7 +182,8 @@ final class FloatingMenu {
     static Rect place(Rect panel, Rect bubble, Rect frame, int width, int height, int gap, int edge) {
         Rect anchor = under(panel, bubble, frame, height, gap, edge);
         int top = anchor.bottom + gap;
-        int left = anchor.centerX() > frame.centerX() ? anchor.right - width : anchor.left;
+        Rect horizontal = anchor.width() >= frame.width() * LINE_SHARE ? panel : anchor;
+        int left = horizontal.centerX() > frame.centerX() ? horizontal.right - width : horizontal.left;
         left = Math.max(frame.left + edge, Math.min(left, frame.right - edge - width));
         int over = Math.min(panel.top, anchor.top) - gap - height;
         if (top + height > frame.bottom - edge && over >= frame.top + edge) top = over;
@@ -366,8 +369,10 @@ final class FloatingMenu {
      * the account: on the message's top edge, or on the finger, which leaves the row's bottom edge partway down the
      * message (#278, #297, #313). Either way the row's bottom edge lies on the pressed message, so the biggest thing
      * there is it. Only with nothing there does it fall back to the one starting closest to the row's bottom edge, or for
-     * a message too tall for that, like a video, the biggest one the row is laid across. A whole line of the chat never
-     * counts, only what sits inside one.
+     * a message too tall for that, like a video, the biggest one the row is laid across. On Messenger 590, Litho text,
+     * link and forwarded bubbles often do not set View clickable/long-clickable flags while the small avatar or forward
+     * icon beside them does (#407, #403, #364); when clickable views find nothing or only a small side icon, we also
+     * check non-clickable content bubbles inside the chat and, as a last resort, a flattened RecyclerView row.
      */
     static View pressed(View host, View menu, Rect panel, float density) {
         route = "none";
@@ -375,50 +380,190 @@ final class FloatingMenu {
         int reach = (int) (ANCHOR_DP * density);
         Rect chat = bounds.apply(host);
         int line = chat.width();
-        View closest = null, across = null, under = null;
-        Rect closestBox = null;
-        int best = Integer.MAX_VALUE, biggest = 0, widest = 0;
-        for (View view : tree(host, menu, CHAT_SEARCH_LIMIT)) {
-            if (!(view.isLongClickable() || view.isClickable()) || view.getVisibility() != View.VISIBLE) continue;
+        int maxNonClickHeight = chat.height() * 3 / 4;
+        List<View> views = tree(host, menu, CHAT_SEARCH_LIMIT);
+
+        View underClick = null, acrossClick = null, closestBubbleClick = null, closestIconClick = null;
+        Rect closestBubbleClickBox = null, closestIconClickBox = null;
+        int underClickArea = 0, acrossClickArea = 0;
+        int bestBubbleClickOff = Integer.MAX_VALUE, bestIconClickOff = Integer.MAX_VALUE;
+
+        View underNon = null, acrossNon = null, closestNon = null;
+        Rect closestNonBox = null;
+        int underNonArea = 0, acrossNonArea = 0, bestNonOff = Integer.MAX_VALUE;
+
+        for (View view : views) {
+            if (view == host || view.getVisibility() != View.VISIBLE) continue;
             Rect box = bounds.apply(view);
             if (box.width() <= 0 || box.height() <= 0) continue;
-            int area = box.width() * box.height();
-            if (box.top <= panel.bottom && box.bottom > panel.bottom && box.width() < line * LINE_SHARE && area > widest) {
-                widest = area;
-                under = view;
-            }
+            int area = area(box);
             int off = Math.abs(box.top - panel.bottom);
-            if (off > reach) {
-                if (box.top < panel.bottom && box.bottom > panel.bottom && box.width() < line
-                    && box.height() >= panel.height() * TALL_ROWS && area > biggest) {
-                    biggest = area;
-                    across = view;
+            boolean clickable = view.isLongClickable() || view.isClickable();
+            if (clickable) {
+                if (box.top <= panel.bottom && box.bottom > panel.bottom && box.width() < line * LINE_SHARE && area > underClickArea) {
+                    underClickArea = area;
+                    underClick = view;
                 }
-                continue;
-            }
-            if (off < best || (off == best && closestBox != null && box.height() < closestBox.height())) {
-                best = off;
-                closest = view;
-                closestBox = box;
+                if (off > reach) {
+                    if (box.top < panel.bottom && box.bottom > panel.bottom && box.width() < line
+                        && box.height() >= panel.height() * TALL_ROWS && area > acrossClickArea) {
+                        acrossClickArea = area;
+                        acrossClick = view;
+                    }
+                    continue;
+                }
+                if (isSmallIcon(box, density)) {
+                    if (off < bestIconClickOff || (off == bestIconClickOff && closestIconClickBox != null && box.height() < closestIconClickBox.height())) {
+                        bestIconClickOff = off;
+                        closestIconClick = view;
+                        closestIconClickBox = box;
+                    }
+                } else if (off < bestBubbleClickOff || (off == bestBubbleClickOff && closestBubbleClickBox != null && box.height() < closestBubbleClickBox.height())) {
+                    bestBubbleClickOff = off;
+                    closestBubbleClick = view;
+                    closestBubbleClickBox = box;
+                }
+            } else {
+                if (box.width() >= line * LINE_SHARE || box.height() > maxNonClickHeight) continue;
+                if (!looksLikeBubbleContent(view, chat)) continue;
+                if (box.top <= panel.bottom && box.bottom > panel.bottom && area > underNonArea) {
+                    underNonArea = area;
+                    underNon = view;
+                }
+                if (off > reach) {
+                    if (box.top < panel.bottom && box.bottom > panel.bottom
+                        && box.height() >= panel.height() * TALL_ROWS && area > acrossNonArea) {
+                        acrossNonArea = area;
+                        acrossNon = view;
+                    }
+                    continue;
+                }
+                if (off < bestNonOff || (off == bestNonOff && closestNonBox != null && betterClosest(box, closestNonBox, density))) {
+                    bestNonOff = off;
+                    closestNon = view;
+                    closestNonBox = box;
+                }
             }
         }
-        View found;
-        if (under != null) {
+
+        // Tier 1: views directly under panel.bottom (clickable bubble wins; small clickable icon yields to larger non-clickable bubble).
+        View found = null;
+        if (underClick != null && (!isSmallIcon(bounds.apply(underClick), density) || underNon == null || underNonArea <= underClickArea)) {
             route = "under the row";
-            found = under;
-        } else if (closest != null && across != null && spans(bounds.apply(across), closestBox)) {
-            // What starts under the row but stays within a tall message's height, like the Forward button beside a
-            // video, goes with that message.
-            route = "across the row";
-            found = across;
-        } else if (closest != null) {
-            route = "next to the row";
-            found = closest;
+            found = underClick;
+        } else if (underNon != null) {
+            route = "non-clickable under the row";
+            found = underNon;
         } else {
-            route = across != null ? "across the row" : "none";
-            found = across;
+            // Tier 2: tall message spanning across panel.bottom (beats any smaller control inside its height).
+            View closestClick = closestBubbleClick != null ? closestBubbleClick : closestIconClick;
+            Rect closestClickBox = closestBubbleClick != null ? closestBubbleClickBox : closestIconClickBox;
+            if (closestClick != null && acrossClick != null && spans(bounds.apply(acrossClick), closestClickBox)) {
+                route = "across the row";
+                found = acrossClick;
+            } else if (acrossNon != null && (closestClick == null || spans(bounds.apply(acrossNon), closestClickBox))) {
+                route = "non-clickable across the row";
+                found = acrossNon;
+            } else if (closestBubbleClick != null) {
+                // Tier 3: closest within reach — real clickable bubble beats any clickable side icon even if icon is slightly closer.
+                route = "next to the row";
+                found = closestBubbleClick;
+            } else if (closestNon != null && (closestIconClick == null || area(closestNonBox) > area(closestIconClickBox))) {
+                route = "non-clickable next to the row";
+                found = closestNon;
+            } else if (closestIconClick != null) {
+                route = "next to the row";
+                found = closestIconClick;
+            } else if (acrossClick != null) {
+                route = "across the row";
+                found = acrossClick;
+            }
+        }
+
+        // Last resort: flattened RecyclerView LithoView row when nothing was found or only a non-text side icon (avatar/forward) matched.
+        if (found == null || (isSmallIcon(bounds.apply(found), density) && !(found instanceof TextView))) {
+            View row = flattenedRow(views, menu, panel, chat, reach);
+            if (row != null) {
+                route = "flattened row";
+                return row;
+            }
         }
         return found == null ? null : whole(found, host, menu, chat);
+    }
+
+    private static int area(Rect box) {
+        return Math.max(0, box.width()) * Math.max(0, box.height());
+    }
+
+    /** A tiny square control beside a bubble, like a sender avatar or forward icon (#403, #407). */
+    static boolean isSmallIcon(Rect box, float density) {
+        int cap = Math.round(SMALL_ICON_DP * density);
+        return box.width() > 0 && box.height() > 0 && box.width() <= cap && box.height() <= cap;
+    }
+
+    /** On equal distance to the emoji row, prefer a real bubble over a small side icon, else the tighter view. */
+    private static boolean betterClosest(Rect candidate, Rect current, float density) {
+        boolean candidateIcon = isSmallIcon(candidate, density);
+        boolean currentIcon = isSmallIcon(current, density);
+        if (candidateIcon != currentIcon) return !candidateIcon;
+        return candidate.height() < current.height();
+    }
+
+    /**
+     * Whether a non-clickable view represents a single bubble/card rather than an empty spacer or transparent
+     * multi-message layout column (#407).
+     */
+    private static boolean looksLikeBubbleContent(View view, Rect chat) {
+        if (view instanceof TextView) {
+            CharSequence text = ((TextView) view).getText();
+            if (text != null && text.length() > 0) return true;
+        }
+        if (view instanceof ImageView && ((ImageView) view).getDrawable() != null) return true;
+        CharSequence description = view.getContentDescription();
+        if (description != null && description.length() > 0) return true;
+        if (view.getBackground() != null) return true;
+        String name = view.getClass().getName();
+        if (name.contains("Litho") || name.contains("ComponentHost")) {
+            return !(view instanceof ViewGroup) || ((ViewGroup) view).getChildCount() == 0
+                || bounds.apply(view).height() <= chat.height() / 2;
+        }
+        return false;
+    }
+
+    /**
+     * Last-resort fallback for a Messenger 590 flattened LithoView row inside the chat's RecyclerView when no sub-line
+     * bubble view exists (the text bubble is drawn directly onto the row). Only inspects direct children of the chat's
+     * RecyclerView, so plain layout containers in non-list trees are never lifted.
+     */
+    private static View flattenedRow(List<View> views, View menu, Rect panel, Rect chat, int reach) {
+        ViewGroup list = null;
+        long bestArea = -1;
+        for (View view : views) {
+            if (!(view instanceof ViewGroup) || view == menu || view.getVisibility() != View.VISIBLE) continue;
+            if (menu != null && within(view, menu)) continue;
+            if (!ChatJump.isList(view.getClass())) continue;
+            long a = area(bounds.apply(view));
+            if (a > bestArea) {
+                bestArea = a;
+                list = (ViewGroup) view;
+            }
+        }
+        if (list == null) return null;
+        View best = null;
+        int bestOff = Integer.MAX_VALUE;
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View row = list.getChildAt(i);
+            if (row == menu || row.getVisibility() != View.VISIBLE || !looksLikeBubbleContent(row, chat)) continue;
+            Rect box = bounds.apply(row);
+            if (box.isEmpty() || box.height() > chat.height() * 3 / 4) continue;
+            if (box.top <= panel.bottom && box.bottom > panel.bottom) return row;
+            int off = Math.abs(box.top - panel.bottom);
+            if (off <= reach && off < bestOff) {
+                bestOff = off;
+                best = row;
+            }
+        }
+        return best;
     }
 
     private static boolean spans(Rect tall, Rect box) {

@@ -7,8 +7,8 @@
 package app.morphe.patches.pinterest.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
@@ -37,7 +37,7 @@ internal const val TITLE_CHEVRON_ID = "closeup_metadata_expand_chevron"
 internal const val HOLISTIC_METADATA = "android_closeup_holistic_metadata"
 
 /** True when one of [type]'s constructors builds the title row and adds it to the module. */
-private fun BytecodePatchContext.buildsTitleRow(type: String): Boolean {
+private fun buildsTitleRow(type: String): Boolean {
     val owner = classDefByOrNull(type) ?: return false
     return owner.methods.filter { it.name == "<init>" }.any { constructor ->
         val body = constructor.instructions()
@@ -48,7 +48,7 @@ private fun BytecodePatchContext.buildsTitleRow(type: String): Boolean {
     }
 }
 
-private fun BytecodePatchContext.readsChevronWhenBuilt(type: String): Boolean {
+private fun readsChevronWhenBuilt(type: String): Boolean {
     val built = classDefByOrNull(type) ?: return false
     return built.methods.filter { it.name == "<init>" }
         .any { constructor -> constructor.instructions().any { it.readsId(TITLE_CHEVRON_ID) } }
@@ -61,7 +61,7 @@ private fun BytecodePatchContext.readsChevronWhenBuilt(type: String): Boolean {
  * same experiment and holds the same row, but builds it later and among other views, so it's left
  * out. The module is a LinearLayout and the row is its only child, which the extension checks.
  */
-internal fun BytecodePatchContext.titleModuleUpdate(): Method =
+internal fun titleModuleUpdate(): Method =
     methodsWithString(HOLISTIC_METADATA)
         .filter { it.name == "updatePin" && !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.parameterTypes.size == 1 }
         .filter { classDefByOrNull(it.definingClass)?.superclass == CLOSEUP_MODULE }
@@ -69,7 +69,7 @@ internal fun BytecodePatchContext.titleModuleUpdate(): Method =
         .one("$PATCH: closeup title module")
 
 @Suppress("unused")
-val showPostedDatePatch = bytecodePatch(
+val showPostedDatePatch = patch(
     name = PATCH,
     description = "Shows the day a pin was posted under its title when you open it. Pinterest sends that date " +
         "with every pin but never shows it. Starts off. Turn it on in HushPinterest settings > Interface.",

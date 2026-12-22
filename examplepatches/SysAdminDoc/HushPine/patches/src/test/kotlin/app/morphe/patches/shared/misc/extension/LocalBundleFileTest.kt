@@ -42,6 +42,7 @@ class LocalBundleFileTest {
         assertTrue("The failed manifest read retained the JAR", fixture.file.delete())
     }
 
+    @Suppress("DEPRECATION")
     @Test fun `nonlocal and unpacked locations fail without opening a connection`() {
         var connections = 0
         val handler = object : URLStreamHandler() {
@@ -50,6 +51,8 @@ class LocalBundleFileTest {
                 throw AssertionError("The local bundle resolver opened a URL connection")
             }
         }
+        // URL.of(URI, URLStreamHandler) rejects opaque jar: URIs with IllegalArgumentException,
+        // so the test keeps the 3-arg constructor to exercise a custom handler without network I/O.
         listOf(null, URL(null, "https://example.invalid/bundle.jar", handler),
             URL(null, "jar:https://example.invalid/bundle.jar!/owner.class", handler),
             URL(null, "jar:ftp://example.invalid/bundle.jar!/owner.class", handler),
@@ -60,6 +63,7 @@ class LocalBundleFileTest {
         assertEquals(0, connections)
     }
 
+    @Suppress("DEPRECATION")
     @Test fun `windows unc authorities map without inspecting or opening the share`() {
         val handler = object : URLStreamHandler() {
             override fun openConnection(url: URL): URLConnection =

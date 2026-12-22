@@ -31,7 +31,7 @@
 | 🧩 | **Anytype** | `io.anytype.app` | App-wide custom font |
 | 🌐 | **Bare Browser** | `org.barebrowser` | Custom webpage fonts · Auto-hiding address and bottom bars · Skip welcome screens |
 | 🔐 | **Bitwarden** | `com.x8bit.bitwarden` | Passphrase length · Custom special characters · Passkeys in patched browsers |
-| 🦁 | **Brave Browser** | `com.brave.browser` | Custom webpage fonts · Auto-hiding address bar · Search engine icons · Dark theme colors · External downloader |
+| 🦁 | **Brave Browser** | `com.brave.browser` | Custom webpage fonts · Auto-hiding address bar · Search engine icons · Dark theme colors · External downloader · No ads popup or telemetry · Origin premium · Stable new tab background |
 | 🗒️ | **Joplin** | `net.cozic.joplin` | Flash-free custom font · Blush Pink theme |
 | 📓 | **Notesnook** | `com.streetwriters.notesnook` | App-wide custom font |
 | 🤖 | **OpenBot** | `run.openbot.mobile` | App-wide custom font · System default · Installed fonts |
@@ -103,6 +103,10 @@ Get the original APKs from each app's official GitHub releases.
 | Search engine icons | Brave | Shows the site icon in the address bar for search engines that have none, such as **Naver** and **Daum**. The icon is fetched once from the engine's site and kept on the device. |
 | Dark theme colors | Brave | In dark mode, paints Brave's backgrounds, menus and settings cards in black or a chosen dark color, with an optional accent color. Android 11 or later. |
 | External downloader | Brave | Sends downloads to another app from Settings → Downloads. Off until you turn it on. |
+| Disable ads | Brave | Hides the Brave Rewards ads signup popup. |
+| Disable telemetry | Brave | Turns off usage analytics, crash reports, P3A telemetry, the daily usage ping and install-referrer attribution. |
+| Origin premium | Brave | Unlocks Brave Origin without a subscription and applies its policies. |
+| Stable new tab background | Brave | Crops the new tab background once and keeps it fixed. |
 | Skip welcome screens | Bare | Stops the welcome and setup pages from appearing at startup. Existing settings are kept. |
 | No tab-close undo bar | Titanium | Removes the "Closed tab / Undo" bar shown after closing tabs. Closed tabs remain available in **Recent tabs**. |
 
@@ -137,6 +141,7 @@ flowchart LR
 |---|---|---|
 | Brave | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Font</kbd> | **Fully restart** the browser after changing fonts |
 | Brave | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Dark theme colors</kbd> | Dark mode only, Android 11 or later; tap <kbd>Apply and restart</kbd> |
+| Brave | <kbd>Settings</kbd> → <kbd>Downloads</kbd> → <kbd>External downloader</kbd> | Off by default |
 | Bare | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Look & feel</kbd> → <kbd>Custom font</kbd> | **Fully restart** the browser after changing fonts |
 | Titanium | <kbd>Settings</kbd> → <kbd>Appearance</kbd> → <kbd>Custom font</kbd> | **Fully restart** the browser after changing fonts |
 | Notesnook | <kbd>Settings</kbd> → <kbd>Customization</kbd> → <kbd>Appearance</kbd> → <kbd>Font</kbd><br>or long-press the app icon → <kbd>Font</kbd> | Tap <kbd>Restart</kbd> to redraw open screens |
@@ -198,7 +203,7 @@ Each listed version passed patching and verification. Other versions may fail to
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v0.7.1](../../releases/tag/v0.7.1)**&nbsp;&nbsp;•&nbsp;&nbsp;26 patches total
+> **[v0.7.2](../../releases/tag/v0.7.2)**&nbsp;&nbsp;•&nbsp;&nbsp;26 patches total
 <details>
 <summary>📦 Anytype&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>

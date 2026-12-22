@@ -12,8 +12,9 @@ final class SignedOutCompose {
     static View badge(Activity activity, String key, boolean brand) {
         String text = activity.getString(SignedOutEntry.stringId(activity, key));
         FrameLayout target = new FrameLayout(activity);
-        target.setMinimumHeight(ChatSearchUi.dp(activity, 44));
         target.setContentDescription(text);
+        target.setClickable(false);
+        target.setFocusable(false);
         View view = RedditCompose.create(activity);
         view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         RedditCompose.content(view, (composer, flags) -> {
@@ -37,5 +38,10 @@ final class SignedOutCompose {
     static View settingsRow(Activity activity) {
         return SettingsToggle.create(activity, SignedOutSettings::label,
                 SignedOutSettings::isAutoOpenMatureEnabled, SignedOutSettings::setAutoOpenMatureEnabled);
+    }
+
+    static View searchRow(Activity activity) {
+        return SettingsToggle.create(activity, SignedOutSettings::searchLabel,
+                SignedOutSettings::searchesSignedOut, SignedOutSettings::setSearchesSignedOut);
     }
 }

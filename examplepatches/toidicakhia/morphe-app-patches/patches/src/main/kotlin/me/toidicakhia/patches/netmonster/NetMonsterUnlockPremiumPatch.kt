@@ -1,15 +1,16 @@
 package me.toidicakhia.patches.netmonster
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
 import me.toidicakhia.patches.shared.Constants.NETMONSTER_COMPATIBILITY
 
 @Suppress("unused")
-val netMonsterUnlockPremiumPatch = bytecodePatch(name = "Unlock Premium",
+val netMonsterUnlockPremiumPatch = patch(name = "Unlock Premium",
     description = "Unlocks all premium features.", default = true) {
     compatibleWith(NETMONSTER_COMPATIBILITY)
 

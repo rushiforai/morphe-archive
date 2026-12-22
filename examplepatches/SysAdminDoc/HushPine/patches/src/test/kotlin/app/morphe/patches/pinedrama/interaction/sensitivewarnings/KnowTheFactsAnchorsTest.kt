@@ -92,13 +92,15 @@ class KnowTheFactsAnchorsTest {
             val taken = mutableListOf<Method>()
             val shares = mutableListOf<Pair<String, List<Opcode>>>()
             var prompt: Method? = null
+            var serviceInterfaces: Set<String> = setOf(SERVICE)
             walk(apk) { classDef, method ->
-                if (classDef.type == KTF_SHARE_WARNINGS && method.returnType == "Z" &&
+                if (classDef.type.endsWith(KTF_SHARE_WARNINGS_SUFFIX) && method.returnType == "Z" &&
                     method.parameterTypes.map(CharSequence::toString) == KTF_SHARE_PARAMETERS
                 ) checks += method
                 if (KnowTheFactsSharePromptFingerprint.takes(method, classDef)) {
                     taken += method
                     prompt = method
+                    serviceInterfaces = (classDef.interfaces.toSet() + SERVICE)
                 }
             }
             // The service has a second check of the same shape (election and synthetic media
@@ -111,7 +113,7 @@ class KnowTheFactsAnchorsTest {
                 val body = method.implementation?.instructions?.toList() ?: return@walk
                 body.forEachIndexed { at, instruction ->
                     val ref = instruction.getReference<MethodReference>() ?: return@forEachIndexed
-                    if (ref.definingClass != SERVICE || ref.name != name ||
+                    if (ref.definingClass !in serviceInterfaces || ref.name != name ||
                         ref.parameterTypes.map(CharSequence::toString) != KTF_SHARE_PARAMETERS
                     ) return@forEachIndexed
                     shares += "${classDef.type}->${method.name}" to body.drop(at + 1).take(5).map { it.opcode }

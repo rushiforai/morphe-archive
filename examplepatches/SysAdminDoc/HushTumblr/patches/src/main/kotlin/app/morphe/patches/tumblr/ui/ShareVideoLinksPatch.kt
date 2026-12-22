@@ -26,9 +26,9 @@ import app.morphe.patches.tumblr.misc.extension.requireStatusMethod
 import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
 import app.morphe.patches.tumblr.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.tumblr.misc.settings.settingsPatch
+import app.morphe.util.isJumpTarget
 import app.morphe.util.writesRegister
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -100,7 +100,7 @@ private fun Instruction.loadsControllerLayout(): Boolean =
 
 /** Refuses when a jump lands on [index]: the label stays on Tumblr's instruction, so the jump would skip the hook. */
 private fun MutableMethod.requireFallthrough(index: Int, what: String) {
-    requireShape(PATCH, (implementation!!.instructions[index] as BuilderInstruction).location.labels.isEmpty(), "Tumblr's code jumps to $what")
+    requireShape(PATCH, !isJumpTarget(index), "Tumblr's code jumps to $what")
 }
 
 internal fun BytecodePatchContext.resolveVideoLinks(): VideoLinkPlan {

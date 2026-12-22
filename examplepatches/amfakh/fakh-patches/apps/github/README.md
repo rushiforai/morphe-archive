@@ -1,6 +1,6 @@
 # GitHub
 
-Patches for the GitHub app (`com.github.android`, versions `1.287.0` and `1.288.0`, APKM from APKMirror).
+Patches for the GitHub app (`com.github.android`, versions `1.287.0`, `1.288.0` and `1.289.1`, APKM from APKMirror).
 
 ## Patches
 
@@ -108,5 +108,5 @@ java -jar morphe-desktop-1.19.1-all.jar patch -p patches/build/libs/patches-<ver
 
 ## Getting the APK
 
-Download the `1.288.0` APKM from APKMirror. Morphe Manager looks the app up on APKMirror itself,
+Download the `1.289.1` APKM from APKMirror. Morphe Manager looks the app up on APKMirror itself,
 so it can take you to that page.

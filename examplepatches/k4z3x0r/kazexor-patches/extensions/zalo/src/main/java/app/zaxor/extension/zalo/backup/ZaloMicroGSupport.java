@@ -1,6 +1,9 @@
 /*
  * Portions derived from https://github.com/zeldrisho/morphe-patches (GPL-3.0)
+ * Intermediate source: https://github.com/Nezumi-2711/morphe-patches @ 10a2e203
  * Modified by https://github.com/k4z3x0r/kazexor-patches
+ * Nezumi-2711 repackaged and simplified the zeldrisho implementation on 2026-10-20.
+ * KazeXor restored this intermediate credit on 2026-12-20.
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 package app.zaxor.extension.zalo.backup;

@@ -36,7 +36,7 @@ class ViewThreadFixtureTest {
     private fun BytecodePatchContext.flag(name: String) =
         (tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == name }.controlBody().first() as? WideLiteralInstruction)?.wideLiteral
 
-    private fun BytecodePatchContext.builder(): MutableMethod = messageMenuBuilder(messageMenuBuilders(), "test").fill
+    private fun BytecodePatchContext.site() = resolveMessageMenu()
 
     private fun Instruction.kind() = when (opcode) {
         Opcode.GOTO_16, Opcode.GOTO_32 -> Opcode.GOTO
@@ -46,11 +46,11 @@ class ViewThreadFixtureTest {
     private fun Instruction.shape() = listOf(kind(), namedRegisters(), controlRef())
 
     /** Telegram's methods that call the hook, after the patch ran. */
-    private fun callers(context: BytecodePatchContext): Int {
+    private fun callers(context: BytecodePatchContext, hook: String = VIEW_THREAD_HOOK): Int {
         var found = 0
         context.classDefForEach { cls ->
             if (cls.type.startsWith("Lapp/hushtelegram/")) return@classDefForEach
-            found += cls.methods.count { m -> m.controlBody().any { it.controlRef() == VIEW_THREAD_HOOK } }
+            found += cls.methods.count { m -> m.controlBody().any { it.controlRef() == hook } }
         }
         return found
     }
@@ -59,8 +59,10 @@ class ViewThreadFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val name = build.name
             val context = context(build)
-            val builder = context.builder()
-            val plan = context.resolveViewThread(builder)
+            val site = context.site()
+            val builder = site.fill
+            val choose = site.choose
+            val plan = context.resolveViewThread(builder, choose, site.chat)
             assertEquals("$name: ${plan.missing}", null, plan.missing)
             val stock = ImmutableMethod.of(builder)
             val before = stock.controlBody()
@@ -94,7 +96,14 @@ class ViewThreadFixtureTest {
                 val into = after.indices.filter { hook in flow.normal[it] || hook in flow.exceptional[it] }
                 assertEquals("$name: only the read leads into the hook", listOf(hook - 1), into)
             }
-            assertEquals("$name: no other method calls the hook", 1, callers(context))
+            assertEquals("$name: no other method calls the linked hook", 1, callers(context, VIEW_THREAD_HOOK))
+            assertEquals("$name: open-thread root hook", 1, callers(context, VIEW_THREAD_ROOT_HOOK))
+            assertEquals("$name: open-thread scroll hook", 1, callers(context, VIEW_THREAD_SCROLL_HOOK))
+            val chooseAfter = choose.controlBody()
+            val scrollCall = chooseAfter.indexOfFirst { it.controlRef() == VIEW_THREAD_SCROLL_HOOK }
+            val rootCall = chooseAfter.indexOfFirst { it.controlRef() == VIEW_THREAD_ROOT_HOOK }
+            assertTrue("$name: scrollToId runs before threadId so original msgId is still intact", scrollCall > 0 && rootCall == scrollCall + 2)
+            assertEquals("$name: openDiscussion call follows null restoration", Opcode.INVOKE_VIRTUAL_RANGE, chooseAfter[rootCall + 4].opcode)
             assertEquals("$name: viewThread", 1L, context.flag("viewThread"))
             assertEquals("$name: messageMenuRepeat", 1L, context.flag("messageMenuRepeat"))
         }
@@ -104,7 +113,8 @@ class ViewThreadFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val name = build.name
             val context = context(build)
-            val builder = context.builder()
+            val site = context.site()
+            val builder = site.fill
             val body = builder.controlBody()
             val read = body.indices.last { body[it].opcode == Opcode.IGET_BOOLEAN && body[it].controlRef() == VIEW_THREAD_HAS_LINK }
             // Telegram reading the flag the other way round isn't the gate the hook knows.
@@ -114,12 +124,13 @@ class ViewThreadFixtureTest {
             val implementation = builder.implementation!!
             implementation.replaceInstruction(read + 1,
                 BuilderInstruction21t(Opcode.IF_EQZ, (branch as OneRegisterInstruction).registerA, implementation.newLabelForIndex(skip)))
-            val missing = context.resolveViewThread(builder).missing
+            val missing = context.resolveViewThread(builder, site.choose, site.chat).missing
             assertTrue("$name: $missing", missing != null && "branches on the linked channel alone" in missing)
             val warnings = PatchLogCapture.warnings { messageMenuPatch.execute(context) }
             assertEquals("$name: $warnings", 1, warnings.size)
             assertTrue(warnings.single(), "goes on without View Thread in every group" in warnings.single())
-            assertEquals("$name: no hook anywhere", 0, callers(context))
+            assertEquals("$name: no linked hook anywhere", 0, callers(context, VIEW_THREAD_HOOK))
+            assertEquals("$name: no root hook anywhere", 0, callers(context, VIEW_THREAD_ROOT_HOOK))
             assertTrue("$name: the build flag stays off", context.flag("viewThread") != 1L)
             assertEquals("$name: the menu's own flag", 1L, context.flag("messageMenuRepeat"))
         }

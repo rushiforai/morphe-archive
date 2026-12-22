@@ -1,8 +1,8 @@
 package me.toidicakhia.patches.shopee
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -21,7 +21,7 @@ private const val HOME_FEED_FILTER_METHOD = "filterShopeeAds"
 private const val LIVE_MAPPING_RULES_CLASS = "Lcom/shopee/app/biz/home/ui/home/native_home/ShopeeLiveMappingRules;"
 private const val LIVE_ITEMS_FILTER_METHOD = "filterShopeeLiveAds"
 
-private fun BytecodePatchContext.addStaticFilterHelper(definingClass: String,
+private fun addStaticFilterHelper(definingClass: String,
     methodName: String, instructions: String) {
     val mutableClass = mutableClassDefBy(definingClass)
     if (mutableClass.methods.any { it.name == methodName }) return
@@ -35,7 +35,7 @@ private fun BytecodePatchContext.addStaticFilterHelper(definingClass: String,
 }
 
 @Suppress("unused")
-val shopeeRemoveAdsPatch = bytecodePatch(
+val shopeeRemoveAdsPatch = patch(
     name = "Remove ads",
     description = "Hides sponsored item cards and livestream ad slots in the home feed and disables the live ad refresh handler.",
     default = true,

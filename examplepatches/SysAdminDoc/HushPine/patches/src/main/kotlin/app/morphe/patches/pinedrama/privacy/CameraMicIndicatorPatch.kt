@@ -4,6 +4,7 @@
  */
 package app.morphe.patches.pinedrama.privacy
 
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.util.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException

@@ -52,35 +52,62 @@ public final class SiteBoardSettingsActivity extends Activity {
                 gateway.prefs.edit().putBoolean(SiteBoardGateway.BLOCK_BAKUSAI_COOKIES, checked).apply());
         rows.addView(blockCookies);
 
-        TextView help = new TextView(activity);
-        help.setText("初期設定はオフです。閲覧・返信にログイン状態を使う場合はオフにしてください。オンの間、Haiagaruから爆サイにCookieを送らず、受信したCookieも保存しません。");
-        rows.addView(help);
+        addBakusaiHelp(activity, rows,
+                "オンにすると、Haiagaruは爆サイにCookieを送らず、受信したCookieも保存しません。"
+                + "閲覧や返信でログイン状態を使う場合はオフにします。初期設定はオフです。");
 
         LiveSettings live = new LiveSettings(gateway.prefs, () -> {});
         addBakusaiToggle(activity, rows, gateway, live, SiteBoardGateway.EXTEND_BAKUSAI_LIST_TIMEOUT,
                 "爆サイのスレ一覧のタイムアウトを延長", false);
-        addBakusaiToggle(activity, rows, gateway, live, SiteBoardGateway.EXTEND_BAKUSAI_THREAD_TIMEOUT,
-                "爆サイのスレ本文のタイムアウトを延長", true);
-        TextView timeoutHelp = new TextView(activity);
-        timeoutHelp.setText("オンにするとChMate側の待ち時間を最大120秒まで延長します。オフでは通常の待ち時間を使います。"
-                + "初期設定は一覧がオフ、本文がオンです。");
-        rows.addView(timeoutHelp);
+        addBakusaiHelp(activity, rows,
+                "オンにすると、スレ一覧の取得でChMateが応答を待つ上限を120秒に延長します。"
+                + "オフでは通常の上限を使います。初期設定はオフです。");
+
+        LiveSettings.Toggle threadTimeout = new LiveSettings.Toggle(activity);
+        threadTimeout.setText("爆サイのスレ本文のタイムアウトを延長");
+        threadTimeout.setChecked(gateway.prefs.getBoolean(SiteBoardGateway.EXTEND_BAKUSAI_THREAD_TIMEOUT, true));
+        rows.addView(threadTimeout);
+        addBakusaiHelp(activity, rows,
+                "オンにすると、スレ本文の取得でChMateが応答を待つ上限を下の欄で指定できます。"
+                + "1〜600秒で設定でき、初期値は120秒です。オフでは通常の上限を使います。初期設定はオンです。");
+
+        EditText timeout = new EditText(activity);
+        timeout.setId(View.generateViewId());
+        timeout.setSingleLine(true);
+        timeout.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        timeout.setText(Integer.toString(gateway.configuredBakusaiThreadTimeoutSeconds()));
+        timeout.setEnabled(threadTimeout.isChecked());
+        TextView timeoutLabel = new TextView(activity);
+        timeoutLabel.setText("爆サイのスレ本文のタイムアウト（秒）");
+        timeoutLabel.setLabelFor(timeout.getId());
+        rows.addView(timeoutLabel);
+        rows.addView(timeout);
+        live.toggle(threadTimeout, SiteBoardGateway.EXTEND_BAKUSAI_THREAD_TIMEOUT,
+                () -> timeout.setEnabled(threadTimeout.isChecked()));
+        live.number(timeout, SiteBoardGateway.BAKUSAI_THREAD_TIMEOUT_SECONDS,
+                1, SiteBoardGateway.MAX_BAKUSAI_THREAD_TIMEOUT_SECONDS);
+
         addBakusaiToggle(activity, rows, gateway, live, SiteBoardGateway.BAKUSAI_PARTIAL_PREVIEW,
                 "爆サイで取得できたレスを読み込み中にプレビュー", false);
-        TextView previewHelp = new TextView(activity);
-        previewHelp.setText("読み込み中に、取得できたレスを元の番号順で表示します。プレビューはNG判定前です。"
-                + "取得が終わると閉じ、通常のスレ表示に切り替わります。初期設定はオフです。");
-        rows.addView(previewHelp);
+        addBakusaiHelp(activity, rows,
+                "オンにすると、全ページの取得を待たず、取得できたレスを元の番号順に表示します。"
+                + "プレビューにはNG判定前のレスが表示されます。取得が終わると通常のスレ表示に切り替わります。初期設定はオフです。");
 
         LiveSettings.Toggle pace = new LiveSettings.Toggle(activity);
         pace.setText("爆サイのスレ一覧の取得間隔を空ける");
         pace.setChecked(gateway.prefs.getBoolean(SiteBoardGateway.PACE_BAKUSAI_LIST, SiteBoardGateway.BAKUSAI_LIST_PACING_DEFAULT));
         rows.addView(pace);
+        addBakusaiHelp(activity, rows,
+                "オンにすると、一覧ページの連続取得に間隔を空けます。初期値は2500ミリ秒（2.5秒）です。"
+                + "オフでは一覧の間隔待ちを省きます。初期設定はオフです。"
+                + "\n本文を複数ページ取得するときは2.5秒間隔です。サイトからアクセス制限の応答があったときは、追加取得を一時停止します。");
 
         TextView delayLabel = new TextView(activity);
-        delayLabel.setText("爆サイのスレ一覧の取得間隔（ミリ秒）");
-        rows.addView(delayLabel);
+        delayLabel.setText("爆サイのスレ一覧の取得間隔（1〜10000ミリ秒）");
         EditText delay = new EditText(activity);
+        delay.setId(View.generateViewId());
+        delayLabel.setLabelFor(delay.getId());
+        rows.addView(delayLabel);
         delay.setSingleLine(true);
         delay.setHint("2500");
         delay.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
@@ -91,9 +118,15 @@ public final class SiteBoardSettingsActivity extends Activity {
         live.number(delay, SiteBoardGateway.BAKUSAI_LIST_INTERVAL, 1,
                 SiteBoardGateway.MAX_BAKUSAI_LIST_INTERVAL);
 
-        TextView pacingHelp = new TextView(activity);
-        pacingHelp.setText("初期設定はオフです。オンにした場合の初期値は2500ミリ秒で、1〜10000で設定できます。オフにすると一覧専用の待機を省きます。スレ本文の取得間隔と、サイトの制限応答に従う待機は維持します。");
-        rows.addView(pacingHelp);
+        addBakusaiHelp(activity, rows,
+                "読み込み中に間隔待ちがあると、次の通信までの秒数が表示されます。"
+                + "本文の残りページ数が分かった場合は、通信時間を除いた待機の目安も表示します。");
+    }
+
+    private static void addBakusaiHelp(Activity activity, LinearLayout rows, String text) {
+        TextView help = new TextView(activity);
+        help.setText(text);
+        rows.addView(help);
     }
 
     private static void addBakusaiToggle(Activity activity, LinearLayout rows, SiteBoardGateway gateway,

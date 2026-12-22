@@ -1,14 +1,15 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/shared/CssWorkspace.kt
 package me.toidicakhia.patches.w3schools.shared
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatchContext
 import java.util.WeakHashMap
 import me.toidicakhia.patches.w3schools.shared.Constants.CHUNKS_PREFIX
 
 internal object CssWorkspace {
     private val cacheLock = Any()
-    private val primaryEntryCache = WeakHashMap<ResourcePatchContext, String>()
+    private val primaryEntryCache = java.util.WeakHashMap<java.io.File, String>()
 
     internal const val AKIRA_UI_MARKER = ".akira-sr-only{"
     internal const val AKIRA_UI_CSS =
@@ -26,14 +27,14 @@ internal object CssWorkspace {
             ".akira-helper{line-height:1.4;overflow-wrap:anywhere}" +
             ".akira-px-lbl{font-size:0.625rem;line-height:1.2}"
 
-    fun readAllCssChunks(context: ResourcePatchContext): LinkedHashMap<String, String> {
-        val cssEntries = context.listApkEntries(CHUNKS_PREFIX)
+    fun readAllCssChunks(): LinkedHashMap<String, String> {
+        val cssEntries = listApkEntries(CHUNKS_PREFIX)
             .filter { it.endsWith(".css") }
             .sorted()
 
         val cssByEntry = LinkedHashMap<String, String>(cssEntries.size)
         for (entry in cssEntries) {
-            cssByEntry[entry] = context.get(entry).readText()
+            cssByEntry[entry] = resourceFile(entry).readText()
         }
         return cssByEntry
     }
@@ -45,15 +46,16 @@ internal object CssWorkspace {
             "Could not find primary .dark theme stylesheet in $CHUNKS_PREFIX.",
         )
 
-    private fun resolvePrimaryStylesheetEntry(context: ResourcePatchContext): Pair<String, String> {
-        val cachedEntry = synchronized(cacheLock) { primaryEntryCache[context] }
+    private fun resolvePrimaryStylesheetEntry(): Pair<String, String> {
+        val cacheKey = fileWorkspace
+        val cachedEntry = synchronized(cacheLock) { primaryEntryCache[cacheKey] }
         if (cachedEntry != null) {
-            return cachedEntry to context.get(cachedEntry).readText()
+            return cachedEntry to resourceFile(cachedEntry).readText()
         }
-        val cssByEntry = readAllCssChunks(context)
+        val cssByEntry = readAllCssChunks()
         val primaryEntry = findPrimaryStylesheetEntry(cssByEntry)
         synchronized(cacheLock) {
-            primaryEntryCache[context] = primaryEntry
+            primaryEntryCache[cacheKey] = primaryEntry
         }
         return primaryEntry to cssByEntry.getValue(primaryEntry)
     }
@@ -62,10 +64,10 @@ internal object CssWorkspace {
      * Appends [css] to W3Schools' primary theme stylesheet idempotently (skipped if [marker] is
      * already present). Returns the entry path of the modified stylesheet.
      */
-    fun appendToPrimaryStylesheet(context: ResourcePatchContext, marker: String, css: String): String {
-        val (primaryEntry, primaryCss) = resolvePrimaryStylesheetEntry(context)
+    fun appendToPrimaryStylesheet(marker: String, css: String): String {
+        val (primaryEntry, primaryCss) = resolvePrimaryStylesheetEntry()
         if (!primaryCss.contains(marker)) {
-            context.get(primaryEntry).writeText(primaryCss + css)
+            resourceFile(primaryEntry).writeText(primaryCss + css)
         }
         return primaryEntry
     }
@@ -74,6 +76,6 @@ internal object CssWorkspace {
      * Ensures shared `.akira-*` utility classes exist in W3Schools' primary theme stylesheet so
      * injected JSX components do not depend on Tailwind classes that may have been purged.
      */
-    fun ensureAkiraUiStyles(context: ResourcePatchContext): String =
-        appendToPrimaryStylesheet(context, AKIRA_UI_MARKER, AKIRA_UI_CSS)
+    fun ensureAkiraUiStyles(): String =
+        appendToPrimaryStylesheet(AKIRA_UI_MARKER, AKIRA_UI_CSS)
 }

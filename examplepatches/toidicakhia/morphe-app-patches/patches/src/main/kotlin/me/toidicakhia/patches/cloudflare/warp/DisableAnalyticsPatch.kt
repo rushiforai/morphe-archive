@@ -1,8 +1,9 @@
 package me.toidicakhia.patches.cloudflare.warp
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -14,7 +15,7 @@ private const val FUNCTION1 = "Lkotlin/jvm/functions/Function1;"
 private const val GMS_MEASUREMENT_PREFIX = "Lcom/google/android/gms/internal/measurement/"
 
 @Suppress("unused")
-val disableAnalyticsPatch = bytecodePatch(name = "Disable analytics / telemetry",
+val disableAnalyticsPatch = patch(name = "Disable analytics / telemetry",
     description = "Disables Cloudflare analytics and Firebase event logging.", default = true) {
     compatibleWith(WARP_COMPATIBILITY)
 

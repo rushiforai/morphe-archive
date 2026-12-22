@@ -1,3 +1,114 @@
+## [1.160.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.159.0...v1.160.0) (2026-12-21)
+
+### ✨ New Features
+
+* **Locket:** add local media studio, ZIP bulk save and native configuration controls ([660a6e7](https://github.com/k4z3x0r/kazexor-patches/commit/660a6e78d3280e2015f5964c33135539c6446fca))
+* restore Google Photos and Netflix with four-app attribution and opt-in controls ([d41c0ed](https://github.com/k4z3x0r/kazexor-patches/commit/d41c0ed067e2d8396e234f6274ab7740bbbfcbfb))
+
+### 🐛 Bug Fixes
+
+* **ci,zalo:** sync 2-app catalog files and harden Zalo 26.12.02 menu & monogram ([#343](https://github.com/k4z3x0r/kazexor-patches/issues/343)) ([6d5d674](https://github.com/k4z3x0r/kazexor-patches/commit/6d5d674c80cd837f339ded9819e8dcf232badd07))
+* **locket:** align Android requirements and gate live studio controls ([94bad88](https://github.com/k4z3x0r/kazexor-patches/commit/94bad88888e18329cfb612ecff003d6e7053f6c1))
+* **locket:** hide disconnected switches and verify the attribution screen ([19abbf7](https://github.com/k4z3x0r/kazexor-patches/commit/19abbf7a9596743780c2dd60c8237a4308a168b5))
+* **locket:** keep attribution in repository and bundle notices outside Settings ([9472849](https://github.com/k4z3x0r/kazexor-patches/commit/947284909f0a8e23acf74566d9dc5de4bb98eb96))
+* **locket:** launch quick settings tile on Android 14 and newer ([cd6c3e3](https://github.com/k4z3x0r/kazexor-patches/commit/cd6c3e3095948ee89d595564fc9fe1b93aeeecb8))
+* **locket:** match minimum SDK to stock 2.6.0 build 684 ([832415c](https://github.com/k4z3x0r/kazexor-patches/commit/832415c2395b492336f874a0d44e3f7bbea98007))
+* **Locket:** open Aurora from the profile dialog and handle widget updates ([104949d](https://github.com/k4z3x0r/kazexor-patches/commit/104949d1522d9be5172cbd63335a8ae0bee07ae9))
+* **locket:** reject already patched APKs before adding a second settings hub ([36530bd](https://github.com/k4z3x0r/kazexor-patches/commit/36530bddb9412e2f2ac22bcd214c16346d997ba3))
+* **locket:** replace stale language pack and honor selected feature language ([cb325c6](https://github.com/k4z3x0r/kazexor-patches/commit/cb325c642f5d7e13c0f87c4a0acec88b3a9497aa))
+* **locket:** restore feature registry attribution and enforce strict provenance in CI ([d6c2c6c](https://github.com/k4z3x0r/kazexor-patches/commit/d6c2c6c3d5e748714a92f5a6048b53167975fa1e))
+* **locket:** restore historical credits and hold distribution pending source review ([bfa8983](https://github.com/k4z3x0r/kazexor-patches/commit/bfa89834bc408fcacab44af9d75575f5af67ce92))
+* **locket:** restore host window settings and preserve secret notification visibility ([dbc59be](https://github.com/k4z3x0r/kazexor-patches/commit/dbc59be0db862e19f628227007ca37a0e58a9ffa))
+* **notices:** package license texts and verify historical release sources ([1789b5f](https://github.com/k4z3x0r/kazexor-patches/commit/1789b5ff3a4f7be5762d6921d12d49c56a9e7eb6))
+* **photos:** WAL-aware DB selection, exact dedup-key delta, and analytics totals ([603aed9](https://github.com/k4z3x0r/kazexor-patches/commit/603aed9c0cd196f9735c7d0083ad29e4c2b80a03))
+* preserve Locket controls and PIN checks and select live Zalo menu hosts ([ca7d342](https://github.com/k4z3x0r/kazexor-patches/commit/ca7d342f3f43deb774f4207602def8b042f691bf))
+* preserve Morphe notices in both apps and document historical Locket credits ([97ba122](https://github.com/k4z3x0r/kazexor-patches/commit/97ba122ece7be9fecdc385569ca6010a2bc44279))
+* **spotify,duolingo:** expand OLED surface palette ([#324](https://github.com/k4z3x0r/kazexor-patches/issues/324)) and fix Dalvik localRegs register clobber ([#296](https://github.com/k4z3x0r/kazexor-patches/issues/296)) ([f55181e](https://github.com/k4z3x0r/kazexor-patches/commit/f55181ed815e0966f931d5874618caccfe95075f)), references [#121212](https://github.com/k4z3x0r/kazexor-patches/issues/121212) [#121212](https://github.com/k4z3x0r/kazexor-patches/issues/121212) [d9/#e6121212](https://github.com/k4z3x0r/kazexor-patches/issues/e6121212)
+* **tests:** exercise opt-in Photos and Zalo settings explicitly ([6953407](https://github.com/k4z3x0r/kazexor-patches/commit/6953407e1631ee8bce92f50cae06bfa20cd587f7))
+* **zalo:** harden MessageMenuRegistry Activity extraction, main-thread click dispatch, and dismiss fallback ([#314](https://github.com/k4z3x0r/kazexor-patches/issues/314)) ([b3960b3](https://github.com/k4z3x0r/kazexor-patches/commit/b3960b31c207b969bdbc98ced936d3a5dc09e490))
+* **zalo:** open emoji picker from chat heads, brighten sheet, add "All" tab ([#252](https://github.com/k4z3x0r/kazexor-patches/issues/252)) ([aed95b9](https://github.com/k4z3x0r/kazexor-patches/commit/aed95b9905dea0497689fe9f11f231e289904d56))
+
+## [1.160.0-dev.6](https://github.com/k4z3x0r/kazexor-patches/compare/v1.160.0-dev.5...v1.160.0-dev.6) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **tests:** exercise opt-in Photos and Zalo settings explicitly ([6953407](https://github.com/k4z3x0r/kazexor-patches/commit/6953407e1631ee8bce92f50cae06bfa20cd587f7))
+
+## [1.160.0-dev.5](https://github.com/k4z3x0r/kazexor-patches/compare/v1.160.0-dev.4...v1.160.0-dev.5) (2026-12-21)
+
+### ✨ New Features
+
+* restore Google Photos and Netflix with four-app attribution and opt-in controls ([d41c0ed](https://github.com/k4z3x0r/kazexor-patches/commit/d41c0ed067e2d8396e234f6274ab7740bbbfcbfb))
+
+## [1.160.0-dev.4](https://github.com/k4z3x0r/kazexor-patches/compare/v1.160.0-dev.3...v1.160.0-dev.4) (2026-12-21)
+
+## [1.160.0-dev.3](https://github.com/k4z3x0r/kazexor-patches/compare/v1.160.0-dev.2...v1.160.0-dev.3) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **zalo:** open emoji picker from chat heads, brighten sheet, add "All" tab ([#252](https://github.com/k4z3x0r/kazexor-patches/issues/252)) ([aed95b9](https://github.com/k4z3x0r/kazexor-patches/commit/aed95b9905dea0497689fe9f11f231e289904d56))
+
+## [1.160.0-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.160.0-dev.1...v1.160.0-dev.2) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **Locket:** open Aurora from the profile dialog and handle widget updates ([104949d](https://github.com/k4z3x0r/kazexor-patches/commit/104949d1522d9be5172cbd63335a8ae0bee07ae9))
+
+## [1.160.0-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.159.1-dev.7...v1.160.0-dev.1) (2026-12-20)
+
+### ✨ New Features
+
+* **Locket:** add local media studio, ZIP bulk save and native configuration controls ([660a6e7](https://github.com/k4z3x0r/kazexor-patches/commit/660a6e78d3280e2015f5964c33135539c6446fca))
+
+## [1.159.1-dev.7](https://github.com/k4z3x0r/kazexor-patches/compare/v1.159.1-dev.6...v1.159.1-dev.7) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **locket:** reject already patched APKs before adding a second settings hub ([36530bd](https://github.com/k4z3x0r/kazexor-patches/commit/36530bddb9412e2f2ac22bcd214c16346d997ba3))
+
+## [1.159.1-dev.6](https://github.com/k4z3x0r/kazexor-patches/compare/v1.159.1-dev.5...v1.159.1-dev.6) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **locket:** launch quick settings tile on Android 14 and newer ([cd6c3e3](https://github.com/k4z3x0r/kazexor-patches/commit/cd6c3e3095948ee89d595564fc9fe1b93aeeecb8))
+* preserve Locket controls and PIN checks and select live Zalo menu hosts ([ca7d342](https://github.com/k4z3x0r/kazexor-patches/commit/ca7d342f3f43deb774f4207602def8b042f691bf))
+
+## [1.159.1-dev.5](https://github.com/k4z3x0r/kazexor-patches/compare/v1.159.1-dev.4...v1.159.1-dev.5) (2026-12-20)
+
+## [1.159.1-dev.4](https://github.com/k4z3x0r/kazexor-patches/compare/v1.159.1-dev.3...v1.159.1-dev.4) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **locket:** keep attribution in repository and bundle notices outside Settings ([9472849](https://github.com/k4z3x0r/kazexor-patches/commit/947284909f0a8e23acf74566d9dc5de4bb98eb96))
+
+## [1.159.1-dev.3](https://github.com/k4z3x0r/kazexor-patches/compare/v1.159.1-dev.2...v1.159.1-dev.3) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **locket:** hide disconnected switches and verify the attribution screen ([19abbf7](https://github.com/k4z3x0r/kazexor-patches/commit/19abbf7a9596743780c2dd60c8237a4308a168b5))
+* **locket:** match minimum SDK to stock 2.6.0 build 684 ([832415c](https://github.com/k4z3x0r/kazexor-patches/commit/832415c2395b492336f874a0d44e3f7bbea98007))
+* **locket:** replace stale language pack and honor selected feature language ([cb325c6](https://github.com/k4z3x0r/kazexor-patches/commit/cb325c642f5d7e13c0f87c4a0acec88b3a9497aa))
+* **locket:** restore feature registry attribution and enforce strict provenance in CI ([d6c2c6c](https://github.com/k4z3x0r/kazexor-patches/commit/d6c2c6c3d5e748714a92f5a6048b53167975fa1e))
+* **locket:** restore historical credits and hold distribution pending source review ([bfa8983](https://github.com/k4z3x0r/kazexor-patches/commit/bfa89834bc408fcacab44af9d75575f5af67ce92))
+* **locket:** restore host window settings and preserve secret notification visibility ([dbc59be](https://github.com/k4z3x0r/kazexor-patches/commit/dbc59be0db862e19f628227007ca37a0e58a9ffa))
+* **notices:** package license texts and verify historical release sources ([1789b5f](https://github.com/k4z3x0r/kazexor-patches/commit/1789b5ff3a4f7be5762d6921d12d49c56a9e7eb6))
+* preserve Morphe notices in both apps and document historical Locket credits ([97ba122](https://github.com/k4z3x0r/kazexor-patches/commit/97ba122ece7be9fecdc385569ca6010a2bc44279))
+
+## [1.159.1-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.159.1-dev.1...v1.159.1-dev.2) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **locket:** align Android requirements and gate live studio controls ([94bad88](https://github.com/k4z3x0r/kazexor-patches/commit/94bad88888e18329cfb612ecff003d6e7053f6c1))
+
+## [1.159.1-dev.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.159.0...v1.159.1-dev.1) (2026-12-19)
+
+### 🐛 Bug Fixes
+
+* **ci,zalo:** sync 2-app catalog files and harden Zalo 26.12.02 menu & monogram ([#343](https://github.com/k4z3x0r/kazexor-patches/issues/343)) ([6d5d674](https://github.com/k4z3x0r/kazexor-patches/commit/6d5d674c80cd837f339ded9819e8dcf232badd07))
+* **photos:** WAL-aware DB selection, exact dedup-key delta, and analytics totals ([603aed9](https://github.com/k4z3x0r/kazexor-patches/commit/603aed9c0cd196f9735c7d0083ad29e4c2b80a03))
+* **spotify,duolingo:** expand OLED surface palette ([#324](https://github.com/k4z3x0r/kazexor-patches/issues/324)) and fix Dalvik localRegs register clobber ([#296](https://github.com/k4z3x0r/kazexor-patches/issues/296)) ([f55181e](https://github.com/k4z3x0r/kazexor-patches/commit/f55181ed815e0966f931d5874618caccfe95075f)), references [#121212](https://github.com/k4z3x0r/kazexor-patches/issues/121212) [#121212](https://github.com/k4z3x0r/kazexor-patches/issues/121212) [d9/#e6121212](https://github.com/k4z3x0r/kazexor-patches/issues/e6121212)
+* **zalo:** harden MessageMenuRegistry Activity extraction, main-thread click dispatch, and dismiss fallback ([#314](https://github.com/k4z3x0r/kazexor-patches/issues/314)) ([b3960b3](https://github.com/k4z3x0r/kazexor-patches/commit/b3960b31c207b969bdbc98ced936d3a5dc09e490))
+
 ## [1.159.0-dev.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.159.0-dev.1...v1.159.0-dev.2) (2026-12-18)
 
 ### 🐛 Bug Fixes

@@ -433,6 +433,19 @@ public class ProgressBarTest {
         assertTrue("the kept answer wasn't counted once: " + line, line != null && line.contains(ProgressBar.BORROWED_VIDEO + " 1"));
     }
 
+    @Test
+    public void onlyTheKeptBarOnAnOrdinaryReelWaitsForReleaseToSeek() {
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        assertFalse(ProgressBar.seekOnRelease(false));
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        assertTrue(ProgressBar.seekOnRelease(false));
+        assertFalse("live offset and rewind still belong to the player", ProgressBar.seekOnRelease(true));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse(ProgressBar.seekOnRelease(false));
+        PauseForTests.resume();
+        assertTrue(ProgressBar.seekOnRelease(false));
+    }
+
     /**
      * A bar drawn on video data lent from another player gets a key of its own, and the one drawn
      * on the viewer's own data next keeps Facebook's, so Litho mounts it afresh on the viewer's
@@ -740,6 +753,27 @@ public class ProgressBarTest {
         assertFalse("a parked look that shows the bar was replaced", ProgressBar.replacesParkedLook(0, 1));
         assertFalse("with nothing parked the skip was passed", ProgressBar.replacesParkedLook(0, null));
         assertFalse(ProgressBar.replacesParkedLook(null, ProgressBar.INVISIBLE));
+        String line = statusLine();
+        assertFalse("a request was counted before the selector accepted it: " + line,
+                line != null && line.contains(ProgressBar.PARKED_HIDE_REPLACED));
+    }
+
+    @Test
+    public void onlyAnAcceptedSameLookCountsAsReplacingAParkedHide() {
+        ProgressBar.parkedLookWritten(0, 0, ProgressBar.INVISIBLE);
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        ProgressBar.parkedLookWritten(0, 0, ProgressBar.INVISIBLE);
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> ProgressBar.parkedLookWritten(0, 0, ProgressBar.INVISIBLE));
+        ProgressBar.parkedLookWritten(0, 1, ProgressBar.INVISIBLE);
+        ProgressBar.parkedLookWritten(0, 0, null);
+        ProgressBar.parkedLookWritten(0, 0, 3);
+        ProgressBar.parkedLookWritten(ProgressBar.FADED, ProgressBar.FADED, ProgressBar.INVISIBLE);
+        for (Integer look : new Integer[]{0, 1, 3}) {
+            ProgressBar.parkedLookWritten(look, look, ProgressBar.INVISIBLE);
+            ProgressBar.parkedLookWritten(look, look, ProgressBar.FADED);
+        }
         String line = statusLine();
         assertTrue("the six replaced hides weren't counted: " + line, line.contains(ProgressBar.PARKED_HIDE_REPLACED + " 6"));
     }
@@ -1097,6 +1131,70 @@ public class ProgressBarTest {
     }
 
     @Test
+    public void anUploadKeepsItsBarOnlyForTheSameAttachmentIncludingTheLoadRetry() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        Object model = new Object();
+        Object other = new Object();
+        Object owner = new Object();
+        Object scrubber = new Object();
+        LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());
+        SeekBar bar = new SeekBar(RuntimeEnvironment.getApplication());
+        scrubberViews(label, bar);
+        Object[] info = {"local video"};
+        ProgressBar.handOverAgainForTests = new ProgressBar.HandOverAgain() {
+            public Object swapBarInfo(Object target, Object next) {
+                assertSame(scrubber, target);
+                Object old = info[0];
+                info[0] = next;
+                return old;
+            }
+
+            public String uploadVideoId(Object requested) {
+                return requested == model ? "local video" : requested == other ? "other" : null;
+            }
+
+            public void handOver(Object registry, Object context, Object session, Object reel, Object host,
+                                 Object surface, Object origin, Integer key, int index) {
+                assertNull(info[0]);
+                ProgressBar.asksHandOver(registry, context, session, reel, host, surface, origin, key, index);
+                ProgressBar.handsOver(label, bar, null, null);
+                ProgressBar.registryNoId();
+                ProgressBar.leftOnLastReel();
+            }
+        };
+        for (boolean retry : new boolean[] {false, true}) {
+            for (Object request : new Object[] {model, other, new Object(), null}) {
+                if (retry) ProgressBar.missesHandOver(owner, this, this, request, this, this, this, 1, 0);
+                ProgressBar.loads(label, scrubber, "local video");
+                if (retry) {
+                    idle(0);
+                } else {
+                    ProgressBar.asksHandOver(owner, this, this, request, this, this, this, 1, 0);
+                    ProgressBar.handsOver(label, bar, "local video", null);
+                    ProgressBar.registryNoId();
+                    ProgressBar.leftOnLastReel();
+                }
+                assertEquals("local video", info[0]);
+                boolean same = request == model;
+                assertEquals("same=" + same + ", retry=" + retry, same ? View.VISIBLE : View.INVISIBLE, bar.getVisibility());
+                assertEquals(same ? Integer.valueOf(0) : null, ProgressBar.lookFor(label, 0));
+            }
+        }
+    }
+
+    @Test
+    public void emptyIdsAloneNeverIdentifyAnUpload() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());
+        SeekBar bar = new SeekBar(RuntimeEnvironment.getApplication());
+        scrubberViews(label, bar);
+        ProgressBar.handsOver(label, bar, "", "");
+        ProgressBar.registryNoId();
+        ProgressBar.leftOnLastReel();
+        assertEquals(View.INVISIBLE, bar.getVisibility());
+    }
+
+    @Test
     public void aHandOverWithNoScrubberRunsAgainOnceOneLoads() {
         Settings.KEEP_PROGRESS_BAR.save(true);
         FakeRegistry registry = new FakeRegistry();
@@ -1150,6 +1248,43 @@ public class ProgressBarTest {
     }
 
     @Test
+    public void aQueuedRetryCannotBorrowAnotherLoadsBarInfo() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        FakeRegistry registry = new FakeRegistry();
+        registry.builds = "stale";
+        ProgressBar.handOverAgainForTests = registry;
+        Object scrubber = new Object();
+        LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());
+        LinearLayout other = new LinearLayout(RuntimeEnvironment.getApplication());
+
+        for (int change = 0; change < 5; change++) {
+            missesHandOver();
+            ProgressBar.loads(label, scrubber, "first");
+            registry.info = "second";
+            if (change == 0) ProgressBar.loads(label, scrubber, "second");
+            if (change == 1) ProgressBar.loads(other, scrubber, "second");
+            if (change == 2) ProgressBar.loads(label, new Object(), "second");
+            if (change == 3) ProgressBar.mounts(label, scrubber);
+            if (change == 4) ProgressBar.mounts(label, null);
+            idle(0);
+            assertTrue("the old request ran after change " + change, registry.handOvers.isEmpty());
+            assertEquals("second", registry.info);
+        }
+
+        missesHandOver();
+        ProgressBar.loads(label, scrubber, "first");
+        ProgressBar.loads(other, new Object(), "second");
+        idle(0);
+        assertEquals("an independent player cancelled the retry", 1, registry.handOvers.size());
+
+        missesHandOver();
+        ProgressBar.loads(label, new String("player"), "first");
+        ProgressBar.loads(other, new String("player"), "second");
+        idle(0);
+        assertEquals("equal players still own separate views", 2, registry.handOvers.size());
+    }
+
+    @Test
     public void aMissedHandOverWaitsOnlySoLongAndEndsWithARealOne() {
         Settings.KEEP_PROGRESS_BAR.save(true);
         FakeRegistry registry = new FakeRegistry();
@@ -1178,6 +1313,24 @@ public class ProgressBarTest {
         ProgressBar.loads(label, new Object(), "b");
         idle(0);
         assertEquals("the newer miss was dropped with the older", 1, registry.handOvers.size());
+    }
+
+    @Test
+    public void theFirstReelDoesNotDeferItsBarWhileKept() {
+        assertTrue("off, Facebook defers the first reel", ProgressBar.deferFirstReelBar(true));
+        assertFalse("later reels never defer", ProgressBar.deferFirstReelBar(false));
+
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        assertFalse("kept, the first reel renders its bar right away", ProgressBar.deferFirstReelBar(true));
+        assertFalse("later reels stay false and are not counted", ProgressBar.deferFirstReelBar(false));
+        assertTrue(statusLine(), statusLine().contains(ProgressBar.FIRST_REEL_SHOWN + " 1"));
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertTrue("paused, Facebook defers again", ProgressBar.deferFirstReelBar(true));
+        PauseForTests.resume();
+
+        SettingsContextRule.withoutContext(() ->
+                assertTrue("cold before settings, Facebook defers", ProgressBar.deferFirstReelBar(true)));
     }
 
     private static void asksHandOver() {

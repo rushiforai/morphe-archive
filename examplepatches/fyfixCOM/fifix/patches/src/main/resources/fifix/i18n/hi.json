@@ -4002,6 +4002,17 @@
     "Reset dashboard background": "Reset dashboard background",
     "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.": "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.",
     "Fifix storage is unavailable; background changes may not persist.": "Fifix storage is unavailable; background changes may not persist.",
-    "Selected": "Selected"
+    "Selected": "Selected",
+    "Sharp emoji corners": "इमोजी के नुकीले कोने",
+    "Draws custom and animated (Nitro) emojis in chat with sharp corners instead of rounded ones. Thanks to @itserenx for the report (#23).": "चैट में कस्टम और एनिमेटेड (नाइट्रो) इमोजी को गोल कोनों के बजाय नुकीले कोनों के साथ दिखाता है। रिपोर्ट के लिए @itserenx का धन्यवाद (#23)।",
+    "Animated emojis only": "केवल एनिमेटेड इमोजी",
+    "Leaves non-animated custom emojis rounded, the way Discord draws them.": "गैर-एनिमेटेड कस्टम इमोजी को वैसे ही गोल रखता है जैसे Discord उन्हें दिखाता है।",
+    "Applies to": "इ पर लागू होता है",
+    "Changes only how this phone draws emojis in chat. Server emoji images are never modified.": "केवल यह बदलता है कि यह फ़ोन चैट में इमोजी कैसे दिखाता है। इमोजी छवियाँ कभी संशोधित नहीं होतीं।",
+    "Tools": "टूल्स",
+    "Copy settings snapshot (JSON)": "सेटिंग्स स्नैपशॉट कॉपी करें (JSON)",
+    "Copies exactly what this viewer shows: roles, permissions, cached members and the overview. No tokens, no account data.": "यह व्यूअर जो दिखाता है वही कॉपी करता है: रोल, अनुमतियाँ, कैश किए सदस्य और अवलोकन। कोई टोकन नहीं, कोई खाता डेटा नहीं।",
+    "Copying is unavailable here": "यहाँ कॉपी करना उपलब्ध नहीं है",
+    "Snapshot copied: {n} roles": "स्नैपशॉट कॉपी हुआ: {n} रोल"
   }
 }

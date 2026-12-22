@@ -20,10 +20,11 @@
 
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -42,7 +43,7 @@ private const val CAMERA_CONTROLS =
     "Lme/toidicakhia/extension/locket/camera/LocketCameraControls;"
 
 @Suppress("unused")
-val locketMirrorFrontPatch = bytecodePatch(
+val locketMirrorFrontPatch = patch(
     name = "Mirror front camera",
     description = "Mirrors the front camera preview and photo. Turn off to keep the " +
         "unmirrored camera. Applies after restart.",

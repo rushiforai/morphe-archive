@@ -25,6 +25,10 @@ final class PatchStatusRequirements {
                 "linimal.patch.settings-entry"));
         requirements.put("linimal.premium", ids("linimal.patch.premium-unsend"));
         requirements.put("linimal.premium-settings-row", ids("linimal.patch.premium-settings-row"));
+        requirements.put("linimal.font-premium-promotion", ids(
+                "linimal.patch.font-premium-promotion",
+                "linimal.patch.font-premium-dialog",
+                "linimal.patch.font-premium-cms"));
         requirements.put("linimal.premium-preview-promotion",
                 ids("linimal.patch.premium-preview-promotion"));
         requirements.put("linimal.preview-scroll", ids("linimal.patch.preview-scroll"));
@@ -33,6 +37,7 @@ final class PatchStatusRequirements {
         requirements.put("linimal.external-browser", ids("linimal.patch.external-browser-chat-text-link"));
         requirements.put("linimal.push-notifications", ids("linimal.patch.fis-certificate-header"));
         requirements.put("linimal.official-fonts", ids("linimal.patch.font-provider-own-certificate"));
+        requirements.put("linimal.font-settings-entry", ids("linimal.patch.font-settings-entry"));
         requirements.put("linimal.custom-font", ids(
                 "linimal.patch.custom-font-provider-certificate",
                 "linimal.patch.custom-font-theme",

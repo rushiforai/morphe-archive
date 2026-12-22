@@ -443,6 +443,19 @@
       </div>
     </section>
 
+    <section aria-labelledby="audio">
+      <h2 id="audio">Another audio language, on Windows</h2>
+      <p class="intro-copy">An <b>Add audio</b> button plays your film with the audio of another release. Pick a language, and it finds one that works.</p>
+      <div class="subs">
+        <ul class="feats">
+          <li><strong>One click</strong><p>It checks the releases your own stream addons list, and skips the ones that are dead or too slow.</p></li>
+          <li><strong>In sync by itself</strong><p>It lines up the music and effects both versions share. You can still move the audio by hand.</p></li>
+          <li><strong>The original stays</strong><p>Switch back at any time with one button, or in Stremio's audio menu.</p></li>
+        </ul>
+        <p class="fine">It downloads a second copy of the film while you watch, often 1 to 3 GB, so it's best on an internet plan without a data limit.</p>
+      </div>
+    </section>
+
     <section aria-labelledby="install">
       <h2 id="install">Install</h2>
       <p class="intro-copy">About a minute, start to finish.</p>
@@ -510,7 +523,7 @@
           <div>
             <p><b>Windows:</b></p>
             <ul>
-              <li>It copies the Skip Intro and Subtitles plugins to <code>%LOCALAPPDATA%\StremioSkipIntro</code>.</li>
+              <li>It copies the Skip Intro, Subtitles and Audio plugins to <code>%LOCALAPPDATA%\StremioSkipIntro</code>.</li>
               <li>It adds one Windows setting that only affects Stremio. This is what the "Yes" prompt is for. It lets the plugin connect to Stremio through <code>127.0.0.1:9334</code>, which only programs on your own PC can reach.</li>
               <li>It adds a hidden "Stremio Skip Intro" helper to your Startup folder. When Stremio is open, the helper adds the plugins, and it fetches updates from this project's GitHub.</li>
             </ul>

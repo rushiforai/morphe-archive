@@ -116,7 +116,7 @@
   "about_installed": "Uppsett",
   "about_changelog_heading": "Innbyggð breytingaskrá",
   "about_oss_heading": "Opinn hugbúnaður",
-  "about_oss_body": "Byggt á Morphe Patcher (GPL-3.0). Aurora X0R Design System er upprunaleg 100% Root-laus viðmótsvél. Geymsla: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · GitHub verkefni og útgáfur: %1$s",
   "lang_title": "Tungumál og svæði",
   "lang_subtitle": "%1$d staðfest tungumál • RTL stutt",
   "lang_search_hint": "Leita að tungumáli, letri eða kóða...",

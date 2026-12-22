@@ -1,3 +1,18 @@
+## [0.1.25](https://github.com/fyfixCOM/fifix/compare/v0.1.24...v0.1.25) (2026-12-21)
+
+### ✨ New Features
+
+* **Discord - Sharp emoji corners (`sharpEmojiCorners`):** Animated (Nitro) and custom emojis in chat are drawn with sharp corners instead of rounded ones, with an animated-only sub-switch; only this phone's rendering changes, never the emoji images ([#23](https://github.com/fyfixCOM/fifix/issues/23))
+
+### 🐛 Bug Fixes
+
+* **Discord - Session keeper (`bootstrap.js`):** Fixed minimizing Discord being able to sign you out: a gateway close that arrives shaped like auth failure (code 4004) while the app is in the background is now held, the token is re-checked with GET `/users/@me` when the app returns, and the logout only runs if Discord really refuses the token. A token that still answers is dropped and the socket reconnects as itself; a real refusal (password change, sign-out everywhere) still signs you out ([#22](https://github.com/fyfixCOM/fifix/issues/22))
+
+### 🔧 Improvements
+
+* **Discord - Server settings viewer (`serverInfo`):** Added Copy settings snapshot (JSON), which copies exactly what the viewer shows — roles, permissions, cached members and the overview — with no tokens or account data
+* **Discord - Testing status:** The #22 fix is verified by static traces and mocked-lifecycle regression tests; an Android device test is still wanted. Sharp emoji corners (#23) changes only the chat renderer; other emoji surfaces (reactions, the picker) keep Discord's shape
+
 ## [0.1.24](https://github.com/fyfixCOM/fifix/compare/v0.1.23...v0.1.24) (2026-12-07)
 
 ### ✨ New Features

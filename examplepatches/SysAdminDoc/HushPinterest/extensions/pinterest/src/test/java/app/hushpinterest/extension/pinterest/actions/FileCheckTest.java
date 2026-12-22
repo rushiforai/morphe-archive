@@ -383,4 +383,51 @@ public class FileCheckTest {
         }
         throw new AssertionError("the check passed: " + why);
     }
+
+    /** Show image size's original choice (#67) for a pin, through this check on FileSizes' worker. */
+    private java.util.List<FileSizes.Checked> checkPin() {
+        Map<String, Object> pin = Map.of("id", "123", "images", Map.of(
+                "736x", Map.of("url", STAND_IN, "width", 736, "height", 1104)));
+        java.util.concurrent.Executor worker = FileSizes.worker, main = FileSizes.main;
+        java.util.List<FileSizes.Checked> found = new java.util.ArrayList<>();
+        FileSizes.forget();
+        FileSizes.worker = Runnable::run;
+        FileSizes.main = Runnable::run;
+        try {
+            FileSizes.checkFile(pin, STAND_IN, found::add);
+            if (!found.isEmpty()) assertSame("known afterwards, with no new check", found.get(0), FileSizes.knownFile(pin, STAND_IN));
+        } finally {
+            FileSizes.worker = worker;
+            FileSizes.main = main;
+            FileSizes.forget();
+        }
+        return found;
+    }
+
+    @Test public void theOriginalChoiceReadsTheOriginalADownloadSaves() {
+        try (MediaHostForTests lookup = MediaHostForTests.install()) {
+            lookup.answer(ORIGINALS + ".png", 200, "image/png");
+            host.partial(ORIGINALS + ".png", "bytes 0-65535/2000000",
+                    FileHostForTests.padded(FileHostForTests.picture(1200, 1800, Bitmap.CompressFormat.PNG), 65536));
+            java.util.List<FileSizes.Checked> found = checkPin();
+            assertEquals(1, found.size());
+            assertEquals(1200, found.get(0).width);
+            assertEquals(1800, found.get(0).height);
+            assertEquals(2_000_000L, found.get(0).bytes);
+            assertTrue("the media host had the original", found.get(0).original);
+            assertEquals(Collections.singletonList(ORIGINALS + ".png"), addresses());
+        }
+    }
+
+    @Test public void theOriginalChoiceDoesntMarkTheSuppliedSizeWhenTheHostHasNoOriginal() {
+        try (MediaHostForTests lookup = MediaHostForTests.install()) {
+            host.partial(STAND_IN, "bytes 0-65535/98765",
+                    FileHostForTests.padded(FileHostForTests.picture(736, 1104, Bitmap.CompressFormat.JPEG), 65536));
+            java.util.List<FileSizes.Checked> found = checkPin();
+            assertEquals(1, found.size());
+            assertEquals(736, found.get(0).width);
+            assertEquals(98_765L, found.get(0).bytes);
+            assertFalse("a download saves the supplied size", found.get(0).original);
+        }
+    }
 }

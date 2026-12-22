@@ -3,12 +3,13 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt
-// Kotlin / Morphe Patcher 2.7 / Independent Camera & Capture Studio patches (12 patches) for Locket 2.6.0
+// Kotlin / Morphe Patcher 2.7 / Camera & Capture Studio patches (12 patches) for Locket 2.6.0
 
 package app.zaxor.patches.locket.camera
 
 import app.morphe.patcher.patch.bytecodePatch
 import app.zaxor.patches.locket.settings.locketAuroraHubPatch
+import app.zaxor.patches.locket.settings.locketConfigReaderPatch
 import app.zaxor.patches.locket.shared.LocketConstants.CATEGORY_CAMERA
 import app.zaxor.patches.locket.shared.LocketConstants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.LocketFeatureId
@@ -19,13 +20,13 @@ import app.zaxor.patches.locket.shared.markLocketFeatureApplied
 
 @Suppress("unused")
 val locketInstantShutterPatch = bytecodePatch(
-    name = "Locket Instant Zero-Lag Shutter",
-    description = "Reduces camera shutter response delay and guards against accidental double-taps.",
+    name = "Locket Shorter Shutter Delay",
+    description = "Skip the optional wait before capture. Focus can be less stable.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA)
-    dependsOn(locketAuroraHubPatch)
+    dependsOn(locketConfigReaderPatch)
     execute {
         markLocketFeatureApplied(LocketFeatureId.FAST_SHUTTER)
     }
@@ -48,8 +49,8 @@ val locketSilentCapturePatch = bytecodePatch(
 
 @Suppress("unused")
 val locketRearLensTrueSelfiePatch = bytecodePatch(
-    name = "Locket Rear Lens Default & True Selfie",
-    description = "Defaults viewfinder startup to the rear camera and keeps front-camera selfies unmirrored.",
+    name = "Locket Horizontal Photo Flip",
+    description = "Mirror the selected photo horizontally in the studio.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -62,13 +63,13 @@ val locketRearLensTrueSelfiePatch = bytecodePatch(
 
 @Suppress("unused")
 val locketCameraXZoomBarPatch = bytecodePatch(
-    name = "Locket CameraX Zoom Stops & Bar",
-    description = "Adds customizable 0.5x–5x tap zoom stops and smooth CameraX zoom transitions.",
+    name = "Locket Ultra-Wide Lens",
+    description = "Request the separate ultra-wide lens on supported devices.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA)
-    dependsOn(locketAuroraHubPatch)
+    dependsOn(locketConfigReaderPatch)
     execute {
         markLocketFeatureApplied(LocketFeatureId.ZOOM_BAR)
     }
@@ -76,8 +77,8 @@ val locketCameraXZoomBarPatch = bytecodePatch(
 
 @Suppress("unused")
 val locketExposureFocusHudPatch = bytecodePatch(
-    name = "Locket Exposure EV & Focus Ring HUD",
-    description = "Exposes live exposure compensation controls, focus reticle feedback, and low-light boost.",
+    name = "Locket Photo Brightness",
+    description = "Lighten or darken a copy of a photo in the studio.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -133,7 +134,7 @@ val locketSelfieFillLightPatch = bytecodePatch(
 @Suppress("unused")
 val locketVolumeShutterTimerPatch = bytecodePatch(
     name = "Locket Volume Shutter & Self-Timer",
-    description = "Maps hardware volume keys to shutter or zoom and adds 3s/5s/10s self-timer countdowns.",
+    description = "Uses either volume key in Locket to display a 3-second countdown without taking a photo.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -147,13 +148,13 @@ val locketVolumeShutterTimerPatch = bytecodePatch(
 
 @Suppress("unused")
 val locketLandscapePocketLockPatch = bytecodePatch(
-    name = "Locket Landscape Capture & Pocket Lock",
-    description = "Allows landscape camera orientation and protects against accidental pocket shutter presses.",
+    name = "Locket Viewfinder Rotation",
+    description = "Allow the viewfinder to follow screen rotation.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CAMERA)
-    dependsOn(locketAuroraHubPatch)
+    dependsOn(locketConfigReaderPatch)
     execute {
         markLocketFeatureApplied(LocketFeatureId.LANDSCAPE_POCKET)
     }
@@ -176,8 +177,8 @@ val locketHighClarityJpegPatch = bytecodePatch(
 
 @Suppress("unused")
 val locketGalleryMediaImporterPatch = bytecodePatch(
-    name = "Locket Gallery Photo & Video Importer",
-    description = "Imports gallery photos, MP4 clips, and Motion Photo videos with optional no-crop framing.",
+    name = "Locket Gallery Photo Studio",
+    description = "Preview a gallery photo and save a JPEG copy up to 2048 px. No automatic posting.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)

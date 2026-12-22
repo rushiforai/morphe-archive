@@ -144,6 +144,11 @@ jobs:
             ./gradlew $GRADLE_ARGS
           fi
 
+      - name: Check historical Locket credits in bundle
+        run: |
+          python3 scripts/test_check_locket_credits.py
+          python3 scripts/check_locket_credits.py
+
       - name: Run Artifact-Dependent Performance Gate
         run: |
           python3 scripts/aurora_performance_gate.py --root .

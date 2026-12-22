@@ -46,7 +46,7 @@ public final class ZaloInlineCalcBar {
     private ZaloInlineCalcBar() { }
 
     public static boolean isEnabled(Context context) {
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.INLINE_CHAT_CALC, true);
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.INLINE_CHAT_CALC, false);
     }
 
     /** Attaches the inline calculator watcher once to a Zalo chat composer {@link EditText}. */

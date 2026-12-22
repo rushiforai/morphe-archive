@@ -10,10 +10,16 @@
     </intent>
   </queries>
   <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
   <application>
     <service android:name="com.waze.gw.BubbleKeepAliveService"
+             android:exported="false"
+             android:stopWithTask="false"
+             android:foregroundServiceType="location" />
+    <service android:name="com.waze.gw.BackgroundEngineService"
              android:exported="false"
              android:stopWithTask="false"
              android:foregroundServiceType="location" />

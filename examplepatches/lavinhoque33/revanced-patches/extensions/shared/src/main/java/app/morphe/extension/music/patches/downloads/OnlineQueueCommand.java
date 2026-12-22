@@ -14,7 +14,8 @@ import java.util.List;
  * The queue of No Playlist while online. The app starts a song from the app's own watch of it, which builds the
  * song's radio, and a list of loose songs has no playlist the server knows. So the songs of the list are put in front
  * of that radio with the app's own Play next command (the queue add endpoint of the song menu, inserted after the
- * current song), in the order the list shows them from the tapped song.
+ * current song), in the order the list shows them from the tapped song. {@link AppQueue} puts them in as a batch
+ * where the app's queue can be reached; these commands serve the other app versions.
  */
 final class OnlineQueueCommand {
     private static final int QUEUE_ADD_ENDPOINT = 163_162_354;

@@ -56,7 +56,12 @@ final class GboardFrostedGlassShape {
                             view.getWidth() - (outer.right - inner.right),
                             view.getHeight() - (outer.bottom - inner.bottom));
             if (bounds.isEmpty()) return null;
-            float[] radii = gradient.getCornerRadii();
+            float[] radii = null;
+            try {
+                radii = gradient.getCornerRadii();
+            } catch (Throwable ignored) {
+                // Android 11 / MIUI GradientDrawable.getCornerRadii() throws NPE when mRadiusArray is null
+            }
             if (radii != null) {
                 if (radii.length != 8) return null;
                 for (int i = 0; i < 8; i += 2) {

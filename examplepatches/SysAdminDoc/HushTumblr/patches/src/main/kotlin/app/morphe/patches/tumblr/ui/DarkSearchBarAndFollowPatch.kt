@@ -26,8 +26,8 @@ import app.morphe.patches.tumblr.misc.extension.requireStatusMethod
 import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
 import app.morphe.patches.tumblr.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.tumblr.misc.settings.settingsPatch
+import app.morphe.util.isJumpTarget
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -69,7 +69,7 @@ val darkSearchBarAndFollowPatch = bytecodePatch(
         " Tumblr settings > HushTumblr > Interface.",
     default = true,
 ) {
-    category("Navigation")
+    category("Appearance")
     dependsOn(settingsPatch, tumblrExtensionPatch)
     compatibleWith(*AppCompatibilities.tumblr())
 
@@ -124,7 +124,7 @@ private fun MutableMethod.siteAfter(kept: Pair<Int, Int>, what: String): KeptVie
     requireShape(PATCH, at + 1 < implementation!!.instructions.size, "$what is the last thing its method does")
     requireShape(
         PATCH,
-        (implementation!!.instructions[at + 1] as BuilderInstruction).location.labels.isEmpty(),
+        !isJumpTarget(at + 1),
         "Tumblr's code jumps to the step after it keeps $what",
     )
     return KeptViewSite(this, at + 1, register)

@@ -7,8 +7,11 @@
 package app.morphe.patches.pinedrama.interaction.quickactions
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -35,12 +38,12 @@ private const val IM_SHARE_SERVICE =
  * the gate, compare it to one, read it again and compare it to two, ask a second `()Z` gate, and
  * answer. Fourteen instructions, and no other `()Z` in any of the four builds has them. It sat
  * on `IMShareService` under that name up to 46.8.3 (`LJIIIIZZ`, then `LJIIIZ`); 46.9.3 lets R8
- * rename the service (`LX/09Ur;`) and the body is what is left to go on. Where the name still
+ * rename the service (`LX/0CHf;`) and the body is what is left to go on. Where the name still
  * exists the two have to agree, so a build that kept the class and moved the question is refused
  * rather than guessed.
  *
- * <p>48.2.4 ships the asking service with the DM code, outside the base APK, so the key names it
- * instead. It sits in the lazy's lambda (`LX/07dv;->invoke`), the gate's class (`LX/07dw;`) wraps
+ * <p>48.3.3 ships the asking service with the DM code, outside the base APK, so the key names it
+ * instead. It sits in the lazy's lambda (`LX/07Yp;->invoke`), the gate's class (`LX/07Yq;`) wraps
  * that lambda in a lazy in its class init, and the gate reads the lazy and unwraps the int.
  */
 private val GATE_CALLER = listOf(
@@ -80,7 +83,7 @@ internal fun ClassDef.staticIntGetter(): Method? = methods.singleOrNull {
         it.returnType == "I" && it.parameterTypes.isEmpty()
 }
 
-internal fun BytecodePatchContext.resolveLongPressQuickShareGate(): MutableMethod {
+internal fun resolveLongPressQuickShareGate(): MutableMethod {
     val lambdas = classDefByStrings(QUICK_SHARE_KEY)
         .filter { classDef -> classDef.methods.any { it.isQuickShareKeyLambda() } }
         .map { it.type }
@@ -120,7 +123,7 @@ internal fun BytecodePatchContext.resolveLongPressQuickShareGate(): MutableMetho
     return method.alsoReadsLazyInt()
 }
 
-private fun BytecodePatchContext.gateBuilding(lambda: String): MutableMethod {
+private fun gateBuilding(lambda: String): MutableMethod {
     val holders = mutableListOf<String>()
     classDefForEach { classDef -> if (classDef.buildsInClassInit(lambda)) holders += classDef.type }
     val holder = holders.singleOrNull() ?: throw PatchException(
@@ -136,7 +139,7 @@ private fun BytecodePatchContext.gateBuilding(lambda: String): MutableMethod {
 /**
  * Who calls it, or the lambda its lazy wraps, says which method; this says it is the kind of method the
  * patch rewrites. A build that stopped calling the gate from there but left any other static ()I
- * would otherwise resolve to that one and have its return overridden. 48.2.4 unwraps a Number.
+ * would otherwise resolve to that one and have its return overridden. 48.3.3 unwraps a Number.
  */
 private fun MutableMethod.alsoReadsLazyInt(): MutableMethod {
     val references = implementation?.instructions

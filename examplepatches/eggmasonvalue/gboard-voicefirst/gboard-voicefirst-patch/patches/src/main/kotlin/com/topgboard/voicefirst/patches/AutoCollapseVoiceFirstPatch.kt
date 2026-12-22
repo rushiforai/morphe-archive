@@ -1,5 +1,6 @@
 package com.topgboard.voicefirst.patches
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
@@ -7,8 +8,13 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+
+private const val LAUNCH_JETSON_IME_KEYCODE = -10217
+private const val STOP_JETSON_KEYCODE = -10042
 
 val autoCollapseVoiceFirstPatch = bytecodePatch(
     name = "Auto-Collapse to Voice-First Pill",
@@ -18,8 +24,8 @@ val autoCollapseVoiceFirstPatch = bytecodePatch(
     dependsOn(voiceFirstExtensionCarrierPatch, ramblerInVoiceToolbarPatch)
 
     execute {
-        // Discover AccessoryInputModeManager (zyd)
-        val zydClass = findClassByPredicate("AccessoryInputModeManager (zyd)") { cls ->
+        // 1. Discover AccessoryInputModeManager
+        val modeMgrClass = findClassByPredicate("AccessoryInputModeManager") { cls ->
             cls.containsString("com/google/android/libraries/inputmethod/accessory/AccessoryInputModeManager") &&
                 cls.methods.any { m ->
                     m.returnType == "Z" &&
@@ -30,91 +36,81 @@ val autoCollapseVoiceFirstPatch = bytecodePatch(
                 }
         }
 
-        // Discover onStartInputView handler: n(Laeuk;Landroid/view/inputmethod/EditorInfo;ZLjava/util/Map;Ladbe;)Z
-        val startInputMethod = zydClass.findMethod("AccessoryInputModeManager.onStartInputView") { m ->
+        val startInputMethod = modeMgrClass.findMethod("AccessoryInputModeManager.onStartInputView") { m ->
             m.returnType == "Z" &&
                 m.parameterTypes.size == 5 &&
                 m.parameterTypes[1].toString() == "Landroid/view/inputmethod/EditorInfo;" &&
                 m.parameterTypes[2].toString() == "Z" &&
                 m.parameterTypes[3].toString() == "Ljava/util/Map;"
         }
-        val aeukType = startInputMethod.parameterTypes[0].toString()
+        val delegateInterfaceType = startInputMethod.parameterTypes[0].toString()
 
-        // Discover private A(Laeuk;Landroid/view/inputmethod/EditorInfo;)V call inside n(...)
         val startInsns = startInputMethod.implementation!!.instructions
         val callAIdx = startInsns.indexOfFirst {
             it.opcode == Opcode.INVOKE_DIRECT &&
                 it.methodRefOrNull()?.let { ref ->
-                    ref.definingClass == zydClass.type &&
-                        ref.parameterTypes.map { p -> p.toString() } == listOf(aeukType, "Landroid/view/inputmethod/EditorInfo;") &&
+                    ref.definingClass == modeMgrClass.type &&
+                        ref.parameterTypes.map { p -> p.toString() } == listOf(delegateInterfaceType, "Landroid/view/inputmethod/EditorInfo;") &&
                         ref.returnType == "V"
                 } == true
         }
-        check(callAIdx >= 0) { "Call to A(aeuk, EditorInfo) not found in ${zydClass.type}->${startInputMethod.name}" }
+        check(callAIdx >= 0) { "Call to A(delegate, EditorInfo) not found in ${modeMgrClass.type}->${startInputMethod.name}" }
         val callAInvoke = startInsns[callAIdx] as FiveRegisterInstruction
-        val aeukReg = callAInvoke.registerD
+        val delegateReg = callAInvoke.registerD
         val editorInfoReg = callAInvoke.registerE
+        val isAppInputReg = editorInfoReg + 1
 
-        // Discover voice-availability checks inside A(aeuk, EditorInfo)
+        // 2. Discover voice-availability checks inside A(delegate, EditorInfo)
         val methodARef = startInsns[callAIdx].methodRefOrNull()!!
-        val methodA = zydClass.findMethod("zyd.A") { m ->
+        val methodA = modeMgrClass.findMethod("AccessoryInputModeManager.A") { m ->
             m.name == methodARef.name && m.parameterTypes.size == 2
         }
         val aInsns = methodA.implementation!!.instructions
-        val aeukSupportsVoiceRef = aInsns.firstOrNull {
+        val delegateSupportsVoiceRef = aInsns.firstOrNull {
             it.opcode == Opcode.INVOKE_INTERFACE &&
                 it.methodRefOrNull()?.let { ref ->
-                    ref.definingClass == aeukType && ref.parameterTypes.isEmpty() && ref.returnType == "Z"
+                    ref.definingClass == delegateInterfaceType && ref.parameterTypes.isEmpty() && ref.returnType == "Z"
                 } == true
-        }?.methodRefOrNull() ?: error("aeuk.D() not found in ${zydClass.type}->${methodA.name}")
+        }?.methodRefOrNull() ?: error("supportsVoice() not found in ${modeMgrClass.type}->${methodA.name}")
 
-        val aeukGetContextRef = aInsns.firstOrNull {
+        val delegateGetContextRef = aInsns.firstOrNull {
             it.opcode == Opcode.INVOKE_INTERFACE &&
                 it.methodRefOrNull()?.let { ref ->
-                    ref.definingClass == aeukType && ref.parameterTypes.isEmpty() && ref.returnType == "Landroid/content/Context;"
+                    ref.definingClass == delegateInterfaceType && ref.parameterTypes.isEmpty() && ref.returnType == "Landroid/content/Context;"
                 } == true
-        }?.methodRefOrNull() ?: error("aeuk.a() not found in ${zydClass.type}->${methodA.name}")
+        }?.methodRefOrNull() ?: error("getContext() not found in ${modeMgrClass.type}->${methodA.name}")
 
-        val aniqCheckRef = aInsns.firstOrNull {
+        val canUseVoiceRef = aInsns.firstOrNull {
             it.opcode == Opcode.INVOKE_STATIC &&
                 it.methodRefOrNull()?.let { ref ->
                     ref.parameterTypes.map { p -> p.toString() } == listOf("Landroid/content/Context;", "Landroid/view/inputmethod/EditorInfo;", "Z") &&
                         ref.returnType == "Z"
                 } == true
-        }?.methodRefOrNull() ?: error("aniq.c(Context, EditorInfo, Z) not found in ${zydClass.type}->${methodA.name}")
+        }?.methodRefOrNull() ?: error("canUseVoice(Context, EditorInfo, Z) not found in ${modeMgrClass.type}->${methodA.name}")
 
-        val afcvIncognitoRef = aInsns.firstOrNull {
-            it.opcode == Opcode.INVOKE_STATIC &&
-                it.methodRefOrNull()?.let { ref ->
-                    ref.parameterTypes.isEmpty() && ref.returnType == "Z" &&
-                        ref.definingClass != aInsns.first().methodRefOrNull()?.definingClass
-                } == true
-        }?.methodRefOrNull() ?: error("afcv.f() not found in ${zydClass.type}->${methodA.name}")
-
-        // Wait: make sure afcvIncognitoRef is the call right before aniqCheckRef!
-        val aniqIdx = aInsns.indexOfFirst { it.methodRefOrNull() == aniqCheckRef }
-        val afcvRefExact = (maxOf(0, aniqIdx - 4) until aniqIdx).firstNotNullOfOrNull { idx ->
+        val canUseIdx = aInsns.indexOfFirst { it.methodRefOrNull() == canUseVoiceRef }
+        val isIncognitoRef = (maxOf(0, canUseIdx - 4) until canUseIdx).firstNotNullOfOrNull { idx ->
             val ref = aInsns[idx].methodRefOrNull()
             if (aInsns[idx].opcode == Opcode.INVOKE_STATIC && ref != null && ref.parameterTypes.isEmpty() && ref.returnType == "Z") {
                 ref
             } else {
                 null
             }
-        } ?: afcvIncognitoRef
+        } ?: error("isIncognito() not found before $canUseVoiceRef in ${modeMgrClass.type}->${methodA.name}")
 
-        // Discover aabw.p() (start VOICE toolbar) and aabw.y() (is keyboard currently expanded / no widget active)
-        val zyrClass = findClassByPredicate("AccessoryInputMode enum") { cls ->
+        // 3. Discover AccessoryInputMode enum + AccessoryInputModeNotification methods
+        val modeEnumClass = findClassByPredicate("AccessoryInputMode enum") { cls ->
             cls.containsString("RAMBLER") && cls.containsString("VOICE") && cls.containsString("STYLUS")
         }
-        val zyrClinit = zyrClass.findMethod("<clinit>") { it.name == "<clinit>" }
-        val zyrVoiceField = run {
-            val ins = zyrClinit.implementation!!.instructions
+        val modeEnumClinit = modeEnumClass.findMethod("<clinit>") { it.name == "<clinit>" }
+        val voiceEnumField = run {
+            val ins = modeEnumClinit.implementation!!.instructions
             var f: String? = null
             for (i in ins.indices) {
                 if (ins[i].stringLiteralOrNull() == "VOICE") {
                     for (j in i + 1 until minOf(ins.size, i + 8)) {
                         val ref = ins[j].fieldRefOrNull()
-                        if (ins[j].opcode == Opcode.SPUT_OBJECT && ref?.definingClass == zyrClass.type) {
+                        if (ins[j].opcode == Opcode.SPUT_OBJECT && ref?.definingClass == modeEnumClass.type) {
                             f = ref.toString()
                             break
                         }
@@ -124,36 +120,44 @@ val autoCollapseVoiceFirstPatch = bytecodePatch(
             }
             f ?: error("VOICE enum field not found")
         }
-        val aabwClass = findClassByString("AccessoryInputModeNotification")
-        val aabwStartVoice = aabwClass.findMethod("aabw.p()") { m ->
+        val notifClass = findClassByString("AccessoryInputModeNotification")
+        val startVoiceMethod = notifClass.findMethod("AccessoryInputModeNotification.startVoice()") { m ->
             val insns = m.implementation?.instructions ?: return@findMethod false
             m.returnType == "V" && m.parameterTypes.isEmpty() &&
-                insns.any { it.fieldRefOrNull()?.toString() == zyrVoiceField } &&
+                insns.any { it.fieldRefOrNull()?.toString() == voiceEnumField } &&
                 insns.any {
                     it.opcode == Opcode.INVOKE_STATIC &&
                         it.methodRefOrNull()?.let { ref ->
-                            ref.definingClass == aabwClass.type &&
-                                ref.parameterTypes.map { p -> p.toString() } == listOf(zyrClass.type, "Z") &&
+                            ref.definingClass == notifClass.type &&
+                                ref.parameterTypes.map { p -> p.toString() } == listOf(modeEnumClass.type, "Z") &&
                                 ref.returnType == "V"
                         } == true
                 }
         }
-        // aabw.y(): static ()Z that delegates to z(zyr) where z(zyr) checks zyr == null || zyr == VK_OVER_STYLUS
-        val aabwIsExpanded = findAabwIsExpandedMethod(aabwClass, zyrClass.type)
-        // aabw.B(): static ()Z, true when the current accessory mode is already VOICE
-        // (retained across keyboard hide/reopen, so a reopen must schedule the hot mic
-        // without re-starting the mode).
-        val aabwIsVoice = findAabwIsMethod(aabwClass, zyrVoiceField)
+        val isExpandedRef = findIsExpandedMethod(notifClass, modeEnumClass.type)
+        val isVoiceActiveRef = findAabwIsMethod(notifClass, voiceEnumField)
 
-        // Discover adbd.ah()Ladca; on zyd's superclass chain: the keyboard-context dispatcher
-        // the hot-mic launch event is sent through (same route a real mic tap takes).
-        val ahRef = findAdcaGetterRef(zydClass)
+        // 4. Dynamically discover hot-mic launch types from VoiceImeUtils + RamblerUndoStateMachine
+        val hotMicTypes = discoverHotMicTypes()
+        val dispatcherGetterRef = findDispatcherGetterRef(modeMgrClass, hotMicTypes.dispatcherType)
 
-        // In zyd.n(p1=aeuk, p2=editorInfo, p3=isAppInput, ...):
-        // Right after `invoke-direct {v1, v2, v3}, Lzyd;->A(...)V`:
-        // v0 and v5 are dead scratch registers (v5 is immediately overwritten by `iget-boolean v5, v1, Lzyd;->k:Z`).
-        // p3 (`isAppInput`) is register (editorInfoReg + 1).
-        val isAppInputReg = editorInfoReg + 1
+        // 5. Rewrite VoiceFirstRuntime hot-mic host bridges with zero hardcoded R8 names
+        rewriteHotMicRuntimeBridges(isVoiceActiveRef, hotMicTypes)
+
+        // 6. Verify scratch register liveness in AccessoryInputModeManager.onStartInputView
+        checkRegisterDeadFrom(
+            startInsns,
+            callAIdx + 1,
+            0,
+            "${modeMgrClass.type}->${startInputMethod.name} auto-collapse scratch v0",
+        )
+        checkRegisterDeadFrom(
+            startInsns,
+            callAIdx + 1,
+            5,
+            "${modeMgrClass.type}->${startInputMethod.name} auto-collapse scratch v5",
+        )
+
         val afterAInst = startInsns[callAIdx + 1]
         startInputMethod.addInstructionsWithLabels(
             callAIdx + 1,
@@ -163,70 +167,341 @@ val autoCollapseVoiceFirstPatch = bytecodePatch(
             invoke-static {v0, v$isAppInputReg}, ${Constants.RUNTIME_CLASS}->hotMicEligible(ZZ)Z
             move-result v0
             if-eqz v0, :vf_skip_autocollapse
-            invoke-interface {v$aeukReg}, $aeukSupportsVoiceRef
+            invoke-interface {v$delegateReg}, $delegateSupportsVoiceRef
             move-result v0
             if-eqz v0, :vf_skip_autocollapse
-            invoke-interface {v$aeukReg}, $aeukGetContextRef
+            invoke-interface {v$delegateReg}, $delegateGetContextRef
             move-result-object v0
-            invoke-static {}, $afcvRefExact
+            invoke-static {}, $isIncognitoRef
             move-result v5
-            invoke-static {v0, v$editorInfoReg, v5}, $aniqCheckRef
+            invoke-static {v0, v$editorInfoReg, v5}, $canUseVoiceRef
             move-result v0
             if-eqz v0, :vf_skip_autocollapse
-            invoke-static {}, $aabwIsExpanded
+            invoke-static {}, $isExpandedRef
             move-result v0
             if-eqz v0, :vf_check_voice
-            invoke-static {}, ${aabwClass.type}->${aabwStartVoice.name}()V
+            invoke-static {}, ${notifClass.type}->${startVoiceMethod.name}()V
             goto :vf_schedule_hotmic
             :vf_check_voice
-            invoke-static {}, $aabwIsVoice
+            invoke-static {}, $isVoiceActiveRef
             move-result v0
             if-eqz v0, :vf_skip_autocollapse
             :vf_schedule_hotmic
-            invoke-virtual {p0}, $ahRef
+            invoke-virtual {p0}, $dispatcherGetterRef
             move-result-object v0
             invoke-static {v0}, ${Constants.RUNTIME_CLASS}->scheduleHotMic(Ljava/lang/Object;)V
             """.trimIndent(),
             ExternalLabel("vf_skip_autocollapse", afterAInst),
         )
+
+        // 7. Cancel pending hot-mic launches when AccessoryInputModeManager deactivates (onDeactivate)
+        patchCancelHotMicOnDeactivate(modeMgrClass)
+
+        // 8. Prevent hot-mic LAUNCH_JETSON_IME (-10217) from toggling OFF an already-listening session
+        patchPreventHotMicToggleOff()
     }
 }
 
+private fun patchCancelHotMicOnDeactivate(modeMgrClass: MutableClass) {
+    val superType = modeMgrClass.superclass
+        ?: error("${modeMgrClass.type} has no superclass for onDeactivate discovery")
+
+    val removeCallbacksHelperNames = modeMgrClass.methods.filter { m ->
+        m.returnType == "V" && m.parameterTypes.isEmpty() &&
+            m.implementation?.instructions?.any {
+                it.methodRefOrNull()?.toString() == "Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V"
+            } == true
+    }.map { it.name }.toSet()
+    check(removeCallbacksHelperNames.isNotEmpty()) {
+        "No removeCallbacks helper method found on ${modeMgrClass.type}"
+    }
+
+    val candidates = modeMgrClass.methods.filter { m ->
+        val insns = m.implementation?.instructions ?: return@filter false
+        m.returnType == "V" && m.parameterTypes.isEmpty() &&
+            insns.any {
+                it.opcode == Opcode.INVOKE_SUPER &&
+                    it.methodRefOrNull()?.let { ref ->
+                        ref.definingClass == superType &&
+                            ref.name == m.name &&
+                            ref.parameterTypes.isEmpty() &&
+                            ref.returnType == "V"
+                    } == true
+            } &&
+            insns.any {
+                it.opcode == Opcode.INVOKE_VIRTUAL &&
+                    it.methodRefOrNull()?.let { ref ->
+                        ref.definingClass == modeMgrClass.type &&
+                            ref.name in removeCallbacksHelperNames &&
+                            ref.parameterTypes.isEmpty() &&
+                            ref.returnType == "V"
+                    } == true
+            }
+    }
+    check(candidates.size == 1) {
+        "Expected single onDeactivate()V on ${modeMgrClass.type}, found: ${candidates.map { it.name }}"
+    }
+    candidates.single().addInstructions(
+        0,
+        "invoke-static {}, ${Constants.RUNTIME_CLASS}->cancelHotMic()V",
+    )
+}
+
 context(context: BytecodePatchContext)
-private fun findAdcaGetterRef(startClass: MutableClass): String = with(context) {
-    // adbd.ah()Ladca; is the only no-arg Ladca-returning method on the superclass chain.
+private fun patchPreventHotMicToggleOff() = with(context) {
+    val extClass = findClassByPredicate("AgenticDictationExtension") { cls ->
+        cls.containsString("com/google/android/apps/inputmethod/libs/agenticdictation/extension/AgenticDictationExtension") &&
+            cls.methods.any { m ->
+                m.returnType == "V" &&
+                    m.parameterTypes.size == 1 &&
+                    m.implementation?.instructions?.any {
+                        (it as? NarrowLiteralInstruction)?.narrowLiteral == STOP_JETSON_KEYCODE
+                    } == true
+            }
+    }
+    val stopMethods = extClass.methods.filter { m ->
+        m.returnType == "V" &&
+            m.parameterTypes.size == 1 &&
+            m.implementation?.instructions?.any {
+                (it as? NarrowLiteralInstruction)?.narrowLiteral == STOP_JETSON_KEYCODE
+            } == true
+    }
+    check(stopMethods.size == 1) {
+        "Expected single toggle/stop method using $STOP_JETSON_KEYCODE on ${extClass.type}, found: ${stopMethods.map { it.name }}"
+    }
+    val stopMethod = stopMethods.single()
+    val paramType = stopMethod.parameterTypes[0].toString()
+    val insns = stopMethod.implementation!!.instructions
+
+    val stopConstIdx = insns.indexOfFirst {
+        (it as? NarrowLiteralInstruction)?.narrowLiteral == STOP_JETSON_KEYCODE
+    }
+    val ifEqzIdx = (stopConstIdx - 1 downTo maxOf(0, stopConstIdx - 12)).firstOrNull { idx ->
+        insns[idx].opcode == Opcode.IF_EQZ &&
+            idx >= 2 &&
+            insns[idx - 1].opcode == Opcode.MOVE_RESULT &&
+            insns[idx - 2].opcode == Opcode.INVOKE_VIRTUAL &&
+            insns[idx - 2].methodRefOrNull()?.let { ref ->
+                ref.definingClass == paramType &&
+                    ref.parameterTypes.isEmpty() &&
+                    ref.returnType == "Z"
+            } == true
+    } ?: error("Active-session isListening()Z branch before $STOP_JETSON_KEYCODE not found in ${extClass.type}->${stopMethod.name}")
+
+    val activeReg = (insns[ifEqzIdx] as OneRegisterInstruction).registerA
+    check(activeReg in 0..15) {
+        "${extClass.type}->${stopMethod.name} active-session reg v$activeReg is not a low register"
+    }
+    val stopBranchStartIdx = ifEqzIdx + 1
+    checkRegisterDeadFrom(
+        insns,
+        stopBranchStartIdx,
+        activeReg,
+        "${extClass.type}->${stopMethod.name} hot-mic toggle-off guard scratch v$activeReg",
+    )
+
+    val targetStockStop = insns[stopBranchStartIdx]
+    stopMethod.addInstructionsWithLabels(
+        stopBranchStartIdx,
+        """
+        invoke-static {}, ${Constants.RUNTIME_CLASS}->isHotMicDispatchInFlight()Z
+        move-result v$activeReg
+        if-eqz v$activeReg, :vf_stock_stop
+        return-void
+        """.trimIndent(),
+        ExternalLabel("vf_stock_stop", targetStockStop),
+    )
+}
+
+private data class HotMicDispatchTypes(
+    val keyDataType: String,
+    val keyDataCtorRef: String,
+    val eventType: String,
+    val eventFactoryRef: String,
+    val eventSourceFieldRef: String,
+    val sentinelFieldRef: String,
+    val dispatcherType: String,
+    val dispatcherSendRef: String,
+)
+
+/**
+ * Discovers KeyData (agmh), Event (adat), Event.d(KeyData), Event.l, VoiceImeUtils.e,
+ * Dispatcher (adcf), and Dispatcher.T(Event) directly from VoiceImeUtils.<clinit> and
+ * RamblerUndoStateMachine chip dispatch ("latestUndoRange is null, cannot prepare chip.").
+ */
+context(context: BytecodePatchContext)
+private fun discoverHotMicTypes(): HotMicDispatchTypes = with(context) {
+    val voiceImeUtilsClass = findClassByString("com/google/android/apps/inputmethod/libs/voiceime/VoiceImeUtils")
+    val clinit = voiceImeUtilsClass.findMethod("VoiceImeUtils.<clinit>") { it.name == "<clinit>" }
+    val clinitInsns = clinit.implementation!!.instructions
+
+    val launchConstIdx = clinitInsns.indexOfFirst {
+        (it as? NarrowLiteralInstruction)?.narrowLiteral == LAUNCH_JETSON_IME_KEYCODE
+    }
+    check(launchConstIdx >= 0) { "LAUNCH_JETSON_IME (-10217) const not found in ${voiceImeUtilsClass.type}.<clinit>" }
+
+    val keyDataNewIdx = (launchConstIdx - 1 downTo maxOf(0, launchConstIdx - 4)).firstOrNull {
+        clinitInsns[it].opcode == Opcode.NEW_INSTANCE
+    } ?: error("KeyData NEW_INSTANCE not found before LAUNCH_JETSON_IME in ${voiceImeUtilsClass.type}.<clinit>")
+    val keyDataType = ((clinitInsns[keyDataNewIdx] as ReferenceInstruction).reference as TypeReference).type
+
+    val keyDataCtorRef = (launchConstIdx + 1 until minOf(clinitInsns.size, launchConstIdx + 10))
+        .firstNotNullOfOrNull { idx ->
+            val ref = clinitInsns[idx].methodRefOrNull()
+            if (clinitInsns[idx].opcode == Opcode.INVOKE_DIRECT &&
+                ref != null &&
+                ref.definingClass == keyDataType &&
+                ref.name == "<init>" &&
+                ref.parameterTypes.size == 4
+            ) {
+                ref.toString()
+            } else {
+                null
+            }
+        } ?: error("KeyData 4-arg <init> not found in ${voiceImeUtilsClass.type}.<clinit>")
+
+    val sentinelFields = clinitInsns.mapNotNull { it.fieldRefOrNull() }.filter {
+        it.definingClass == voiceImeUtilsClass.type && it.type == "Ljava/lang/Object;"
+    }.distinct()
+    check(sentinelFields.size == 1) {
+        "Expected single Object sentinel field on ${voiceImeUtilsClass.type}, found: $sentinelFields"
+    }
+    val sentinelFieldRef = sentinelFields.single().toString()
+
+    // From Rambler undo chip dispatch ("latestUndoRange is null, cannot prepare chip."):
+    // find Event.d(KeyData)Event and Dispatcher.T(Event)V.
+    val chipConsumerClass = findClassByString("latestUndoRange is null, cannot prepare chip.")
+    val acceptMethod = chipConsumerClass.findMethod("undo chip consumer accept") {
+        it.containsString("latestUndoRange is null, cannot prepare chip.")
+    }
+    val acceptInsns = acceptMethod.implementation!!.instructions
+
+    val eventFactoryRef = acceptInsns.firstNotNullOfOrNull { insn ->
+        val ref = insn.methodRefOrNull()
+        if (insn.opcode == Opcode.INVOKE_STATIC &&
+            ref != null &&
+            ref.parameterTypes.map { p -> p.toString() } == listOf(keyDataType) &&
+            ref.returnType != "V"
+        ) {
+            ref
+        } else {
+            null
+        }
+    } ?: error("Event factory (KeyData)->Event not found in ${chipConsumerClass.type}->${acceptMethod.name}")
+    val eventType = eventFactoryRef.returnType
+
+    val dispatcherSendRef = acceptInsns.firstNotNullOfOrNull { insn ->
+        val ref = insn.methodRefOrNull()
+        if (insn.opcode == Opcode.INVOKE_INTERFACE &&
+            ref != null &&
+            ref.parameterTypes.map { p -> p.toString() } == listOf(eventType) &&
+            ref.returnType == "V"
+        ) {
+            ref
+        } else {
+            null
+        }
+    } ?: error("Dispatcher send (Event)->V not found in ${chipConsumerClass.type}->${acceptMethod.name}")
+    val dispatcherType = dispatcherSendRef.definingClass
+
+    val eventClass = mutableClassDefBy(eventType)
+    val objectFields = eventClass.instanceFields.filter { it.type == "Ljava/lang/Object;" }
+    check(objectFields.size == 1) {
+        "Expected single Object source field on $eventType, found: ${objectFields.map { it.name }}"
+    }
+    val eventSourceFieldRef = "$eventType->${objectFields.single().name}:Ljava/lang/Object;"
+
+    return HotMicDispatchTypes(
+        keyDataType = keyDataType,
+        keyDataCtorRef = keyDataCtorRef,
+        eventType = eventType,
+        eventFactoryRef = eventFactoryRef.toString(),
+        eventSourceFieldRef = eventSourceFieldRef,
+        sentinelFieldRef = sentinelFieldRef,
+        dispatcherType = dispatcherType,
+        dispatcherSendRef = dispatcherSendRef.toString(),
+    )
+}
+
+context(context: BytecodePatchContext)
+private fun rewriteHotMicRuntimeBridges(
+    isVoiceActiveRef: String,
+    types: HotMicDispatchTypes,
+) = with(context) {
+    val runtimeClass = mutableClassDefBy(Constants.RUNTIME_CLASS)
+
+    val isActiveBridge = runtimeClass.findMethod("isVoiceToolbarActiveHost") {
+        it.name == "isVoiceToolbarActiveHost" && it.parameterTypes.isEmpty()
+    }
+    replaceMethodBody(
+        runtimeClass,
+        isActiveBridge,
+        registerCount = 1,
+        smali = """
+            invoke-static {}, $isVoiceActiveRef
+            move-result v0
+            return v0
+        """.trimIndent(),
+    )
+
+    val dispatchBridge = runtimeClass.findMethod("dispatchLaunchJetsonHost") {
+        it.name == "dispatchLaunchJetsonHost" && it.parameterTypes.size == 1
+    }
+    replaceMethodBody(
+        runtimeClass,
+        dispatchBridge,
+        registerCount = 6,
+        smali = """
+            check-cast p0, ${types.dispatcherType}
+            new-instance v0, ${types.keyDataType}
+            const/16 v1, $LAUNCH_JETSON_IME_KEYCODE
+            const/4 v2, 0x0
+            const/4 v3, 0x0
+            const v4, 0x7fffffff
+            invoke-direct {v0, v1, v2, v3, v4}, ${types.keyDataCtorRef}
+            invoke-static {v0}, ${types.eventFactoryRef}
+            move-result-object v0
+            sget-object v1, ${types.sentinelFieldRef}
+            iput-object v1, v0, ${types.eventSourceFieldRef}
+            invoke-interface {p0, v0}, ${types.dispatcherSendRef}
+            return-void
+        """.trimIndent(),
+    )
+}
+
+context(context: BytecodePatchContext)
+private fun findDispatcherGetterRef(startClass: MutableClass, dispatcherType: String): String = with(context) {
     var supType = startClass.superclass
-        ?: error("${startClass.type} has no superclass for adca getter search")
+        ?: error("${startClass.type} has no superclass for $dispatcherType getter search")
     val visited = mutableSetOf<String>()
     while (visited.add(supType)) {
         val supClass = mutableClassDefByOrNull(supType) ?: break
         val getter = supClass.methods.firstOrNull { m ->
-            m.returnType == "Ladca;" && m.parameterTypes.isEmpty()
+            m.returnType == dispatcherType && m.parameterTypes.isEmpty()
         }
         if (getter != null) {
-            return "$supType->${getter.name}()Ladca;"
+            return "$supType->${getter.name}()$dispatcherType"
         }
         supType = supClass.superclass ?: break
     }
-    error("adca getter (ah()Ladca;) not found on superclass chain of ${startClass.type}")
+    error("$dispatcherType getter not found on superclass chain of ${startClass.type}")
 }
 
-private fun findAabwIsExpandedMethod(
-    aabwClass: app.morphe.patcher.util.proxy.mutableTypes.MutableClass,
-    zyrType: String,
+private fun findIsExpandedMethod(
+    notifClass: MutableClass,
+    modeEnumType: String,
 ): String {
-    // Find static z(Lzyr;)Z (returns true if zyr == null || zyr == VK_OVER_STYLUS)
-    val helperZ = aabwClass.methods.firstOrNull { m ->
+    val helperZ = notifClass.methods.firstOrNull { m ->
         m.returnType == "Z" &&
-            m.parameterTypes.map { it.toString() } == listOf(zyrType) &&
+            m.parameterTypes.map { it.toString() } == listOf(modeEnumType) &&
             m.implementation?.instructions?.size?.let { it in 3..12 } == true
-    } ?: error("aabw.z(zyr) not found in ${aabwClass.type}")
-    val helperZRef = "${aabwClass.type}->${helperZ.name}($zyrType)Z"
+    } ?: error("isExpanded helper not found in ${notifClass.type}")
+    val helperZRef = "${notifClass.type}->${helperZ.name}($modeEnumType)Z"
 
-    val yMethod = aabwClass.methods.firstOrNull { m ->
+    val yMethod = notifClass.methods.firstOrNull { m ->
         m.returnType == "Z" &&
             m.parameterTypes.isEmpty() &&
             m.implementation?.instructions?.any { it.methodRefOrNull()?.toString() == helperZRef } == true
-    } ?: error("aabw.y() not found in ${aabwClass.type}")
-    return "${aabwClass.type}->${yMethod.name}()Z"
+    } ?: error("isExpanded() not found in ${notifClass.type}")
+    return "${notifClass.type}->${yMethod.name}()Z"
 }

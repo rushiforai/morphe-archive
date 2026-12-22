@@ -1,10 +1,11 @@
 package me.toidicakhia.patches.gnav.premium
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -478,7 +479,7 @@ internal fun neutralizeForcedSignOutWipe(method: MutableMethod, l86Type: String)
 }
 
 @Suppress("unused")
-val gnavUnlockPremiumPatch = bytecodePatch(
+val gnavUnlockPremiumPatch = patch(
     name = "Unlock G Navigation Premium",
     description = "Unlocks all client-side premium features (phone & watch navigation, route preview, voice reply, voice notes, account sync, and Zepp tickets) and preserves entitlement across restarts and sign-outs.",
     default = true,

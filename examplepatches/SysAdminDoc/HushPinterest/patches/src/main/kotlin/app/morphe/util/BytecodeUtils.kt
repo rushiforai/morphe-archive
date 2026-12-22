@@ -54,12 +54,13 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionFilter
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
@@ -175,7 +176,7 @@ internal fun MutableMethod.insertAtControlFlowLabel(
 
     // Add patch code at same index as duplicated instruction,
     // so it uses the original instruction control flow label.
-    addInstructionsWithLabels(insertIndex + 1, instructions, *labels.toTypedArray())
+    addInstructions(insertIndex + 1, instructions, *labels.toTypedArray())
 
     // Remove original non duplicated instruction.
     removeInstruction(insertIndex)
@@ -473,7 +474,7 @@ fun Instruction.argumentRegister(argumentIndex: Int): Int? =
  * The class and its superclasses, nearest first, as far as this context can resolve them and no
  * further than [maxDepth] steps. A cycle, which a damaged dex can carry, ends the walk.
  */
-fun BytecodePatchContext.superclassChain(type: String, maxDepth: Int = 20): Sequence<String> = sequence {
+fun superclassChain(type: String, maxDepth: Int = 20): Sequence<String> = sequence {
     val seen = mutableSetOf<String>()
     var at: String? = type
     var depth = 0
@@ -484,10 +485,10 @@ fun BytecodePatchContext.superclassChain(type: String, maxDepth: Int = 20): Sequ
 }
 
 /** Whether [type] is [target] or extends it within [maxDepth] superclasses. */
-fun BytecodePatchContext.extendsClass(type: String, target: String, maxDepth: Int = 20): Boolean =
+fun extendsClass(type: String, target: String, maxDepth: Int = 20): Boolean =
     superclassChain(type, maxDepth).any { it == target }
 
-fun BytecodePatchContext.traverseClassHierarchy(targetClass: MutableClass, callback: MutableClass.() -> Unit) {
+fun traverseClassHierarchy(targetClass: MutableClass, callback: MutableClass.() -> Unit) {
     callback(targetClass)
 
     targetClass.superclass ?: return
@@ -510,9 +511,8 @@ inline fun <reified T : Reference> Instruction.getReference() = (this as? Refere
 /**
  * @return The mutable method for this method call reference.
  */
-context(patchContext: BytecodePatchContext)
 fun MethodReference.getMutableMethod(): MutableMethod {
-    return patchContext.mutableClassDefBy(this.definingClass).methods.first { classMethod ->
+    return mutableClassDefBy(this.definingClass).methods.first { classMethod ->
         MethodUtil.methodSignaturesMatch(classMethod, this@getMutableMethod)
     }
 }
@@ -746,9 +746,8 @@ fun Method.findInstructionIndicesReversedOrThrow(filter: InstructionFilter): Lis
  *
  * **Fingerprint match indexes will be increased positively by [numberOfParameterRegistersLogical]**.
  */
-context(patchContext: BytecodePatchContext)
 fun Method.cloneMutableAndPreserveParameters() = cloneMutableAndPreserveParameters(
-    patchContext.mutableClassDefBy(definingClass)
+    mutableClassDefBy(definingClass)
 )
 
 /**

@@ -263,3 +263,271 @@ val WiFiKeyFirebaseCertDigestFingerprint = Fingerprint(
         hasSha1Literal && readsSignatures
     },
 )
+
+/**
+ * CheckUpdateConfig.open() in 5.6.7 gates the Play Core in-app update
+ * check run from MainActivityICS and the points host. Returning false skips
+ * the update request and any resulting update prompt.
+ */
+val WiFiKeyCheckUpdateOpenFingerprint = Fingerprint(
+    definingClass = "Lcom/lantern/core/config/CheckUpdateConfig;",
+    name = "open",
+    parameters = emptyList(),
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+)
+
+/**
+ * GoogleInAppReview.needShowGoogleInApp(Context, callback) in 5.6.7 runs
+ * after a successful connection and triggers the Play in-app review flow.
+ * Pinned by the "hasshowcommentdialog" and "sdk_device" preference literals.
+ */
+val WiFiKeyReviewPromptFingerprint = Fingerprint(
+    definingClass = "Lcom/lantern/core/config/GoogleInAppReview;",
+    name = "needShowGoogleInApp",
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Lcom/lantern/core/config/GoogleInAppReview\$GoogleInAppReviewResult;",
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    strings = listOf("hasshowcommentdialog", "sdk_device"),
+)
+
+/**
+ * CheckChinaHelper.a(Context, CheckChinaCallback) in 5.6.7 probes a region
+ * endpoint on a background thread and reports whether the device is in
+ * mainland China, which shows the chinese_tip dialog. Passing false directly
+ * to the callback skips the network probe and the dialog.
+ */
+val WiFiKeyChinaCheckFingerprint = Fingerprint(
+    definingClass = "Lcom/lantern/connect2/manager/CheckChinaHelper;",
+    name = "a",
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Lcom/lantern/connect2/manager/CheckChinaHelper\$CheckChinaCallback;",
+    ),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * WifiApp.i(Activity) in 5.6.7 launches the hot foreground splash coroutine
+ * (ForegroundSplashActivity / SplashAdUtilsKt) whenever the app comes to the
+ * foreground. Pinned by its "zzzSplash hot ad start" log literal.
+ */
+val WiFiKeyHotSplashFingerprint = Fingerprint(
+    definingClass = "Lcom/lantern/launcher/WifiApp;",
+    name = "i",
+    parameters = listOf("Landroid/app/Activity;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    strings = listOf("zzzSplash hot ad start"),
+)
+
+/**
+ * WkPlatform.d(Context) returns Settings.Secure.ANDROID_ID. Pinned by the
+ * "android_id" setting key.
+ */
+val WiFiKeyAndroidIdFingerprint = Fingerprint(
+    definingClass = "Lcom/lantern/core/WkPlatform;",
+    name = "d",
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "Ljava/lang/String;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    strings = listOf("android_id"),
+)
+
+/**
+ * BLPlatform.c(Context) returns WifiInfo.getMacAddress(). Pinned by the
+ * "wifi" service literal.
+ */
+val WiFiKeyWifiMacFingerprint = Fingerprint(
+    definingClass = "Lcom/halo/wifikey/wkbase/util/BLPlatform;",
+    name = "c",
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "Ljava/lang/String;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    strings = listOf("wifi"),
+)
+
+/**
+ * PermissionTools.b(Context) returns TelephonyManager.getDeviceId() when
+ * READ_PHONE_STATE is granted. Pinned by the permission literal.
+ */
+val WiFiKeyImeiFingerprint = Fingerprint(
+    definingClass = "Lcom/lantern/core/util/PermissionTools;",
+    name = "b",
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "Ljava/lang/String;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    strings = listOf("android.permission.READ_PHONE_STATE"),
+)
+
+/**
+ * WebViewUtil.b(Context) maps the SIM subscriber id to a carrier label
+ * ("CMCC", "Unicom", "ChinaNet", "Other"). Pinned by the "Other" fallback.
+ */
+val WiFiKeySubscriberCarrierFingerprint = Fingerprint(
+    definingClass = "Lcom/lantern/webview/util/WebViewUtil;",
+    name = "b",
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "Ljava/lang/String;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    strings = listOf("Other"),
+)
+
+/**
+ * WkPlatform.f(Context) and WkPlatform.g(Context) expose the GSM cell id
+ * and location area code sent alongside Wi-Fi key queries.
+ */
+val WiFiKeyCellCidFingerprint = Fingerprint(
+    definingClass = "Lcom/lantern/core/WkPlatform;",
+    name = "f",
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "Ljava/lang/String;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+)
+
+val WiFiKeyCellLacFingerprint = Fingerprint(
+    definingClass = "Lcom/lantern/core/WkPlatform;",
+    name = "g",
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "Ljava/lang/String;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+)
+
+/**
+ * AppListRecodeAsyncTask.a(Context) enumerates installed packages and uploads
+ * them in batches of five through AnalyticsAgent event "005022". Pinned by
+ * the event id and the package name JSON key.
+ */
+val WiFiKeyAppListUploadFingerprint = Fingerprint(
+    definingClass = "Lcom/lantern/applistrecode/AppListRecodeAsyncTask;",
+    name = "a",
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    strings = listOf("005022", "pkgName"),
+)
+
+/**
+ * WifiApp.onCreate in 5.6.7 forces AppCompatDelegate.setDefaultNightMode(1)
+ * (MODE_NIGHT_NO) through the static AppCompatDelegate.b field. Pinned by
+ * the field reference read/write in the method body.
+ */
+val WiFiKeyAppOnCreateFingerprint = Fingerprint(
+    definingClass = "Lcom/lantern/launcher/WifiApp;",
+    name = "onCreate",
+    parameters = emptyList(),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    strings = listOf("WifiApp"),
+    custom = { method, _ ->
+        method.implementation?.instructions?.any { instruction ->
+            val field = ((instruction as? ReferenceInstruction)?.reference as? FieldReference)
+            field?.definingClass == "Landroidx/appcompat/app/AppCompatDelegate;" && field.name == "b"
+        } == true
+    },
+)
+
+/**
+ * RootUtils.a() in 5.6.7 checks common su paths with Runtime.exec("ls -l")
+ * and reports the result into device analytics and the WkServer "rooted"
+ * parameter. Pinned by the su path literals.
+ */
+val WiFiKeyRootCheckFingerprint = Fingerprint(
+    definingClass = "Lcom/lantern/core/util/RootUtils;",
+    name = "a",
+    parameters = emptyList(),
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    strings = listOf("/system/xbin/su", "/system/bin/su"),
+)
+
+/**
+ * MyFirebaseMessagingService handlers in 5.6.7: onMessageReceived parses
+ * PushMsg and shows notifications, onNewToken reports the refreshed token.
+ */
+val WiFiKeyFcmMessageFingerprint = Fingerprint(
+    definingClass = "Lcom/linksure/push/messaging/MyFirebaseMessagingService;",
+    name = "onMessageReceived",
+    parameters = listOf("Lcom/google/firebase/messaging/RemoteMessage;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+val WiFiKeyFcmTokenFingerprint = Fingerprint(
+    definingClass = "Lcom/linksure/push/messaging/MyFirebaseMessagingService;",
+    name = "onNewToken",
+    parameters = listOf("Ljava/lang/String;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+)
+
+/**
+ * RandomPushScheduler.a(Context, String, long) enqueues the one-time local
+ * push worker under unique work name "random_push_notification"; c(Context)
+ * reschedules it for the next day. Pinned by the work name literal.
+ */
+val WiFiKeyLocalPushScheduleFingerprint = Fingerprint(
+    definingClass = "Lcom/linksure/push/work/RandomPushScheduler;",
+    name = "a",
+    parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;", "J"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    strings = listOf("random_push_notification"),
+)
+
+val WiFiKeyLocalPushDailyFingerprint = Fingerprint(
+    definingClass = "Lcom/linksure/push/work/RandomPushScheduler;",
+    name = "c",
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+)
+
+/**
+ * DaemonConf.enable() gates the native keep-alive daemon started by
+ * DaemonUtils.c(Context). DaemonUtils.d(Context) schedules the persisted
+ * JobScheduler + Firebase JobDispatcher keep-alive jobs. Pinned by the
+ * self-start throttle key in DaemonUtils.c.
+ */
+val WiFiKeyDaemonConfEnableFingerprint = Fingerprint(
+    definingClass = "Lcom/lantern/core/config/DaemonConf;",
+    name = "enable",
+    parameters = emptyList(),
+    returnType = "Z",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+)
+
+val WiFiKeyDaemonStartFingerprint = Fingerprint(
+    definingClass = "Lcom/wifi/daemon/DaemonUtils;",
+    name = "c",
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    strings = listOf("last_self_starting"),
+)
+
+val WiFiKeyDaemonJobsFingerprint = Fingerprint(
+    definingClass = "Lcom/wifi/daemon/DaemonUtils;",
+    name = "d",
+    parameters = listOf("Landroid/content/Context;"),
+    returnType = "V",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+)
+
+/**
+ * ShareApTask.doInBackground in 5.6.7 builds ApShareApiRequest with the
+ * connected AP's SSID, BSSID and encrypted password and posts it through
+ * WkServer code 03001011. Pinned by the "pwd_share_start" analytics event.
+ */
+val WiFiKeyShareApUploadFingerprint = Fingerprint(
+    definingClass = "Lcom/lantern/connect2/task/ShareApTask;",
+    name = "doInBackground",
+    parameters = listOf("[Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    strings = listOf("pwd_share_start"),
+)

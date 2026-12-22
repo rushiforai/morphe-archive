@@ -34,33 +34,38 @@ internal const val EXTENSION_PACKAGE = "Lapp/gboardnet/extension/"
 internal const val GUARD_CLASS = "Lapp/gboardnet/extension/NetworkGuard;"
 internal const val HOOKS_CLASS = "Lapp/gboardnet/extension/NetworkGuardHooks;"
 
-/** Default allowlist: what Emoji Kitchen needs. Verify / extend with the in-app request log. */
+/** Default allowlist: Emoji Kitchen, GIFs, stickers, translate and offline voice packs. */
 internal val DEFAULT_RULES = listOf(
     // Google's static CDN: Emoji Kitchen images, dictionary / language model packs, emoji data.
     "*.gstatic.com",
-    // Emoji Kitchen combination lookup (Tenor "featured" collection API).
+    // Emoji Kitchen combination lookup (Tenor "featured" collection API) and GIF search.
     "tenor.googleapis.com",
+    // GIF and sticker images (the media hosts in Gboard's own list for this content).
+    "*.tenor.com",
+    "media.tenor.co",
+    "media.googleusercontent.com",
+    // Sticker packs.
+    "sticker-pa.googleapis.com",
     // Gboard Translate.
     "translation.googleapis.com",
     // Offline voice typing speech packs.
     "dl.google.com/android/voice/gboard/",
 )
 
-/** Play services actions allowed by default. */
-internal val DEFAULT_GMS_RULES = listOf(
-    // ML Kit module install, needed by Scan text (text recognition runs on device).
-    "com.google.android.gms.chimera.container.moduleinstall.ModuleInstallService.START",
-    // Play services' generic service broker; Scan text's availability check goes through it.
-    // Logging (clearcut) and remote flags (phenotype) use their own actions and stay blocked.
-    "com.google.android.chimera.BoundService.START",
-)
+/**
+ * Play services actions allowed by default: none. Blocked ones show up as checkboxes in
+ * Gboard settings > Network access. Scan text needs ModuleInstallService.START and
+ * com.google.android.chimera.BoundService.START, because its text recognizer is part of Play services.
+ */
+internal val DEFAULT_GMS_RULES = emptyList<String>()
 
 @Suppress("unused")
 val networkGuardPatch = patch(
     name = "Network guard",
     description = "Blocks all network requests from Gboard except for hosts in an allowlist. " +
-        "Adds a 'Network access' screen to Gboard settings to edit the allowlist and view a request log. " +
-        "Emoji Kitchen, language packs, translation and offline voice packs are allowed by default.",
+        "Adds a 'Network access' screen to Gboard settings to allow blocked hosts and Play services requests " +
+        "with a checkbox and view a request log. Emoji Kitchen, GIFs, stickers, language packs, translation " +
+        "and offline voice packs are allowed by default.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)

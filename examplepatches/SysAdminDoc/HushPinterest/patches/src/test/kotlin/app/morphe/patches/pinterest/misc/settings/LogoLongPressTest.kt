@@ -32,8 +32,8 @@ class LogoLongPressTest {
     @Test
     fun `a build that never finds the home feed header keeps patching without the logo`() {
         val context = PatchContexts.of(ExtensionDex.classes())
-        assertTrue(context.greetingHeaderSites().isEmpty())
-        assertFalse(context.hookLogoLongPress())
+        assertTrue(context.asCurrent { greetingHeaderSites() }.isEmpty())
+        assertFalse(context.asCurrent { hookLogoLongPress() })
     }
 
     @Test
@@ -47,7 +47,7 @@ class LogoLongPressTest {
             val readers = FixtureDex.classesWhere(build, { true }) { headerRead(it) != null }
             val context = PatchContexts.of(ExtensionDex.classes() + readers)
 
-            val site = context.greetingHeaderSites().single()
+            val site = context.asCurrent { greetingHeaderSites() }.single()
             // 14.39.0 binds with the view alone, 14.40.0 with the view and its saved state.
             val parameters = site.method.parameterTypes.map(CharSequence::toString)
             assertEquals("${build.name}: the header's bind takes the home screen's view first", "Landroid/view/View;", parameters.firstOrNull())
@@ -57,7 +57,7 @@ class LogoLongPressTest {
                 FixtureDex.classes(build, setOf(ids)).getValue(ids).fields.any { it.name == logoId && it.type == "I" })
             val next = site.method.implementation!!.instructions.toList()[site.index]
 
-            assertTrue(build.name, context.hookLogoLongPress())
+            assertTrue(build.name, context.asCurrent { hookLogoLongPress() })
             val patched = context.mutableClassDefBy(site.method.definingClass).methods.single {
                 it.name == site.method.name && it.parameterTypes.map(CharSequence::toString) == parameters
             }.implementation!!.instructions.toList()
@@ -73,8 +73,8 @@ class LogoLongPressTest {
     @Test
     fun `a build without the bottom bar keeps patching without the Home tab`() {
         val context = PatchContexts.of(ExtensionDex.classes())
-        assertTrue(context.tabPressSites().isEmpty())
-        assertFalse(context.hookHomeTabLongPress())
+        assertTrue(context.asCurrent { tabPressSites() }.isEmpty())
+        assertFalse(context.asCurrent { hookHomeTabLongPress() })
     }
 
     /** #48: each tab's long press goes through the settings entry, which tells Home by its id. */
@@ -90,13 +90,13 @@ class LogoLongPressTest {
 
             val bar = FixtureDex.classes(build, setOf(BOTTOM_BAR))[BOTTOM_BAR] ?: error("${build.name}: no $BOTTOM_BAR")
             val context = PatchContexts.of(ExtensionDex.classes() + bar)
-            val sites = context.tabPressSites()
+            val sites = context.asCurrent { tabPressSites() }
             // The method that builds each tab, and the one that builds one again in its place.
             assertEquals("${build.name}: long press sites", 2, sites.size)
             assertEquals("${build.name}: one site per method", 2, sites.map { it.method.name + it.method.parameterTypes }.distinct().size)
             val clean = sites.associateWith { it.method.implementation!!.instructions.toList() }
 
-            assertTrue(build.name, context.hookHomeTabLongPress())
+            assertTrue(build.name, context.asCurrent { hookHomeTabLongPress() })
             for (site in sites) {
                 val before = clean.getValue(site)
                 val after = context.mutableClassDefBy(BOTTOM_BAR).methods.single {

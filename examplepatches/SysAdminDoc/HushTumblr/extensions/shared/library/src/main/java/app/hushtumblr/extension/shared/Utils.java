@@ -23,19 +23,18 @@ package app.hushtumblr.extension.shared;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.Application;
 import android.app.Dialog;
 import android.app.DialogFragment;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Color;
-import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PersistableBundle;
@@ -48,29 +47,22 @@ import android.preference.PreferenceGroup;
 import android.preference.PreferenceScreen;
 import android.util.Pair;
 import android.view.Gravity;
-import android.view.View;
-import android.view.ViewGroup;
-import android.view.ViewParent;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Toast;
 
-import androidx.annotation.ChecksSdkIntAtLeast;
 import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.io.FileInputStream;
-import java.text.Bidi;
 import java.text.Collator;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Future;
@@ -81,9 +73,6 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
-import app.hushtumblr.extension.shared.settings.AppLanguage;
-import app.hushtumblr.extension.shared.settings.BaseSettings;
-import app.hushtumblr.extension.shared.settings.BooleanSetting;
 import app.hushtumblr.extension.shared.settings.HushTumblrPause;
 import app.hushtumblr.extension.shared.ui.Dim;
 
@@ -93,18 +82,14 @@ public class Utils {
     @SuppressLint("StaticFieldLeak")
     static volatile Context context;
 
-    private static String versionName;
+    private static volatile String versionName;
     private static volatile long versionCode = -1;
-    private static String applicationLabel;
     private static volatile String processName;
 
     @ColorInt
     private static int darkColor = Color.BLACK;
     @ColorInt
     private static int lightColor = Color.WHITE;
-
-    @Nullable
-    private static Boolean isDarkModeEnabled;
 
     private static boolean appIsUsingBoldIcons;
 
@@ -128,10 +113,6 @@ public class Utils {
     @SuppressWarnings("SameReturnValue")
     public static String getPatchesReleaseVersion() {
         return ""; // Value is replaced during patching.
-    }
-
-    public static boolean isPreReleasePatches() {
-        return getPatchesReleaseVersion().contains("dev");
     }
 
     private static PackageInfo getPackageInfo() throws PackageManager.NameNotFoundException {
@@ -187,109 +168,34 @@ public class Utils {
         return code;
     }
 
-    public static String getApplicationName() {
-        if (applicationLabel == null) {
-            try {
-                ApplicationInfo applicationInfo = getPackageInfo().applicationInfo;
-                applicationLabel = (String) applicationInfo.loadLabel(context.getPackageManager());
-            } catch (Exception ex) {
-                Logger.printException(() -> "Failed to get application name", ex);
-                applicationLabel = "Unknown";
-            }
-        }
-
-        return applicationLabel;
-    }
+    private static final java.util.concurrent.atomic.AtomicInteger workerNumber =
+            new java.util.concurrent.atomic.AtomicInteger();
 
     /**
-     * Hide a view by setting its layout height and width to 1dp.
-     *
-     * @param setting   The setting to check for hiding the view.
-     * @param view      The view to hide.
+     * General purpose pool for network calls and other background tasks. Its threads run at normal
+     * priority and carry HushTumblr's name, so a thread dump or a diagnostic event says whose they
+     * are. All of them, the three core ones too, end after ten idle seconds: work comes in bursts,
+     * and idle threads kept for the life of Tumblr's process held memory for nothing.
      */
-    public static void hideViewBy0dpUnderCondition(BooleanSetting setting, View view) {
-        if (hideViewBy0dpUnderCondition(setting.get(), view)) {
-            Logger.printDebug(() -> "View hidden by setting: " + setting);
-        }
+    private static final ThreadPoolExecutor backgroundThreadPool = newBackgroundThreadPool();
+
+    private static ThreadPoolExecutor newBackgroundThreadPool() {
+        ThreadPoolExecutor pool = new ThreadPoolExecutor(
+                3,
+                6,
+                10,
+                TimeUnit.SECONDS,
+                new ArrayBlockingQueue<>(32),
+                r -> { // ThreadFactory
+                    Thread t = new Thread(r, "HushTumblr-Worker-" + workerNumber.incrementAndGet());
+                    t.setPriority(Thread.NORM_PRIORITY);
+                    t.setDaemon(true);
+                    return t;
+                },
+                new ThreadPoolExecutor.AbortPolicy());
+        pool.allowCoreThreadTimeOut(true);
+        return pool;
     }
-
-    /**
-     * Hide a view by setting its layout height and width to 0dp.
-     *
-     * @param condition The setting to check for hiding the view.
-     * @param view      The view to hide.
-     */
-    public static boolean hideViewBy0dpUnderCondition(boolean condition, View view) {
-        if (condition) {
-            hideViewByLayoutParams(view);
-            return true;
-        }
-
-        return false;
-    }
-
-    /**
-     * Hide a view by setting its visibility to GONE.
-     *
-     * @param setting The setting to check for hiding the view.
-     * @param view      The view to hide.
-     */
-    public static void hideViewUnderCondition(BooleanSetting setting, View view) {
-        if (hideViewUnderCondition(setting.get(), view)) {
-            Logger.printDebug(() -> "View hidden by setting: " + setting);
-        }
-    }
-
-    /**
-     * Hide a view by setting its visibility to GONE.
-     *
-     * @param condition The setting to check for hiding the view.
-     * @param view      The view to hide.
-     */
-    public static boolean hideViewUnderCondition(boolean condition, View view) {
-        if (condition) {
-            view.setVisibility(View.GONE);
-            return true;
-        }
-
-        return false;
-    }
-
-    public static void hideViewByRemovingFromParentUnderCondition(BooleanSetting setting, View view) {
-        if (hideViewByRemovingFromParentUnderCondition(setting.get(), view)) {
-            Logger.printDebug(() -> "View hidden by setting: " + setting);
-        }
-    }
-
-    public static boolean hideViewByRemovingFromParentUnderCondition(boolean condition, View view) {
-        if (condition) {
-            ViewParent parent = view.getParent();
-            if (parent instanceof ViewGroup parentGroup) {
-                parentGroup.removeView(view);
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * General purpose pool for network calls and other background tasks.
-     * All tasks run at max thread priority.
-     */
-    private static final ThreadPoolExecutor backgroundThreadPool = new ThreadPoolExecutor(
-            3,
-            6,
-            10,
-            TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(32),
-            r -> { // ThreadFactory
-                Thread t = new Thread(r);
-                t.setPriority(Thread.NORM_PRIORITY);
-                t.setDaemon(true);
-                return t;
-            },
-            new ThreadPoolExecutor.AbortPolicy());
 
     private static final java.util.concurrent.atomic.AtomicInteger backgroundTasksInFlight =
             new java.util.concurrent.atomic.AtomicInteger();
@@ -345,107 +251,8 @@ public class Utils {
         }
     }
 
-    /**
-     * Simulates a delay by doing meaningless calculations.
-     * Used for debugging to verify UI timeout logic.
-     */
-    @SuppressWarnings("UnusedReturnValue")
-    public static long doNothingForDuration(long amountOfTimeToWaste) {
-        final long timeCalculationStarted = System.currentTimeMillis();
-        Logger.printDebug(() -> "Artificially creating delay of: " + amountOfTimeToWaste + "ms");
-
-        long meaninglessValue = 0;
-        while (System.currentTimeMillis() - timeCalculationStarted < amountOfTimeToWaste) {
-            // Could do a thread sleep, but that will trigger an exception if the thread is interrupted.
-            meaninglessValue += Long.numberOfLeadingZeros((long) Math.exp(Math.random()));
-        }
-        // Return the value, otherwise the compiler or VM might optimize and remove the meaningless time wasting work,
-        // leaving an empty loop that hammers on the System.currentTimeMillis native call.
-        return meaninglessValue;
-    }
-
-    public static boolean containsAny(String value, String... targets) {
-        return indexOfFirstFound(value, targets) >= 0;
-    }
-
-    public static int indexOfFirstFound(String value, String... targets) {
-        if (isNotEmpty(value)) {
-            for (String string : targets) {
-                if (!string.isEmpty()) {
-                    final int indexOf = value.indexOf(string);
-                    if (indexOf >= 0) return indexOf;
-                }
-            }
-        }
-        return -1;
-    }
-
-    public static boolean equalsAny(String value, String...targets) {
-        if (isNotEmpty(value)) {
-            for (String string : targets) {
-                if (value.equals(string)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
     public interface MatchFilter<T> {
         boolean matches(T object);
-    }
-
-    /**
-     * Includes sub children.
-     */
-    public static <R extends View> R getChildViewByResourceName(View view, String str) {
-        var child = view.findViewById(ResourceUtils.getIdentifierOrThrow(ResourceType.ID, str));
-        //noinspection unchecked
-        return (R) child;
-    }
-
-    /**
-     * @param searchRecursively If children ViewGroups should also be
-     *                          recursively searched using depth first search.
-     * @return The first child view that matches the filter.
-     */
-    @Nullable
-    public static <T extends View> T getChildView(ViewGroup viewGroup, boolean searchRecursively,
-                                                  MatchFilter<View> filter) {
-        for (int i = 0, childCount = viewGroup.getChildCount(); i < childCount; i++) {
-            View childAt = viewGroup.getChildAt(i);
-
-            if (filter.matches(childAt)) {
-                //noinspection unchecked
-                return (T) childAt;
-            }
-            // Must do recursive after filter check, in case the filter is looking for a ViewGroup.
-            if (searchRecursively && childAt instanceof ViewGroup) {
-                T match = getChildView((ViewGroup) childAt, true, filter);
-                if (match != null) return match;
-            }
-        }
-
-        return null;
-    }
-
-    @Nullable
-    public static ViewParent getParentView(View view, int nthParent) {
-        ViewParent parent = view.getParent();
-
-        int currentDepth = 0;
-        while (++currentDepth < nthParent && parent != null) {
-            parent = parent.getParent();
-        }
-
-        if (currentDepth == nthParent) {
-            return parent;
-        }
-
-        final int currentDepthLog = currentDepth;
-        Logger.printDebug(() -> "Could not find parent view of depth: " + nthParent
-                + " and instead found at: " + currentDepthLog + " view: " + view);
-        return null;
     }
 
     public static void restartApp(Context context) {
@@ -553,29 +360,53 @@ public class Utils {
     private static String currentProcessName() {
         String cached = processName;
         if (cached != null) return cached;
-        StringBuilder name = new StringBuilder();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            cached = Application.getProcessName();
+        } else {
+            cached = processNameFromCmdline();
+            if (cached == null) return null;
+        }
+        if (cached != null && !cached.isEmpty()) processName = cached;
+        return cached;
+    }
+
+    /**
+     * Before Android 9 the name is only in /proc. Read in one go: it used to be one read() call,
+     * each a trip into the kernel, per character.
+     */
+    @Nullable
+    static String processNameFromCmdline() {
+        byte[] buffer = new byte[128];
+        int length = 0;
         try (FileInputStream input = new FileInputStream("/proc/" + Process.myPid() + "/cmdline")) {
-            int value;
-            while ((value = input.read()) > 0) name.append((char) value);
+            int read;
+            while (length < buffer.length && (read = input.read(buffer, length, buffer.length - length)) > 0) {
+                length += read;
+            }
         } catch (Exception ignored) {
             return null;
         }
-        cached = name.toString();
-        if (!cached.isEmpty()) processName = cached;
-        return cached;
+        // The arguments are separated by NUL bytes, and the name is the first of them.
+        int end = 0;
+        while (end < length && buffer[end] != 0) end++;
+        return new String(buffer, 0, end, java.nio.charset.StandardCharsets.ISO_8859_1);
     }
 
     public static void setContext(Context appContext) {
         // Intentionally use logger before context is set,
         // to expose any bugs in the 'no context available' logger code.
         Logger.printInfo(() -> "Set context: " + appContext);
-        // Must initially set context to check the app language.
+        // Set first: reading a setting needs it.
         context = appContext;
 
         // Before any hook reads a setting: whether this process runs with HushTumblr paused, and
         // the record that lets three crashed starts in a row turn safe mode on.
         HushTumblrPause.onProcessStart(appContext);
-        // Only now may a hook read one. See settingsReady().
+
+        setThemeLightColor(getThemeColor(getThemeLightColorResourceName(), Color.WHITE));
+        setThemeDarkColor(getThemeColor(getThemeDarkColorResourceName(), Color.BLACK));
+        // Only now may a hook read one, with the theme's colors already set: a hook that saw the
+        // flag first used to draw with the default colors. See settingsReady().
         settingsReady = true;
 
         // Follow the activity rather than keeping the first one. The host recreates its main
@@ -586,18 +417,6 @@ public class Utils {
         if (appContext instanceof Activity activity && getActivity() != activity) {
             setActivity(activity);
         }
-
-        AppLanguage language = BaseSettings.MORPHE_LANGUAGE.get();
-        if (language != AppLanguage.DEFAULT) {
-            // Create a new context with the desired language.
-            Logger.printDebug(() -> "Using app language: " + language);
-            Configuration config = new Configuration(appContext.getResources().getConfiguration());
-            config.setLocale(language.getLocale());
-            context = appContext.createConfigurationContext(config);
-        }
-
-        setThemeLightColor(getThemeColor(getThemeLightColorResourceName(), Color.WHITE));
-        setThemeDarkColor(getThemeColor(getThemeDarkColorResourceName(), Color.BLACK));
     }
 
     public static void setClipboard(CharSequence text) {
@@ -619,72 +438,6 @@ public class Utils {
 
     public static boolean isNotEmpty(@Nullable String str) {
         return str != null && !str.isEmpty();
-    }
-
-    public static boolean isTablet() {
-        return context.getResources().getConfiguration().smallestScreenWidthDp >= 600;
-    }
-
-    @Nullable
-    private static Boolean isRightToLeftTextLayout;
-
-    /**
-     * @return If the device language uses right to left text layout (Hebrew, Arabic, etc).
-     *         If this should match any Morphe language override then instead use
-     *         {@link #isRightToLeftLocale(Locale)} with {@link BaseSettings#MORPHE_LANGUAGE}.
-     *         This is the default locale of the device, which may differ if
-     *         {@link BaseSettings#MORPHE_LANGUAGE} is set to a different language.
-     */
-    public static boolean isRightToLeftLocale() {
-        if (isRightToLeftTextLayout == null) {
-            isRightToLeftTextLayout = isRightToLeftLocale(Locale.getDefault());
-        }
-        return isRightToLeftTextLayout;
-    }
-
-    /**
-     * @return If the locale uses right to left text layout (Hebrew, Arabic, etc).
-     */
-    public static boolean isRightToLeftLocale(Locale locale) {
-        String displayLanguage = locale.getDisplayLanguage();
-        return new Bidi(displayLanguage, Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT).isRightToLeft();
-    }
-
-    /**
-     * @return A UTF8 string containing a left-to-right or right-to-left
-     *         character of the device locale. If this should match any Morphe language
-     *         override then instead use {@link #getTextDirectionString(Locale)} with
-     *         {@link BaseSettings#MORPHE_LANGUAGE}.
-     */
-    public static String getTextDirectionString() {
-        return  getTextDirectionString(isRightToLeftLocale());
-    }
-
-    public static String getTextDirectionString(Locale locale) {
-        return getTextDirectionString(isRightToLeftLocale(locale));
-    }
-
-    private static String getTextDirectionString(boolean isRightToLeft) {
-        return isRightToLeft
-                ? "\u200F"  // u200F = right to left character.
-                : "\u200E"; // u200E = left to right character.
-    }
-
-    /**
-     * @return if the text contains at least 1 number character,
-     *         including any unicode numbers such as Arabic.
-     */
-    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
-    public static boolean containsNumber(CharSequence text) {
-        for (int index = 0, length = text.length(); index < length;) {
-            final int codePoint = Character.codePointAt(text, index);
-            if (Character.isDigit(codePoint)) {
-                return true;
-            }
-            index += Character.charCount(codePoint);
-        }
-
-        return false;
     }
 
     /**
@@ -778,22 +531,6 @@ public class Utils {
     }
 
     /**
-     * Shows a message in the app's own style instead of an Android toast. It runs on the main
-     * thread and answers false when it can't show this message, which then goes out as an Android
-     * toast.
-     */
-    public interface ToastPresenter {
-        boolean show(String message, int toastDuration);
-    }
-
-    private static volatile ToastPresenter toastPresenter;
-
-    /** Set by an app's extension that can show that app's own toasts. Null goes back to Android's. */
-    public static void setToastPresenter(@Nullable ToastPresenter presenter) {
-        toastPresenter = presenter;
-    }
-
-    /**
      * Safe to call from any thread.
      *
      * @param messageToToast Message to show.
@@ -802,7 +539,6 @@ public class Utils {
     public static void showToast(String messageToToast, int toastDuration) {
         Objects.requireNonNull(messageToToast);
         runOnMainThreadNowOrLater(() -> {
-            if (presented(messageToToast, toastDuration)) return;
             Context currentContext = context;
 
             if (currentContext == null) {
@@ -814,44 +550,13 @@ public class Utils {
         });
     }
 
-    /** True when the app's own toast took the message. A presenter that fails leaves it to Android. */
-    private static boolean presented(String message, int toastDuration) {
-        ToastPresenter presenter = toastPresenter;
-        if (presenter == null) return false;
-        try {
-            return presenter.show(message, toastDuration);
-        } catch (Exception | LinkageError ex) {
-            Logger.printException(() -> "The app's own toast failed, showing an Android toast instead", ex);
-            return false;
-        }
-    }
-
     /**
-     * @return The current dark mode as set by any patch.
-     *         Or if none is set, then the system dark mode status is returned.
+     * @return The system's dark mode status.
      */
     public static boolean isDarkModeEnabled() {
-        Boolean isDarkMode = isDarkModeEnabled;
-        if (isDarkMode != null) {
-            return isDarkMode;
-        }
-
         Configuration config = Resources.getSystem().getConfiguration();
         final int currentNightMode = config.uiMode & Configuration.UI_MODE_NIGHT_MASK;
         return currentNightMode == Configuration.UI_MODE_NIGHT_YES;
-    }
-
-    /**
-     * Overrides dark mode status as returned by {@link #isDarkModeEnabled()}.
-     */
-    public static void setIsDarkModeEnabled(boolean isDarkMode) {
-        isDarkModeEnabled = isDarkMode;
-        Logger.printDebug(() -> "Dark mode status: " + isDarkMode);
-    }
-
-    public static boolean isLandscapeOrientation() {
-        final int orientation = Resources.getSystem().getConfiguration().orientation;
-        return orientation == Configuration.ORIENTATION_LANDSCAPE;
     }
 
     /**
@@ -867,7 +572,12 @@ public class Utils {
      * Automatically logs any exceptions the runnable throws.
      */
     public static void runOnMainThreadDelayed(Runnable runnable, long delayMillis) {
-        new Handler(Looper.getMainLooper()).postDelayed(() -> runAndLogFailure(runnable), delayMillis);
+        MainHandler.INSTANCE.postDelayed(() -> runAndLogFailure(runnable), delayMillis);
+    }
+
+    /** One Handler for every post: a new one per call was an allocation on every hook that posts. */
+    private static final class MainHandler {
+        static final Handler INSTANCE = new Handler(Looper.getMainLooper());
     }
 
     /**
@@ -910,15 +620,6 @@ public class Utils {
         }
     }
 
-    /**
-     * @throws IllegalStateException if the calling thread is _on_ the main thread.
-     */
-    public static void verifyOffMainThread() throws IllegalStateException {
-        if (isCurrentlyOnMainThread()) {
-            throw new IllegalStateException("Must call _off_ the main thread");
-        }
-    }
-
     public static void openLink(String url) {
         try {
             Intent intent = new Intent("android.intent.action.VIEW", Uri.parse(url));
@@ -929,67 +630,6 @@ public class Utils {
         } catch (Exception ex) {
             Logger.printException(() -> "openLink failure", ex);
         }
-    }
-
-    public enum NetworkType {
-        NONE,
-        MOBILE,
-        OTHER,
-    }
-
-    /**
-     * Calling extension code must ensure the un-patched app has the permission
-     * <code>android.permission.ACCESS_NETWORK_STATE</code>,
-     * otherwise the app will crash if this method is used.
-     */
-    public static boolean isNetworkConnected() {
-        NetworkType networkType = getNetworkType();
-        return networkType == NetworkType.MOBILE
-                || networkType == NetworkType.OTHER;
-    }
-
-    /**
-     * Calling extension code must ensure the un-patched app has the permission
-     * <code>android.permission.ACCESS_NETWORK_STATE</code>,
-     * otherwise the app will crash if this method is used.
-     */
-    @SuppressWarnings({"MissingPermission", "deprecation"})
-    public static NetworkType getNetworkType() {
-        Context networkContext = getContext();
-        if (networkContext == null) {
-            return NetworkType.NONE;
-        }
-        ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
-        var networkInfo = cm.getActiveNetworkInfo();
-
-        if (networkInfo == null || !networkInfo.isConnected()) {
-            return NetworkType.NONE;
-        }
-        var type = networkInfo.getType();
-        return (type == ConnectivityManager.TYPE_MOBILE)
-                || (type == ConnectivityManager.TYPE_BLUETOOTH) ? NetworkType.MOBILE : NetworkType.OTHER;
-    }
-
-    /**
-     * Hides a view by setting its layout width and height to 0dp.
-     * Handles null layout params safely.
-     *
-     * @param view The view to hide. If null, does nothing.
-     */
-    public static void hideViewByLayoutParams(@Nullable View view) {
-        if (view == null) return;
-
-        ViewGroup.LayoutParams params = view.getLayoutParams();
-
-        if (params == null) {
-            // Create generic 0x0 layout params accepted by all ViewGroups.
-            params = new ViewGroup.LayoutParams(0, 0);
-        } else {
-            params.width = 0;
-            params.height = 0;
-        }
-
-        view.setLayoutParams(params);
     }
 
     /**
@@ -1019,26 +659,10 @@ public class Utils {
     }
 
     /**
-     * The recommended app version of this app to patch. Set during patching.
-     * Returns an empty string if not set.
-     */
-    public static String getRecommendedAppVersion() {
-        return "";
-    }
-
-    /**
      * @return If the unpatched app is currently using bold icons.
      */
     public static boolean appIsUsingBoldIcons() {
         return appIsUsingBoldIcons;
-    }
-
-    /**
-     * Controls if Morphe bold icons are shown in various places.
-     * @param boldIcons If the app is currently using bold icons.
-     */
-    public static void setAppIsUsingBoldIcons(boolean boldIcons) {
-        appIsUsingBoldIcons = boldIcons;
     }
 
     /**
@@ -1120,14 +744,6 @@ public class Utils {
     }
 
     /**
-     * @return The current app background color.
-     */
-    @ColorInt
-    public static int getAppBackgroundColor() {
-        return isDarkModeEnabled() ? getThemeDarkColor() : getThemeLightColor();
-    }
-
-    /**
      * @return The current app foreground color.
      */
     @ColorInt
@@ -1206,7 +822,7 @@ public class Utils {
     public static String removePunctuationToLowercase(@Nullable CharSequence original) {
         if (original == null) return "";
         return PUNCTUATION_PATTERN.matcher(original).replaceAll("")
-                .toLowerCase(BaseSettings.MORPHE_LANGUAGE.get().getLocale());
+                .toLowerCase(Locale.getDefault());
     }
 
     /**
@@ -1223,7 +839,7 @@ public class Utils {
      * Returns a cached Collator for the current locale, or creates a new one if locale changed.
      */
     private static Collator getCollator() {
-        Locale currentLocale = BaseSettings.MORPHE_LANGUAGE.get().getLocale();
+        Locale currentLocale = Locale.getDefault();
 
         if (cachedCollator == null || !currentLocale.equals(cachedCollatorLocale)) {
             cachedCollatorLocale = currentLocale;
@@ -1399,25 +1015,4 @@ public class Utils {
         return Math.max(lower, Math.min(value, upper));
     }
 
-    /**
-     * @param maxSize The maximum number of elements to keep in the map.
-     * @return A {@link LinkedHashMap} that automatically evicts the oldest entry
-     *        when the size exceeds {@code maxSize}.
-     */
-    public static <T, V> Map<T, V> createSizeRestrictedMap(int maxSize) {
-        return new LinkedHashMap<>(2 * maxSize) {
-            @Override
-            protected boolean removeEldestEntry(Map.Entry eldest) {
-                return size() > maxSize;
-            }
-        };
-    }
-
-    /**
-     * @return whether the device's API level is higher than a specific SDK version.
-     */
-    @ChecksSdkIntAtLeast(parameter = 0)
-    public static boolean isSDKAbove(int sdk) {
-        return Build.VERSION.SDK_INT >= sdk;
-    }
 }

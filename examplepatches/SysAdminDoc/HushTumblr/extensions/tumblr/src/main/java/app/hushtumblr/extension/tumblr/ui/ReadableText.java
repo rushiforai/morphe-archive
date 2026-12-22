@@ -83,9 +83,15 @@ public final class ReadableText {
     private static final String[] counts = new String[64];
     private static int nextCount;
 
+    /**
+     * How many counts {@link #counts} holds. Every piece of text Compose draws asks, so while none
+     * are held (the switch off, or no count drawn yet) the answer comes without taking the lock.
+     */
+    private static volatile int held;
+
     /** The method that makes Compose's step-based auto size, found once on the object handed in. */
     @Nullable
-    private static java.lang.reflect.Method stepBased;
+    private static volatile java.lang.reflect.Method stepBased;
 
     private ReadableText() {
     }
@@ -132,10 +138,16 @@ public final class ReadableText {
      */
     public static void engagementCount(@Nullable String count) {
         try {
-            if (count == null || count.isEmpty() || !on(PatchFamily.Capability.READABLE_COUNTS)) return;
+            if (count == null || count.isEmpty()) return;
+            if (!on(PatchFamily.Capability.READABLE_COUNTS)) {
+                // Off now: the counts from before are no use, and holding none lets every text skip the look.
+                if (held != 0) forgetCounts();
+                return;
+            }
             synchronized (counts) {
                 counts[nextCount] = count;
                 nextCount = (nextCount + 1) % counts.length;
+                if (held < counts.length) held++;
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.FIX_HARD_TO_READ_TEXT, COUNT_STEP, failure);
@@ -153,7 +165,7 @@ public final class ReadableText {
      */
     @Nullable
     public static Object countAutoSize(@Nullable String text, @Nullable Object sizes, long fontSize) {
-        if (text == null || !isCount(text)) return null;
+        if (text == null || held == 0 || !isCount(text)) return null;
         try {
             if (sizes == null || (fontSize & UNIT_TYPE) != SP || !on(PatchFamily.Capability.READABLE_COUNTS)) return null;
             float size = Float.intBitsToFloat((int) fontSize);
@@ -170,17 +182,20 @@ public final class ReadableText {
 
     /** Whether {@code text} is one of the counts handed in lately, the same string and not an equal one. */
     static boolean isCount(String text) {
-        for (String count : counts) {
-            if (count == text) return true;
+        synchronized (counts) {
+            for (String count : counts) {
+                if (count == text) return true;
+            }
         }
         return false;
     }
 
-    /** Forgets every count handed in, for tests. */
+    /** Forgets every count handed in: when the switch reads off, and for tests. */
     static void forgetCounts() {
         synchronized (counts) {
             java.util.Arrays.fill(counts, null);
             nextCount = 0;
+            held = 0;
         }
     }
 

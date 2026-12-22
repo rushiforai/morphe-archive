@@ -7,21 +7,10 @@ import app.morphe.patcher.resource.ResourceType
 import com.nmnvan.patches.thescore.settings.settingsPatch
 import com.nmnvan.patches.thescore.shared.Constants.COMPATIBILITY_THESCORE
 import com.nmnvan.patches.thescore.shared.Constants.EXTENSION_PACKAGE
-import com.nmnvan.patches.thescore.shared.isFrom
 import com.nmnvan.patches.thescore.shared.resourceReference
 import com.nmnvan.patches.thescore.shared.setExtensionIsPatchIncluded
 
 private const val EXTENSION_CLASS = "$EXTENSION_PACKAGE/patches/LeaguesScreenPatch;"
-
-/**
- * LeaguesMenuTransformer: builds the recent-league chip row (an empty list or a single chips item).
- */
-internal object RecentLeagueChipsFingerprint : Fingerprint(
-    returnType = "Ljava/lang/Object;",
-    parameters = listOf("Lcom/thescore/repositories/data/meta/LeaguesMeta;", "L"),
-    strings = listOf("RECENT_LEAGUES"),
-    custom = { _, classDef -> classDef.isFrom("LeaguesMenuTransformer.kt") }
-)
 
 /**
  * LeaguesMenuTransformer: builds the "Spotlight" header plus one row per spotlight,
@@ -31,7 +20,16 @@ internal object SpotlightSectionFingerprint : Fingerprint(
     returnType = "Ljava/io/Serializable;",
     parameters = listOf("Ljava/util/ArrayList;", "L"),
     filters = listOf(resourceReference(ResourceType.STRING, "spotlight_text_redesign")),
-    custom = { _, classDef -> classDef.isFrom("LeaguesMenuTransformer.kt") }
+)
+
+/**
+ * LeaguesMenuTransformer (same class as the Spotlight section): builds the recent-league chip
+ * row (an empty list or a single chips item) from the LeaguesMeta.
+ */
+internal object RecentLeagueChipsFingerprint : Fingerprint(
+    classFingerprint = SpotlightSectionFingerprint,
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Lcom/thescore/repositories/data/meta/LeaguesMeta;", "L"),
 )
 
 @Suppress("unused")

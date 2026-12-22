@@ -2,6 +2,7 @@
 
 package app.edbfi.patches.rifisfun.media.imgur
 
+import app.edbfi.behaviour.imgur.options.ImgurOptions
 import app.edbfi.extension.rifisfun.imgur.bindings.AlbumParser
 import app.edbfi.extension.rifisfun.imgur.bindings.AlbumTask
 import app.edbfi.patches.rifisfun.RifPatchStrings
@@ -21,7 +22,6 @@ private const val PARSE_PROTO = "(Ljava/io/InputStream;)Ljava/lang/Object;"
 
 // The interface method AlbumParser declares, which the task gains.
 private const val PARSE_METHOD = "parseImgurAlbum"
-private val validClientId = Regex("[A-Za-z0-9]{1,64}")
 
 private val albumResponse = method("Parse Imgur album response") {
     params(INPUT_STREAM)
@@ -76,8 +76,7 @@ val fixImgur = patch(RifPatchStrings.fixImgur) {
     )
 
     execute {
-        val id = options[clientId].trim()
-        require(validClientId.matches(id)) { "Enter an authorized Imgur client ID." }
+        val id = ImgurOptions.clientId(options[clientId])
         val task = albumLoader.classDef
         val background = requestBackground.method
         requestUri.method

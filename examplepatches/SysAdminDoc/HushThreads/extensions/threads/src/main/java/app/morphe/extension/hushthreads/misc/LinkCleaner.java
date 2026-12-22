@@ -42,7 +42,11 @@ public final class LinkCleaner {
 
     /*
      * Threads 449 link handling names these keys (xmt, slof and igsh,igshid,igsi), inspected
-     * 2026-09-29. ClearURLs and Brave are behavior references, not proof of Threads-specific
+     * 2026-09-29. Threads 459 (512908289, audited 2026-12-21) carries a global URL parameter table
+     * (LX/147;->A02) adding ig_mid, dl_source, gdref, source_surface and the five utm_* attribution
+     * keys alongside functional img_index and hwsh (both kept). None of AdGuard's Instagram-only
+     * keys (ig_rid, dlrf, psln, cplk, rpxt, srtk, obrf, xtok, mdxt, exln, vrfl, stkn) appear in
+     * Threads 459 DEX. ClearURLs and Brave are behavior references, not proof of Threads-specific
      * privacy semantics: ClearURLs Rules inspected 2026-10-01 had no Threads provider.
      * Only the query pairs listed below are removed; the path and all other pairs stay.
      *
@@ -59,7 +63,9 @@ public final class LinkCleaner {
     private static final Set<String> EVERY_HOST = keys("fbclid", "igsh", "igshid", "igsi");
 
     /** Taken out of Threads' and Instagram's own links only. */
-    private static final Set<String> META_ONLY = keys("xmt", "slof");
+    private static final Set<String> META_ONLY = keys(
+            "xmt", "slof", "ig_mid", "dl_source", "gdref", "source_surface",
+            "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term");
 
     /** Threads' and Instagram's hosts, each with its subdomains. */
     private static final String[] META_HOSTS = {"threads.com", "threads.net", "instagram.com"};

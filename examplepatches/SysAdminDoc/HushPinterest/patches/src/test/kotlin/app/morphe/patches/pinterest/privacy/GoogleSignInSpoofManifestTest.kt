@@ -10,6 +10,7 @@ import app.morphe.ExtensionDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.coexist.DEFAULT_APP_NAME
 import app.morphe.patches.pinterest.coexist.DEFAULT_PACKAGE

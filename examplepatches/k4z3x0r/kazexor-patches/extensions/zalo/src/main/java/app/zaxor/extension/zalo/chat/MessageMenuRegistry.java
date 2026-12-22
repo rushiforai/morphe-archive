@@ -122,6 +122,8 @@ public final class MessageMenuRegistry {
             ensureDefaultsRegistered();
             if (CONTRIBUTORS.isEmpty()) return false;
             Context context = extractContext(menuView);
+            if (context == null) context = ZaloEnv.topActivity(null);
+            if (context == null) context = ZaloEnv.appContext(Patch.CORE);
             for (Contributor contributor : CONTRIBUTORS) {
                 try {
                     if (contributor.handleClick(itemId, menuView, context, message, chatSession)) {
@@ -163,16 +165,19 @@ public final class MessageMenuRegistry {
     }
 
     public static Context extractContext(Object menuView) {
+        Context nonActivity = null;
         if (menuView != null) {
             try {
                 Method m = findMethod(menuView.getClass(), "P5");
                 Object res = m.invoke(menuView);
-                if (res instanceof Context) return (Context) res;
+                if (res instanceof android.app.Activity) return (Context) res;
+                if (res instanceof Context && nonActivity == null) nonActivity = (Context) res;
             } catch (Throwable ignored) { }
             try {
                 Method m = findMethod(menuView.getClass(), "getContext");
                 Object res = m.invoke(menuView);
-                if (res instanceof Context) return (Context) res;
+                if (res instanceof android.app.Activity) return (Context) res;
+                if (res instanceof Context && nonActivity == null) nonActivity = (Context) res;
             } catch (Throwable ignored) { }
             // Fallback across Zalo R8 renames (e.g. 26.12.02): scan for any Context/Activity field.
             try {
@@ -181,12 +186,16 @@ public final class MessageMenuRegistry {
                         if (Context.class.isAssignableFrom(f.getType())) {
                             f.setAccessible(true);
                             Object val = f.get(menuView);
-                            if (val instanceof Context) return (Context) val;
+                            if (val instanceof android.app.Activity) return (Context) val;
+                            if (val instanceof Context && nonActivity == null) nonActivity = (Context) val;
                         }
                     }
                 }
             } catch (Throwable ignored) { }
         }
+        android.app.Activity top = ZaloEnv.topActivity(nonActivity);
+        if (top != null) return top;
+        if (nonActivity != null) return nonActivity;
         return ZaloEnv.appContext(Patch.CORE);
     }
 
@@ -195,6 +204,12 @@ public final class MessageMenuRegistry {
         for (String name : new String[] { "e6", "dismiss", "close", "hide" }) {
             try {
                 findMethod(menuView.getClass(), name).invoke(menuView);
+                return;
+            } catch (Throwable ignored) { }
+        }
+        for (String name : new String[] { "e6", "dismiss", "close", "hide" }) {
+            try {
+                findMethodWithParam(menuView.getClass(), name, boolean.class).invoke(menuView, true);
                 return;
             } catch (Throwable ignored) { }
         }

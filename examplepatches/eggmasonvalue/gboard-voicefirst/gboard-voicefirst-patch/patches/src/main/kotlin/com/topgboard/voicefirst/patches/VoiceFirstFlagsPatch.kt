@@ -16,8 +16,11 @@ val voiceFirstFlagsPatch = bytecodePatch(
 
     execute {
         val flagClass = findClassByString("Invalid flag: ")
-        val nameField = flagClass.fields.firstOrNull { it.type == "Ljava/lang/String;" }
-            ?: error("Flag name field not found in ${flagClass.type}")
+        val nameFields = flagClass.instanceFields.filter { it.type == "Ljava/lang/String;" }
+        check(nameFields.size == 1) {
+            "Expected single instance String flag-name field in ${flagClass.type}, found: ${nameFields.map { it.name }}"
+        }
+        val nameField = nameFields.single()
 
         val getterMethod = flagClass.findMethod("Flag.get()Ljava/lang/Object;") { m ->
             m.returnType == "Ljava/lang/Object;" &&
@@ -44,11 +47,13 @@ val voiceFirstFlagsPatch = bytecodePatch(
         //   return-object v2
         // Patched (reuses v0 for raw value, v1 for flagName, keeps v2 as this):
         val scratchReg = if (holderReg != returnReg) {
-            // Find a third register distinct from holderReg and returnReg
             (0 until getterMethod.implementation!!.registerCount).first { it != holderReg && it != returnReg }
         } else {
             error("Unexpected register aliasing in flag getter")
         }
+        check(scratchReg in 0..15) { "Flag getter scratchReg v$scratchReg is not a low register" }
+        check(returnReg in 0..15) { "Flag getter returnReg v$returnReg is not a low register" }
+        check(holderReg in 0..15) { "Flag getter holderReg v$holderReg is not a low register" }
 
         getterMethod.replaceInstruction(
             returnIdx - 1,

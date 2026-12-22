@@ -7,7 +7,6 @@ import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Function;
 
 import app.czyeru.extension.shared.Logger;
 import app.czyeru.extension.shared.settings.BooleanSetting;
@@ -21,6 +20,10 @@ import app.czyeru.extension.tiktok.settings.Settings;
  * are on this module's compile classpath, so everything here is reflective.
  */
 public final class ShareSheetFilter {
+    // Not java.util.function: it arrived at API 24, and the payload still runs on API 23.
+    private interface Function<T, R> {
+        R apply(T t);
+    }
 
     private ShareSheetFilter() {
     }

@@ -3,7 +3,7 @@
  * https://github.com/hoo-dles/morphe-patches
  *
  * Ported from the Solid Explorer 3.6.1 "Enable Pro" patch in hoo-dles/morphe-patches
- * (GPLv3), re-resolved for 3.6.4, unchanged in 3.6.5 and re-resolved for 3.7.0b.
+ * (GPLv3), re-resolved for 3.6.4, unchanged in 3.6.5 and re-resolved for 3.7.0b/3.7.2b.
  *
  * The `isPro()` condition is adapted from the "Unlock Pro" patch in
  * BholeyKaBhakt/android-patches-xtra (GPLv3).
@@ -26,11 +26,11 @@ import dev.hyzor.patches.solidexplorer.shared.Constants.LICENSING_MANAGER
  * `LicenseDetails.<init>(LicenseState, String, Long, Long, String, int)V` — the record the
  * whole licensing stack reads, so the one place where the licence state can be forged.
  *
- * In 3.7.0b the class is `lc4` in the default package and there is exactly one constructor:
- * the six-argument one, with the trailing `int` carrying Kotlin's default-argument mask
- * inline (in 3.6.5 the five-argument body and a synthetic delegating constructor were
- * separate). The parameters are still pinned so a future synthetic overload cannot be
- * matched by accident.
+ * In 3.7.2b the class is `ff4` in the default package (`lc4` in 3.7.0b) and there is exactly
+ * one constructor: the six-argument one, with the trailing `int` carrying Kotlin's
+ * default-argument mask inline (in 3.6.5 the five-argument body and a synthetic delegating
+ * constructor were separate). The parameters are still pinned so a future synthetic overload
+ * cannot be matched by accident.
  *
  * [dev.hyzor.patches.solidexplorer.pro.enableProPatch] needs the obfuscated name of the
  * `LicenseState` field that this constructor writes, so the filter below pins exactly that
@@ -63,7 +63,8 @@ object LicenseDetailsCtorFingerprint : Fingerprint(
 /**
  * `LicenseDetails.isPro()Z` — "the state is SUBSCRIBER or PREMIUM_PRO" — the hook's condition.
  *
- * In 3.7.0b it is `lc4.b()`: `ordinal() == 5 || ordinal() == 6`. Fidelity matters here, so
+ * In 3.7.2b it is `ff4.b()` (`lc4.b()` in 3.7.0b): `ordinal() == 5 || ordinal() == 6`.
+ * Fidelity matters here, so
  * the fingerprint is structural rather than the letter: the two sibling predicates on the
  * same class are `a()` (isLicensed: `isPro() || state == LEGACY_PREMIUM`, which calls this
  * method) and `c()` (isStateResolved: three `LicenseState` comparisons, no `ordinal()` call).
@@ -89,20 +90,14 @@ object LicenseDetailsIsProFingerprint : Fingerprint(
  * `LicensingManager.initialize(...)` — the only place the `isInitialized` flag is set (its
  * sole `sput-boolean`, at the end, next to the `"initialize() done: state="` log line).
  * [enableProPatch] reads the flag's obfuscated field name from that write instead of
- * hard-coding it. The parameters pin the method (`k.d` in 3.7.0b) among the several
- * `Object`-returning suspend functions on the class; `Loa3;` is the licence-state resolver
- * and `Lw61;` the continuation, both obfuscated names in this build.
+ * hard-coding it. The log string and the flag write already identify the method uniquely; the
+ * parameter list is deliberately not pinned because its obfuscated helper types changed
+ * between builds (`Loa3;`/`Lw61;` in 3.7.0b, `Lcd3;`/`Lo71;` in 3.7.2b) while the method's
+ * shape and anchors stayed the same.
  */
 object LicensingManagerInitializeFingerprint : Fingerprint(
     definingClass = LICENSING_MANAGER,
     returnType = "Ljava/lang/Object;",
-    parameters = listOf(
-        "Landroid/app/Application;",
-        "Loa3;",
-        "Z",
-        "I",
-        "Lw61;",
-    ),
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     filters = listOf(
         string("initialize() done: state="),
@@ -128,10 +123,12 @@ object LicensingManagerClinitFingerprint : Fingerprint(
     parameters = emptyList(),
     accessFlags = listOf(AccessFlags.STATIC, AccessFlags.CONSTRUCTOR),
     filters = listOf(
+        // The StateFlow implementation type behind this write is R8's to rename
+        // (`Lf28;` in 3.7.0b, `Le78;` in 3.7.2b), so anchor on the class's own static write
+        // rather than that type.
         fieldAccess(
             opcode = Opcode.SPUT_OBJECT,
             definingClass = LICENSING_MANAGER,
-            type = "Lf28;",
         ),
     ),
 )

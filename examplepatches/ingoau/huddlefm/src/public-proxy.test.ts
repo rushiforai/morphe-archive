@@ -1,6 +1,33 @@
 import { expect, test } from "bun:test";
 import { createServer } from "node:net";
-import { connectFirst, publicIp } from "./public-proxy.ts";
+import { connectFirst, publicIp, PublicNetworkProxy } from "./public-proxy.ts";
+
+test("the proxy reuses only the next checked address for this host", async () => {
+  const proxy = await PublicNetworkProxy.start();
+  try {
+    const addresses = Reflect.get(proxy, "connectionAddresses").bind(proxy);
+    const checked = Reflect.get(proxy, "checkedHosts");
+    const url = new URL("https://93.184.216.34/song.mp3");
+    await proxy.checkAudioLink(url);
+    const first = checked.get(url.hostname);
+    await expect(addresses("127.0.0.1")).rejects.toThrow("Private");
+    expect(await addresses(url.hostname)).toBe(first.addresses);
+    expect(await addresses(url.hostname)).not.toBe(first.addresses);
+    await proxy.checkAudioLink(url);
+    const expired = checked.get(url.hostname);
+    expired.until = 0;
+    expect(await addresses(url.hostname)).not.toBe(expired.addresses);
+    await expect(
+      proxy.checkAudioLink(new URL("http://localhost/song.mp3")),
+    ).rejects.toThrow("Local");
+    await expect(
+      proxy.checkAudioLink(new URL("https://user:pass@93.184.216.34/song.mp3")),
+    ).rejects.toThrow("Credentials");
+    expect(checked.size).toBe(0);
+  } finally {
+    await proxy.close();
+  }
+});
 
 test("rejects private and reserved addresses", () => {
   for (const address of [

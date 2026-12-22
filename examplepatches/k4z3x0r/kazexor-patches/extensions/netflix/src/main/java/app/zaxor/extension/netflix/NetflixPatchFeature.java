@@ -190,7 +190,7 @@ public enum NetflixPatchFeature {
     HIDDEN_CATEGORIES(
             "hidden_categories",
             "nf_hidden_categories",
-            true,
+            false,
             Section.APPEARANCE,
             false,
             "Trình duyệt thể loại ẩn & Ngẫu nhiên",
@@ -234,7 +234,7 @@ public enum NetflixPatchFeature {
     BLOCK_TELEMETRY(
             "block_telemetry",
             "nf_block_telemetry",
-            true,
+            false,
             Section.PRIVACY,
             false,
             "Chặn theo dõi, Bugsnag & AD_ID",
@@ -652,7 +652,7 @@ public enum NetflixPatchFeature {
     DOUBLE_BACK_EXIT(
             "double_back_exit",
             "nf_double_back_exit",
-            true,
+            false,
             Section.APPEARANCE,
             false,
             "Nhấn Back 2 lần để thoát ứng dụng",
@@ -685,7 +685,7 @@ public enum NetflixPatchFeature {
     AUTO_PAUSE_NOISY(
             "auto_pause_noisy",
             "nf_auto_pause_noisy",
-            true,
+            false,
             Section.PLAYBACK,
             false,
             "Tự tạm dừng khi ngắt tai nghe / Bluetooth",
@@ -784,7 +784,7 @@ public enum NetflixPatchFeature {
     NF_THERMAL_PLAYBACK_GOVERNOR(
             "nf_thermal_playback_governor",
             "nf_wavev_thermal_governor",
-            true,
+            false,
             Section.APPEARANCE,
             false,
             "Điều tiết tần số quét UI theo nhiệt độ khi xem phim",
@@ -908,7 +908,7 @@ public enum NetflixPatchFeature {
         }
 
         public String title() {
-            return NetflixI18n.t(titleVi, titleEn);
+            return app.zaxor.aurora.AuroraI18n.localize(NetflixSettings.getLanguage(), titleEn, titleVi);
         }
     }
 
@@ -949,11 +949,11 @@ public enum NetflixPatchFeature {
     }
 
     public String title() {
-        return NetflixI18n.t(titleVi, titleEn);
+        return app.zaxor.aurora.AuroraI18n.localize(NetflixSettings.getLanguage(), titleEn, titleVi);
     }
 
     public String desc() {
-        return NetflixI18n.t(descVi, descEn);
+        return app.zaxor.aurora.AuroraI18n.localize(NetflixSettings.getLanguage(), descEn, descVi);
     }
 
     /** Exact behavioral explanation when this Netflix feature is turned ON. */

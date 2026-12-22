@@ -20,7 +20,7 @@ internal val extensionPatch =
         // Some patches call into the extension without looking anything up in it. Should another bundle's file be read
         // in place of ours, fail here rather than leave those calls pointing at classes the app lacks.
         execute {
-            if (classDefByOrNull("$EXTENSION/Http;") == null) throw PatchException("$EXTENSION_FILE added no extension classes")
+            if (classDefByOrNull("$EXTENSION/VolleyHook;") == null) throw PatchException("$EXTENSION_FILE added no extension classes")
         }
     }
 

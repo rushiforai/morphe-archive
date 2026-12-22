@@ -216,6 +216,23 @@ def is_translatable_english(s: str) -> bool:
 
 def extract_app_strings(ext_dir: pathlib.Path) -> List[str]:
     """Extract all translatable English UI strings for a given extension."""
+    if ext_dir.name == "locket":
+        # Read the English argument positions. Vietnamese strings can be entirely ASCII.
+        source = (ext_dir / "src/main/java/app/zaxor/extension/locket/LocketPatchFeature.java").read_text(encoding="utf8")
+        features, sections = source.split("public enum Section", 1)
+        keys = set()
+        for block in re.finditer(r"(?ms)^    [A-Z][A-Z_0-9]*\(\s*\"lk_kx_.*?^    \)", features):
+            fields = JAVA_STR_RE.findall(block.group())
+            if len(fields) != 5:
+                raise ValueError("Invalid Locket feature declaration")
+            keys.update(unescape_java(fields[i]) for i in (1, 3))
+        for line in sections.split("public final String titleEn", 1)[0].splitlines():
+            if re.match(r"^        [A-Z][A-Z_0-9]*\(", line):
+                keys.add(unescape_java(JAVA_STR_RE.findall(line)[0]))
+        if not keys:
+            raise ValueError("Missing Locket feature or section keys")
+        return sorted(keys)
+
     found: Set[str] = set()
     # 1. All *PatchFeature.java and *PatchOption.java
     target_files = list(ext_dir.rglob("*PatchFeature.java")) + list(ext_dir.rglob("*PatchOption.java"))
@@ -378,7 +395,7 @@ def emit_app_java(ext_dir: pathlib.Path, app_keys: List[str], lang_caches: Dict[
         vals = [c.get(k, k).replace("\t", " ").replace("\n", " ") for k in app_keys]
         lines.append(code + "\t" + "\t".join(vals))
     raw_bytes = ("\n".join(lines) + "\n").encode("utf-8")
-    gz_bytes = gzip.compress(raw_bytes, compresslevel=9)
+    gz_bytes = gzip.compress(raw_bytes, compresslevel=9, mtime=0)
     b64 = base64.b64encode(gz_bytes).decode("ascii")
     # Use 1,024-char ASCII Base64 chunks: ~1,400 array slots on 1.4 MB packs (~8.5 KB <clinit>
     # bytecode, 7x under the 65,535-byte JVM <clinit> limit) AND <= 1,024 frames per string literal
@@ -429,12 +446,16 @@ def main() -> int:
     parser.add_argument("--scan", action="store_true", help="Only scan and report string counts per extension")
     parser.add_argument("--emit-only", action="store_true", help="Emit AuroraAppL10nGenerated.java directly from cached JSONs without HTTP calls")
     parser.add_argument("--workers", type=int, default=10, help="Concurrent translation worker threads")
+    parser.add_argument("--app", choices=sorted(p.name for p in EXTENSIONS_DIR.iterdir()
+                                                if (p / "src/main/java").is_dir()))
     args = parser.parse_args()
 
     app_strings: Dict[str, List[str]] = {}
     all_unique: Set[str] = set()
 
     for ext_dir in sorted(p for p in EXTENSIONS_DIR.iterdir() if p.is_dir()):
+        if args.app and ext_dir.name != args.app:
+            continue
         if not (ext_dir / "src" / "main" / "java").is_dir():
             continue
         strs = extract_app_strings(ext_dir)
@@ -473,9 +494,10 @@ def main() -> int:
     for var_code, base_code in variant_map.items():
         base_cache = lang_caches.get(base_code, {})
         var_cache = {k: postprocess_translation(var_code, k, v) for k, v in base_cache.items()}
-        (CACHE_DIR / f"{var_code}.json").write_text(
-            json.dumps(var_cache, ensure_ascii=False, indent=0, sort_keys=True), encoding="utf-8"
-        )
+        if not args.emit_only:
+            (CACHE_DIR / f"{var_code}.json").write_text(
+                json.dumps(var_cache, ensure_ascii=False, indent=0, sort_keys=True), encoding="utf-8"
+            )
         lang_caches[var_code] = var_cache
 
     print("\nEmitting per-app AuroraAppL10nGenerated.java files...")

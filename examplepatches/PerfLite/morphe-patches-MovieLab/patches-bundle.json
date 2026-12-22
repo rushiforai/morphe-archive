@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-17T06:25:00",
-  "description": "Патчи к MovieLab и MovieLab TV. Вырезание рекламы (прероллы VAST/VMAP в плеере, баннеры на паузе, нативные рекламные блоки), отключение телеметрии (Firebase Analytics, Crashlytics, OneSignal), отключение автообновления и патч на клон (установка отдельным приложением).",
-  "download_url": "https://github.com/PerfLite/morphe-patches-MovieLab/releases/download/v1.1.0/patches-1.1.0.mpp",
+  "created_at": "2026-12-22T09:47:00",
+  "description": "Патчи к MovieLab и MovieLab TV. Вырезание рекламы (прероллы VAST/VMAP в плеере, баннеры на паузе, нативные рекламные блоки), отключение телеметрии (Firebase Analytics, Crashlytics, OneSignal), отключение автообновления, поддержка внешней клавиатуры (ТВ) и патч на клон (установка отдельным приложением).",
+  "download_url": "https://github.com/PerfLite/morphe-patches-MovieLab/releases/download/v1.2.0/patches-1.2.0.mpp",
   "signature_download_url": "",
-  "version": "1.1.0"
+  "version": "1.2.0"
 }

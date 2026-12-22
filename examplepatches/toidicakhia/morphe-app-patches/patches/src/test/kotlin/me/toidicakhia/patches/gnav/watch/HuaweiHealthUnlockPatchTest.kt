@@ -1,5 +1,7 @@
 package me.toidicakhia.patches.gnav.watch
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -15,10 +17,12 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.ImmutableTryBlock
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10t
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction12x
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21t
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
@@ -454,5 +458,53 @@ class HuaweiHealthUnlockPatchTest {
 
         assertEquals(0, patchHuaweiHealthSigningMethod(method))
         assertEquals(beforeCount, method.implementation!!.instructions.size)
+    }
+
+    @Test
+    fun `guard before conditional skip over early-exit goto still counts as guarded`() {
+        val getPackagesForUidRef = ImmutableMethodReference(
+            "Landroid/content/pm/PackageManager;",
+            "getPackagesForUid",
+            listOf("I"),
+            "[Ljava/lang/String;",
+        )
+        // Models VoiceBridgeService;->e: getPackagesForUid -> if-nez :cert -> goto :ret_false -> hasSigningCertificate
+        val method = MutableMethod(
+            ImmutableMethod(
+                "Lcom/gnavigation/mobile/fit4voice/VoiceBridgeService;",
+                "e",
+                listOf(ImmutableMethodParameter("I", emptySet(), null)),
+                "Z",
+                AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+                emptySet(),
+                emptySet(),
+                ImmutableMethodImplementation(
+                    6,
+                    listOf(
+                        ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 0, 1, 0, 0, 0, getPackagesForUidRef),
+                        ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
+                        ImmutableInstruction21c(Opcode.CONST_STRING, 2, ImmutableStringReference(HUAWEI_HEALTH_PACKAGE_NAME)),
+                        ImmutableInstruction21t(Opcode.IF_NEZ, 1, 3),
+                        ImmutableInstruction10t(Opcode.GOTO, 6),
+                        ImmutableInstruction11n(Opcode.CONST_4, 4, 1),
+                        ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 4, 0, 2, 3, 4, 0, hasSigningCertRef),
+                        ImmutableInstruction11x(Opcode.MOVE_RESULT, 4),
+                        ImmutableInstruction11x(Opcode.RETURN, 4),
+                        ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
+                        ImmutableInstruction11x(Opcode.RETURN, 0),
+                    ),
+                    emptyList(),
+                    emptyList(),
+                ),
+            ),
+        )
+
+        assertEquals(1, patchHuaweiHealthSigningMethod(method))
+        val insns = method.implementation!!.instructions
+        val moveIdx = insns.indexOfFirst { it.opcode == Opcode.MOVE_RESULT }
+        val forced = insns[moveIdx + 1]
+        assertEquals(Opcode.CONST_4, forced.opcode)
+        assertEquals(4, (forced as OneRegisterInstruction).registerA)
+        assertEquals(1, (forced as NarrowLiteralInstruction).narrowLiteral)
     }
 }

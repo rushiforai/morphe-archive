@@ -36,7 +36,7 @@ import java.util.concurrent.TimeUnit;
  *   would make the player wait for all concurrent chunks before the first one completes).
  */
 final class Session {
-    /** No byte for this long on an active request: cancel and resume elsewhere. */
+    /** General no-progress timeout for any active request. */
     private static final long STALL_MS = 6000;
     /** How long open() waits for the first response before giving the request back to the app. */
     private static final long FIRST_RESPONSE_MS = 10000;
@@ -63,20 +63,29 @@ final class Session {
     private final long start;
     private final long length;
     private final int threads;
+    private final int earlyRetryMs;
+    private final boolean log;
     private final int window;
     private final Chunk[] chunks;
 
     // All mutable state below is guarded by "this".
     private int nextToStart;
     private int active;
+    private int peakActive;
     private int readChunk;
     private int readOffset;
+    /** Time open() or read() started waiting for the current chunk. -1 between reads. */
+    private long waitingSince = -1;
     private boolean closed;
     private IOException failure;
-    /** HTTP status of the first response, or -1 if it failed without one. 0 = not yet known. */
+    /** Validated response of chunk zero, or -1 on failure without an HTTP error. 0 = not yet known. */
     private int firstStatus;
     private String protocol;
     private int retries;
+    private int earlyRetries;
+    private long earlyWaitMs;
+    private int resumed;
+    private long resumeMs;
     private long delivered;
     private final long openedAt = SystemClock.elapsedRealtime();
     /** Milliseconds after open until the first byte of the range and until its first chunk was complete. */
@@ -91,6 +100,8 @@ final class Session {
         this.start = start;
         this.length = length;
         this.threads = config.threads;
+        this.earlyRetryMs = config.earlyRetryMs;
+        this.log = config.log;
         this.window = config.threads * 2;
         int count = (int) ((length + config.chunkBytes - 1) / config.chunkBytes);
         chunks = new Chunk[count];
@@ -109,11 +120,14 @@ final class Session {
      */
     boolean open() throws InterruptedIOException {
         synchronized (this) {
+            checkCancelled();
             startMore();
-            watchdog = WATCHDOG.scheduleWithFixedDelay(this::checkStalls, 1, 1, TimeUnit.SECONDS);
-            long deadline = SystemClock.elapsedRealtime() + FIRST_RESPONSE_MS;
+            int tickMs = earlyRetryMs > 0 && threads > 1 ? 250 : 1000;
+            watchdog = WATCHDOG.scheduleWithFixedDelay(this::checkStalls, tickMs, tickMs, TimeUnit.MILLISECONDS);
+            waitingSince = SystemClock.elapsedRealtime();
+            long deadline = waitingSince + FIRST_RESPONSE_MS;
             try {
-                while (firstStatus == 0) {
+                while (!closed && firstStatus == 0) {
                     long left = deadline - SystemClock.elapsedRealtime();
                     if (left <= 0) break;
                     wait(left);
@@ -123,10 +137,12 @@ final class Session {
                 Thread.currentThread().interrupt();
                 throw new InterruptedIOException();
             }
+            waitingSince = -1;
+            checkCancelled();
             if (firstStatus >= 200 && firstStatus < 300) return true;
         }
         Log.d("First response " + firstStatus + ", leaving range to the app");
-        close();
+        close(true);
         return false;
     }
 
@@ -135,11 +151,12 @@ final class Session {
         if (length == 0) return 0;
         synchronized (this) {
             while (true) {
-                if (closed) throw new IOException("ThreadRipper session closed");
+                checkCancelled();
                 if (readChunk >= chunks.length) return -1;
                 Chunk c = chunks[readChunk];
                 int available = c.filled - readOffset;
                 if (available > 0) {
+                    waitingSince = -1;
                     int n = Math.min(length, available);
                     System.arraycopy(c.data, readOffset, buffer, offset, n);
                     readOffset += n;
@@ -154,9 +171,11 @@ final class Session {
                 }
                 // A later chunk's failure only matters once this chunk can make no more progress.
                 if (failure != null && c.request == null && !c.done) throw failure;
+                if (waitingSince < 0) waitingSince = SystemClock.elapsedRealtime();
                 try {
                     wait(1000);
                 } catch (InterruptedException ex) {
+                    close();
                     Thread.currentThread().interrupt();
                     throw new InterruptedIOException();
                 }
@@ -164,7 +183,17 @@ final class Session {
         }
     }
 
+    /** A loader interrupt can race a successful response or arrive before the first wait. */
+    private void checkCancelled() throws InterruptedIOException {
+        if (Thread.currentThread().isInterrupted()) close();
+        if (closed) throw new InterruptedIOException("ThreadRipper session closed");
+    }
+
     void close() {
+        close(false);
+    }
+
+    private void close(boolean fallback) {
         synchronized (this) {
             if (closed) return;
             closed = true;
@@ -178,10 +207,17 @@ final class Session {
             }
             notifyAll();
         }
+        if (!log) return;
         long ms = Math.max(1, SystemClock.elapsedRealtime() - openedAt);
-        Log.d("Closed " + (start) + "+" + length + ": delivered " + delivered + " B in " + ms + " ms = "
-                + (delivered * 8 / ms / 1000) + " Mbps, chunks " + chunks.length + ", threads " + threads
-                + ", retries " + retries + ", " + protocol + ", first byte " + firstByteMs + " ms, first chunk "
+        String outcome = fallback ? "native" : delivered == length ? "complete" : failure != null ? "failed" : "cancelled";
+        // freeze-report counts only "delivered N B in M ms". No read means no speed sample,
+        // even when Cronet downloaded bytes or the player's buffer grew at the same time.
+        String transfer = delivered == 0 ? "no delivery (0 B) in " + ms + " ms"
+                : "delivered " + delivered + " B in " + ms + " ms = " + (delivered * 8 / ms / 1000) + " Mbps";
+        Log.i("Closed " + start + "+" + length + ": " + transfer + ", chunks " + chunks.length + ", threads " + threads
+                + ", retries " + retries + ", outcome=" + outcome + ", peak=" + peakActive
+                + ", early=" + earlyRetries + ", earlyWaitMs=" + earlyWaitMs + ", resumed=" + resumed
+                + ", resumeMs=" + resumeMs + ", " + protocol + ", first byte " + firstByteMs + " ms, first chunk "
                 + firstChunkMs + " ms, slowest" + slowestChunks(3));
     }
 
@@ -215,6 +251,7 @@ final class Session {
     /** Starts requests while below the thread limit and inside the read window. Holds lock. */
     private void startMore() {
         if (closed || failure != null) return;
+        if (firstStatus != 0 && (firstStatus < 200 || firstStatus >= 300)) return;
         // Resume chunks that need a retry first: they are earlier in the file than new ones.
         for (int i = readChunk; i < nextToStart && active < threads; i++) {
             Chunk c = chunks[i];
@@ -252,17 +289,19 @@ final class Session {
         c.received = 0;
         c.lastProgress = SystemClock.elapsedRealtime();
         active++;
+        peakActive = Math.max(peakActive, active);
         request.start();
     }
 
     /** The attempt ended without completing the chunk. Holds lock. */
     private void attemptFailed(Chunk c, String reason, int status) {
         c.request = null;
+        c.earlyStartedAt = -1;
         active--;
         if (closed) return;
         if (c.index == 0 && c.filled == 0 && firstStatus == 0) {
             // Nothing delivered yet: let open() hand the whole range back to the app.
-            firstStatus = status > 0 ? status : -1;
+            firstStatus = status > 0 && (status < 200 || status >= 300) ? status : -1;
             notifyAll();
             return;
         }
@@ -287,9 +326,38 @@ final class Session {
                     UrlRequest r = c.request;
                     attemptFailed(c, "stalled", 0);
                     r.cancel();
+                } else if (c.request != null && i == readChunk && earlyRetryDue(c, now)) {
+                    // Replace this attempt, not the entire range. A silent first request may
+                    // still be waiting for headers, so this isn't a rejection by the server.
+                    UrlRequest old = c.request;
+                    c.request = null;
+                    active--;
+                    old.cancel();
+                    c.earlyRetried = true;
+                    c.earlyStartedAt = now;
+                    earlyRetries++;
+                    earlyWaitMs += now - waitingSince;
+                    retries++;
+                    startAttempt(c);
                 }
             }
         }
+    }
+
+    /** Only accelerate a real gap in the bytes requested by the player. Holds lock. */
+    private boolean earlyRetryDue(Chunk c, long now) {
+        if (earlyRetryMs == 0 || threads == 1 || waitingSince < 0 || c.earlyRetried
+                || c.attempts >= MAX_ATTEMPTS || failure != null || c.filled > readOffset
+                || now - Math.max(waitingSince, c.lastProgress) < earlyRetryMs) return false;
+        // Headers alone aren't evidence. A later chunk must have completed during this
+        // pause or still be receiving bytes. If the whole network stopped, wait as usual.
+        for (int i = readChunk + 1; i < nextToStart; i++) {
+            Chunk later = chunks[i];
+            if (later.done && later.doneAt >= c.lastProgress) return true;
+            if (later.received > 0 && later.lastProgress > c.lastProgress
+                    && now - later.lastProgress < earlyRetryMs) return true;
+        }
+        return false;
     }
 
     // endregion
@@ -308,7 +376,9 @@ final class Session {
 
         @Override
         public void onRedirectReceived(UrlRequest request, UrlResponseInfo info, String newLocationUrl) {
-            request.followRedirect();
+            synchronized (Session.this) {
+                if (current(request)) request.followRedirect();
+            }
         }
 
         @Override
@@ -327,7 +397,8 @@ final class Session {
                     request.cancel();
                     return;
                 }
-                if (firstStatus == 0) {
+                // Only the range's first chunk can commit open() to serving the range.
+                if (chunk.index == 0 && firstStatus == 0) {
                     firstStatus = status;
                     protocol = info.getNegotiatedProtocol();
                     Session.this.notifyAll();
@@ -354,7 +425,14 @@ final class Session {
                 buffer.get(chunk.data, chunk.filled, n);
                 chunk.filled += n;
                 chunk.received += n;
-                chunk.lastProgress = SystemClock.elapsedRealtime();
+                if (n > 0) {
+                    chunk.lastProgress = SystemClock.elapsedRealtime();
+                    if (chunk.earlyStartedAt >= 0) {
+                        resumed++;
+                        resumeMs += chunk.lastProgress - chunk.earlyStartedAt;
+                        chunk.earlyStartedAt = -1;
+                    }
+                }
                 if (chunk.index == readChunk) Session.this.notifyAll();
             }
             buffer.clear();
@@ -383,7 +461,8 @@ final class Session {
         public void onFailed(UrlRequest request, UrlResponseInfo info, CronetException error) {
             synchronized (Session.this) {
                 if (!current(request)) return;
-                attemptFailed(chunk, String.valueOf(error.getMessage()),
+                // Cronet exception messages can contain the signed media URL.
+                attemptFailed(chunk, error.getClass().getSimpleName(),
                         info == null ? 0 : info.getHttpStatusCode());
             }
         }
@@ -398,6 +477,8 @@ final class Session {
         int filled;
         boolean done;
         int attempts;
+        boolean earlyRetried;
+        long earlyStartedAt = -1;
         UrlRequest request;
         /** Bytes the current attempt asked for, and has received. */
         int expected;

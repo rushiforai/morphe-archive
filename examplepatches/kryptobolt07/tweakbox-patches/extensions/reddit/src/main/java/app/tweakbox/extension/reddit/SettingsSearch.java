@@ -23,7 +23,8 @@ import java.util.function.Consumer;
 final class SettingsSearch {
     private SettingsSearch() {}
 
-    static View bar(Context context, Consumer<String> onQuery) {
+    /** @param onFocus runs when the field is tapped, before the first letter */
+    static View bar(Context context, Runnable onFocus, Consumer<String> onQuery) {
         int meta = color(context, "rdt_ds_color_tone2");
         LinearLayout bar = new LinearLayout(context);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -54,6 +55,7 @@ final class SettingsSearch {
             view.clearFocus();
             return true;
         });
+        input.setOnFocusChangeListener((view, focused) -> { if (focused) onFocus.run(); });
         bar.addView(input, new LinearLayout.LayoutParams(0, -1, 1));
 
         ImageView clear = new ImageView(context);

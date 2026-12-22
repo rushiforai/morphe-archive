@@ -21,11 +21,12 @@
 
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -53,7 +54,7 @@ private object LocketCameraRebindTorchOffFingerprint : Fingerprint(definingClass
     parameters = emptyList(), returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 @Suppress("unused")
-val locketAlwaysOnFlashPatch = bytecodePatch(
+val locketAlwaysOnFlashPatch = patch(
     name = "Always-on flash (hold icon)",
     description = "Hold the viewfinder flash icon to latch continuous rear CameraX LED torch " +
         "or front-camera 100% screen brightness boost, with 1-tap off and automatic " +

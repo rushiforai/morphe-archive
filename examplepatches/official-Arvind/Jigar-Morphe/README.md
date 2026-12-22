@@ -11,7 +11,7 @@
 [![Downloads](https://img.shields.io/github/downloads/official-Arvind/Jigar-Morphe/total?style=for-the-badge&labelColor=0d1117&color=0ea5e9)](https://github.com/official-Arvind/Jigar-Morphe/releases)
 [![Stars](https://img.shields.io/github/stars/official-Arvind/Jigar-Morphe?style=for-the-badge&labelColor=0d1117&color=eab308)](https://github.com/official-Arvind/Jigar-Morphe/stargazers)
 <!-- BADGES_START -->
-[![apps](https://img.shields.io/badge/apps-17-2563eb?style=for-the-badge&labelColor=0d1117)](#apps) [![patches](https://img.shields.io/badge/patches-93-14b8a6?style=for-the-badge&labelColor=0d1117)](#apps)
+[![apps](https://img.shields.io/badge/apps-18-2563eb?style=for-the-badge&labelColor=0d1117)](#apps) [![patches](https://img.shields.io/badge/patches-99-14b8a6?style=for-the-badge&labelColor=0d1117)](#apps)
 <!-- BADGES_END -->
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0%20%2B%20NOTICE-22c55e?style=for-the-badge&labelColor=0d1117)](#license)
 
@@ -61,7 +61,7 @@
 </p>
 
 <!-- APPS_START -->
-> **[v1.11.0](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.11.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**17** apps&nbsp;&nbsp;•&nbsp;&nbsp;**93** patches
+> **[v1.14.0](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.14.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**18** apps&nbsp;&nbsp;•&nbsp;&nbsp;**99** patches
 
 ### Featured
 
@@ -88,6 +88,7 @@
 | <img src="assets/icons/com.cricbuzz.android.png" width="20" height="20" align="top" alt=""> [**Cricbuzz**](docs/apps/cricbuzz.md) | 🚫 | 1 | `16.13.00` | **APK** | More tab |
 | <img src="assets/icons/com.cv.docscanner.png" width="20" height="20" align="top" alt=""> [**Doc Scanner**](docs/apps/doc-scanner.md) | 💎 🧹 👯 🔑 | 5 | `6.9.16` | **APKM** | Side menu |
 | <img src="assets/icons/com.google.android.inputmethod.latin.png" width="20" height="20" align="top" alt=""> [**Gboard**](docs/apps/gboard.md) | ✨ 🎨 📋 | 7 | `18.8.4.1022711984-release-arm64-v8a` | **APKM** | Jigar Morphe in the app list |
+| <img src="assets/icons/com.google.android.googlequicksearchbox.png" width="20" height="20" align="top" alt=""> [**Gemini**](docs/apps/gemini.md) | ✨ 🌍 🎬 | 6 | `17.83.19.ve.arm64` | **APK** | Gemini Settings |
 | <img src="assets/icons/com.google.android.apps.photos.png" width="20" height="20" align="top" alt=""> [**Google Photos**](docs/apps/google-photos.md) | 💾 🔑 👯 | 8 | `8.4.0.1038368332` | **APKM (Android 8+)** | Account menu |
 | <img src="assets/icons/com.imo.android.imoimhd.png" width="20" height="20" align="top" alt=""> [**IMO HD**](docs/apps/imo-hd.md) | 🚫 📸 🔑 | 9 | `2026.10.1048` | **APKM** | Settings page |
 | <img src="assets/icons/com.linkedin.android.svg" width="20" height="20" align="top" alt=""> [**LinkedIn**](docs/apps/linkedin.md) | 🚫 🛡️ 🎨 ⬇️ 🔑 | 25 | `4.1.1283` | **APK (Android 10+)** | Me panel |

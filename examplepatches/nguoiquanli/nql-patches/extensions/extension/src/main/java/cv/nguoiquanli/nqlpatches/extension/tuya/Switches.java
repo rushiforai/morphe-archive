@@ -45,6 +45,15 @@ public final class Switches {
         return !on("nql_hide_app_creation") && entries.add(entry);
     }
 
+    public static void filterSmartTabs(java.util.ArrayList<Integer> tabs) {
+        // Smart tab type 3 is the Apps destination, not position 3.
+        // Keep a usable pager even if a server configuration contains only Apps.
+        if (tabs == null || tabs.size() < 2 || !on("nql_hide_app_creation")) return;
+        Integer apps = Integer.valueOf(3);
+        if (tabs.contains(apps) && java.util.Collections.frequency(tabs, apps) < tabs.size())
+            tabs.removeAll(java.util.Collections.singleton(apps));
+    }
+
     private Switches() {
     }
 

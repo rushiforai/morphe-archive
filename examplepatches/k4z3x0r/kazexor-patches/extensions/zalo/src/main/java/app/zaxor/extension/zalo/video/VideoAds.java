@@ -20,7 +20,7 @@ public final class VideoAds {
 
     /** True when Zalo Video ads are hidden (Zaxor Settings toggle, default on). */
     public static boolean hide() {
-        return ZaxorPrefs.bool(ZaloEnv.appContext(Patch.HIDE_ZALO_VIDEO_ADS), ZaxorPrefs.HIDE_ZALO_VIDEO_ADS, true);
+        return ZaxorPrefs.bool(ZaloEnv.appContext(Patch.HIDE_ZALO_VIDEO_ADS), ZaxorPrefs.HIDE_ZALO_VIDEO_ADS, false);
     }
 
     /** Ad request context string; empty when hiding, so Zalo skips the request as it does for a missing context. */

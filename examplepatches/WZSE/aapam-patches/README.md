@@ -22,11 +22,11 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.12.0](https://github.com/WZSE/aapam-patches/releases/tag/v1.12.0)** · `main` · 33 patches across 11 apps
+> **[v1.12.1](https://github.com/WZSE/aapam-patches/releases/tag/v1.12.1)** · `main` · 33 patches across 11 apps
 
 | App | Supported Versions | Patches |
 | :--- | :--- | :---: |
-| **JioHotstar Android TV** | `26.11.23.1` | 6 |
+| **JioHotstar Android TV** | `26.11.23.1`, `26.12.07.0` | 6 |
 | **Telegram** | `12.8.3`, `12.10.1` | 1 |
 | **SonyLIV Android TV** | `6.23.1`, `6.29.13` | 5 |
 | **MyGate** | `7.37.0`, `7.38.2` | 2 |
@@ -39,7 +39,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | **Monect PC Link TV** | `8.3.4` | 1 |
 
 <details open>
-<summary><b>JioHotstar Android TV</b> — 6 patches (<code>26.11.23.1</code>)</summary>
+<summary><b>JioHotstar Android TV</b> — 6 patches (<code>26.11.23.1</code>, <code>26.12.07.0</code>)</summary>
 <br>
 
 | Patch | Description |

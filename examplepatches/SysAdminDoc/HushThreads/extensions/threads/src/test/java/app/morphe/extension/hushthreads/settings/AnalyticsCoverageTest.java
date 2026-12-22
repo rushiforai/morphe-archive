@@ -53,6 +53,33 @@ public class AnalyticsCoverageTest {
         @Implementation protected static int analyticsAddressMask() { return mask; }
     }
 
+    @Test
+    public void skipOnlyNewBatchAlarmsWithCompleteCoverageAndActiveOptIn() {
+        Settings.DISABLE_ANALYTICS.save(true);
+        Status.mask = 7;
+        assertFalse(Analytics.skipBatchAlarm(false));
+        Status.included = true;
+        for (int mask = 0; mask < 7; mask++) {
+            Status.mask = mask;
+            assertFalse(Analytics.skipBatchAlarm(false));
+        }
+        Status.mask = 7;
+        assertTrue(Analytics.skipBatchAlarm(false));
+        SettingsContextRule.withoutContext(() -> assertFalse(Analytics.skipBatchAlarm(false)));
+        SettingsContextRule.beforeThePauseIsDecided(() -> assertFalse(Analytics.skipBatchAlarm(false)));
+        Settings.DISABLE_ANALYTICS.save(false);
+        assertFalse(Analytics.skipBatchAlarm(false));
+        assertTrue(Analytics.skipBatchAlarm(true));
+        Settings.DISABLE_ANALYTICS.save(true);
+        for (HushThreadsPause.Reason reason : new HushThreadsPause.Reason[]{
+                HushThreadsPause.Reason.SWITCH, HushThreadsPause.Reason.CRASH_LOOP,
+                HushThreadsPause.Reason.MARKER_FILE}) {
+            PauseForTests.pause(reason);
+            assertFalse(Analytics.skipBatchAlarm(false));
+            assertTrue(Analytics.skipBatchAlarm(true));
+        }
+    }
+
     @After
     public void restore() {
         Status.included = false;

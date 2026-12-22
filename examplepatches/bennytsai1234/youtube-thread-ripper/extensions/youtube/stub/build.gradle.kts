@@ -6,7 +6,7 @@ plugins {
 
 configure<LibraryExtension> {
     namespace = "app.threadripper.stub"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 26

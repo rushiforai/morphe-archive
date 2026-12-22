@@ -1,0 +1,442 @@
+/*
+ * Copyright 2026 Hushfeed contributors
+ * https://github.com/SysAdminDoc/hushfeed
+ */
+package app.morphe.patches.pinedrama.misc.branding
+
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.listApkEntries
+import app.morphe.patcher.patch.listDecodableFiles
+import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.patch.stringOption
+import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.patches.pinedrama.misc.diagnostics.BUILD_DETAILS_ASSET
+import app.morphe.patches.pinedrama.misc.diagnostics.BuildDetails
+import app.morphe.patches.pinedrama.misc.diagnostics.buildDetailsPatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patches.pinedrama.misc.theme.decodedPackageRoots
+import app.morphe.patches.pinedrama.misc.theme.decodedResourceDirectories
+import app.morphe.patches.pinedrama.misc.theme.renamedPathCollisions
+import app.morphe.patches.pinedrama.privacy.readXml
+import app.morphe.util.releaseResourceTable
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.Locale
+import java.util.zip.CRC32
+import java.util.zip.DataFormatException
+import java.util.zip.Inflater
+import org.w3c.dom.Document
+import org.w3c.dom.Element
+
+private const val DRAWABLE = "android:drawable"
+private const val ADAPTIVE_ICON = "adaptive-icon"
+private const val MONOCHROME = "monochrome"
+
+/** The drawable a supplied picture is added as. */
+internal const val PICTURE_NAME = "hushpine_launcher_picture"
+
+/** An adaptive icon's layer is 108dp, which is 432 pixels on the densest (xxxhdpi) screens. */
+internal const val MIN_PICTURE_SIDE = 432
+
+/** The launcher decodes the file whole, so this keeps the picture to 4 MB of memory. */
+internal const val MAX_PICTURE_SIDE = 1024
+
+private const val MAX_PICTURE_MEGABYTES = 8
+
+private val PNG_SIGNATURE = byteArrayOf(0x89.toByte(), 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)
+
+/**
+ * The looks this patch offers. PineDrama's icon is a picture of its mascot (on 48.3.3 the
+ * adaptive icon's foreground is a 432 pixel WebP in full color, and its background is one color),
+ * so there's no flat shape to draw alone in one color or as a themed icon, and the styles only
+ * change what's behind the mascot. Each one only rewrites the adaptive icon, so it shows on
+ * Android 8 and up; older launchers keep PineDrama's own PNGs.
+ */
+internal enum class IconStyle(val key: String, val label: String, val background: String?) {
+    PINEDRAMA("pinedrama", "PineDrama colors", null),
+    BLACK("black", "Black background", "#ff000000"),
+}
+
+@Suppress("unused")
+val customLauncherIconPatch = patch(
+    name = "Custom launcher icon",
+    description = "Puts PineDrama's home screen icon on pure black or a color you pick, or swaps " +
+        "the mascot for a square picture of your own, on Android 8 and up. Only patching again " +
+        "without it puts the old icon back.",
+    default = false,
+) {
+    category("Interface")
+    compatibleWith(*AppCompatibilities.pineDrama())
+    dependsOn(buildDetailsPatch)
+    val style by stringOption(
+        key = "iconStyle",
+        default = IconStyle.PINEDRAMA.key,
+        values = IconStyle.entries.associate { it.label to it.key },
+        title = "Icon style",
+        description = "PineDrama colors keeps the icon as it is. Black background puts the mascot, " +
+            "or your picture, on pure black.",
+        required = true,
+    )
+    val backgroundColor by stringOption(
+        key = "iconBackground",
+        default = null,
+        title = "Icon background color",
+        description = "A color like #1E88E5 to put behind the mascot, or behind your picture, " +
+            "instead of the style's own. Leave it empty to keep the style's.",
+        required = false,
+    )
+    val pictureFile by stringOption(
+        key = "iconPicture",
+        default = null,
+        title = "Icon picture",
+        description = "Where to find a square PNG picture of your own, $MIN_PICTURE_SIDE to " +
+            "$MAX_PICTURE_SIDE pixels on each side, to use instead of PineDrama's mascot. Home " +
+            "screens trim icons to their own shape, so keep what matters in the middle two thirds. " +
+            "A folder works too when the picture is the only PNG in it or is named icon.png. " +
+            "Leave it empty to keep the mascot.",
+        required = false,
+    )
+
+    execute {
+        // Checked before anything is read, so a refused style, color or picture changes nothing.
+        val chosen = iconStyle(style)
+        val background = iconBackground(backgroundColor) ?: chosen.background
+        val picture = launcherPicture(pictureFile)
+        if (background == null && picture == null) return@execute
+        val packageRoot = resourceFile("res").parentFile
+        val decodedRoots = decodedPackageRoots(packageRoot)
+        val decodable by lazy { listDecodableFiles("res/**").toSet() }
+        val collisions = renamedPathCollisions(
+            entries = listApkEntries("res/"),
+            decodedDirectories = decodedResourceDirectories(decodedRoots),
+            aliasOf = { name -> resourceFile(name, false).relativeTo(packageRoot).invariantSeparatorsPath },
+            isDecoded = { name -> name in decodable || decodedRoots.any { it.resolve(name).isFile } },
+        )
+        if (collisions.isNotEmpty()) throw PatchException(renamedIconPathsRefusal(collisions.size))
+
+        val res = resourceFile("res")
+        val icons = launcherIconReferences(readXml(resourceFile("AndroidManifest.xml")))
+        icons.mapNotNull(::appResource).forEach { (type, name) -> decode("res/$type*/$name.xml") }
+        val adaptiveIcons = icons.flatMap { adaptiveIconFiles(res, it) }.distinct()
+        if (adaptiveIcons.isEmpty()) {
+            throw PatchException("Custom launcher icon: PineDrama's icon ${icons.joinToString()} has no adaptive version to restyle. Nothing was changed.")
+        }
+        val pictureReference = picture?.let { "@drawable/$PICTURE_NAME" }
+        // A dry run on a throwaway copy of each icon first: a refusal leaves every file as it was.
+        adaptiveIcons.forEach { restyleAdaptiveIcon(readXml(it), pictureReference, background) }
+        // One unscaled file: the launcher scales the layer to its icon size on every screen, and
+        // Morphe Manager patches on the phone, where there's no image library to resize it with.
+        picture?.let { res.resolve("drawable-nodpi/$PICTURE_NAME.png").apply { parentFile.mkdirs() }.writeBytes(it.bytes) }
+        for (file in adaptiveIcons) {
+            document(file.relativeTo(resourceFile(".")).invariantSeparatorsPath).use { icon ->
+                restyleAdaptiveIcon(icon, pictureReference, background)
+            }
+        }
+        releaseResourceTable()
+        BuildDetails.applied(resourceFile(BUILD_DETAILS_ASSET), "customLauncherIcon")
+    }
+}
+
+internal fun renamedIconPathsRefusal(collisions: Int) =
+    "Custom launcher icon: this PineDrama APK was merged from a split bundle in a way that moved " +
+        "its resource files into new folders, and $collisions of their paths clash with the " +
+        "names the resource rebuild gives other files. Nothing was changed. Patch the .apkm in " +
+        "Morphe Manager, which keeps PineDrama's own paths, or patch the full APK from APKMirror."
+
+/** The chosen style, or a refusal that names the ones there are. */
+internal fun iconStyle(raw: String?): IconStyle {
+    val key = raw?.trim().orEmpty()
+    return IconStyle.entries.firstOrNull { it.key.equals(key, ignoreCase = true) || it.label.equals(key, ignoreCase = true) }
+        ?: throw PatchException(
+            "Custom launcher icon: \"$key\" isn't a style. Pick one of " +
+                IconStyle.entries.joinToString { it.key } + ". Nothing was changed.",
+        )
+}
+
+/**
+ * The background color option as `#ffrrggbb`, or null when it's empty. It takes `#RRGGBB`, with
+ * or without the `#`, or the same with an opaque `FF` in front. A see-through color is refused:
+ * the launcher would show whatever is behind the icon through it.
+ */
+internal fun iconBackground(raw: String?): String? {
+    val text = raw?.trim().orEmpty()
+    if (text.isEmpty()) return null
+    val hex = text.removePrefix("#").let { if (it.length == 8 && it.startsWith("ff", ignoreCase = true)) it.substring(2) else it }
+    if (!Regex("[0-9a-fA-F]{6}").matches(hex)) {
+        throw PatchException("Custom launcher icon: \"$text\" isn't a color. Write it as #RRGGBB, like #1E88E5. Nothing was changed.")
+    }
+    return "#ff" + hex.lowercase(Locale.ROOT)
+}
+
+/**
+ * Restyles one adaptive icon in place. A [background] color is drawn inline as the background
+ * layer's own color element, which AdaptiveIconDrawable reads when the layer names no drawable,
+ * so PineDrama's own background drawable stays untouched and nothing else that draws it changes.
+ * With a [picture], the foreground draws that drawable instead of the mascot, and any themed
+ * layer goes, since it would show the mascot's outline in the picture's place.
+ */
+internal fun restyleAdaptiveIcon(icon: Document, picture: String?, background: String?) {
+    val root = icon.documentElement
+    if (root?.tagName != ADAPTIVE_ICON) throw PatchException("Custom launcher icon: the icon isn't an adaptive icon. Nothing was changed.")
+    val back = root.layer("background")
+        ?: throw PatchException("Custom launcher icon: the icon has no background layer. Nothing was changed.")
+    val front = root.layer("foreground")
+        ?: throw PatchException("Custom launcher icon: the icon has no foreground layer. Nothing was changed.")
+    background?.let { color ->
+        back.clear()
+        back.appendChild(icon.createElement("color").apply { setAttribute("android:color", color) })
+    }
+    if (picture != null) {
+        front.clear()
+        front.setAttribute(DRAWABLE, picture)
+        root.layer(MONOCHROME)?.let { root.removeChild(it) }
+    }
+}
+
+private fun Element.clear() {
+    removeAttribute(DRAWABLE)
+    while (firstChild != null) removeChild(firstChild)
+}
+
+private fun Element.layer(tag: String): Element? = childNodes.elements().firstOrNull { it.tagName == tag }
+
+/**
+ * The icon references the launcher can show: the application's icon and round icon, and the
+ * icon of any launcher entry that names its own. On 48.3.3 both are `@mipmap/c`.
+ */
+internal fun launcherIconReferences(manifest: Document): Set<String> {
+    val application = manifest.getElementsByTagName("application").item(0) as? Element
+        ?: throw PatchException("Custom launcher icon: PineDrama's manifest has no application element. Nothing was changed.")
+    val entries = (manifest.getElementsByTagName("activity").elements() +
+        manifest.getElementsByTagName("activity-alias").elements()).filter { it.isLauncherEntry() }
+    return (listOf(application) + entries)
+        .flatMap { listOf(it.getAttribute("android:icon"), it.getAttribute("android:roundIcon")) }
+        .filterTo(linkedSetOf()) { it.isNotEmpty() }
+}
+
+/** `@drawable/b5m` or `@com.ss.android.ttmd.video:mipmap/c` as type and name, or null for anything else. */
+internal fun appResource(reference: String): Pair<String, String>? {
+    val match = Regex("""@(?:([\w.]+):)?(\w+)/([\w.]+)""").matchEntire(reference.trim()) ?: return null
+    if (match.groupValues[1] == "android") return null
+    return match.groupValues[2] to match.groupValues[3]
+}
+
+/** The decoded XML files of [reference] in every configuration, `res/<type>[-qualifiers]/<name>.xml`. */
+internal fun decodedXmlFiles(res: File, reference: String): List<File> {
+    val (type, name) = appResource(reference) ?: return emptyList()
+    return res.listFiles().orEmpty()
+        .filter { it.isDirectory && (it.name == type || it.name.startsWith("$type-")) }
+        .sortedBy { it.name }
+        .map { it.resolve("$name.xml") }
+        .filter { it.isFile }
+}
+
+/** The configurations of an icon that are adaptive icons (PineDrama's mipmap-anydpi-v26). */
+internal fun adaptiveIconFiles(res: File, reference: String): List<File> =
+    decodedXmlFiles(res, reference).filter { readXml(it).documentElement?.tagName == ADAPTIVE_ICON }
+
+/** A supplied picture, read and checked before the patch reads or writes anything else. */
+internal class LauncherPicture(val bytes: ByteArray, val side: Int)
+
+/**
+ * The picture at [raw], or null when the option is empty. A file Android's PNG decoder would
+ * refuse is refused here instead, and so is one that isn't square or is too small or too large
+ * for an icon. The size comes off the PNG header, so no image library is needed: Morphe Manager
+ * patches on the phone, where there is none.
+ */
+internal fun launcherPicture(raw: String?): LauncherPicture? {
+    val path = raw?.trim().orEmpty()
+    if (path.isEmpty()) return null
+    fun refuse(why: String): Nothing = throw PatchException("Custom launcher icon: $why Nothing was changed.")
+    val named = File(path)
+    // Morphe Manager's picker for this option hands back a folder, not a file.
+    val file = if (named.isDirectory) pictureInFolder(named) { refuse(it) } else named
+    if (!file.isFile) refuse("there's no file at \"$path\".")
+    if (file.length() > MAX_PICTURE_MEGABYTES * 1024L * 1024L) {
+        refuse("\"${file.name}\" is larger than $MAX_PICTURE_MEGABYTES MB, which is too big for an icon.")
+    }
+    val bytes = file.readBytes()
+    val (width, height) = pngSize(bytes) ?: refuse("\"${file.name}\" isn't a PNG, or it's damaged or cut short.")
+    if (width != height) refuse("the picture has to be square, and \"${file.name}\" is $width by $height pixels.")
+    if (width !in MIN_PICTURE_SIDE..MAX_PICTURE_SIDE) {
+        refuse(
+            "the picture has to be from $MIN_PICTURE_SIDE to $MAX_PICTURE_SIDE pixels a side, " +
+                "and \"${file.name}\" is $width.",
+        )
+    }
+    return LauncherPicture(bytes, width)
+}
+
+/**
+ * The picture in [folder]: its only PNG, or `icon.png` (any case) when it holds several. Anything
+ * else goes to [refuse] with the PNGs it found, at most eight of them by name. Hidden files are
+ * passed over: a Mac copying to a memory card leaves a `._name.png` beside every picture, and
+ * that would make one picture look like two.
+ */
+internal fun pictureInFolder(folder: File, refuse: (String) -> Nothing): File {
+    // Null, not empty, when the folder can't be read, which on a phone usually means the app
+    // patching wasn't given access to it. Saying it holds no PNG would send someone looking for
+    // a picture that's right there.
+    val entries = folder.listFiles()
+        ?: refuse("the folder \"${folder.path}\" couldn't be read. Give Icon picture the file's full path instead.")
+    val pngs = entries
+        .filter { it.isFile && !it.name.startsWith(".") && it.name.endsWith(".png", ignoreCase = true) }
+        .sortedBy { it.name.lowercase() }
+    if (pngs.isEmpty()) refuse("there's no PNG in the folder \"${folder.path}\".")
+    if (pngs.size == 1) return pngs.single()
+    pngs.firstOrNull { it.name.equals("icon.png", ignoreCase = true) }?.let { return it }
+    val shown = pngs.take(8).joinToString { it.name } + if (pngs.size > 8) " and ${pngs.size - 8} more" else ""
+    refuse(
+        "the folder \"${folder.path}\" holds ${pngs.size} PNGs ($shown). Name the one to use icon.png, " +
+            "or give Icon picture the file's full path.",
+    )
+}
+
+/**
+ * The width and height in a whole, well-formed PNG, or null. Every chunk has to fit the file and
+ * match its checksum, the header has to come first with a bit depth, color type and method the
+ * PNG spec allows, a palette has to be one the spec allows and come before the image data, which
+ * a palette image needs, and the file needs image data in one run and an end chunk. The image data
+ * also has to inflate to exactly the scanlines the header calls for ([scanlinesValid]). A file
+ * the resource packager would copy as it is but Android couldn't draw is caught here, not on the
+ * home screen.
+ */
+internal fun pngSize(bytes: ByteArray): Pair<Int, Int>? {
+    if (bytes.size < PNG_SIGNATURE.size || !bytes.copyOfRange(0, PNG_SIGNATURE.size).contentEquals(PNG_SIGNATURE)) return null
+    var offset = PNG_SIGNATURE.size
+    var size: Pair<Int, Int>? = null
+    var depth = 0
+    var color = 0
+    var interlaced = false
+    var palette = false
+    val data = ByteArrayOutputStream()
+    var images = 0
+    var dataEnded = false
+    while (offset + 12 <= bytes.size) {
+        val length = bytes.bigEndianInt(offset)
+        if (length < 0 || length > bytes.size - offset - 12) return null
+        val type = String(bytes, offset + 4, 4, Charsets.ISO_8859_1)
+        val crc = CRC32().apply { update(bytes, offset + 4, 4 + length) }.value
+        if (crc != (bytes.bigEndianInt(offset + 8 + length).toLong() and 0xffffffffL)) return null
+        if (size == null) {
+            if (type != "IHDR" || length != 13 || !pngHeaderValid(bytes, offset + 8)) return null
+            size = bytes.bigEndianInt(offset + 8) to bytes.bigEndianInt(offset + 12)
+            depth = bytes[offset + 16].toInt()
+            color = bytes[offset + 17].toInt()
+            interlaced = bytes[offset + 20].toInt() == 1
+        } else {
+            if (images > 0 && type != "IDAT") dataEnded = true
+            when (type) {
+                "IHDR" -> return null
+                "PLTE" -> {
+                    // Grayscale has no palette; one is a multiple of three bytes, at most 256
+                    // colors, and no more than a palette image's bit depth can index.
+                    val colors = length / 3
+                    if (palette || images > 0 || color == 0 || color == 4 || length == 0 || length % 3 != 0 ||
+                        colors > 256 || (color == 3 && colors > 1 shl depth)
+                    ) return null
+                    palette = true
+                }
+                "IDAT" -> {
+                    if ((color == 3 && !palette) || dataEnded) return null
+                    data.write(bytes, offset + 8, length)
+                    images++
+                }
+                "IEND" -> return size.takeIf {
+                    images > 0 && it.first > 0 && it.second > 0 &&
+                        scanlinesValid(data.toByteArray(), it.first, it.second, depth, color, interlaced)
+                }
+            }
+        }
+        offset += 12 + length
+    }
+    return null
+}
+
+/** Adam7's passes: the first column and row each one reads, and its steps across and down. */
+private val ADAM7 = listOf(
+    intArrayOf(0, 0, 8, 8), intArrayOf(4, 0, 8, 8), intArrayOf(0, 4, 4, 8), intArrayOf(2, 0, 4, 4),
+    intArrayOf(0, 2, 2, 4), intArrayOf(1, 0, 2, 2), intArrayOf(0, 1, 1, 2),
+)
+
+/**
+ * Whether [compressed] inflates to exactly the scanlines a [width] by [height] image of this bit
+ * depth and color type has, pass by pass when [interlaced], each row starting with a filter type
+ * the spec has (0 to 4). It inflates in pieces and stops at the first byte past the last row, so
+ * a header that claims a huge image costs no more than the data that's there. A zlib stream that
+ * is damaged, cut short, needs a preset dictionary or has bytes after its end fails too.
+ */
+private fun scanlinesValid(compressed: ByteArray, width: Int, height: Int, depth: Int, color: Int, interlaced: Boolean): Boolean {
+    val channels = when (color) {
+        0, 3 -> 1
+        4 -> 2
+        2 -> 3
+        else -> 4
+    }
+    val bitsPerPixel = channels.toLong() * depth
+    val passes = if (interlaced) ADAM7 else listOf(intArrayOf(0, 0, 1, 1))
+    var pass = -1
+    var rowsLeft = 0L
+    var rowLength = 0L
+    var left = 0L
+    // Moves to the next row of the image, false when there is none. A pass with no columns has
+    // no rows in the data at all, not even their filter bytes.
+    fun nextRow(): Boolean {
+        while (rowsLeft == 0L) {
+            if (++pass >= passes.size) return false
+            val (x0, y0, dx, dy) = passes[pass]
+            val columns = if (width > x0) (width - x0 + dx - 1L) / dx else 0L
+            val rows = if (height > y0) (height - y0 + dy - 1L) / dy else 0L
+            if (columns == 0L) continue
+            rowsLeft = rows
+            rowLength = 1 + (columns * bitsPerPixel + 7) / 8
+        }
+        rowsLeft--
+        return true
+    }
+
+    val inflater = Inflater()
+    try {
+        inflater.setInput(compressed)
+        val buffer = ByteArray(64 * 1024)
+        while (!inflater.finished()) {
+            val count = inflater.inflate(buffer)
+            var at = 0
+            while (at < count) {
+                if (left == 0L) {
+                    if (!nextRow() || buffer[at] !in 0..4) return false
+                    left = rowLength - 1
+                    at++
+                } else {
+                    val skip = minOf(left, (count - at).toLong()).toInt()
+                    left -= skip
+                    at += skip
+                }
+            }
+            if (count == 0 && !inflater.finished()) return false
+        }
+        return inflater.remaining == 0 && left == 0L && !nextRow()
+    } catch (damaged: DataFormatException) {
+        return false
+    } finally {
+        inflater.end()
+    }
+}
+
+/** Whether the IHDR body at [at] names a bit depth and color type pair, compression, filter and interlace method the PNG spec allows. */
+private fun pngHeaderValid(bytes: ByteArray, at: Int): Boolean {
+    val depth = bytes[at + 8].toInt()
+    val depths = when (bytes[at + 9].toInt()) {
+        0 -> setOf(1, 2, 4, 8, 16)
+        3 -> setOf(1, 2, 4, 8)
+        2, 4, 6 -> setOf(8, 16)
+        else -> return false
+    }
+    return depth in depths && bytes[at + 10].toInt() == 0 && bytes[at + 11].toInt() == 0 && bytes[at + 12].toInt() in 0..1
+}
+
+private fun ByteArray.bigEndianInt(at: Int): Int =
+    ((this[at].toInt() and 0xff) shl 24) or ((this[at + 1].toInt() and 0xff) shl 16) or
+        ((this[at + 2].toInt() and 0xff) shl 8) or (this[at + 3].toInt() and 0xff)

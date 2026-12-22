@@ -1,0 +1,292 @@
+// Filling in a reply whose footer was cut off. Many stories end every reply with a footer in a fixed
+// format, such as a status panel, and a reply that reaches the length limit loses it. When the story
+// finishes a reply, a decision model of an AI connection says how likely its footer is cut off,
+// judged against the endings of the replies before it. Above the chosen threshold, a text model
+// writes what comes after the reply's last character, and the reply is stored with it appended.
+import * as v from 'valibot';
+import {
+  type Ai,
+  type AiChoice,
+  type AiFeature,
+  type AiFeatureRef,
+  aiHelpers,
+  type Provider,
+} from '../../ai/src/api.ts';
+import type { CrackChat } from '../../lore-injector/src/platform/crack.ts';
+import type { RawChatMessage } from '../../lore-injector/src/types.ts';
+import { errorMessage, isRecord, sleep } from '../../lib/util.ts';
+import { FOOTER_QUESTION, WRITER_INSTRUCTION } from './prompts.ts';
+
+function settingsSchema() {
+  const { isProvider } = aiHelpers();
+  const id = v.fallback(v.string(), '');
+  return v.pipe(
+    v.fallback(v.custom<Record<string, unknown>>(isRecord), {}),
+    v.object({
+      /** The chats it is on in, by ID. */
+      chats: v.fallback(v.array(v.string()), []),
+      /** The connection whose decision model judges, or '' for the first that has one. */
+      decisionCredential: id,
+      /** The decision model, or '' for the connection's default. */
+      decisionModel: id,
+      /** The probability, in percent, at or above which a footer counts as cut off. */
+      threshold: v.fallback(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(99)), 50),
+      provider: v.fallback(v.custom<Provider>(isProvider), 'gemini'),
+      /** The writing model's connection among the provider's, or '' for its first. */
+      credential: id,
+      /** The writing model, or '' for the provider's default. */
+      model: id,
+      /** How hard the writing model thinks, and the thinking tokens for "budget". */
+      reasoning: v.fallback(v.string(), 'default'),
+      reasoningBudget: v.fallback(v.number(), 2048),
+    }),
+  );
+}
+
+export type Settings = v.InferOutput<ReturnType<typeof settingsSchema>>;
+
+/** Stored settings, with the defaults for what is missing or invalid. */
+export const readSettings = (stored: unknown): Settings => v.parse(settingsSchema(), stored);
+
+/** Whom the settings have judge: the connection chosen for it, or the first that has a decision model while none is chosen. */
+export const judgeChoice = (settings: Settings): AiChoice =>
+  settings.decisionCredential
+    ? { kind: 'explicit', id: settings.decisionCredential }
+    : { kind: 'automatic' };
+
+/** Whom the settings have write: the connection chosen for it, or the provider's first while none is chosen. */
+export const writerChoice = (settings: Settings): AiChoice =>
+  settings.credential
+    ? { kind: 'explicit', id: settings.credential, provider: settings.provider }
+    : { kind: 'automatic', provider: settings.provider };
+
+/** The decision model the settings name, when the Decisions API of the provider offers it. */
+export function decisionModelOn(settings: Settings, provider: Provider): string | undefined {
+  const helpers = aiHelpers();
+  const decisions = helpers.decisionProviderOf(provider);
+  return decisions &&
+    helpers
+      .decisionModels(decisions)
+      .some(([, options]) => options.some(([, id]) => id === settings.decisionModel))
+    ? settings.decisionModel
+    : undefined;
+}
+
+export const PLUGIN = { id: 'footer-fill', name: '잘린 하단 채우기' };
+const JUDGE: AiFeatureRef = { plugin: PLUGIN.id, feature: 'judge' };
+const WRITER: AiFeatureRef = { plugin: PLUGIN.id, feature: 'write' };
+
+/**
+ * What the settings have the plugin ask of which connection, for the ai plugin's list of the
+ * features that use each. `open` opens the plugin's screen in the app's settings.
+ */
+export function featuresOf(settings: Settings, open?: () => void): AiFeature[] {
+  const shared = {
+    chats: { enabled: settings.chats.length },
+    settings: { place: `앱 설정 > ${PLUGIN.name}`, open },
+  };
+  return [
+    {
+      ...shared,
+      id: JUDGE.feature,
+      label: '하단이 잘렸는지 판단',
+      operation: 'decide',
+      choice: judgeChoice(settings),
+      model: settings.decisionModel,
+      sends: ['앞선 응답 3개의 끝부분', '새 응답의 끝부분'],
+    },
+    {
+      ...shared,
+      id: WRITER.feature,
+      label: '잘린 하단 작성',
+      operation: 'generate',
+      choice: writerChoice(settings),
+      model: settings.model,
+      sends: ['앞선 응답 3개의 끝부분', '새 응답 전체'],
+    },
+  ];
+}
+
+/** How much of each earlier reply's end the models read. Footers are at the end. */
+const EARLIER_TAIL = 1500;
+/** How much of the new reply's end the decision model reads. */
+const NEW_TAIL = 2500;
+const EARLIER_REPLIES = 3;
+/** The writing model's answer when nothing is missing. */
+const NONE = 'NONE';
+
+const tail = (text: string, length: number) =>
+  text.length > length ? `…${text.slice(-length)}` : text;
+
+/** What the writing model is asked. */
+export function writerPrompt(earlier: readonly string[], reply: string): string {
+  const endings = earlier
+    .map((text, index) => `--- ${index + 1} ---\n${tail(text, EARLIER_TAIL)}`)
+    .join('\n\n');
+  return `${WRITER_INSTRUCTION}\n\n[EARLIER REPLY ENDINGS]\n${endings}\n\n[NEW REPLY]\n${reply}`;
+}
+
+/**
+ * The writing model's answer as the text to append, or '' when it says nothing is missing. A model
+ * that starts by repeating the end of the reply has that repetition dropped: at least 8 characters
+ * of it, or the whole cut-off last line, however short.
+ */
+export function continuationOf(reply: string, answer: string): string {
+  const text = answer.trimEnd();
+  if (!text.trim() || text.trim() === NONE) return '';
+  for (let length = Math.min(text.length, reply.length, 400); length >= 2; length--) {
+    const wholeLine = reply.length === length || reply[reply.length - length - 1] === '\n';
+    if ((length >= 8 || wholeLine) && reply.endsWith(text.slice(0, length)))
+      return text.slice(length);
+  }
+  return text;
+}
+
+export type Tone = 'ok' | 'error' | 'plain';
+
+/** What happened to the last reply the plugin looked at. */
+export interface Outcome {
+  at: number;
+  text: string;
+  tone: Tone;
+}
+
+export interface FillerDeps {
+  ai: Pick<Ai, 'resolve' | 'generate' | 'decide'>;
+  chat: Pick<CrackChat, 'noteKind' | 'fetchLogs' | 'patchMessage'>;
+  /** Shows a message's new text in the chat on screen. */
+  show: (messageId: string, content: string) => void;
+  settings: () => Settings;
+  warn: (message: string) => void;
+  /** Tells the user a reply was filled in. */
+  notify: (message: string) => void;
+  now?: () => number;
+  wait?: (ms: number) => Promise<void>;
+}
+
+export interface Filler {
+  /** The story finished a reply in the story chat. Looks at it when the chat turned the plugin on. */
+  onReply(chatId: string, reply: RawChatMessage): void;
+  /** What happened to the last reply it looked at, in any chat. */
+  last(): Outcome | null;
+  /** Calls back when the last outcome changes. Returns the undo. */
+  onChange(listener: () => void): () => void;
+}
+
+/** Crack's server can list a reply a few seconds after its socket delivered it. */
+const NOT_LISTED_RETRY_MS = 3000;
+
+export function createFiller(deps: FillerDeps): Filler {
+  const { ai, chat, warn } = deps;
+  const now = deps.now || (() => Date.now());
+  const wait = deps.wait || sleep;
+  const seen = new Set<string>();
+  const listeners = new Set<() => void>();
+  let last: Outcome | null = null;
+  let queue: Promise<void> = Promise.resolve();
+
+  /** The probability, in percent, that the footer is cut off, or null when the decision model cannot say. */
+  async function cutOffOdds(
+    settings: Settings,
+    earlier: string[],
+    reply: string,
+  ): Promise<number | null> {
+    const judge = ai.resolve('decide', judgeChoice(settings));
+    if (!judge.ok) return null;
+    const answer = await ai.decide(
+      {
+        earlier_reply_endings: earlier.map((text) => tail(text, EARLIER_TAIL)),
+        new_reply_ending: tail(reply, NEW_TAIL),
+      },
+      { footer_cut_off: FOOTER_QUESTION },
+      {
+        credential: judge.connection.id,
+        model: decisionModelOn(settings, judge.connection.provider),
+        feature: JUDGE,
+      },
+    );
+    if (!answer.ok) {
+      warn(`The decision model failed, so the writing model decides: ${answer.error.message}`);
+      return null;
+    }
+    return Math.round(answer.value.probabilities.footer_cut_off * 100);
+  }
+
+  async function fill(
+    chatId: string,
+    reply: RawChatMessage,
+    report: (text: string, tone?: Tone) => void,
+  ): Promise<void> {
+    const settings = deps.settings();
+    chat.noteKind(chatId, 'episode');
+    const logs = await chat.fetchLogs(chatId, 2 * EARLIER_REPLIES + 4);
+    const earlier = logs
+      .filter((message) => message.role.toLowerCase() === 'assistant' && message.id !== reply.id)
+      .slice(-EARLIER_REPLIES)
+      .map((message) => message.content);
+    if (!earlier.length) return report('앞선 응답이 없어 비교할 하단이 없음');
+
+    // Without a connection to write with, the reply is not sent to be judged either.
+    const writer = () => ai.resolve('generate', writerChoice(settings));
+    const unable = writer();
+    if (!unable.ok) return report(`작성 모델을 부를 수 없음: ${unable.reason}`, 'error');
+    const odds = await cutOffOdds(settings, earlier, reply.content);
+    if (odds !== null && odds < settings.threshold)
+      return report(`하단이 잘렸을 확률 ${odds}%: 그대로 둠`);
+
+    // The user may have removed the connection while the decision model answered.
+    const chosen = writer();
+    if (!chosen.ok) return report(`작성 모델을 부를 수 없음: ${chosen.reason}`, 'error');
+    const answer = await ai.generate(writerPrompt(earlier, reply.content), {
+      credential: chosen.connection.id,
+      model: settings.model || undefined,
+      reasoning: settings.reasoning,
+      reasoningBudget: settings.reasoningBudget,
+      maxRetries: 1,
+      timeoutMs: 90000,
+      feature: WRITER,
+    });
+    if (!answer.ok) return report(`작성 모델 실패: ${answer.error.message}`, 'error');
+    const continuation = continuationOf(reply.content, answer.value.text);
+    const judged = odds === null ? '' : `잘렸을 확률 ${odds}%, `;
+    if (!continuation) return report(`${judged}작성 모델이 채울 내용이 없다고 답함`);
+
+    const filled = reply.content + continuation;
+    let result = await chat.patchMessage(chatId, reply.id, filled);
+    if (!result.ok && result.status === 404) {
+      await wait(NOT_LISTED_RETRY_MS);
+      result = await chat.patchMessage(chatId, reply.id, filled);
+    }
+    if (!result.ok)
+      return report(
+        `크랙이 고친 응답을 받지 않음 (${result.status} ${result.error || ''})`.trim(),
+        'error',
+      );
+    deps.show(reply.id, filled);
+    deps.notify('잘린 하단을 채움');
+    report(`${judged}하단을 ${continuation.length}자 채움`, 'ok');
+  }
+
+  return {
+    onReply(chatId, reply) {
+      if (!deps.settings().chats.includes(chatId) || seen.has(reply.id) || !reply.content.trim())
+        return;
+      seen.add(reply.id);
+      const report = (text: string, tone: Tone = 'plain') => {
+        last = { at: now(), text, tone };
+        listeners.forEach((listener) => listener());
+      };
+      queue = queue.then(() =>
+        fill(chatId, reply, report).catch((error: unknown) => {
+          warn(`Filling reply ${reply.id} failed: ${errorMessage(error)}`);
+          report(`채우지 못함: ${errorMessage(error)}`, 'error');
+        }),
+      );
+    },
+    last: () => last,
+    onChange(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}

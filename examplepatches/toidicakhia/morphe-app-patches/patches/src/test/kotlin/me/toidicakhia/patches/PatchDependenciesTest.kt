@@ -1,9 +1,14 @@
 package me.toidicakhia.patches
 
+import app.morphe.patcher.patch.*
+
+import app.morphe.patcher.patch.Patch
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import me.toidicakhia.patches.azota.allowScreenshotsPatch
 import me.toidicakhia.patches.azota.azotaMicroGSupportPatch
@@ -47,17 +52,58 @@ import me.toidicakhia.patches.locket.privacy.locketHideFromRecentsPatch
 import me.toidicakhia.patches.locket.ui.locketOledBlackPatch
 import me.toidicakhia.patches.netmonster.netMonsterBypassPairIpPatch
 import me.toidicakhia.patches.netmonster.netMonsterFixGoogleMapsPatch
+import me.toidicakhia.patches.shared.Constants.TDTU_COMPATIBILITY
+import me.toidicakhia.patches.shared.Constants.TDTU_PACKAGE_NAME
 import me.toidicakhia.patches.shared.gms.microGResourcePatch
+import me.toidicakhia.patches.tdtu.fixes.tdtuNotificationFixPatch
+import me.toidicakhia.patches.tdtu.fixes.tdtuNotificationManifestPatch
+import me.toidicakhia.patches.tdtu.privacy.tdtuDisableTelemetryPatch
+import me.toidicakhia.patches.tdtu.privacy.tdtuPrivacyHardeningPatch
+import me.toidicakhia.patches.tdtu.privacy.tdtuPrivacyManifestResourcePatch
+import me.toidicakhia.patches.tdtu.privacy.tdtuUnusedAssetsCleanupPatch
+import me.toidicakhia.patches.tdtu.system.tdtuDisableImpellerPatch
+import me.toidicakhia.patches.tdtu.system.tdtuDisableInAppUpdatesPatch
+import me.toidicakhia.patches.tdtu.system.tdtuDisablePlayStoreUpdatesPatch
+import me.toidicakhia.patches.tdtu.tdtuNotificationHookPatch
+import me.toidicakhia.patches.tdtu.tdtuPrefsHookPatch
+import me.toidicakhia.patches.tdtu.tdtuPrefsSetStringHookPatch
+import me.toidicakhia.patches.tdtu.tdtuRuntimeConfigPatch
+import me.toidicakhia.patches.tdtu.tdtuWindowHookPatch
+import me.toidicakhia.patches.tdtu.ui.tdtuKeepScreenAwakePatch
+import me.toidicakhia.patches.tdtu.ui.tdtuMaterial3ExpressivePatch
+import me.toidicakhia.patches.tdtu.ui.tdtuRotationManifestResourcePatch
+import me.toidicakhia.patches.tdtu.ui.tdtuRotationPatch
+import me.toidicakhia.patches.tdtu.ui.tdtuSettingsMenuPatch
+import me.toidicakhia.patches.tdtu.ui.tdtuSettingsTileResourcePatch
 import me.toidicakhia.patches.universalcopy.bypassPairIpPatch
 import me.toidicakhia.patches.universalcopy.removeInternetPermissionPatch
+import me.toidicakhia.patches.wifikey.wifiKeyBlockAppListUploadPatch
+import me.toidicakhia.patches.wifikey.wifiKeyBlockKeySharePatch
 import me.toidicakhia.patches.wifikey.wifiKeyBypassSslPinningPatch
+import me.toidicakhia.patches.wifikey.wifiKeyDisableAdSdkComponentsPatch
 import me.toidicakhia.patches.wifikey.wifiKeyDisableAnalyticsPatch
+import me.toidicakhia.patches.wifikey.wifiKeyDisableDaemonPatch
+import me.toidicakhia.patches.wifikey.wifiKeyDisablePushNotificationsPatch
+import me.toidicakhia.patches.wifikey.wifiKeyDisableUpdateCheckPatch
+import me.toidicakhia.patches.wifikey.wifiKeyFollowSystemDarkModePatch
+import me.toidicakhia.patches.wifikey.wifiKeyHardenExportedComponentsPatch
+import me.toidicakhia.patches.wifikey.wifiKeyHideRootStatusPatch
 import me.toidicakhia.patches.wifikey.wifiKeyMicroGSupportPatch
 import me.toidicakhia.patches.wifikey.wifiKeyRemoveAdsPatch
 import me.toidicakhia.patches.wifikey.wifiKeySignatureCheckPatch
+import me.toidicakhia.patches.wifikey.wifiKeySkipHotSplashPatch
+import me.toidicakhia.patches.wifikey.wifiKeySkipRegionCheckPatch
+import me.toidicakhia.patches.wifikey.wifiKeySkipReviewPromptsPatch
+import me.toidicakhia.patches.wifikey.wifiKeySpoofDeviceIdentifiersPatch
 import me.toidicakhia.patches.wifikey.wifiKeySpoofFirebaseCertPatch
 import me.toidicakhia.patches.wifikey.wifiKeySpoofPurchasePatch
 import me.toidicakhia.patches.httpmock.bypassPairIpPatch as httpMockBypassPairIpPatch
+import me.toidicakhia.patches.httpmock.disableAdsPatch as httpMockDisableAdsPatch
+import me.toidicakhia.patches.httpmock.extraPanelPatch as httpMockExtraPanelPatch
+import me.toidicakhia.patches.httpmock.httpMockExtraManifestPatch as httpMockExtraManifestPatch
+import me.toidicakhia.patches.httpmock.removeFeatureRestrictionsPatch as httpMockRemoveFeatureRestrictionsPatch
+import me.toidicakhia.patches.httpmock.unlockAiProfessionalPatch as httpMockUnlockAiProfessionalPatch
+import me.toidicakhia.patches.httpmock.unlockThemesPatch as httpMockUnlockThemesPatch
 import me.toidicakhia.patches.httpmock.unlockVipPatch as httpMockUnlockVipPatch
 
 class PatchDependenciesTest {
@@ -66,6 +112,7 @@ class PatchDependenciesTest {
         assertTrue(pairIpBypassPatch in disableAppLovinCrashReporterPatch.dependencies)
         assertTrue(netMonsterBypassPairIpPatch in netMonsterFixGoogleMapsPatch.dependencies)
         assertTrue(bypassPairIpPatch in removeInternetPermissionPatch.dependencies)
+        assertTrue(locketMicrophonePermissionPatch in locketRecordVideoPatch.dependencies)
         assertTrue(locketCameraZoomClampPatch in locketVolumeZoomPatch.dependencies)
         assertTrue(locketZoomPickerPatch in locketCustomZoomStopsPatch.dependencies)
         assertTrue(locketConfigConstantsPatch in locketFastCameraPatch.dependencies)
@@ -74,6 +121,7 @@ class PatchDependenciesTest {
 
     @Test
     fun `locket patches share camera controls and settings init dependencies`() {
+        assertTrue(locketCameraControlsPatch in locketMicrophoneTogglePatch.dependencies)
         assertTrue(locketCameraControlsPatch in locketZoomPickerPatch.dependencies)
         assertTrue(locketCameraControlsPatch in locketVolumeZoomPatch.dependencies)
         assertTrue(locketCameraControlsPatch in locketFlashlightPatch.dependencies)
@@ -126,7 +174,12 @@ class PatchDependenciesTest {
     @Test
     fun `wifikey user-facing patches depend on wifiKeySignatureCheckPatch and shared MicroG resource patch`() {
         listOf(wifiKeyBypassSslPinningPatch, wifiKeyDisableAnalyticsPatch, wifiKeyMicroGSupportPatch,
-            wifiKeyRemoveAdsPatch, wifiKeySpoofFirebaseCertPatch, wifiKeySpoofPurchasePatch).forEach { patch ->
+            wifiKeyRemoveAdsPatch, wifiKeySpoofFirebaseCertPatch, wifiKeySpoofPurchasePatch,
+            wifiKeyBlockAppListUploadPatch, wifiKeyBlockKeySharePatch, wifiKeyDisableAdSdkComponentsPatch,
+            wifiKeyDisableDaemonPatch, wifiKeyDisablePushNotificationsPatch, wifiKeyDisableUpdateCheckPatch,
+            wifiKeyFollowSystemDarkModePatch, wifiKeyHardenExportedComponentsPatch, wifiKeyHideRootStatusPatch,
+            wifiKeySkipHotSplashPatch, wifiKeySkipRegionCheckPatch, wifiKeySkipReviewPromptsPatch,
+            wifiKeySpoofDeviceIdentifiersPatch).forEach { patch ->
             assertTrue(wifiKeySignatureCheckPatch in patch.dependencies,
                 "Expected ${patch.name} to depend on wifiKeySignatureCheckPatch")
         }
@@ -141,6 +194,23 @@ class PatchDependenciesTest {
         assertTrue(httpMockPayloadWorkspacePatch in httpMockBypassPairIpPatch.dependencies)
         assertTrue(httpMockBypassPairIpPatch in httpMockUnlockVipPatch.dependencies)
         assertTrue(httpMockPayloadWorkspacePatch in httpMockUnlockVipPatch.dependencies)
+
+        assertTrue(httpMockBypassPairIpPatch in httpMockExtraPanelPatch.dependencies)
+        assertTrue(httpMockPayloadWorkspacePatch in httpMockExtraPanelPatch.dependencies)
+        assertTrue(httpMockExtraManifestPatch in httpMockExtraPanelPatch.dependencies)
+
+        listOf(
+            httpMockDisableAdsPatch,
+            httpMockUnlockAiProfessionalPatch,
+            httpMockUnlockThemesPatch,
+            httpMockRemoveFeatureRestrictionsPatch,
+            httpMockExtraPanelPatch,
+        ).forEach { patch ->
+            assertTrue(httpMockBypassPairIpPatch in patch.dependencies,
+                "Expected ${patch.name} to depend on bypassPairIpPatch")
+            assertTrue(httpMockPayloadWorkspacePatch in patch.dependencies,
+                "Expected ${patch.name} to depend on httpMockPayloadWorkspacePatch")
+        }
     }
 
     @Test
@@ -165,6 +235,91 @@ class PatchDependenciesTest {
         assertTrue(gnavBypassIntegrityPatch in gnavDisableTelemetryPatch.dependencies)
         assertTrue(gnavBypassIntegrityPatch in gnavDisableForcedSignOutPatch.dependencies)
         assertTrue(gnavBypassIntegrityPatch in gnavNavigationUxTweaksPatch.dependencies)
+    }
+
+    @Test
+    fun `tdtu student patches target TDTU_COMPATIBILITY and declare internal hook and resource dependencies`() {
+        val allTdtuPatches: List<Patch> = listOf(
+            tdtuMaterial3ExpressivePatch,
+            tdtuSettingsMenuPatch,
+            tdtuRotationPatch,
+            tdtuKeepScreenAwakePatch,
+            tdtuNotificationFixPatch,
+            tdtuPrivacyHardeningPatch,
+            tdtuDisableTelemetryPatch,
+            tdtuDisableInAppUpdatesPatch,
+            tdtuDisablePlayStoreUpdatesPatch,
+            tdtuDisableImpellerPatch,
+        )
+
+        assertEquals(10, allTdtuPatches.size)
+        val names = allTdtuPatches.map { assertNotNull(it.name, "User-facing TDTU patch must have a name") }
+        assertEquals(10, names.toSet().size, "All 10 TDTU patches must have unique names")
+
+        for (patch in allTdtuPatches) {
+            val compatibility = assertNotNull(patch.compatibility, "Missing compatibility on ${patch.name}")
+            assertTrue(
+                TDTU_COMPATIBILITY in compatibility,
+                "Expected TDTU_COMPATIBILITY on ${patch.name}",
+            )
+            assertTrue(
+                compatibility.all { it.packageName == TDTU_PACKAGE_NAME },
+                "Unexpected packageName in compatibility of ${patch.name}",
+            )
+        }
+
+        // Direct internal hook dependencies
+        assertTrue(tdtuRuntimeConfigPatch in tdtuMaterial3ExpressivePatch.dependencies)
+        assertTrue(tdtuWindowHookPatch in tdtuMaterial3ExpressivePatch.dependencies)
+        assertTrue(tdtuPrefsHookPatch in tdtuMaterial3ExpressivePatch.dependencies)
+        assertTrue(tdtuPrefsSetStringHookPatch in tdtuMaterial3ExpressivePatch.dependencies)
+
+        assertTrue(tdtuWindowHookPatch in tdtuKeepScreenAwakePatch.dependencies)
+        assertTrue(tdtuPrefsHookPatch in tdtuDisableInAppUpdatesPatch.dependencies)
+        assertTrue(tdtuNotificationManifestPatch in tdtuNotificationFixPatch.dependencies)
+        assertTrue(tdtuNotificationHookPatch in tdtuNotificationFixPatch.dependencies)
+
+        assertTrue(tdtuSettingsTileResourcePatch in tdtuSettingsMenuPatch.dependencies)
+        assertTrue(tdtuWindowHookPatch in tdtuSettingsMenuPatch.dependencies)
+        assertTrue(tdtuPrefsHookPatch in tdtuSettingsMenuPatch.dependencies)
+        assertTrue(tdtuPrefsSetStringHookPatch in tdtuSettingsMenuPatch.dependencies)
+        assertTrue(tdtuNotificationHookPatch in tdtuSettingsMenuPatch.dependencies)
+
+        // All shared-hook patches reach tdtuRuntimeConfigPatch transitively
+        fun collectTransitiveDeps(root: Patch): Set<Patch> {
+            val visited = linkedSetOf<Patch>()
+            val queue = ArrayDeque(root.dependencies)
+            while (queue.isNotEmpty()) {
+                val dep = queue.removeFirst()
+                if (visited.add(dep)) {
+                    queue.addAll(dep.dependencies)
+                }
+            }
+            return visited
+        }
+
+        val sharedHookPatches = listOf(
+            tdtuMaterial3ExpressivePatch,
+            tdtuSettingsMenuPatch,
+            tdtuKeepScreenAwakePatch,
+            tdtuNotificationFixPatch,
+            tdtuDisableInAppUpdatesPatch,
+        )
+        for (patch in sharedHookPatches) {
+            assertTrue(
+                tdtuRuntimeConfigPatch in collectTransitiveDeps(patch),
+                "Expected transitive dependency on tdtuRuntimeConfigPatch for ${patch.name}",
+            )
+        }
+
+        // Companion resource/manifest dependencies
+        assertTrue(tdtuRotationManifestResourcePatch in tdtuRotationPatch.dependencies)
+        assertTrue(tdtuPrivacyManifestResourcePatch in tdtuPrivacyHardeningPatch.dependencies)
+        assertTrue(tdtuUnusedAssetsCleanupPatch in tdtuPrivacyHardeningPatch.dependencies)
+
+        val playStoreResourceDep = tdtuDisablePlayStoreUpdatesPatch.dependencies.single()
+        assertNull(playStoreResourceDep.name)
+        assertNull(playStoreResourceDep.description)
     }
 
     @Test

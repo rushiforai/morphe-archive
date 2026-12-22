@@ -15,7 +15,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -107,18 +106,9 @@ private fun MethodReference.shape() = parameterTypes.map { it.toString() }
 
 private fun MethodReference.id() = "$definingClass->$name(${shape().joinToString("")})$returnType"
 
-private fun Instruction.captionRegisters(): List<Int> = when (this) {
-    is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
-    is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
-    else -> emptyList()
-}
-
-private fun Instruction.captionWrites(register: Int) =
-    opcode.setsRegister() && this is OneRegisterInstruction && registerA == register
-
 /** The last instruction in front of [before], after [after], that writes [register]. */
 private fun List<Instruction>.lastCaptionWrite(register: Int, after: Int, before: Int): Instruction? =
-    (before - 1 downTo after + 1).map { this[it] }.firstOrNull { it.captionWrites(register) }
+    (before - 1 downTo after + 1).map { this[it] }.firstOrNull { it.writesRegister(register) }
 
 /** The fragment's own text send: static, returns nothing, takes the fragment, mentions, parameters, text and a list. */
 private fun Method.textSends(): List<MethodReference> = code()
@@ -160,7 +150,7 @@ internal fun Method.mediaCaptionSite(): MediaCaptionSite? {
         val ask = code[at]
         val asked = ask.method()
         ask.opcode == Opcode.INVOKE_VIRTUAL && asked != null && asked.definingClass == definingClass &&
-            asked.parameterTypes.isEmpty() && asked.returnType == "Z" && ask.captionRegisters() == listOf(fragment)
+            asked.parameterTypes.isEmpty() && asked.returnType == "Z" && ask.invokeArgs() == listOf(fragment)
     } ?: return null
     val answer = code[check + 1]
     val skip = code[check + 2]
@@ -186,12 +176,12 @@ internal fun Method.mediaCaptionSite(): MediaCaptionSite? {
     val mediaSend = media.method() ?: return null
     if (media.opcode != Opcode.INVOKE_STATIC && media.opcode != Opcode.INVOKE_STATIC_RANGE) return null
     if (mediaSend.definingClass != definingClass || mediaSend.returnType != "V" || mediaSend.shape().lastOrNull() != "Ljava/util/List;") return null
-    if (fragment !in media.captionRegisters()) return null
+    if (fragment !in media.invokeArgs()) return null
     // And the one branch past it, taken with no media left. The media send's block starts right after that branch.
     val guard = code.indices.singleOrNull { code[it].opcode == Opcode.IF_NEZ && code.branchTarget(it) == flagAt } ?: return null
     val at = guard + 1
     if (at > flagAt - 1) return null
-    if ((at until flagAt).any { code[it] is OffsetInstruction || code[it].captionWrites(sent) || code[it].captionWrites(fragment) }) return null
+    if ((at until flagAt).any { code[it] is OffsetInstruction || code[it].writesRegister(sent) || code[it].writesRegister(fragment) }) return null
     // The helper's call goes in front of the block's first instruction, so nothing may branch onto it.
     if (at in jumpTargets()) return null
     // The helper's call uses the four-bit form.
@@ -229,7 +219,7 @@ internal fun Method.mediaCaptionEditorSite(): MediaCaptionEditorSite? {
     val shape = send.shape()
     // One fragment and one kind among the arguments, and nothing wide, so each argument has one register.
     if (shape.count { it == definingClass } != 1 || shape.count { it == CAPTION_STRING } != 1 || shape.any { it == "J" || it == "D" }) return null
-    val registers = code[at].captionRegisters()
+    val registers = code[at].invokeArgs()
     if (registers.size != shape.size) return null
     val fragment = registers[shape.indexOf(definingClass)]
     val kind = registers[shape.indexOf(CAPTION_STRING)]
@@ -237,13 +227,13 @@ internal fun Method.mediaCaptionEditorSite(): MediaCaptionEditorSite? {
     val self = (implementation?.registerCount ?: return null) - 2
     val targets = jumpTargets()
     if (fragment != self) {
-        val copyAt = (at - 1 downTo 0).firstOrNull { code[it].captionWrites(fragment) } ?: return null
+        val copyAt = (at - 1 downTo 0).firstOrNull { code[it].writesRegister(fragment) } ?: return null
         val copy = code[copyAt]
         if (copy.opcode != Opcode.MOVE_OBJECT && copy.opcode != Opcode.MOVE_OBJECT_FROM16) return null
         if ((copy as TwoRegisterInstruction).registerB != self) return null
         if ((copyAt + 1..at).any { it in targets }) return null
     }
-    if ((0 until at).any { code[it].captionWrites(self) }) return null
+    if ((0 until at).any { code[it].writesRegister(self) }) return null
     // The send ends with it.
     if (code.getOrNull(at + 1)?.opcode != Opcode.RETURN_VOID) return null
     // The helper's call goes in front of the media send, so nothing may branch onto it, and it uses the four-bit form.
@@ -265,7 +255,7 @@ internal fun Method.composerViewField(): String? {
     val view = (read as OneRegisterInstruction).registerA
     val check = (1 until minOf(code.size, 4)).firstOrNull { code[it].opcode == Opcode.IF_EQZ && (code[it] as OneRegisterInstruction).registerA == view }
         ?: return null
-    if ((1 until check).any { code[it].captionWrites(view) || code[it] is OffsetInstruction }) return null
+    if ((1 until check).any { code[it].writesRegister(view) || code[it] is OffsetInstruction }) return null
     return "${field.definingClass}->${field.name}:${field.type}"
 }
 
@@ -443,7 +433,7 @@ internal fun Method.mediaCaptionDirectSite(): MediaCaptionDirectSite? {
     if (call.opcode != Opcode.INVOKE_VIRTUAL && call.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return null
     val shape = sent.shape()
     if (shape.size != 4 || shape[1] != EDITOR_MESSAGE || shape[2] != NAVIGATION_TRIGGER || shape[3] != CAPTION_STRING) return null
-    val registers = call.captionRegisters()
+    val registers = call.invokeArgs()
     val media = (code[load.end] as OneRegisterInstruction).registerA
     if (registers.size != 5 || registers[4] != media) return null
     val message = registers[2]
@@ -468,7 +458,7 @@ internal fun Method.mediaCaptionDirectSite(): MediaCaptionDirectSite? {
     val list = (code[read] as OneRegisterInstruction).registerA
     val check = code[read + 1]
     if (check.opcode != Opcode.IF_EQZ || (check as OneRegisterInstruction).registerA != list) return null
-    if ((read + 1 until at).any { code[it].captionWrites(message) }) return null
+    if ((read + 1 until at).any { code[it].writesRegister(message) }) return null
     // The hook's read and call use the four-bit form.
     if (media > 15 || message > 15 || media == message) return null
     return MediaCaptionDirectSite(at, media, message, ((code[read] as ReferenceInstruction).reference as FieldReference).captionId(), flag)
@@ -600,7 +590,7 @@ internal fun Method.mediaCaptionResultSite(): MediaCaptionResultSite? {
     if (key + 7 >= code.size) return null
     val read = code[key + 1]
     if ((read.opcode != Opcode.INVOKE_VIRTUAL && read.opcode != Opcode.INVOKE_VIRTUAL_RANGE) || read.method()?.id() != PARCELABLE_EXTRA) return null
-    if (read.captionRegisters().getOrNull(1) != (code[key] as OneRegisterInstruction).registerA) return null
+    if (read.invokeArgs().getOrNull(1) != (code[key] as OneRegisterInstruction).registerA) return null
     if (code[key + 2].opcode != Opcode.MOVE_RESULT_OBJECT) return null
     val message = (code[key + 2] as OneRegisterInstruction).registerA
     val check = code[key + 3]
@@ -616,7 +606,7 @@ internal fun Method.mediaCaptionResultSite(): MediaCaptionResultSite? {
     val sent = call.method() ?: return null
     if (call.opcode != Opcode.INVOKE_VIRTUAL && call.opcode != Opcode.INVOKE_VIRTUAL_RANGE) return null
     if (sent.definingClass != definingClass || sent.returnType != "V" || sent.shape() != listOf(kind.type, EDITOR_MESSAGE)) return null
-    val registers = call.captionRegisters()
+    val registers = call.invokeArgs()
     if (registers.size != 3 || registers[1] != scratch || registers[2] != message || registers.distinct().size != 3) return null
     if (code[at + 2].opcode != Opcode.RETURN_VOID) return null
     val targets = jumpTargets()
@@ -737,7 +727,7 @@ internal fun Method.mediaCaptionChipSite(): String? {
 
 /** The handler in each plugin class that holds the composer's typed text. */
 internal fun findMediaCaptionChip(classes: Iterable<ClassDef>): List<Method> {
-    val byType = classes.associateBy { it.type }
+    val byType = classes.classesByType()
     return classes.filter { it.chipTextField { type -> byType[type] } != null }
         .flatMap { host -> host.methods.filter { it.mediaCaptionChipSite() != null } }
 }

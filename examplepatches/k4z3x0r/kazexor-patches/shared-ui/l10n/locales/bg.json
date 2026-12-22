@@ -116,7 +116,7 @@
   "about_installed": "Инсталирано",
   "about_changelog_heading": "Списък с промени",
   "about_oss_heading": "Отворен код и лиценз",
-  "about_oss_body": "Изградено върху Morphe Patcher (GPL-3.0). Aurora X0R Design System е оригинален UI двигател 100% без Root. Хранилище: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · GitHub проект и издания: %1$s",
   "lang_title": "Език и регион",
   "lang_subtitle": "%1$d проверени езика • Поддръжка на RTL",
   "lang_search_hint": "Търсене на език, писменост или код...",

@@ -123,6 +123,9 @@ public final class OfflineQueueActions {
     record Continuation(Selection selected, Object playbackSelection, Object request, int tailFrom,
                         @Nullable OfflinePlaybackArtwork.Retained artwork) {}
 
+    /** A reply that holds only the requested song, because its request names no saved list. */
+    record SongOnly(String videoId) {}
+
     public interface TailQueue {
         void rvxAppendReplayRows(List<?> rows);
     }
@@ -681,6 +684,29 @@ public final class OfflineQueueActions {
             if (reply.artwork() != null) reply.artwork().apply();
         }
         return same;
+    }
+
+    /**
+     * Whether the queue stays as it is for a reply that holds only the requested song. Music restores its last queue
+     * when it opens and asks again for the song it stopped on; offline that request gets the song alone, and the
+     * rows of that reply would replace every other song of the restored queue. Called under the native model's
+     * monitor.
+     */
+    static boolean keepsQueue(Object queue, SongOnly reply) {
+        if (!(queue instanceof Queue live)) return false;
+
+        boolean kept = playsAmongOthers(live, reply.videoId());
+        Logger.printDebug(() -> "OfflineQueueActions: song-only reply v=" + reply.videoId() + " queue size="
+                + live.rvxOfflineSize() + " cursor=" + live.rvxOfflineCursor() + (kept ? " kept" : " replaced"));
+        return kept;
+    }
+
+    /** Whether the queue has more than one song and the one it is on is {@code videoId}. */
+    static boolean playsAmongOthers(Queue live, String videoId) {
+        int size = live.rvxOfflineSize();
+        int cursor = live.rvxOfflineCursor();
+        return size > 1 && cursor >= 0 && cursor < size
+                && videoId.equals(live.rvxOfflineVideoId(live.rvxOfflineItem(cursor)));
     }
 
     static boolean sameRows(Queue live, List<?> expected, int cursor) {

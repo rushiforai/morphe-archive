@@ -37,6 +37,7 @@ import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
@@ -181,7 +182,7 @@ public final class LocketDraftController {
         }
         final Object captureVm = captureVmRef.get();
         if (captureVm == null) {
-            postToast(appCtx, "No active draft to save");
+            postToast(appCtx, LocketStrings.t("locket.no_active_draft_to_save"));
             return;
         }
         LocketDraftStore.init(appCtx);
@@ -189,12 +190,12 @@ public final class LocketDraftController {
             try {
                 Object state = readCaptureState(captureVm);
                 if (state == null) {
-                    postToast(appCtx, "No active draft to save");
+                    postToast(appCtx, LocketStrings.t("locket.no_active_draft_to_save"));
                     return;
                 }
                 Object draft = LocketDraftReflect.readField(state, "d");
                 if (draft == null) {
-                    postToast(appCtx, "No active draft to save");
+                    postToast(appCtx, LocketStrings.t("locket.no_active_draft_to_save"));
                     return;
                 }
                 Object imageObj = LocketDraftReflect.readField(draft, "c");
@@ -202,7 +203,7 @@ public final class LocketDraftController {
                 File imageFile = imageObj instanceof File ? (File) imageObj : null;
                 File videoFile = videoObj instanceof File ? (File) videoObj : null;
                 if (imageFile == null || !imageFile.isFile()) {
-                    postToast(appCtx, "No active draft to save");
+                    postToast(appCtx, LocketStrings.t("locket.no_active_draft_to_save"));
                     return;
                 }
 
@@ -218,17 +219,17 @@ public final class LocketDraftController {
                         LocketDraftStore.saveFilesSync(imageFile, videoFile, durationMs, "");
                 if (saved != null) {
                     postMain(() -> {
-                        Toast.makeText(appCtx, "Saved to drafts", Toast.LENGTH_SHORT)
+                        Toast.makeText(appCtx, LocketStrings.t("locket.saved_to_drafts"), Toast.LENGTH_SHORT)
                                 .show();
                         notifyStateChangeListener();
                         runQuietly(onDone);
                     });
                 } else {
-                    postToast(appCtx, "Could not save draft");
+                    postToast(appCtx, LocketStrings.t("locket.could_not_save_draft"));
                 }
             } catch (Throwable error) {
                 logWarn("Failed saving active composer draft", error);
-                postToast(appCtx, "Could not save draft");
+                postToast(appCtx, LocketStrings.t("locket.could_not_save_draft"));
             }
         });
     }
@@ -246,7 +247,7 @@ public final class LocketDraftController {
         }
         final Object captureVm = captureVmRef.get();
         if (captureVm == null) {
-            postToast(appCtx, "Open camera to load draft");
+            postToast(appCtx, LocketStrings.t("locket.open_camera_to_load_draft"));
             return;
         }
         LocketDraftStore.init(appCtx);
@@ -319,10 +320,10 @@ public final class LocketDraftController {
                 postMain(() -> {
                     if (!caption.isEmpty()) {
                         copyCaptionToClipboard(appCtx, caption);
-                        Toast.makeText(appCtx, "Draft loaded (caption copied)", Toast.LENGTH_SHORT)
+                        Toast.makeText(appCtx, LocketStrings.t("locket.draft_loaded_caption_copied"), Toast.LENGTH_SHORT)
                                 .show();
                     } else {
-                        Toast.makeText(appCtx, "Draft loaded", Toast.LENGTH_SHORT)
+                        Toast.makeText(appCtx, LocketStrings.t("locket.draft_loaded"), Toast.LENGTH_SHORT)
                                 .show();
                     }
                     notifyStateChangeListener();
@@ -331,7 +332,7 @@ public final class LocketDraftController {
             } catch (Throwable error) {
                 logWarn("Failed loading saved draft into composer", error);
                 LocketDraftReflect.deleteTreeQuietly(draftDir);
-                postToast(appCtx, "Couldn't load draft");
+                postToast(appCtx, LocketStrings.t("locket.couldn_t_load_draft"));
             }
         });
     }

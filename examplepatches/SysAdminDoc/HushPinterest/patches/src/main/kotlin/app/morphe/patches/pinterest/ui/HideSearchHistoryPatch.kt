@@ -7,11 +7,12 @@
 package app.morphe.patches.pinterest.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -66,7 +67,7 @@ internal class RecentSearchRows(val row: MutableClass, val bind: MutableMethod)
  * RecyclerView, which lays out a GONE child at its measured size, so hiding it takes a zero
  * measure as well. 14.40.0 gives the row no onMeasure of its own.
  */
-internal fun BytecodePatchContext.recentSearchRows(): RecentSearchRows {
+internal fun recentSearchRows(): RecentSearchRows {
     if (classDefByOrNull(TYPEAHEAD_ROW) == null) throw PatchException("$PATCH: no typing-screen row $TYPEAHEAD_ROW")
     val pill = classDefByOrNull(RECENT_SEARCH_PILL) ?: throw PatchException("$PATCH: no recent-search pill $RECENT_SEARCH_PILL")
     val row = mutableClassDefBy(TYPEAHEAD_ROW)
@@ -104,7 +105,7 @@ internal const val GESTALT_TEXT = "Lcom/pinterest/gestalt/text/GestaltText;"
  * on the page. Pinterest adds the block straight to a RecyclerView, so it folds by measure like the
  * cells do. 14.40.0 gives it no onMeasure of its own.
  */
-internal fun BytecodePatchContext.recentSearchBlock(): MutableClass {
+internal fun recentSearchBlock(): MutableClass {
     if (classDefByOrNull(RECENT_SEARCH_CELL) == null) throw PatchException("$PATCH: no recent-search cell $RECENT_SEARCH_CELL")
     val builders = mutableListOf<Method>()
     classDefForEach { owner ->
@@ -136,7 +137,7 @@ internal fun BytecodePatchContext.recentSearchBlock(): MutableClass {
  * The Search tab's page, the one fragment that reads the id of the landing list. It gets its root
  * view first thing in onViewCreated, which goes on to reuse both parameter registers.
  */
-private fun BytecodePatchContext.blankSearchPage() {
+private fun blankSearchPage() {
     val pages = mutableListOf<String>()
     classDefForEach { owner ->
         if (owner.methods.any { method -> method.fields().any { it.name == SEARCH_LANDING_ID && it.type == "I" } }) {
@@ -215,7 +216,7 @@ internal class SuggestionSite(val method: Method, val index: Int, val module: In
  * JSON object before reading it into its model, so the hook goes right after that cast and a yes
  * goes back to the iterator's hasNext, the way the loop's own goto does.
  */
-internal fun BytecodePatchContext.searchSuggestionSite(): SuggestionSite {
+internal fun searchSuggestionSite(): SuggestionSite {
     val parsers = mutableSetOf<String>()
     classDefForEach { owner ->
         for (method in owner.methods) {
@@ -254,12 +255,12 @@ internal fun BytecodePatchContext.searchSuggestionSite(): SuggestionSite {
     return SuggestionSite(method, next + 3, (taken as OneRegisterInstruction).registerA, hasNext)
 }
 
-internal fun BytecodePatchContext.hideSearchSuggestions() {
+internal fun hideSearchSuggestions() {
     val site = searchSuggestionSite()
     val answer = site.method.freeLocalsAt("$PATCH: the row parser", site.index, 1, highest = 255).single()
     val method = mutable(site.method)
     val m = site.module
-    method.addInstructionsWithLabels(site.index, """
+    method.addInstructions(site.index, """
         invoke-static/range { v$m .. v$m }, $SEARCH_SUGGESTION_HOOK
         move-result v$answer
         if-nez v$answer, :hush_next_module
@@ -273,7 +274,7 @@ private fun Instruction.loadsString(text: String) =
 
 /** Display-only: vendor search requests and account history are unchanged. */
 @Suppress("unused")
-val hideSearchHistoryPatch = bytecodePatch(
+val hideSearchHistoryPatch = patch(
     name = PATCH,
     description = "Hides your recent searches on the search screen of this phone. It doesn't delete your account's " +
         "search history. A second switch leaves only the search bar on the Search page, and a third hides the " +

@@ -11,7 +11,8 @@ import java.util.List;
 final class ChatFilterSuggestions {
     static List<ChatSearchRows.Item> build(Context activity, ChatFilters.DraftFilter draftFilter,
             String draftInputText, ChatQuery.FilterSpec draftSelections,
-            List<ChatPeople.Member> allRooms, List<ChatSearchIndex.SenderOption> allSenders, ChatNames names) {
+            List<ChatPeople.Member> allRooms, List<ChatSearchIndex.SenderOption> allSenders, ChatNames names,
+            java.util.Set<String> unread) {
         List<ChatSearchRows.Item> out = new ArrayList<>();
         String needle = ChatSearchIndex.fold(draftInputText);
 
@@ -38,9 +39,9 @@ final class ChatFilterSuggestions {
             for (String[] opt : ChatRoomFilter.OPTIONS) {
                 String label = activity.getString(string(activity, opt[1]));
                 ChatSelections only = ChatSelections.of(java.util.Collections.singleton(opt[0]));
-                int count = ChatRoomFilter.filter(allRooms, only).size();
+                int count = ChatRoomFilter.filter(allRooms, only, unread).size();
                 boolean chosen = draftSelections.kinds.contains(opt[0]);
-                if ((count > 0 || chosen) && (needle.isEmpty() || ChatSearchIndex.fold(label).contains(needle))) {
+                if ((count > 0 || chosen || ChatRoomFilter.UNREAD.equals(opt[0])) && (needle.isEmpty() || ChatSearchIndex.fold(label).contains(needle))) {
                     out.add(ChatSearchRows.Item.filterOption(opt[0], label,
                             activity.getResources().getQuantityString(
                                     ChatSearchUi.resource(activity, "plurals", ChatSearchUi.PREFIX + "chats"), count, count), opt[2], chosen));

@@ -24,9 +24,10 @@
 
 package me.toidicakhia.patches.locket.widget
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import me.toidicakhia.patches.locket.LocketCategories
@@ -40,7 +41,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val CUSTOM_WIDGET = "Lme/toidicakhia/extension/locket/widget/LocketCustomWidget;"
 
 @Suppress("unused")
-val locketCustomWidgetPatch = bytecodePatch(
+val locketCustomWidgetPatch = patch(
     name = "Custom home screen widget",
     description = "Hides captions, sender avatar, badges/streak, or decorative frames on the " +
         "home-screen widget, and optionally adds a frosted privacy blur. Configure in Locket Extra.",

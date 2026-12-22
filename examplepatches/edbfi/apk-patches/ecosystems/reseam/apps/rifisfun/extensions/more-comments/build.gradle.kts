@@ -2,5 +2,6 @@
 
 dependencies {
     compileOnly(project(":shared:behaviour-reddit-api"))
-    testImplementation(project(":shared:behaviour-reddit-api"))
+    compileOnly(project(":shared:runtime-net-http"))
+    compileOnly(project(":shared:runtime-reddit-api"))
 }

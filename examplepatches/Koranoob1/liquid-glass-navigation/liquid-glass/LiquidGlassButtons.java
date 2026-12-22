@@ -33,6 +33,8 @@ public final class LiquidGlassButtons {
 
     public static boolean isPatchIncluded() { return false; } // Patched by optional feature.
 
+    private static final boolean TOOLBAR_CIRCLES_DISABLED = true;
+
     public static void onToolbarButton(String enumName, View parent, ImageView icon) {
         if (!isPatchIncluded() || parent == null || icon == null) return;
         // Exclude avatars, navigation/back arrows, logos and unknown action types.
@@ -51,6 +53,9 @@ public final class LiquidGlassButtons {
     public static void styleToolbar(View view) { styleToolbar(view, view); }
 
     private static void styleToolbar(View view, View icon) {
+        // V12.20: app toolbar circles removed at the user's request (they looked heavy and
+        // crowded). Shorts action and Shorts top bar circles are unchanged.
+        if (TOOLBAR_CIRCLES_DISABLED) return;
         if (!isPatchIncluded() || view == null) return;
         // The native renderer can finish setting its background after the icon hook.
         // One posted retry, not a frame loop.

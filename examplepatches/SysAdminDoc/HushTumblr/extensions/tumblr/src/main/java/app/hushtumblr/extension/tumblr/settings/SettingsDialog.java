@@ -147,6 +147,7 @@ public final class SettingsDialog extends DialogFragment {
     private CharSequence mountedSubtitle;
     private boolean mountedHome = true;
     private String mountedQuery = "";
+    private boolean riskNoticeDismissed;
     private int mountedResults = -1;
     private final Runnable retryMount = () -> {
         retryScheduled = false;
@@ -510,7 +511,7 @@ public final class SettingsDialog extends DialogFragment {
         pageSubtitle.setText(versionLine());
         boolean main = home && query.isEmpty();
         headerScroll.setVisibility(main ? View.VISIBLE : View.GONE);
-        riskNotice.setVisibility(main && !SettingsNavigation.RISK_NOTICE_DISMISSED.get() ? View.VISIBLE : View.GONE);
+        riskNotice.setVisibility(main && !isRiskNoticeDismissed() ? View.VISIBLE : View.GONE);
         applyHeaderLayout();
         if (getDialog() != null && getDialog().getWindow() != null) getDialog().getWindow().setTitle(title);
         searchBox.setVisibility(View.VISIBLE);
@@ -560,7 +561,7 @@ public final class SettingsDialog extends DialogFragment {
         pageSubtitle.setVisibility(compactHeader || pageSubtitle.length() == 0 ? View.GONE : View.VISIBLE);
         if (compactHeader) riskNotice.setVisibility(View.GONE);
         else if (!mountFailed && mountedHome && mountedQuery.isEmpty()) {
-            riskNotice.setVisibility(SettingsNavigation.RISK_NOTICE_DISMISSED.get() ? View.GONE : View.VISIBLE);
+            riskNotice.setVisibility(isRiskNoticeDismissed() ? View.GONE : View.VISIBLE);
         }
     }
 
@@ -644,12 +645,17 @@ public final class SettingsDialog extends DialogFragment {
         return card;
     }
 
+    private boolean isRiskNoticeDismissed() {
+        return riskNoticeDismissed || SettingsNavigation.RISK_NOTICE_DISMISSED.get();
+    }
+
     /** Got it: the notice goes now and stays gone; Search moves up under the header. */
     void dismissRiskNotice() {
-        SettingsNavigation.RISK_NOTICE_DISMISSED.save(true);
+        riskNoticeDismissed = true;
         riskNotice.setVisibility(View.GONE);
         // The keys and a screen reader go on to Search, which now sits where the notice was.
         if (riskNotice.hasFocus() || !search.isInTouchMode()) search.requestFocus();
+        HushTumblrPreferenceFragment.submitEdit(() -> SettingsNavigation.RISK_NOTICE_DISMISSED.save(true));
     }
 
     /** Tells a screen reader [view] is a button. */

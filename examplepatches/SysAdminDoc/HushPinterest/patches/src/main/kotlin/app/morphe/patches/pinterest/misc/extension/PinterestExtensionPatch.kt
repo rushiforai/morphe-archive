@@ -17,7 +17,8 @@ package app.morphe.patches.pinterest.misc.extension
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.misc.extension.EXTENSION_CLASS_DESCRIPTOR
 import app.morphe.patches.shared.misc.extension.sharedExtensionPatch
 import app.morphe.util.superclassChain
@@ -33,7 +34,7 @@ internal const val PINTEREST_APPLICATION = "Lcom/pinterest/ReleaseHiltApplicatio
  * settings, the pause switch and safe mode all read preferences through that context before any
  * hook asks for a switch.
  */
-val pinterestExtensionPatch = bytecodePatch {
+val pinterestExtensionPatch = patch {
     dependsOn(sharedExtensionPatch(extensionName = "pinterest"))
 
     execute {

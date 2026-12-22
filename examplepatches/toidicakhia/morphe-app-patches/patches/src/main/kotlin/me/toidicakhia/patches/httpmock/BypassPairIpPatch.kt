@@ -1,11 +1,12 @@
 package me.toidicakhia.patches.httpmock
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.Constants.HTTPMOCK_COMPATIBILITY
 import me.toidicakhia.patches.shared.bypassPairIpLicenseClient
 
 @Suppress("unused")
-val bypassPairIpPatch = bytecodePatch(
+val bypassPairIpPatch = patch(
     name = "Bypass PairIP",
     description = "Bypasses the PairIP license check and security-check dialog so the repacked app starts without its signature and installer checks.",
     default = true,

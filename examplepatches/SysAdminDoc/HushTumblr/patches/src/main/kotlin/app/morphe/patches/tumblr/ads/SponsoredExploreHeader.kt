@@ -5,7 +5,7 @@
  */
 package app.morphe.patches.tumblr.ads
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -23,8 +23,9 @@ import app.morphe.patches.tumblr.lookup.strings
 import app.morphe.patches.tumblr.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.tumblr.misc.extension.freeLocalsAt
 import app.morphe.patches.tumblr.misc.extension.patchLog
+import app.morphe.util.branchTarget
+import app.morphe.util.endsFlow
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
@@ -68,7 +69,7 @@ internal fun BytecodePatchContext.hideSponsoredExploreHeader(patch: String): Boo
         patchLog.warning("${refused.message}, so Explore's sponsored header stays")
         return false
     }
-    site.method.addInstructionsWithLabels(
+    site.method.addInstructions(
         site.at,
         """
             invoke-static { v${site.response} }, $EXPLORE_HEADER_HOOK
@@ -112,7 +113,7 @@ internal fun BytecodePatchContext.resolveExploreHeader(patch: String): ExploreHe
         exit != null && body[exit].opcode in GOTOS,
         "Explore's header method no longer jumps to its end after drawing the header",
     )
-    val done = method.jumpTarget(exit!!)
+    val done = method.branchTarget(exit!!)
     requireShape(
         patch,
         done in (exit + 1) until body.size - 1 && body[done].opcode == Opcode.SGET_OBJECT &&
@@ -136,14 +137,3 @@ internal fun BytecodePatchContext.resolveExploreHeader(patch: String): ExploreHe
 
 private fun Instruction.castsTo(type: String): Boolean =
     opcode == Opcode.CHECK_CAST && ((this as? ReferenceInstruction)?.reference as? TypeReference)?.type == type
-
-private fun Instruction.endsFlow(): Boolean =
-    opcode == Opcode.RETURN_VOID || opcode == Opcode.RETURN || opcode == Opcode.RETURN_WIDE ||
-        opcode == Opcode.RETURN_OBJECT || opcode == Opcode.THROW
-
-/** The index of the instruction the branch at [index] jumps to. */
-private fun Method.jumpTarget(index: Int): Int {
-    val body = instructionList()
-    val addresses = body.runningFold(0) { address, instruction -> address + instruction.codeUnits }
-    return addresses.indexOf(addresses[index] + (body[index] as OffsetInstruction).codeOffset)
-}

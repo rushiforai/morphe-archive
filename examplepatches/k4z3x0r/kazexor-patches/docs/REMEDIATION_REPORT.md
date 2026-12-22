@@ -1,5 +1,7 @@
 # KazeXor Patches — End-to-End Remediation Report
 
+> 2026-12-20 · See [component notices](MORPHE_NOTICES.md) and the [Locket review](LOCKET_PROVENANCE.md) for the current scope. Earlier assessments do not establish release clearance.
+
 > **Date:** 2026-12-18 · **Remediation Branch:** `remediation/full-repo-audit-cleanup` · **Pre-Remediation Backup Branch:** `backup/pre-remediation-dev-6b518e94` (`6b518e94`)
 
 ## 1. Before vs. After Metrics

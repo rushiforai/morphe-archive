@@ -1,3 +1,9 @@
+## [1.8.7](https://github.com/richomeless/x-swipe-patch/compare/v1.8.6...v1.8.7) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Unlock app icons and Ambient mode fixes, bundle is X-only now ([dc28f7d](https://github.com/richomeless/x-swipe-patch/commit/dc28f7da9c270c6d3f36708881b13cd4a737abea))
+
 ## [1.8.6](https://github.com/richomeless/x-swipe-patch/compare/v1.8.5...v1.8.6) (2026-12-20)
 
 ### 🐛 Bug Fixes

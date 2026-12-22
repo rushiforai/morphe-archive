@@ -36,8 +36,12 @@ public final class TweakboxSettings {
                 SignedOutCommunity.attach(screen, view);
                 SignedOutProfile.attach(screen, view);
             }
-            if (TweakboxNetwork.recoveryInstalled() && (ExtraFeatures.read(ExtraFeatures.RECOVER_PROFILES)
-                    || CommunityPages.enabled())) FeedCalendar.bind(view);
+            // The filter sheets open their pickers and calendar over this Activity, whatever else is on.
+            if (TweakboxNetwork.recoveryInstalled() && (ExtraFeatures.read(ExtraFeatures.FEED_FILTERS)
+                    || ExtraFeatures.read(ExtraFeatures.COMMENT_FILTERS)
+                    || ExtraFeatures.read(ExtraFeatures.RECOVER_PROFILES) || CommunityPages.enabled())) {
+                FeedCalendar.bind(view);
+            }
             if (USER_SETTINGS_SCREEN.equals(screen.getClass().getName())) {
                 settings = new WeakReference<>(SignedOutEntry.findActivity(view.getContext()));
             }

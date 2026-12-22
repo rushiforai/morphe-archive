@@ -33,6 +33,9 @@ private const val WEAK = "Ljava/lang/ref/WeakReference;"
 private const val PASTE_RESULT_MAKER = "LX/5Rz;->A00(Landroid/content/Intent;II)$ACTIVITY_RESULT_EVENT"
 
 internal const val SYNTHETIC_PASTE_LISTENER = "$PASTE_LISTENER->EP3(Landroid/view/View;$PASTE_PAYLOAD)$PASTE_PAYLOAD"
+private const val PASTE_KEYBOARD_CLASS = "LX/AML;"
+internal const val SYNTHETIC_PASTE_KEYBOARD =
+    "$PASTE_KEYBOARD_CLASS->onCommitContent(Landroidx/core/view/inputmethod/InputContentInfoCompat;ILandroid/os/Bundle;)Z"
 private const val SYNTHETIC_PASTE_FIELD = "$PASTE_PAYLOAD->A00:$PASTE_HOLDER"
 private const val SYNTHETIC_PASTE_GETTER = "$PASTE_HOLDER->BBc()$PASTE_CLIP"
 private const val SYNTHETIC_PASTE_RESULT = "$PASTE_CHAT->onActivityResult(IILandroid/content/Intent;)V"
@@ -91,9 +94,23 @@ private fun pasteChatClass(original: String? = CHAT_FRAGMENT_NAME, result: Strin
         result?.let { pasteResultMethod(it) },
     ), original)
 
+/** The msys composer's keyboard image-commit listener (#180, #394). */
+private fun pasteKeyboardClass(
+    id: String = SYNTHETIC_PASTE_KEYBOARD,
+    body: String = """
+        invoke-static {p1}, LX/ZGV;->A10(Ljava/lang/Object;)V
+        new-instance v0, Lcom/facebook/xapp/messaging/composer/sticker/maker/event/StickerMakerMaybeConvertAndSendEvent;
+        invoke-direct {v0}, Ljava/lang/Object;-><init>()V
+        const/4 v0, 0x1
+        return v0
+    """.trimIndent(),
+    registers: Int = 6,
+    interfaces: List<String> = listOf("Landroidx/core/view/inputmethod/InputConnectionCompat\$OnCommitContentListener;"),
+) = fixtureClass(PASTE_KEYBOARD_CLASS, listOf(fixtureMethod(id, body, registers = registers)), interfaces = interfaces)
+
 /** Paste a photo into the chat's own classes: the text input that builds the listener, the listener and its payload. */
 internal fun pastePhotoFixture(vararg replace: MutableClass): List<MutableClass> {
-    val classes = listOf(pasteInputClass(), pasteListenerClass(), pastePayloadClass())
+    val classes = listOf(pasteInputClass(), pasteListenerClass(), pastePayloadClass(), pasteKeyboardClass())
     return classes.filter { cls -> replace.none { it.type == cls.type } } + replace
 }
 
@@ -222,6 +239,46 @@ class PastePhotoTest {
         assertEquals(before, listener.code())
     }
 
+    @Test fun theKeyboardCommitListenerAsksTheExtensionBeforeMessengerTurnsItIntoASticker() {
+        val found = mirroredControls(fixture()).getValue(PASTE_PHOTO_KEYBOARD)
+        assertEquals(listOf(SYNTHETIC_PASTE_KEYBOARD), found.map { it.hookId() })
+        validateControls(mapOf(PASTE_PHOTO_KEYBOARD to found), setOf(PASTE_PHOTO_KEYBOARD))
+
+        val method = MutableMethod(pasteKeyboardClass().methods.single())
+        val before = method.code()
+        injectControl(PASTE_PHOTO, mapOf(PASTE_PHOTO_KEYBOARD to listOf(method)))
+        val code = method.code()
+        assertEquals(before.size + 5, code.size)
+        assertEquals(KEYBOARD_COMMITTED_CALL, method.reference(0))
+        assertEquals(listOf(3, 4), (code[0] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) })
+        assertEquals(Opcode.MOVE_RESULT, code[1].opcode)
+        assertEquals(Opcode.IF_EQZ, code[2].opcode)
+        assertEquals(5, code.branchTarget(2))
+        assertEquals(Opcode.CONST_4, code[3].opcode)
+        assertEquals(Opcode.RETURN, code[4].opcode)
+        assertEquals(before, code.drop(5))
+
+        // Unrelated OnCommitContentListener or missing free local is ignored and fails validation.
+        val unrelated = pasteKeyboardClass(body = "const/4 v0, 0x0\nreturn v0")
+        assertTrue(mirroredControls(fixture(unrelated)).getValue(PASTE_PHOTO_KEYBOARD).isEmpty())
+        val starved = pasteKeyboardClass(body = "new-instance p0, Lcom/facebook/xapp/messaging/composer/sticker/maker/event/StickerMakerMaybeConvertAndSendEvent;\nreturn p2", registers = 4)
+        assertTrue(mirroredControls(fixture(starved)).getValue(PASTE_PHOTO_KEYBOARD).isEmpty())
+        val switched = pasteKeyboardClass(body = """
+            sparse-switch p2, :sw
+            new-instance v0, Lcom/facebook/xapp/messaging/composer/sticker/maker/event/StickerMakerMaybeConvertAndSendEvent;
+            const/4 v0, 0x1
+            return v0
+            :sw
+            .sparse-switch
+                0x1 -> :case1
+            .end sparse-switch
+            :case1
+            const/4 v0, 0x0
+            return v0
+        """.trimIndent())
+        assertTrue(mirroredControls(fixture(switched)).getValue(PASTE_PHOTO_KEYBOARD).isEmpty())
+    }
+
     @Test fun everySupportedBuildRoutesAPastedPhotoThroughTheChat() {
         val root = System.getenv("HUSH_NATIVE_FIXTURES")
         assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
@@ -236,25 +293,35 @@ class PastePhotoTest {
             val dex = DexFileFactory.loadDexContainer(apk.toFile(), Opcodes.forApi(35))
             val classes = dex.dexEntryNames.flatMap { dex.getEntry(it)!!.dexFile.classes }
             val hooks = findPastePhoto(classes)
-            recorded[code] = activeProfile.hooks.getValue(PASTE_PHOTO)
-            found[code] = hooks.map { it.hookId() }.toSet()
+            val keyboardHooks = findPastePhotoKeyboard(classes)
+            recorded[code] = activeProfile.hooks.getValue(PASTE_PHOTO) + activeProfile.hooks.getValue(PASTE_PHOTO_KEYBOARD)
+            found[code] = (hooks + keyboardHooks).map { it.hookId() }.toSet()
             // A build whose route moved is named by the comparison at the end, instead of this one stopping the run.
             if (found[code] != recorded[code]) continue
-            validateControls(mapOf(PASTE_PHOTO to hooks), setOf(PASTE_PHOTO))
+            validateControls(mapOf(PASTE_PHOTO to hooks, PASTE_PHOTO_KEYBOARD to keyboardHooks), setOf(PASTE_PHOTO, PASTE_PHOTO_KEYBOARD))
             val route = pasteRoute!!
             assertEquals(setOf(route.listener, route.chat), hooks.map { it.hookId() }.toSet(), code)
+            assertEquals(1, keyboardHooks.size, code)
             // The photo goes in through the chat's own result handler, so that handler is on the chat too.
             assertEquals(route.chat.substringBefore("->"), route.result.substringBefore("->"), code)
             // The chat hook is the one Jump to a message takes, on the same fragment.
             assertEquals(activeProfile.hooks.getValue(CHAT_JUMP), setOf(route.chat), code)
             val methods = hooks.map { MutableMethod(it) }
+            val keyboardMethods = keyboardHooks.map { MutableMethod(it) }
             val befores = methods.map { it.code() }
-            injectControl(PASTE_PHOTO, mapOf(PASTE_PHOTO to methods))
+            val keyboardBefores = keyboardMethods.map { it.code() }
+            injectControl(PASTE_PHOTO, mapOf(PASTE_PHOTO to methods, PASTE_PHOTO_KEYBOARD to keyboardMethods))
             for ((method, before) in methods.zip(befores)) {
                 val after = method.code()
                 assertTrue(after.size > before.size, "$code ${method.hookId()}")
                 assertEquals(1, after.count { it is ReferenceInstruction &&
                     it.reference.toString() in setOf(PASTED_PHOTO_CALL, PASTE_CHAT_CALL) }, "$code ${method.hookId()}")
+            }
+            for ((method, before) in keyboardMethods.zip(keyboardBefores)) {
+                val after = method.code()
+                assertEquals(before.size + 5, after.size, "$code ${method.hookId()}")
+                assertEquals(1, after.count { it is ReferenceInstruction && it.reference.toString() == KEYBOARD_COMMITTED_CALL },
+                    "$code ${method.hookId()}")
             }
         }
         assertEquals(recorded, found)

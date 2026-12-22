@@ -14,6 +14,13 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.tumblr.lookup.hasShape
+import app.morphe.patches.tumblr.lookup.instructionList
+import app.morphe.patches.tumblr.lookup.methodRef
+import app.morphe.patches.tumblr.lookup.only
+import app.morphe.patches.tumblr.lookup.sameAs
+import app.morphe.patches.tumblr.lookup.stringRef
+import app.morphe.patches.tumblr.lookup.strings
 import app.morphe.patches.tumblr.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.tumblr.misc.extension.enableCapability
 import app.morphe.patches.tumblr.misc.extension.enableStatus
@@ -30,14 +37,12 @@ import app.morphe.util.RegisterKind
 import app.morphe.util.RegisterKinds
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.namedRegisters
+import app.morphe.util.straight
 import app.morphe.util.writesRegister
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 
 private const val PATCH = "Fix push notifications"
@@ -110,21 +115,21 @@ internal fun BytecodePatchContext.resolveFirebaseHeader(): FirebaseHeaderPlan {
     val header = classDefByStrings("X-Android-Cert").filter { !it.type.startsWith(EXTENSION_ROOT) }
         .flatMap { it.methods }.filter { method ->
             method.hasShape(listOf(URL, STRING), HTTP) && FIREBASE_HEADER_TEXTS.all { it in method.strings() }
-        }.unique("Firebase's request header builder")
+        }.only(PATCH, "Firebase's request header builder")
     shape(!AccessFlags.STATIC.isSet(header.accessFlags), "Firebase's request header builder lost its receiver")
     val owner = classDefByOrNull(header.definingClass) ?: throw PatchException("$PATCH: no ${header.definingClass}")
     val address = owner.methods.filter {
         it.hasShape(listOf(STRING), URL) && FIREBASE_INSTALLATIONS_HOST in it.strings()
-    }.unique("Firebase's request URL factory")
+    }.only(PATCH, "Firebase's request URL factory")
     val fingerprint = owner.methods.filter {
         it.hasShape(emptyList(), STRING) && FIREBASE_FINGERPRINT_TEXT in it.strings()
-    }.unique("Firebase's certificate fingerprint method")
+    }.only(PATCH, "Firebase's certificate fingerprint method")
 
     val requests = linkedMapOf<FirebaseRequest, Method>()
     classDefForEach { candidate ->
         if (candidate.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
         for (caller in candidate.methods) {
-            if (caller.instructions().none { it.call()?.same(header) == true }) continue
+            if (caller.instructionList().none { it.methodRef()?.sameAs(header) == true }) continue
             val strings = caller.strings()
             // Firebase formats each path from a template, "projects/%s/installations" and so on.
             val role = when {
@@ -136,16 +141,16 @@ internal fun BytecodePatchContext.resolveFirebaseHeader(): FirebaseHeaderPlan {
                     "refuses before any edit")
             }
             shape(requests.put(role, caller) == null, "more than one Firebase $role request")
-            shape(caller.instructions().any { it.call()?.same(address) == true },
+            shape(caller.instructionList().any { it.methodRef()?.sameAs(address) == true },
                 "the Firebase $role request doesn't build its address with Firebase's URL factory")
         }
     }
     shape(FirebaseRequest.CREATE in requests && FirebaseRequest.TOKEN in requests,
         "the Installations sign-up or token request no longer goes through the header builder")
 
-    val method = mutableClassDefBy(header.definingClass).methods.single { it.same(header) }
-    val body = method.instructions()
-    val literal = body.indices.filter { body[it].string() == "X-Android-Cert" }.unique("certificate header name")
+    val method = mutableClassDefBy(header.definingClass).methods.single { it.sameAs(header) }
+    val body = method.instructionList()
+    val literal = body.indices.filter { body[it].stringRef() == "X-Android-Cert" }.only(PATCH, "certificate header name")
     // The name, then the builder's own fingerprint method on its receiver, its answer, and the write.
     val sink = literal + 3
     val operands = body.getOrNull(sink)?.namedRegisters().orEmpty()
@@ -154,7 +159,7 @@ internal fun BytecodePatchContext.resolveFirebaseHeader(): FirebaseHeaderPlan {
         operands.size == 3 && operands.distinct().size == 3 && operands.all { it in 0..15 } &&
         body[literal].namedRegisters() == listOf(operands[1]) && body.getOrNull(sink)?.isHeaderWrite() == true &&
         value != null && value.opcode in setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_VIRTUAL) &&
-        value.call()?.same(fingerprint) == true && value.namedRegisters().size == 1 &&
+        value.methodRef()?.sameAs(fingerprint) == true && value.namedRegisters().size == 1 &&
         body[literal + 2].opcode == Opcode.MOVE_RESULT_OBJECT && body[literal + 2].namedRegisters() == listOf(operands[2]),
         "the certificate header no longer takes the builder's own fingerprint straight into one header write")
     val flow = ControlFlow.of(method)
@@ -162,7 +167,7 @@ internal fun BytecodePatchContext.resolveFirebaseHeader(): FirebaseHeaderPlan {
         "a path reaches the certificate header write without its name and fingerprint")
     // The hook only answers a request that already names Tumblr's package, so Firebase has to
     // write X-Android-Package to the same connection, in a straight run, on every path before.
-    val packageName = body.indices.filter { body[it].string() == "X-Android-Package" }.unique("package header name")
+    val packageName = body.indices.filter { body[it].stringRef() == "X-Android-Package" }.only(PATCH, "package header name")
     val packageWrite = (packageName + 1 until literal).firstOrNull { body[it].isHeaderWrite() } ?: -1
     val packageOperands = body.getOrNull(packageWrite)?.namedRegisters().orEmpty()
     val nameRegister = body[packageName].namedRegisters().singleOrNull()
@@ -175,7 +180,7 @@ internal fun BytecodePatchContext.resolveFirebaseHeader(): FirebaseHeaderPlan {
         (minOf(valueEnd - 1, packageName) + 1..packageWrite).all { flow.straight(it) },
         "the package header no longer goes into the same connection first")
     shape(body[valueEnd - 1].opcode == Opcode.INVOKE_VIRTUAL &&
-        body[valueEnd - 1].call()?.toString() == "Landroid/content/Context;->getPackageName()Ljava/lang/String;" &&
+        body[valueEnd - 1].methodRef()?.toString() == "Landroid/content/Context;->getPackageName()Ljava/lang/String;" &&
         body[valueEnd].opcode == Opcode.MOVE_RESULT_OBJECT &&
         body[valueEnd].namedRegisters() == listOf(packageOperands[2]) &&
         (valueEnd + 1 until packageWrite).none { writesRegister(body[it], packageOperands[2]) },
@@ -190,12 +195,11 @@ internal fun BytecodePatchContext.resolveFirebaseHeader(): FirebaseHeaderPlan {
     // The API key header comes right after, with the method's own key parameter, then the connection is returned.
     val apiKey = body.getOrNull(sink + 1)
     val apiOperands = body.getOrNull(sink + 2)?.namedRegisters().orEmpty()
-    shape(apiKey?.string() == "x-goog-api-key" && apiKey.opcode in setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO) &&
+    shape(apiKey?.stringRef() == "x-goog-api-key" && apiKey.opcode in setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO) &&
         apiOperands.size == 3 && apiOperands.distinct().size == 3 && apiKey.namedRegisters() == listOf(apiOperands[1]) &&
         body.getOrNull(sink + 2)?.isHeaderWrite() == true && apiOperands[0] == operands[0] &&
         apiOperands[2] == method.implementation!!.registerCount - 1 &&
-        flow.normal.indices.all { at -> sink + 2 !in flow.normal[at] || at == sink + 1 } &&
-        flow.exceptional.none { sink + 2 in it } &&
+        flow.straight(sink + 2) &&
         body.getOrNull(sink + 3)?.opcode == Opcode.RETURN_OBJECT && body.getOrNull(sink + 3)?.namedRegisters() == listOf(operands[0]),
         "the certificate header is no longer followed by the API key header and the connection's return")
     val hooks = classDefByOrNull(PUSH_NOTIFICATIONS)?.methods?.filter { hook ->
@@ -220,10 +224,6 @@ internal fun BytecodePatchContext.requireExtensionCertificate() {
         throw PatchException("$PATCH: the extension doesn't answer with Tumblr's certificate fingerprint")
     }
 }
-
-/** [at] is entered only by falling through from the instruction before it. */
-private fun ControlFlow.straight(at: Int) = at > 0 && at in normal[at - 1] &&
-    normal.indices.none { from -> from != at - 1 && at in normal[from] } && exceptional.none { at in it }
 
 /** Some path from the entry reaches [target] without [avoiding] completing; a write that throws adds nothing. */
 private fun ControlFlow.reaches(target: Int, avoiding: Int): Boolean {
@@ -255,21 +255,9 @@ private fun ControlFlow.writesOnTheWay(from: Int, to: Int, register: Int): Boole
     return false
 }
 
-private fun Instruction.isHeaderWrite() = opcode == Opcode.INVOKE_VIRTUAL && call()?.let {
+private fun Instruction.isHeaderWrite() = opcode == Opcode.INVOKE_VIRTUAL && methodRef()?.let {
     it.definingClass in setOf(CONNECTION, HTTP) && it.name == "addRequestProperty" && it.hasShape(listOf(STRING, STRING), "V")
 } == true
-private fun Method.instructions(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
-private fun Method.strings() = instructions().mapNotNull { it.string() }.toSet()
-private fun Instruction.string() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-private fun Instruction.call() = (this as? ReferenceInstruction)?.reference as? MethodReference
-private fun MethodReference.hasShape(parameters: List<String>, result: String) =
-    parameterTypes.map(CharSequence::toString) == parameters && returnType == result
-private fun MethodReference.same(other: MethodReference) = definingClass == other.definingClass && name == other.name &&
-    parameterTypes.map(CharSequence::toString) == other.parameterTypes.map(CharSequence::toString) && returnType == other.returnType
 private fun shape(valid: Boolean, reason: String) {
     if (!valid) throw PatchException("$PATCH: $reason; refuses before any edit")
-}
-private fun <T> List<T>.unique(what: String): T {
-    shape(size == 1, "$what has $size matches")
-    return single()
 }

@@ -29,6 +29,9 @@ public final class CarInfoCard {
         void onCarInfoButton();
 
         void onCarInfoClose();
+
+        /** Its split button: show the music card too, the two at a time (owner, 2026-12-20). */
+        void onCarInfoSplit();
     }
 
     private static final long READ_MS = 2_000;
@@ -45,7 +48,7 @@ public final class CarInfoCard {
     private final Runnable read = this::read;
     private CardModule module;
     private View view;
-    private boolean loading, active, reading, again, compact;
+    private boolean loading, active, reading, again, compact, canSplit;
     /**
      * BYD Destroyer Services 1.4.10 or newer says when the gear, lights, doors or windows change (it listens to the car
      * while this card reads it): read again at once instead of on the next 2-second reading (owner, 2026-12-19).
@@ -67,6 +70,27 @@ public final class CarInfoCard {
         this.context = context;
         this.preferences = preferences;
         this.host = host;
+    }
+
+    /**
+     * Google Sans for every card (owner, 2026-12-21): loads the card module on the worker and gives its fonts (400, 500,
+     * 700) to [done] on the main thread; nothing if they can't be loaded (the cards keep Maps' font).
+     */
+    public static void loadFonts(Context context, java.util.function.Consumer<android.graphics.Typeface[]> done) {
+        final Context app = context.getApplicationContext();
+        worker.execute(() -> {
+            try {
+                CardModule m = CardModule.load(app);
+                final android.graphics.Typeface[] fonts = {m.googleSans(400), m.googleSans(500), m.googleSans(700)};
+                if (fonts[0] == null || fonts[1] == null || fonts[2] == null) {
+                    Log.w(CarInfo.TAG, "Google Sans not in the card module");
+                    return;
+                }
+                new Handler(Looper.getMainLooper()).post(() -> done.accept(fonts));
+            } catch (Throwable error) {
+                Log.w(CarInfo.TAG, "could not load Google Sans", error);
+            }
+        });
     }
 
     /** Loads the page, once; {@link Host#onCarInfoReady} follows. If it can't load, the card stays as without it. */
@@ -98,6 +122,7 @@ public final class CarInfoCard {
     private void onAction(String action) {
         host.onCarInfoButton();
         if ("close".equals(action)) host.onCarInfoClose();
+        else if ("split".equals(action)) host.onCarInfoSplit();
         else if ("open".equals(action)) CarInfo.openApp(context);
         else if ("allow".equals(action)) worker.execute(() -> CarInfo.requestAccess(context));
     }
@@ -116,11 +141,26 @@ public final class CarInfoCard {
         if (on) read();
     }
 
-    public void setCompact(boolean on) {
-        if (compact == on) return;
-        compact = on;
+    /** Whether its split button shows (a song plays and the music card isn't shown with it yet). */
+    public void setCanSplit(boolean on) {
+        if (canSplit == on) return;
+        canSplit = on;
         show();
     }
+
+    public void setCompact(boolean on) {
+        setSize(on ? "third" : "full");
+    }
+
+    /** The card's size (owner, 2026-12-21): "third", "two_thirds" or "full" of the card's full height. */
+    public void setSize(String to) {
+        if (to.equals(size)) return;
+        size = to;
+        compact = "third".equals(to);
+        show();
+    }
+
+    private String size = "full";
 
     /** The font of Maps' own text, which the music card uses too. */
     public void setFont(Typeface regular, Typeface medium) {
@@ -152,6 +192,22 @@ public final class CarInfoCard {
         return dark ? 0xFF1E1F25 : 0xFFEEEDF4;
     }
 
+    /** The battery's percent from the last reading, -1 without one (the closed tab, owner 2026-12-21). */
+    public int battery() {
+        return level("battery");
+    }
+
+    /** The fuel's percent from the last reading, -1 without one. */
+    public int fuel() {
+        return level("fuel");
+    }
+
+    private int level(String key) {
+        Bundle car = values == null ? null : values.getBundle("car");
+        if (car == null || !car.containsKey(key)) return -1;
+        return car.getInt(key, -1);
+    }
+
     public boolean dark() {
         return (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
@@ -178,12 +234,44 @@ public final class CarInfoCard {
         });
     }
 
+    /** The icon drawn for each look: [0] by day, [1] at night. */
+    private final android.graphics.Bitmap[] appIcons = new android.graphics.Bitmap[2];
+
+    /**
+     * BYD Destroyer Services' steering wheel for the card's top row (owner, 2026-12-21: like the music card's app icon;
+     * a vector that follows dark mode, no tile behind it): Services' own one-colour icon (drawable ic_mono), in the
+     * card's text colour, dark by day and white at night, the wheel about 30 dp across in a 32 dp square. An older
+     * Services without it: its launcher icon. Null without the app.
+     */
+    private android.graphics.Bitmap appIcon() {
+        int look = dark() ? 1 : 0;
+        if (appIcons[look] != null) return appIcons[look];
+        try {
+            Context c = view.getContext();
+            float density = c.getResources().getDisplayMetrics().density;
+            int size = Math.round(32 * density);
+            android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas canvas = new android.graphics.Canvas(b);
+            android.graphics.drawable.Drawable d = c.getPackageManager().getApplicationIcon(CarInfo.SERVICES);
+            d.setBounds(0, 0, size, size);
+            d.draw(canvas);
+            appIcons[look] = b;
+        } catch (Throwable t) {
+            return null;
+        }
+        return appIcons[look];
+    }
+
     private void show() {
         if (view == null || module == null) return;
         try {
             Bundle all = new Bundle(values);
             all.putBoolean("dark", dark());
             all.putBoolean("compact", compact);
+            all.putString("size", size);
+            all.putBoolean("can_split", canSplit);
+            android.graphics.Bitmap icon = appIcon();
+            if (icon != null) all.putParcelable("app_icon", icon);
             Bundle info = values.getBundle("info");
             if (Destroyer05.is(info)) all.putBundle("destroyer05", Destroyer05.values(preferences, info));
             module.update(view, all);

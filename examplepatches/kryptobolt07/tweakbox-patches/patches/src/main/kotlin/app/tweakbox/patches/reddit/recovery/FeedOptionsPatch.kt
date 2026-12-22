@@ -246,6 +246,22 @@ internal fun installFeedOptionsFilters() {
         "Feed Options tap handler needs wide forms"
     }
     // Calendar Apply is asynchronous. Keep the native callback and dismissal in one bridge for both paths.
+    replaceSignedOutBridge(FILTERS, "resort", locals = 4) {
+        """
+            check-cast p0, ${callbackField.type}
+            new-instance v1, $sortWrapperType
+            sget-object v2, $SORT_TYPE->NEW:$SORT_TYPE
+            invoke-static {v2}, $FILTERS->refreshSort(Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object v2
+            check-cast v2, $SORT_TYPE
+            invoke-static {p1}, $FILTERS->refreshTimeFrame(Z)Ljava/lang/Object;
+            move-result-object v3
+            check-cast v3, $SORT_TIMEFRAME
+            invoke-direct {v1, v2, v3}, $sortCtor
+            invoke-interface {p0, v1}, $onSortMethod
+            return-void
+        """
+    }
     replaceSignedOutBridge(FILTERS, "refresh", locals = 4) {
         """
             check-cast p0, $FEED_OPTIONS_VM
@@ -253,6 +269,9 @@ internal fun installFeedOptionsFilters() {
             if-eqz v0, :dismiss
             new-instance v1, $sortWrapperType
             sget-object v2, $SORT_TYPE->NEW:$SORT_TYPE
+            invoke-static {v2}, $FILTERS->refreshSort(Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object v2
+            check-cast v2, $SORT_TYPE
             invoke-static {p1}, $FILTERS->refreshTimeFrame(Z)Ljava/lang/Object;
             move-result-object v3
             check-cast v3, $SORT_TIMEFRAME
@@ -279,6 +298,22 @@ internal fun installFeedOptionsFilters() {
             iget-object v$freeReg, v$vmReg, $subredditField
             invoke-static {v$freeReg}, $FILTERS->onNativeSortTap(Ljava/lang/Object;)V
             const v$freeReg, $bestId
+        """.trimIndent(),
+    )
+
+    // 3. Rows that open one of our pickers name a menu that does not exist, so Reddit draws their arrow. Their tap
+    // must then go on to the hook above instead of to that menu.
+    val menuRead = (bestConstIdx downTo 1).first {
+        tapInsns[it].opcode == Opcode.IGET_OBJECT && (tapInsns[it] as ReferenceInstruction).reference == fSubmenuId &&
+            tapInsns[it + 1].opcode == Opcode.IF_EQZ
+    }
+    val menuReg = (tapInsns[menuRead] as TwoRegisterInstruction).registerA
+    check(menuReg < 16) { "Feed Options submenu register moved" }
+    tapMethod.addInstructions(
+        menuRead + 1,
+        """
+            invoke-static {v$menuReg}, $FILTERS->realMenu(Ljava/lang/Integer;)Ljava/lang/Integer;
+            move-result-object v$menuReg
         """.trimIndent(),
     )
 }

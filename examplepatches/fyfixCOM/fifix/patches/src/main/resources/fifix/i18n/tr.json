@@ -4002,6 +4002,17 @@
     "Reset dashboard background": "Reset dashboard background",
     "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.": "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.",
     "Fifix storage is unavailable; background changes may not persist.": "Fifix storage is unavailable; background changes may not persist.",
-    "Selected": "Selected"
+    "Selected": "Selected",
+    "Sharp emoji corners": "Keskin emoji köşeleri",
+    "Draws custom and animated (Nitro) emojis in chat with sharp corners instead of rounded ones. Thanks to @itserenx for the report (#23).": "Sohbet özel ve animasyonlu (Nitro) emojileri yuvarlak değil keskin köşelerle çizer. Bildirim için @itserenx'e teşekkürler (#23).",
+    "Animated emojis only": "Sadece animasyonlu emojiler",
+    "Leaves non-animated custom emojis rounded, the way Discord draws them.": "Animasyonlu olmayan özel emojileri, Discord'un çizdiği gibi yuvarlak bırakır.",
+    "Applies to": "Şunlara uygulanır",
+    "Changes only how this phone draws emojis in chat. Server emoji images are never modified.": "Yalnızca bu telefonun emojileri sohbette nasıl çizdiğini değiştirir. Emoji görselleri asla değiştirilmez.",
+    "Tools": "Araçlar",
+    "Copy settings snapshot (JSON)": "Ayarlar anlık görüntüsünü kopyala (JSON)",
+    "Copies exactly what this viewer shows: roles, permissions, cached members and the overview. No tokens, no account data.": "Bu görüntüleyicinin gösterdiği her şeyi kopyalar: roller, izinler, önbelleğe alınmış üyeler ve genel bakış. Token yok, hesap verisi yok.",
+    "Copying is unavailable here": "Kopyalama burada kullanılamıyor",
+    "Snapshot copied: {n} roles": "Anlık görüntü kopyalandı: {n} rol"
   }
 }

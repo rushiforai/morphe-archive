@@ -49,7 +49,7 @@ class CommentSheetHeightAnchorsTest {
             // The panel's own read up to 48.1.5, the mode check beside the height method on 48.2.3.
             val (liftAt, modeIndex) = sheetModeLift(panel, heightClass, mode)
             if (liftAt !== panel) {
-                // 48.2.4's configuration change (XP) asks the mode check, then sizes the panel.
+                // 48.3.3's configuration change (XP) asks the mode check, then sizes the panel.
                 assertTrue(
                     "${apk.name}: nothing in ${panelClass.type} asks ${liftAt.name} before sizing the panel",
                     panelClass.methods.any { caller ->
@@ -64,7 +64,7 @@ class CommentSheetHeightAnchorsTest {
             assertEquals("${apk.name}: the mode's answer is not moved next", Opcode.MOVE_RESULT, result.opcode)
             val register = (result as OneRegisterInstruction).registerA
             // Constants can come between the move and the test (48.1.5's panel loaded v9 and v2,
-            // 48.2.4's mode check loads v2 and v1 before `if-lez v0`). The hook goes in right after
+            // 48.3.3's mode check loads v2 and v1 before `if-lez v0`). The hook goes in right after
             // the move, so those only have to leave the mode's register alone.
             val testIndex = (modeIndex + 2..instructions.lastIndex).first { instructions[it].opcode !in CONSTANT_LOADS }
             for (index in modeIndex + 2 until testIndex) {

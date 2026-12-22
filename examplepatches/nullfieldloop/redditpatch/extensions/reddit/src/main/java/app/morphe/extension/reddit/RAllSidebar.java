@@ -22,8 +22,12 @@ public final class RAllSidebar {
 
     /** Distinct from the ids Reddit gives its own sidebar rows. */
     private static final long ROW_ID = 0x7261_6c6c_0001L;
+    private static final long RANDOM_ROW_ID = 0x7261_6c6c_0002L;
+    private static final long RANDOM_NSFW_ROW_ID = 0x7261_6c6c_0003L;
 
     private static Object row;
+    private static Object randomRow;
+    private static Object randomNsfwRow;
 
     /** Reddit's sidebar row class (GenericItemUiModel); the patch fills in its name for this Reddit build. */
     static String rowClass() {
@@ -48,14 +52,32 @@ public final class RAllSidebar {
 
     private static Object row() throws Exception {
         if (row != null) return row;
+        row = createRow(ROW_ID, "redditpatch_sidebar_rall", "feed_tab_all_title", "icon_all");
+        return row;
+    }
+
+    private static Object randomRow() throws Exception {
+        if (randomRow != null) return randomRow;
+        randomRow = createRow(RANDOM_ROW_ID, "redditpatch_sidebar_random", null, "icon_dice");
+        return randomRow;
+    }
+
+    private static Object randomNsfwRow() throws Exception {
+        if (randomNsfwRow != null) return randomNsfwRow;
+        randomNsfwRow = createRow(RANDOM_NSFW_ROW_ID, "redditpatch_sidebar_randnsfw", null, "icon_nsfw");
+        return randomNsfwRow;
+    }
+
+    /** A row with our title string (or Reddit's {@code fallbackTitle}) and Reddit's {@code icon}, or r/all's icon. */
+    private static Object createRow(long id, String title, String fallbackTitle, String icon) throws Exception {
         Context ctx = RAllFeedHelper.appContext();
         if (ctx == null) return null;
-        int title = resource(ctx, "redditpatch_sidebar_rall", "string");
-        if (title == 0) title = resource(ctx, "feed_tab_all_title", "string");
-        int icon = resource(ctx, "icon_all", "drawable");
-        if (title == 0 || icon == 0) return null;
-        row = createRow(ROW_ID, title, icon);
-        return row;
+        int titleId = resource(ctx, title, "string");
+        if (titleId == 0 && fallbackTitle != null) titleId = resource(ctx, fallbackTitle, "string");
+        int iconId = resource(ctx, icon, "drawable");
+        if (iconId == 0) iconId = resource(ctx, "icon_all", "drawable");
+        if (titleId == 0 || iconId == 0) return null;
+        return createRow(id, titleId, iconId);
     }
 
     /** Looks a resource up by name; a cloned app keeps Reddit's original resource package. */
@@ -65,16 +87,24 @@ public final class RAllSidebar {
         return id;
     }
 
-    /** The drawer's new item list, with the r/all row first when the option is on. */
+    /** The drawer's new item list, with the r/all, r/random and r/randnsfw rows first when they are switched on. */
     public static List<?> addRow(List<?> items) {
+        if (items == null) return null;
         List<?> result = items;
         try {
-            Object r = RAllFeedHelper.isSidebarRowEnabled() && items != null ? row() : null;
-            if (r != null && !items.contains(r)) {
-                List<Object> withRow = new ArrayList<>(items.size() + 1);
-                withRow.add(r);
-                withRow.addAll(items);
-                result = withRow;
+            List<Object> rows = new ArrayList<>(3);
+            Object r = RAllFeedHelper.isSidebarRowEnabled() ? row() : null;
+            if (r != null && !items.contains(r)) rows.add(r);
+            Object random = RAllFeedHelper.isSidebarRandomEnabled() ? randomRow() : null;
+            if (random != null && !items.contains(random)) rows.add(random);
+            Object randomNsfw = RAllFeedHelper.isSidebarRandomEnabled() && RAllFeedHelper.isRandomNsfwEnabled()
+                ? randomNsfwRow() : null;
+            if (randomNsfw != null && !items.contains(randomNsfw)) rows.add(randomNsfw);
+            if (!rows.isEmpty()) {
+                List<Object> withRows = new ArrayList<>(items.size() + rows.size());
+                withRows.addAll(rows);
+                withRows.addAll(items);
+                result = withRows;
             }
         } catch (Throwable t) {
             CrashLogHelper.logException("RAllSidebar", t);
@@ -83,17 +113,27 @@ public final class RAllSidebar {
     }
 
     /**
-     * True when the tapped item in the drawer's {@code items} is the r/all row; r/all is then opened and Reddit's own
-     * handling is skipped.
+     * True when the tapped item in the drawer's {@code items} is one of our rows; r/all is then opened and Reddit's
+     * own handling is skipped.
      */
     public static boolean onItemClick(List<?> items, int position) {
         try {
-            Object r = row;
-            if (r == null || items == null || position < 0 || position >= items.size() || items.get(position) != r) {
-                return false;
+            if (items == null || position < 0 || position >= items.size()) return false;
+            Object tapped = items.get(position);
+            if (tapped == null) return false;
+            if (tapped == row) {
+                RAllFeedHelper.openFromSidebar();
+                return true;
             }
-            RAllFeedHelper.openFromSidebar();
-            return true;
+            if (tapped == randomRow) {
+                RAllFeedHelper.openRandomFromSidebar(false);
+                return true;
+            }
+            if (tapped == randomNsfwRow) {
+                RAllFeedHelper.openRandomFromSidebar(true);
+                return true;
+            }
+            return false;
         } catch (Throwable t) {
             CrashLogHelper.logException("RAllSidebar", t);
             return false;

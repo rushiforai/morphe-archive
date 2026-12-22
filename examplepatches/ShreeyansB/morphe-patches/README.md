@@ -9,6 +9,7 @@ Patches for [Morphe](https://morphe.software), for apps I use.
 | Solid Explorer | Fix archive extract button | Extracting with the button inside an opened archive failed for every folder ("HRESULT: 0x1" for zip, "Requested file was not found" for 7z), as the files were written into the read only archive. |
 | Solid Explorer | Fast archive copy | Copying files out of an archive extracted each file separately, which takes hours for solid archives such as most 7z files. The selected files are now extracted in a single pass. Setting: Other preferences > Fast copy from archives. |
 | Solid Explorer | Bottom toolbar | Adds a setting to move the toolbar, or the toolbar and the path bar, to the bottom of the screen. The floating action button is moved above them. Setting: File lists > Bars at the bottom. |
+| Aerium | Restore tab groups | Aerium removed the menu items that create tab groups. This brings back "Open in new tab in group" when long-pressing a link, and "Add tab to new group" or "Add tab to group" when long-pressing a tab in the Grid tab switcher (Settings > Tab switcher > Grid). Dropping a tab on another tab or group in the Grid tab switcher groups them again. |
 
 ### How to use these patches
 
@@ -23,11 +24,12 @@ You can also download the `.mpp` file of the latest [release](https://github.com
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.1.0](https://github.com/ShreeyansB/morphe-patches/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**3 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.3.0](https://github.com/ShreeyansB/morphe-patches/releases/tag/v1.3.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**4 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Solid Explorer**](PATCHES.md#solid-explorer-plsolidexplorer2) | 3 | `3.6.6` | [`pl.solidexplorer2`](https://play.google.com/store/apps/details?id=pl.solidexplorer2) |
+| 1 | [**Aerium**](PATCHES.md#aerium-comaeriumbrowserandroid) | 1 | `160.0.8195.15` | [`com.aeriumbrowser.android`](https://play.google.com/store/apps/details?id=com.aeriumbrowser.android) |
+| 2 | [**Solid Explorer**](PATCHES.md#solid-explorer-plsolidexplorer2) | 3 | `3.6.6` | [`pl.solidexplorer2`](https://play.google.com/store/apps/details?id=pl.solidexplorer2) |
 <!-- PATCHES_END -->
 
 ## 🧑‍💻 Development

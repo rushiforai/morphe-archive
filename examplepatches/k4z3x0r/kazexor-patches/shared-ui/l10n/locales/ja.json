@@ -116,7 +116,7 @@
   "about_installed": "インストール済み",
   "about_changelog_heading": "変更履歴",
   "about_oss_heading": "オープンソース帰属",
-  "about_oss_body": "Morphe Patcher (GPL-3.0) 基盤。Aurora X0R Design System は独自の100%非Root UIエンジンです。リポジトリ: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · GitHub プロジェクト＆リリース: %1$s",
   "lang_title": "言語と地域",
   "lang_subtitle": "%1$d 言語を検証済み • RTL対応",
   "lang_search_hint": "言語名・文字・コードを検索...",

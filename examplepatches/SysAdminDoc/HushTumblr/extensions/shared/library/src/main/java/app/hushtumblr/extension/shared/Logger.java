@@ -331,16 +331,6 @@ public class Logger {
         logInternal(LogLevel.ERROR, DiagnosticCategory.PATCH_ERRORS, null, message, ex, true);
     }
 
-    public static void diagnosticDebug(
-            DiagnosticCategory category,
-            String source,
-            LogMessage message
-    ) {
-        if (shouldLogDebug()) {
-            logInternal(LogLevel.DEBUG, category, source, message, null, false);
-        }
-    }
-
     public static void diagnosticInfo(
             DiagnosticCategory category,
             String source,

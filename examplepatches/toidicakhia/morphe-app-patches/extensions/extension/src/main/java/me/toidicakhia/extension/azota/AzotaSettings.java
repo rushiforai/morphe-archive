@@ -30,13 +30,15 @@ import me.toidicakhia.extension.shared.settings.PrefsProvider;
 
 /**
  * Persistent preferences and runtime patch state for Azota Student patches.
- * All runtime toggles default to {@code true} so headless builds behave identically
- * when the in-app settings UI patch is not selected.
+ * Runtime toggles default off when Patches Settings is included. Builds without
+ * the settings screen keep their existing enabled defaults.
  */
 public final class AzotaSettings {
 
     public static final String PREFS_NAME = "azota_patches_prefs";
     static final String FLUTTER_PREFS_NAME = "FlutterSharedPreferences";
+    private static final int BUILD_FLAG_PATCHES_SETTINGS = 1 << 2;
+    private static final boolean RUNTIME_DEFAULT = runtimeDefault(AzotaRuntime.getBuildPatchFlags());
 
     private static volatile Context appContext;
     private static volatile SharedPreferences testAzotaPrefs;
@@ -70,27 +72,31 @@ public final class AzotaSettings {
     };
 
     public static final BoolSetting APP_LEAVE_MASTER =
-            new BoolSetting("azota_app_leave_master", true, PREFS_PROVIDER);
+            new BoolSetting("azota_app_leave_master", RUNTIME_DEFAULT, PREFS_PROVIDER);
     public static final BoolSetting KEEP_APP_RESUMED =
-            new BoolSetting("azota_keep_app_resumed", true, PREFS_PROVIDER);
+            new BoolSetting("azota_keep_app_resumed", RUNTIME_DEFAULT, PREFS_PROVIDER);
     public static final BoolSetting KEEP_WEBVIEW_VISIBLE =
-            new BoolSetting("azota_keep_webview_visible", true, PREFS_PROVIDER);
+            new BoolSetting("azota_keep_webview_visible", RUNTIME_DEFAULT, PREFS_PROVIDER);
     public static final BoolSetting WEB_ANTI_WATCHER_JS =
-            new BoolSetting("azota_web_anti_watcher_js", true, PREFS_PROVIDER);
+            new BoolSetting("azota_web_anti_watcher_js", RUNTIME_DEFAULT, PREFS_PROVIDER);
     public static final BoolSetting CLEAR_EXAM_LOGS_STARTUP =
-            new BoolSetting("azota_clear_exam_logs_startup", true, PREFS_PROVIDER);
+            new BoolSetting("azota_clear_exam_logs_startup", RUNTIME_DEFAULT, PREFS_PROVIDER);
 
     public static final BoolSetting ALLOW_SCREENSHOTS_MASTER =
-            new BoolSetting("azota_allow_screenshots_master", true, PREFS_PROVIDER);
+            new BoolSetting("azota_allow_screenshots_master", RUNTIME_DEFAULT, PREFS_PROVIDER);
     public static final BoolSetting BYPASS_FLAG_SECURE =
-            new BoolSetting("azota_bypass_flag_secure", true, PREFS_PROVIDER);
+            new BoolSetting("azota_bypass_flag_secure", RUNTIME_DEFAULT, PREFS_PROVIDER);
     public static final BoolSetting SUPPRESS_CAPTURE_CALLBACKS =
-            new BoolSetting("azota_suppress_capture_callbacks", true, PREFS_PROVIDER);
+            new BoolSetting("azota_suppress_capture_callbacks", RUNTIME_DEFAULT, PREFS_PROVIDER);
 
     public static final ChoiceSetting<String> DISPLAY_LANGUAGE =
             new ChoiceSetting<>("azota_display_language", "auto", PREFS_PROVIDER, "auto", "vi", "en");
 
     private AzotaSettings() {
+    }
+
+    static boolean runtimeDefault(int buildFlags) {
+        return (buildFlags & BUILD_FLAG_PATCHES_SETTINGS) == 0;
     }
 
     public static void init(Context context) {
@@ -185,6 +191,17 @@ public final class AzotaSettings {
             }
         }
         return normalizeLanguage(Locale.getDefault().getLanguage());
+    }
+
+    public static void clearExamLogsOnStartup() {
+        if (!isClearExamLogsOnStartupActive()) {
+            return;
+        }
+        try {
+            clearExamLogsNow(null);
+        } catch (Throwable ignored) {
+            // Guard startup/storage edge cases.
+        }
     }
 
     public static int clearExamLogsNow(Context context) {

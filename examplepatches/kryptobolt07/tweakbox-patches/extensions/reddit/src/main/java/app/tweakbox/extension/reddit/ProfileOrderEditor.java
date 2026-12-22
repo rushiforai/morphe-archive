@@ -8,6 +8,7 @@ import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -18,7 +19,7 @@ import static app.tweakbox.extension.reddit.PersonalLists.HISTORY;
 import static app.tweakbox.extension.reddit.PersonalLists.SAVED;
 import static app.tweakbox.extension.reddit.PersonalLists.UPVOTED;
 
-/** A separate, account-bound editor for each profile audience. */
+/** A separate, account-bound tab order and visibility editor for each profile audience. */
 final class ProfileOrderEditor {
     private static final int ICON_DP = 20;
     private static final int HANDLE_W_DP = 44;
@@ -29,17 +30,17 @@ final class ProfileOrderEditor {
     private static final int INSET_DP = 16;
     private static final int MIN_ROW_DP = 48;
 
+    private final SettingsPage page;
     private final Activity activity;
     private final String owner;
     private final boolean own;
     private final LinearLayout rows;
-    private final Runnable changed;
 
-    ProfileOrderEditor(LinearLayout column, Activity activity, String owner, boolean own, Runnable changed) {
+    ProfileOrderEditor(SettingsPage page, LinearLayout column, Activity activity, String owner, boolean own) {
+        this.page = page;
         this.activity = activity;
         this.owner = owner;
         this.own = own;
-        this.changed = changed;
         final String option = own ? "order_self" : "order_others";
         final LinearLayout editor = new LinearLayout(activity);
         editor.setOrientation(LinearLayout.VERTICAL);
@@ -51,10 +52,9 @@ final class ProfileOrderEditor {
                 (c, value) -> {
                     PersonalListOptions.customize(owner, own, value);
                     show(editor);
-                    changed.run();
                 }));
         editor.addView(rows);
-        editor.addView(resetOrder());
+        editor.addView(resetTabs());
         column.addView(editor);
         show(editor);
     }
@@ -94,6 +94,13 @@ final class ProfileOrderEditor {
         }
     }
 
+    private boolean isTabChecked(String key) {
+        if (!owner.equals(PersonalLists.owner())) return false;
+        // Shown only when its list is on, so the switch never claims a tab that is not there.
+        if (own && PersonalListOptions.tabNeedsList(owner, key)) return false;
+        return !PersonalListOptions.isTabHidden(owner, own, key);
+    }
+
     private void rebuildRows() {
         rows.removeAllViews();
         for (String key : PersonalListOptions.tabs(owner, own)) {
@@ -118,9 +125,37 @@ final class ProfileOrderEditor {
         row.addView(handle, new LinearLayout.LayoutParams(
                 ChatSearchUi.dp(activity, HANDLE_W_DP), ChatSearchUi.dp(activity, HANDLE_H_DP)));
 
-        final View body = rowLabel(activity, key);
-        row.addView(body, new LinearLayout.LayoutParams(0, -2, 1));
+        final View[] toggleRef = new View[1];
+        toggleRef[0] = SettingsToggle.create(activity,
+                c -> rowLabel(c, key),
+                c -> isTabChecked(key),
+                (c, value) -> onToggle(toggleRef[0], key, value));
+        row.addView(toggleRef[0], new LinearLayout.LayoutParams(0, -2, 1f));
         return row;
+    }
+
+    private void onToggle(View toggle, String key, boolean value) {
+        if (!owner.equals(PersonalLists.owner())) return;
+        if (value) {
+            if (own && PersonalListOptions.tabNeedsList(owner, key)) {
+                confirmEnableFeedList(toggle, key);
+                return;
+            }
+            PersonalListOptions.setTabHidden(owner, own, key, false);
+        } else if (!PersonalListOptions.setTabHidden(owner, own, key, true)) {
+            Toast.makeText(activity, SettingsPage.string(activity, "tabs_keep_one"), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void confirmEnableFeedList(View toggle, String key) {
+        final String name = shortLabel(key);
+        page.confirm(activity.getString(SettingsPage.string(activity, "tabs_enable_title"), name),
+                activity.getString(SettingsPage.string(activity, "tabs_enable_message"), name), () -> {
+                    if (!owner.equals(PersonalLists.owner())) return;
+                    PersonalListOptions.setMode(owner, key, PersonalListOptions.Mode.LIVE);
+                    PersonalListOptions.setTabHidden(owner, own, key, false);
+                    SettingsToggle.refresh(toggle);
+                });
     }
 
     private LinearLayout rowLabel(Context context, String key) {
@@ -134,7 +169,7 @@ final class ProfileOrderEditor {
         final TextView labels = ChatSearchUi.text(context, "Body");
         labels.setText(shortLabel(key));
         labels.setTextColor(ChatSearchUi.color(context, "rdt_ds_color_tone1"));
-        final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1);
+        final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1f);
         params.setMarginStart(ChatSearchUi.dp(context, INSET_DP));
         line.addView(labels, params);
         return line;
@@ -147,9 +182,9 @@ final class ProfileOrderEditor {
         return icon;
     }
 
-    private TextView resetOrder() {
+    private TextView resetTabs() {
         final TextView reset = ChatSearchUi.text(activity, "Body");
-        reset.setText(SettingsPage.string(activity, "list_order_reset"));
+        reset.setText(SettingsPage.string(activity, "tabs_reset"));
         reset.setTextColor(ChatSearchUi.accent(activity));
         reset.setTypeface(reset.getTypeface(), Typeface.BOLD);
         reset.setGravity(Gravity.CENTER_VERTICAL);
@@ -159,9 +194,8 @@ final class ProfileOrderEditor {
         if (Diagnostics.RECORDING) Diagnostics.watch(reset, "lists.reset_order");
         reset.setOnClickListener(view -> {
             if (!owner.equals(PersonalLists.owner())) return;
-            PersonalListOptions.setOrder(owner, own, null);
+            PersonalListOptions.resetTabs(owner, own);
             rebuildRows();
-            changed.run();
         });
         return reset;
     }
@@ -173,7 +207,5 @@ final class ProfileOrderEditor {
             if (tag instanceof String) ordered.add((String) tag);
         }
         PersonalListOptions.setOrder(owner, own, ordered);
-        changed.run();
     }
-
 }

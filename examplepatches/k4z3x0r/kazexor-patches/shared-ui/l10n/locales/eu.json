@@ -116,7 +116,7 @@
   "about_installed": "Instalatuta",
   "about_changelog_heading": "Aldaketen erregistro integratua",
   "about_oss_heading": "Kode irekiko aitorpena",
-  "about_oss_body": "Morphe Patcher (GPL-3.0) oinarrian eraikia. Aurora X0R Design System %100 Root gabeko UI motor originala da. Biltegia: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · GitHub proiektua eta bertsioak: %1$s",
   "lang_title": "Hizkuntza eta eskualdea",
   "lang_subtitle": "%1$d hizkuntza egiaztatu • RTL bateragarria",
   "lang_search_hint": "Bilatu hizkuntza, idazkera edo kodea...",

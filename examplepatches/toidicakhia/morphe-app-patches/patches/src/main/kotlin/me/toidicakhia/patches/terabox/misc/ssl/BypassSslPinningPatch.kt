@@ -4,9 +4,9 @@
  */
 package me.toidicakhia.patches.terabox.misc.ssl
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.TERABOX_COMPATIBILITY
 import me.toidicakhia.patches.util.addUserTrustAnchors
@@ -20,7 +20,7 @@ private const val NETWORK_SECURITY_CONFIG = "res/xml/terabox_network_security_co
  * WebView) accept a debugging proxy. Android ignores those certificates since
  * API 24 unless the config says otherwise.
  */
-private val trustUserCertificatesPatch = resourcePatch(description = "Trust user-added certificates") {
+private val trustUserCertificatesPatch = patch(description = "Trust user-added certificates") {
     execute {
         document(NETWORK_SECURITY_CONFIG).use { config ->
             config.addUserTrustAnchors(createIfMissing = false)
@@ -29,7 +29,7 @@ private val trustUserCertificatesPatch = resourcePatch(description = "Trust user
 }
 
 @Suppress("unused")
-val teraboxBypassSslPinningPatch = bytecodePatch(name = PATCH,
+val teraboxBypassSslPinningPatch = patch(name = PATCH,
     description = "Bypasses certificate pinning and trusts user certificates for TLS inspection.", default = false) {
     compatibleWith(TERABOX_COMPATIBILITY)
     dependsOn(trustUserCertificatesPatch)

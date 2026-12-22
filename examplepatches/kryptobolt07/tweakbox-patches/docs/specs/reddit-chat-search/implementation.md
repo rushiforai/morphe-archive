@@ -1,13 +1,15 @@
 # Reddit — Chat Search implementation and verification
 
 - **Parent:** [Chat Search](README.md)
-- **Updated:** `2026-12-20`
+- **Updated:** `2026-12-21`
 - **Verified:** `2026.50.0`
 - **Summary:** Redesign tasks, prototype evidence, offline checks and remaining device tests.
 
 # Part B — Implementation
 
 ## Target
+
+ChatSearchMode owns navigation and lifecycle. ChatSearchHeader and ChatSearchGeometry lay out the controls. ChatSearchBatch runs a cancellable worker query. ChatEventParser decodes cache and history events. ChatResultSet projects grouped rows and keeps the return snapshot. ChatMessageRow binds a recycled message.
 
 | App | Package | APK type | Pinned versions | Device targets |
 |---|---|---|---|---|
@@ -27,7 +29,7 @@ C02 adds persistence to the shared C03 reader. C05 makes it automatic. A and B r
 | R06 | Check performance and package one user test build | ChatCache.java, verification record | R04, R05, C01 | X14, L0–L2, latest enabled `20261213-173626-AN4PYd` and default `20261213-154941-Sw3qZh` x86_64 | done |
 | A01 | Trace timeline, paging and session ownership | [Dossier](../../apps/reddit/README.md#chat) | — | Compare the presentation snapshot against the SDK [note:chat-search] | done |
 | A02 | Define stage A and acceptance criteria | [Product](README.md) | A01 | Review X1–X7 | done |
-| A03 | Register the opt-in patch, extension and pin | ChatSearchPatch.kt, Constants.kt, extensions/reddit | A02 | L0–L2 with explicit enable and default control | done |
+| A03 | Register the patch, extension and pin (originally opt-in, now default-on) | ChatSearchPatch.kt, Constants.kt, extensions/reddit | A02 | L0–L2 with enabled and disabled control | done |
 | A04 | Validate text, sender, time, IDs and session boundaries | ChatSearchIndex.java, ChatSearchPatch.kt | A03 | L2, edited and removed messages, room and account isolation | todo |
 | A05 | Replace dropdown with full screen, recents, coverage, day headings and avatars | ChatSearchMode.java, ChatSearchUi.java, strings.xml | A04 | X2, X3, X6 with rapid typing and large snapshots | done |
 | A06 | Connect result jump, match navigation and reopen to the new screen | ChatSearch.java, ChatSearchMode.java | A05 | X4 with a result outside the viewport | done |
@@ -65,6 +67,8 @@ See [Kotlin fingerprints and hooks](hooks.md) and [verification & expectations](
 `roomTitle` runs at the start of the `RoomSummaryViewState` constructor, because every title reads that field. `ChatSearch.snapshot` decides in Java whether a chat can be searched.
 
 ## Dead ends
+
+- `@v2026.50.0` A fixed height for the Snoovatar clipped the body early. Use the decoded aspect ratio, trim 0.35 widths off tall art and scale the same frame for Media. A tiny downloaded thumbnail is also a poor indicator of original media size. Fit extreme strips and stickers, fill ordinary cards.
 
 - @v2026.50.0 Forcing the author header to label a reminder repeats the sender and timestamp on a grouped message. Use the native NEW divider in the message column, immediately after any date separator. Leave Reddit’s grouping predicate untouched.
 

@@ -581,7 +581,7 @@ final class ChoiceSheets {
         }
         LinearLayout column = new LinearLayout(from);
         column.setOrientation(LinearLayout.VERTICAL);
-        column.addView(hint);
+        if (!hintText.isEmpty()) column.addView(hint);
         if (fixed != null) {
             fixed.setPadding(padH, 0, padH, 0);
             column.addView(fixed);

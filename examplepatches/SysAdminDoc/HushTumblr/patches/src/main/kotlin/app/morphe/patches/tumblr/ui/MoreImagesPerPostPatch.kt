@@ -27,10 +27,10 @@ import app.morphe.patches.tumblr.misc.extension.requireStatusMethod
 import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
 import app.morphe.patches.tumblr.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.tumblr.misc.settings.settingsPatch
+import app.morphe.util.isJumpTarget
 import app.morphe.util.writesRegister
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -96,7 +96,7 @@ val moreImagesPerPostPatch = bytecodePatch(
         " Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. Tumblr can see this one.",
     default = true,
 ) {
-    category("Interface")
+    category("Media")
     dependsOn(settingsPatch, tumblrExtensionPatch)
     compatibleWith(*AppCompatibilities.tumblr())
     execute {
@@ -123,10 +123,6 @@ private fun Instruction.literal(): Int? = when (opcode) {
     Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST -> (this as NarrowLiteralInstruction).narrowLiteral
     else -> null
 }
-
-/** Whether any branch in [method] lands on [index]. */
-internal fun MutableMethod.branchesOnto(index: Int): Boolean =
-    implementation!!.instructions.any { it is BuilderOffsetInstruction && it.target.location.index == index }
 
 internal fun BytecodePatchContext.resolveImageLimits(): ImageLimitPlan {
     requireExtensionHook(PATCH, IMAGE_LIMIT_HOOK)
@@ -192,7 +188,7 @@ internal fun BytecodePatchContext.resolveImageLimits(): ImageLimitPlan {
         (set!! + 1 until read).none { writesRegister(sharing[it], cap) },
         "the share screen changes its cap before it reads the images",
     )
-    requireShape(PATCH, !share.branchesOnto(read), "something jumps onto the share screen's read of its images")
+    requireShape(PATCH, !share.isJumpTarget(read), "something jumps onto the share screen's read of its images")
     requireShape(PATCH, cap < 16, "the share screen's cap sits in a register the hook can't name")
     return ImageLimitPlan(limits, message + 2, limit, stock!!, message + 4, share, read, cap)
 }
@@ -225,7 +221,7 @@ internal fun BytecodePatchContext.resolveClientBuild(patch: String, hook: String
     }
     requireShape(patch, missing.isEmpty(), "this build's OkHttp lacks what $what uses: ${missing.joinToString()}")
     val client = mutableOf(build)
-    requireShape(patch, !client.branchesOnto(0), "something jumps onto the start of OkHttpClient.Builder.build()")
+    requireShape(patch, !client.isJumpTarget(0), "something jumps onto the start of OkHttpClient.Builder.build()")
     requireShape(patch, client.implementation!!.registerCount <= 16, "OkHttpClient.Builder.build() keeps itself in a register the hook can't name")
     return client
 }

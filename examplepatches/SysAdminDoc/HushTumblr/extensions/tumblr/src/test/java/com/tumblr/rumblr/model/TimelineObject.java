@@ -18,6 +18,8 @@ public final class TimelineObject {
     private final Display display;
     private final DisplayType displayType;
     private final Options dismissal;
+    /** How many times {@link #getData} has been called on this one. */
+    private int dataReads;
 
     public TimelineObject(Timelineable data, boolean showSponsoredLabel) {
         this(data, showSponsoredLabel, null, null);
@@ -41,7 +43,13 @@ public final class TimelineObject {
     }
 
     public Timelineable getData() {
+        dataReads++;
         return data;
+    }
+
+    /** How many times the payload has been read. Not one of Tumblr's methods. */
+    public int dataReadsForTests() {
+        return dataReads;
     }
 
     public boolean isShowSponsoredLabel() {

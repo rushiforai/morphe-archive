@@ -17,7 +17,8 @@ import app.morphe.patches.threads.download.modelField
 import app.morphe.patches.threads.download.postModel
 import app.morphe.patches.threads.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.threads.misc.extension.enableStatus
-import app.morphe.patches.threads.misc.extension.parameterRegister
+import app.morphe.patches.threads.misc.extension.invokeStaticAt
+import app.morphe.patches.threads.misc.extension.parameterRegisterNumber
 import app.morphe.patches.threads.misc.extension.requireStatusMethod
 import app.morphe.patches.threads.misc.extension.threadsExtensionPatch
 import app.morphe.patches.threads.misc.extension.writeStub
@@ -135,7 +136,7 @@ val filterCommentsPatch = bytecodePatch(
         val site = parse.replyListSite()
         // Read before the first stub is written, so a refusal leaves the extension as it was.
         val list = (parse.implementation!!.instructions.toList()[site + 1] as OneRegisterInstruction).registerA
-        val response = parse.responseAtEntry()
+        val capture = parse.captureAtEntry()
 
         val post = postModel(PATCH)
         val threadList = threadListGetter()
@@ -271,13 +272,8 @@ val filterCommentsPatch = bytecodePatch(
                 move-result-object v$list
             """,
         )
-        // The answer, handed over at the parse's first instruction, where its parameter register
-        // holds it for certain: Redex reuses parameter registers further in. The filter above
-        // keeps the replies it hands back under the answer's thread.
-        parse.addInstructions(
-            0,
-            "invoke-static/range { $response .. $response }, $COMMENTS->captureResponse(Ljava/lang/Object;)V",
-        )
+        // Redex reuses the parameter registers further in. Read them before Threads runs.
+        parse.addInstructions(0, capture)
 
         enableStatus("filterComments")
     }
@@ -318,22 +314,26 @@ internal fun Method.responseListSite(cast: String, patch: String, what: String):
 }
 
 /**
- * The `p` register holding the answer at the parse's first instruction, where every parameter
- * register still holds its parameter. Refused when a branch or a handler lands on that first
- * instruction, since the capture would then run again later, on a register that may hold
- * something else by then.
+ * Capture the answer and its screen at parser entry. They needn't occupy consecutive registers,
+ * so a range invoke can't generally pass them both. [invokeStaticAt] copies any high register
+ * into a free low local. Refuse a loop or handler back to entry after the parameters may change.
  */
-internal fun Method.responseAtEntry(): String {
-    val types = parameterTypes.map { it.toString() }
-    val at = types.indexOf(REPLIES_RESPONSE)
-    if (at < 0 || types.count { it == REPLIES_RESPONSE } != 1) {
-        throw PatchException("$PATCH: $definingClass->$name doesn't take one $REPLIES_RESPONSE")
+private fun Method.captureAtEntry(): String {
+    fun argument(type: String): Int {
+        val index = parameterTypes.indices.filter { parameterTypes[it].toString() == type }
+            .singleOrPatchException("$PATCH: the $type parameter of $definingClass->$name")
+        return parameterRegisterNumber(index)
     }
     val flow = ControlFlow.of(this)
     if (flow.normal.any { 0 in it } || flow.exceptional.any { 0 in it }) {
         throw PatchException("$PATCH: a branch in $definingClass->$name lands on its first instruction")
     }
-    return parameterRegister(at)
+    return invokeStaticAt(
+        PATCH,
+        0,
+        "$COMMENTS->captureResponse(Ljava/lang/Object;Ljava/lang/Object;)V",
+        listOf(argument(REPLIES_RESPONSE), argument(PERMALINK_SCREEN)),
+    )
 }
 
 /** The answer's one no-argument getter answering a [THREAD]: the thread of the post it's for. */

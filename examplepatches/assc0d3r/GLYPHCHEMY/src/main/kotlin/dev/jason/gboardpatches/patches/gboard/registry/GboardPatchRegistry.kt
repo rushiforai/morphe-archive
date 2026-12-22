@@ -13,6 +13,8 @@ import dev.jason.gboardpatches.patches.gboard.features.accessibilitylayout.gboar
 import dev.jason.gboardpatches.patches.gboard.features.accessibilitylayout.gboardAccessibilityLayoutFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.emojikitchenbrowse.gboardEmojiKitchenBrowseFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.emojikitchenbrowse.gboardEmojiKitchenBrowseFlagValuePatch
+import dev.jason.gboardpatches.patches.gboard.features.emojibar.gboardEmojiFastAccessRowBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.emojibar.gboardEmojiFastAccessRowFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.emojisize.gboardEmojiSizeFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.emojisize.gboardEmojiSizeFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.accesspointcount.gboardAccessPointCountFeatureMarkerPatch
@@ -164,6 +166,7 @@ import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWrit
 import dev.jason.gboardpatches.patches.gboard.features.writingtools.gboardAiWritingToolsFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8
 import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8Release
+import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8_3
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesSettingsPatch
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPointerOwnerComposerPatch
@@ -498,6 +501,23 @@ val gboardEmojiSizePatch = gboardPublicResourcePatch(
         gboardPatchesExtensionCarrierPatch,
         gboardEmojiSizeFeatureMarkerPatch,
         gboardEmojiSizeFlagValuePatch,
+    )
+}
+
+@Suppress("unused")
+val gboardEmojiFastAccessRowPatch = gboardPublicResourcePatch(
+    featureId = "emoji_fast_access_row_stability",
+    name = "Stable Emoji Fast-Access Row",
+    description = "Keeps Gboard's emoji fast-access row mounted while the keyboard stays visible, " +
+        "preventing the row from collapsing and re-animating on every keyboard-context switch.",
+    default = true,
+) {
+    compatibleWith(gboardCompatibility18_8_3())
+
+    dependsOn(
+        gboardPatchesSettingsPatch,
+        gboardEmojiFastAccessRowFeatureMarkerPatch,
+        gboardEmojiFastAccessRowBytecodePatch,
     )
 }
 
@@ -1404,6 +1424,7 @@ object GboardPublishedPatchCatalog {
         gboardDictationCleanerPatch,
         gboardEmojiKitchenBrowsePatch,
         gboardEmojiSizePatch,
+        gboardEmojiFastAccessRowPatch,
         gboardSwipeSelectionPatch,
         gboardFavemojiPatch,
         gboardCustomSettingsPatch,

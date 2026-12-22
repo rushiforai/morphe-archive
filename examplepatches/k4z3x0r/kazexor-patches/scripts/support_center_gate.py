@@ -24,23 +24,7 @@ import sys
 from typing import Dict, List, Tuple
 
 REQUIRED_APPS: Dict[str, Tuple[str, ...]] = {
-    "booking": ("extensions/booking/src/main/java/app/zaxor/extension/booking/BookingSettingsDialog.java",),
-    "duolingo": ("extensions/duolingo/src/main/java/app/zaxor/extension/duolingo/DuolingoSettingsDialog.java",),
-    "facebook": ("extensions/facebook/src/main/java/app/zaxor/extension/facebook/FacebookSettingsDialog.java",),
-    "fblite": ("extensions/fblite/src/main/java/app/zaxor/extension/fblite/FbLiteSettingsDialog.java",),
-    "instagram": ("extensions/instagram/src/main/java/app/zaxor/extension/instagram/InstagramSettingsDialog.java",),
     "locket": ("extensions/locket/src/main/java/app/zaxor/extension/locket/LocketSettingsDialog.java",),
-    "maps": ("extensions/maps/src/main/java/app/zaxor/extension/maps/MapsX0RSettingsActivity.java",),
-    "messenger": ("extensions/messenger/src/main/java/app/zaxor/extension/messenger/MessengerSettingsDialog.java",),
-    "netflix": ("extensions/netflix/src/main/java/app/zaxor/extension/netflix/NetflixSettingsDialog.java",),
-    "photos": ("extensions/photos/src/main/java/app/zaxor/extension/photos/PhotosSettingsDialog.java",),
-    "reddit": ("extensions/reddit/src/main/java/app/zaxor/extension/reddit/RedditSettingsDialog.java",),
-    "soundcloud": ("extensions/soundcloud/src/main/java/app/zaxor/extension/soundcloud/SoundCloudSettingsDialog.java",),
-    "spotify": ("extensions/spotify/src/main/java/app/zaxor/extension/spotify/SpotifySettingsDialog.java",),
-    "threads": ("extensions/threads/src/main/java/app/zaxor/extension/threads/ThreadsSettingsDialog.java",),
-    "tinder": ("extensions/tinder/src/main/java/app/zaxor/extension/tinder/TinderSettingsDialog.java",),
-    "warp1111": ("extensions/warp1111/src/main/java/app/zaxor/extension/warp1111/Warp1111SettingsDialog.java",),
-    "waze": ("extensions/waze/src/main/java/app/zaxor/extension/waze/WazeSettingsDialog.java",),
     "zalo": ("extensions/zalo/src/main/java/app/zaxor/extension/zalo/settings/ZaxorSettingsPage.java",),
 }
 

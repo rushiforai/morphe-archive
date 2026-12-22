@@ -73,6 +73,7 @@ final class WazeFeatureOverrides {
                 return;
             }
             restoreLegacyCameraSettings(prefs);
+            refreshTrafficFlow();
             if (!Gateway.modEnabled()) return;
             Boolean selector = readBool(VEHICLE_SELECTOR);
             boolean vehicleOn = prefs.getBoolean(PREF_VEHICLE_SELECTOR, VEHICLE_SELECTOR_DEFAULT);
@@ -570,6 +571,12 @@ final class WazeFeatureOverrides {
             Log.w(TAG, "setConfigValueBool " + field + " failed", t);
             return false;
         }
+    }
+
+    static synchronized void refreshTrafficFlow() {
+        SharedPreferences prefs = prefs();
+        if (prefs != null) pinConfig(prefs, AlternativeTraffic.replacesStockTraffic(),
+                "CONFIG_VALUE_MAP_SHOW_TRAFFIC_JAMS", Boolean.FALSE);
     }
 
     private static SharedPreferences prefs() {

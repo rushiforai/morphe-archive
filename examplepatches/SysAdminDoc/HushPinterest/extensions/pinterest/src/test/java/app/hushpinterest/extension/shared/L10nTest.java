@@ -56,7 +56,7 @@ public class L10nTest {
 
     @Test
     public void everyLanguageTheBundleCarriesHasATableWithTheKey() {
-        assertEquals(Arrays.asList("de", "es", "in", "pt-rbr", "ru", "tr"), Arrays.asList(L10nTranslations.LANGUAGES));
+        assertEquals(Arrays.asList("ar", "de", "es", "in", "pl", "pt-rbr", "ru", "tr", "uk"), Arrays.asList(L10nTranslations.LANGUAGES));
         for (String language : L10nTranslations.LANGUAGES) {
             Map<String, String> table = L10nTranslations.of(language);
             assertNotNull(language, table);
@@ -191,6 +191,10 @@ public class L10nTest {
         assertEquals("a, b y c", L10n.join(in(new Locale("es", "ES")), three));
         assertEquals("a, b ve c", L10n.join(in(new Locale("tr", "TR")), three));
         assertEquals("a, b e c", L10n.join(in(new Locale("pt", "BR")), three));
+        assertEquals("a, b i c", L10n.join(in(new Locale("pl", "PL")), three));
+        // Ukrainian's word for and is a letter or two of Cyrillic, which one is up to Android's version.
+        String ukrainian = L10n.join(in(new Locale("uk", "UA")), three);
+        assertTrue(ukrainian, ukrainian.matches("a, b \\p{IsCyrillic}{1,2} c"));
         // Android calls Indonesian "in", which ICU knows as "id".
         String indonesian = L10n.join(in(new Locale("in", "ID")), three);
         assertTrue(indonesian, indonesian.contains(" dan c"));
@@ -256,6 +260,61 @@ public class L10nTest {
         assertNull(ru.get(counts + "|one"));
         assertEquals(String.format(ru.get(counted), 21), L10n.quantity(russian, 21, counted, counts));
         assertEquals(String.format(ru.get(counts + "|few"), 22), L10n.quantity(russian, 22, counted, counts));
+    }
+
+    /** Ukrainian counts the way Russian does: 21 is "one" again, and 11 to 14 are "many". */
+    @Test
+    public void ukrainianCountsTakeOneFewAndManyAndTwentyOneKeepsItsCount() {
+        Context ukrainian = in(new Locale("uk", "UA"));
+        Map<String, String> uk = table("uk");
+        String one = "Forgot one blocked account.";
+        String other = "Forgot %d blocked accounts.";
+        assertEquals(uk.get(one), L10n.quantity(ukrainian, 1, one, other));
+        for (int count : new int[]{2, 4, 22}) {
+            assertEquals(String.format(uk.get(other + "|few"), count), L10n.quantity(ukrainian, count, one, other));
+        }
+        for (int count : new int[]{0, 5, 11, 12, 25}) {
+            assertEquals(String.format(uk.get(other + "|many"), count), L10n.quantity(ukrainian, count, one, other));
+        }
+        assertEquals(String.format(uk.get(other + "|one"), 21), L10n.quantity(ukrainian, 21, one, other));
+        assertTrue(uk.get(other + "|one"), uk.get(other + "|one").contains("%d"));
+    }
+
+    /** Polish has a singular for exactly 1, few for 2 to 4 and 22 to 24, and many for the rest, 21 among them. */
+    @Test
+    public void polishCountsTakeFewAndManyAndTwentyOneIsMany() {
+        Context polish = in(new Locale("pl", "PL"));
+        Map<String, String> pl = table("pl");
+        String one = "Forgot one blocked account.";
+        String other = "Forgot %d blocked accounts.";
+        assertEquals(pl.get(one), L10n.quantity(polish, 1, one, other));
+        for (int count : new int[]{2, 4, 22}) {
+            assertEquals(String.format(pl.get(other + "|few"), count), L10n.quantity(polish, count, one, other));
+        }
+        for (int count : new int[]{0, 5, 12, 21, 101}) {
+            assertEquals(String.format(pl.get(other + "|many"), count), L10n.quantity(polish, count, one, other));
+        }
+    }
+
+    /** Arabic has a form for 1, 2, 3 to 10 and 11 to 99; 0 and round hundreds take the plain row. */
+    @Test
+    public void arabicCountsTakeTwoFewAndManyAndHundredsTakeThePlainRow() {
+        Context arabic = in(new Locale("ar", "EG"));
+        Map<String, String> ar = table("ar");
+        String one = "Forgot one blocked account.";
+        String other = "Forgot %d blocked accounts.";
+        Locale numbers = L10n.locale(arabic);
+        assertEquals(ar.get(one), L10n.quantity(arabic, 1, one, other));
+        assertEquals(String.format(numbers, ar.get(other + "|two"), 2), L10n.quantity(arabic, 2, one, other));
+        for (int count : new int[]{3, 10, 103}) {
+            assertEquals(String.format(numbers, ar.get(other + "|few"), count), L10n.quantity(arabic, count, one, other));
+        }
+        for (int count : new int[]{11, 26, 99, 111}) {
+            assertEquals(String.format(numbers, ar.get(other + "|many"), count), L10n.quantity(arabic, count, one, other));
+        }
+        for (int count : new int[]{0, 100, 102}) {
+            assertEquals(String.format(numbers, ar.get(other), count), L10n.quantity(arabic, count, one, other));
+        }
     }
 
     @Test
@@ -357,6 +416,24 @@ public class L10nTest {
      * lay out. Taken back, Pinterest's language answers again at once. Neither way is anything set
      * on the phone, on Pinterest or on the context that asked.
      */
+    @Test
+    @Config(qualifiers = "tr")
+    public void everyLanguageOnTheListReadsFromItsOwnTable() {
+        List<AppLanguage> languages = L10n.languages();
+        assertEquals(L10nTranslations.LANGUAGES.length + 1, languages.size());
+        assertEquals(AppLanguage.EN, languages.get(0));
+        try {
+            for (int i = 0; i < L10nTranslations.LANGUAGES.length; i++) {
+                String tag = L10nTranslations.LANGUAGES[i];
+                assertTrue(BaseSettings.HUSH_LANGUAGE.save(languages.get(i + 1)));
+                assertEquals(tag, L10nTranslations.of(tag).get(KEY), L10n.t(KEY));
+            }
+        } finally {
+            BaseSettings.HUSH_LANGUAGE.resetToDefault();
+        }
+        assertEquals(table("tr").get(KEY), L10n.t(KEY));
+    }
+
     @Test
     @Config(qualifiers = "tr")
     public void aLanguagePickedForHushPinterestAnswersInsteadOfPinterests() {

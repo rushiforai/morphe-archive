@@ -158,6 +158,7 @@ public final class InAppDownloads {
         Uri entry = null;
         boolean finished = false;
         try {
+            sweepParts(parts);
             long deadline = clock.getAsLong() + VIDEO_MS;
             Stream stream = read(source, deadline);
             if (stream == null) {
@@ -300,8 +301,25 @@ public final class InAppDownloads {
         return left;
     }
 
+    /** Deletes a stream's part. One a delete missed goes at a later stream save ({@link #sweepParts}). */
     private static void gone(File file) {
-        if (file.exists() && !file.delete()) file.deleteOnExit();
+        //noinspection ResultOfMethodCallIgnored
+        file.delete();
+    }
+
+    /**
+     * Deletes parts an earlier start left in [parts] (one that died mid-save, or a delete that
+     * failed), keeping any a save in this process is still writing. The stream worker calls it.
+     */
+    static void sweepParts(File parts) {
+        StaleCacheFiles.sweep(parts, System.currentTimeMillis(), name -> {
+            int dot = name.indexOf('.');
+            try {
+                return dot > 0 && SAVING.contains(Long.parseLong(name.substring(0, dot)));
+            } catch (NumberFormatException notASave) {
+                return false;
+            }
+        });
     }
 
     /** Looks at this app's requests {@link #GRACE_MS} from now, or from the latest call. */

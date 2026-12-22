@@ -83,6 +83,10 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                             + "also lose the Auto scroll switch beside videos. Works with "
                             + "Auto-advance off too.",
                     Settings.AUTO_ADVANCE_HIDE_PANEL_ACTION));
+            addPreference(new TogglePreference(context, "Hide the Auto scroll icon on videos",
+                    "Hides TikTok's floating Auto scroll icon on videos while leaving Auto scroll "
+                            + "in the hold menu alone.",
+                    Settings.AUTO_ADVANCE_HIDE_INDICATOR));
             addPreference(new TogglePreference(context, "Show Auto scroll in the hold menu",
                     "Puts TikTok's own Auto scroll in the menu you get when you press and hold a "
                             + "video, without Auto-advance. Nothing scrolls until you turn Auto "
@@ -455,10 +459,8 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
         }
         if (SettingsStatus.videoFitEnabled) {
             TogglePreference fit = new TogglePreference(context, "Fit the video to the screen",
-                    "Show the whole video instead of cropping it to the window. Nothing changes "
-                            + "on a tall phone, where it already fits. On a folding phone opened "
-                            + "up, a squarer screen or a split view the sides or the ends stop "
-                            + "being cut off. Photo slideshows get the same treatment on a squarer screen.",
+                    "TikTok can crop the sides even on a tall phone. Turn this on to see the whole video. "
+                            + "It also fits photo slideshows on squarer screens.",
                     Settings.FIT_VIDEO_TO_SCREEN);
             TogglePreference fill = new TogglePreference(context, "Fill the screen with the video",
                     "Crop the video until it covers the whole window. On a tall phone the black "

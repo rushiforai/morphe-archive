@@ -6,7 +6,7 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
 import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
@@ -38,7 +38,7 @@ internal const val BOARD_SAVE_PAUSE_HOOK = "$UI_HOOKS->boardSavePause(J)J"
  * switch is on.
  */
 @Suppress("unused")
-val expandBoardListPatch = bytecodePatch(
+val expandBoardListPatch = patch(
     name = PATCH,
     description = "Opens the Save to sheet all the way up when you save a pin, so more of your boards show " +
         "without dragging it. Board list height picks full screen, just tall enough for your boards or Pinterest's " +

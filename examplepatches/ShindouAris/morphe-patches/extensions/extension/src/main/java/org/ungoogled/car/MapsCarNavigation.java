@@ -19,6 +19,8 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.TimeZone;
 
+import org.ungoogled.ui.GuidanceBus;
+
 /** Publishes Maps' live directions through Android Auto's navigation API. */
 public final class MapsCarNavigation implements NavigationManagerCallback {
     private static final String TAG = "UA-CAR-NAV";
@@ -41,6 +43,7 @@ public final class MapsCarNavigation implements NavigationManagerCallback {
     void start() {
         manager.setNavigationManagerCallback(this);
         connected = this;
+        GuidanceBus.setCarListener(MapsCarNavigation::publish);
     }
 
     boolean isActive() {
@@ -48,7 +51,10 @@ public final class MapsCarNavigation implements NavigationManagerCallback {
     }
 
     void close() {
-        if (connected == this) connected = null;
+        if (connected == this) {
+            connected = null;
+            GuidanceBus.setCarListener(null);
+        }
         main.removeCallbacksAndMessages(null);
         end();
         manager.clearNavigationManagerCallback();

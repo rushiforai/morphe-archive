@@ -1,8 +1,8 @@
 package me.toidicakhia.patches.util
 
-import app.morphe.patcher.PatcherConfig
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatchContext
 import java.io.File
 import java.nio.file.Files
 import java.util.zip.ZipEntry
@@ -259,7 +259,7 @@ class DocumentExtensionsTest {
     private fun withResourceContext(
         manifestXml: String,
         extraFiles: Map<String, String> = emptyMap(),
-        block: (ResourcePatchContext) -> Unit,
+        block: () -> Unit,
     ) {
         val tempRoot = Files.createTempDirectory("doc-ext-test-").toFile()
         try {
@@ -300,34 +300,19 @@ class DocumentExtensionsTest {
                 zip.closeEntry()
             }
 
-            val config = PatcherConfig(apkFile = apkFile, temporaryFilesPath = workDir)
-            PatcherConfig::class.java
-                .getMethod("initializeTemporaryFilesDirectories\$morphe_patcher")
-                .invoke(config)
-
-            val ctx = ResourcePatchContext::class.java
-                .getConstructor(PatcherConfig::class.java)
-                .newInstance(config)
-            ctx.use { resourceCtx ->
-                val modeEnum = Class.forName("app.morphe.patcher.resource.ResourceMode")
-                    .getField("FULL")
-                    .get(null)
-                ResourcePatchContext::class.java
-                    .getMethod("decodeResources\$morphe_patcher", modeEnum.javaClass)
-                    .invoke(resourceCtx, modeEnum)
-
+            openResourceTestContext(apkFile, workDir).use {
                 // Seed decoded manifest/resource files in the resource directory as apktool would.
-                resourceCtx.get("AndroidManifest.xml").apply {
+                resourceFile("AndroidManifest.xml").apply {
                     parentFile?.mkdirs()
                     writeText(manifestXml)
                 }
                 for ((path, content) in extraFiles) {
-                    resourceCtx.get(path).apply {
+                    resourceFile(path).apply {
                         parentFile?.mkdirs()
                         writeText(content)
                     }
                 }
-                block(resourceCtx)
+                block()
             }
         } finally {
             tempRoot.deleteRecursively()
@@ -338,14 +323,14 @@ class DocumentExtensionsTest {
     fun `trustUserCertificatesConfig creates config and preserves manifest cleartext setting`() {
         withResourceContext(
             manifestXml = """<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:usesCleartextTraffic="true"/></manifest>""",
-        ) { ctx ->
-            ctx.trustUserCertificatesConfig("network_security_config")
+        ) {
+            trustUserCertificatesConfig("network_security_config")
 
-            ctx.document("AndroidManifest.xml").use { doc ->
+            document("AndroidManifest.xml").use { doc ->
                 val app = doc.getElementsByTagName("application").item(0) as Element
                 assertEquals("@xml/network_security_config", app.getAttribute("android:networkSecurityConfig"))
             }
-            val generated = parse(ctx.get("res/xml/network_security_config.xml").readText())
+            val generated = parse(resourceFile("res/xml/network_security_config.xml").readText())
             val baseConfig = generated.getElementsByTagName("base-config").item(0) as Element
             assertEquals("true", baseConfig.getAttribute("cleartextTrafficPermitted"))
             val certs = (0 until generated.getElementsByTagName("certificates").length)
@@ -356,20 +341,20 @@ class DocumentExtensionsTest {
 
         withResourceContext(
             manifestXml = """<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application/></manifest>""",
-        ) { ctx ->
-            ctx.trustUserCertificatesConfig("wifikey_network_security_config", fallbackCleartext = true)
+        ) {
+            trustUserCertificatesConfig("wifikey_network_security_config", fallbackCleartext = true)
 
-            val generated = parse(ctx.get("res/xml/wifikey_network_security_config.xml").readText())
+            val generated = parse(resourceFile("res/xml/wifikey_network_security_config.xml").readText())
             val baseConfig = generated.getElementsByTagName("base-config").item(0) as Element
             assertEquals("true", baseConfig.getAttribute("cleartextTrafficPermitted"))
         }
 
         withResourceContext(
             manifestXml = """<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:usesCleartextTraffic="false"/></manifest>""",
-        ) { ctx ->
-            ctx.trustUserCertificatesConfig("wifikey_network_security_config", fallbackCleartext = true)
+        ) {
+            trustUserCertificatesConfig("wifikey_network_security_config", fallbackCleartext = true)
 
-            val generated = parse(ctx.get("res/xml/wifikey_network_security_config.xml").readText())
+            val generated = parse(resourceFile("res/xml/wifikey_network_security_config.xml").readText())
             val baseConfig = generated.getElementsByTagName("base-config").item(0) as Element
             assertEquals("false", baseConfig.getAttribute("cleartextTrafficPermitted"))
         }
@@ -383,15 +368,15 @@ class DocumentExtensionsTest {
                 "res/xml/custom_nsc.xml" to
                     """<network-security-config><base-config cleartextTrafficPermitted="false"/></network-security-config>""",
             ),
-        ) { ctx ->
-            ctx.trustUserCertificatesConfig("network_security_config")
+        ) {
+            trustUserCertificatesConfig("network_security_config")
 
-            ctx.document("AndroidManifest.xml").use { doc ->
+            document("AndroidManifest.xml").use { doc ->
                 val app = doc.getElementsByTagName("application").item(0) as Element
                 assertEquals("@xml/custom_nsc", app.getAttribute("android:networkSecurityConfig"))
             }
-            assertFalse(ctx.get("res/xml/network_security_config.xml").exists())
-            ctx.document("res/xml/custom_nsc.xml").use { config ->
+            assertFalse(resourceFile("res/xml/network_security_config.xml").exists())
+            document("res/xml/custom_nsc.xml").use { config ->
                 val certs = (0 until config.getElementsByTagName("certificates").length)
                     .map { config.getElementsByTagName("certificates").item(it) as Element }
                 assertEquals(listOf("system", "user"), certs.map { it.getAttribute("src") })
@@ -404,21 +389,21 @@ class DocumentExtensionsTest {
     fun `trustUserCertificatesConfig falls back when referenced xml is missing and fails without application`() {
         withResourceContext(
             manifestXml = """<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:networkSecurityConfig="@xml/missing"/></manifest>""",
-        ) { ctx ->
-            ctx.trustUserCertificatesConfig("fallback_nsc")
+        ) {
+            trustUserCertificatesConfig("fallback_nsc")
 
-            ctx.document("AndroidManifest.xml").use { doc ->
+            document("AndroidManifest.xml").use { doc ->
                 val app = doc.getElementsByTagName("application").item(0) as Element
                 assertEquals("@xml/fallback_nsc", app.getAttribute("android:networkSecurityConfig"))
             }
-            assertTrue(ctx.get("res/xml/fallback_nsc.xml").exists())
+            assertTrue(resourceFile("res/xml/fallback_nsc.xml").exists())
         }
 
         withResourceContext(
             manifestXml = """<manifest xmlns:android="http://schemas.android.com/apk/res/android"/>""",
-        ) { ctx ->
+        ) {
             assertFailsWith<PatchException> {
-                ctx.trustUserCertificatesConfig("network_security_config")
+                trustUserCertificatesConfig("network_security_config")
             }
         }
     }

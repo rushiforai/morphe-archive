@@ -55,6 +55,12 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting FULL_SCREEN_STAYS_ON_BLOG = new BooleanSetting("hushtumblr_full_screen_stays_on_blog", FALSE);
     public static final BooleanSetting TAP_TO_PLAY_FEED_VIDEOS = new BooleanSetting("hushtumblr_tap_to_play_feed_videos", FALSE);
     public static final BooleanSetting SHARPER_IMAGES = new BooleanSetting("hushtumblr_sharper_images", FALSE);
+    /**
+     * Loads a still poster frame for animated GIFs in feeds when Tumblr supplies one, while
+     * full-screen view still animates ({@link app.hushtumblr.extension.tumblr.ui.SharperImages}).
+     * Read with each image size pick, so it needs no restart.
+     */
+    public static final BooleanSetting PAUSE_FEED_GIFS = new BooleanSetting("hushtumblr_pause_feed_gifs", FALSE);
     public static final BooleanSetting COLLAPSE_LONG_POSTS = new BooleanSetting("hushtumblr_collapse_long_posts", FALSE);
     /**
      * An option of {@link #COLLAPSE_LONG_POSTS} (#28): photos stop counting toward the length, so a
@@ -314,6 +320,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtumblr_hide_note_counts", FALSE);
 
     /**
+     * The footer under posts shows the post's notes as one count beside the comment button, in
+     * place of the separate reply, reblog and like counts (#34,
+     * {@link app.hushtumblr.extension.tumblr.ui.PostFooter}). Hide note counts wins when both are
+     * on. Read as each footer is built, so it needs no restart. Off to start.
+     */
+    public static final BooleanSetting ONE_NOTES_COUNT =
+            new BooleanSetting("hushtumblr_one_notes_count", FALSE);
+
+    /**
      * The footer under posts doesn't show the like button
      * ({@link app.hushtumblr.extension.tumblr.ui.PostFooter}). Off to start.
      */
@@ -395,6 +410,14 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_OWN_REBLOGS =
             new BooleanSetting("hushtumblr_hide_own_reblogs", FALSE);
+
+    /**
+     * Any post made on a blog of yours (originals and reblogs alike), the ones Tumblr says you can
+     * edit, leaves each page of the dashboard. Your blog, Drafts, Queue and single-post views keep
+     * them ({@link app.hushtumblr.extension.tumblr.timeline.DashboardPosts}).
+     */
+    public static final BooleanSetting HIDE_OWN_POSTS =
+            new BooleanSetting("hushtumblr_hide_own_posts", FALSE);
 
     /**
      * Someone else's reblog of a post from one of your blogs, reblogged straight from it or first

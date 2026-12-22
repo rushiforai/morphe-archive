@@ -126,15 +126,50 @@ public class SharedPrefCategory {
     /**
      * @param value a NULL parameter removes the value from the preferences
      */
-    public void saveFloatString(@NonNull String key, @Nullable Float value) {
+    public void saveString(@NonNull String key, @Nullable String value) {
         saveObjectAsString(key, value);
     }
 
     /**
-     * @param value a NULL parameter removes the value from the preferences
+     * What [key] holds, as the very object it was written as, or null when nothing is. The same
+     * answer as {@code preferences.getAll().get(key)} without copying every other key to get it.
+     * SharedPreferences has no untyped read of one key, and each typed getter throws
+     * ClassCastException on a value of another type, so the right one is found by trying.
      */
-    public void saveString(@NonNull String key, @Nullable String value) {
-        saveObjectAsString(key, value);
+    @Nullable
+    public Object getStored(@NonNull String key) {
+        if (!preferences.contains(key)) return null;
+        try {
+            return preferences.getString(key, null);
+        } catch (ClassCastException anotherType) {
+            // Settings store strings and booleans, so those two are tried first.
+        }
+        try {
+            return stillThere(key, preferences.getBoolean(key, false));
+        } catch (ClassCastException anotherType) {
+            // An older build's number, or a value no setting wrote.
+        }
+        try {
+            return stillThere(key, preferences.getInt(key, 0));
+        } catch (ClassCastException anotherType) {
+            // Next type.
+        }
+        try {
+            return stillThere(key, preferences.getLong(key, 0L));
+        } catch (ClassCastException anotherType) {
+            // Next type.
+        }
+        try {
+            return stillThere(key, preferences.getFloat(key, 0f));
+        } catch (ClassCastException anotherType) {
+            return preferences.getStringSet(key, null);
+        }
+    }
+
+    /** A typed getter answers its default for a key removed since it was found, which is no value. */
+    @Nullable
+    private Object stillThere(@NonNull String key, @NonNull Object stored) {
+        return preferences.contains(key) ? stored : null;
     }
 
     @NonNull
@@ -157,7 +192,9 @@ public class SharedPrefCategory {
             if (enumName != null) {
                 try {
                     // noinspection unchecked
-                    return (T) Enum.valueOf(_default.getClass(), enumName);
+                    // The declaring class: a constant with a body of its own is an instance of an
+                    // anonymous subclass, which valueOf() refuses as not an enum.
+                    return (T) Enum.valueOf((Class) _default.getDeclaringClass(), enumName);
                 } catch (IllegalArgumentException ex) {
                     // Info level to allow removing enum values in the future without showing any user errors.
                     Logger.printInfo(() -> "Using default, and ignoring unknown enum value: "  + enumName);

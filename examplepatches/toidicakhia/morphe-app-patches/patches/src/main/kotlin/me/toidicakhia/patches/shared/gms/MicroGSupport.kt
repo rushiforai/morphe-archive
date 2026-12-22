@@ -1,16 +1,15 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/shared/gms/MicroGSupport.kt
 package me.toidicakhia.patches.shared.gms
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.*
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.findMutableMethodOf
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.returnEarly
@@ -96,7 +95,7 @@ internal object MicroGResourceSession {
     }
 }
 
-internal val microGResourcePatch = resourcePatch {
+internal val microGResourcePatch = patch {
     execute {
         MicroGResourceSession.reset()
     }
@@ -250,7 +249,6 @@ internal object PlayServicesGetCredentialRoutingFingerprint : Fingerprint(
  * Must run before [rewriteMicroGStrings], like the other GMS
  * availability/routing fingerprints that match on stock GMS shapes.
  */
-context(patchContext: BytecodePatchContext)
 internal fun patchPlayServicesCredentialRouting() {
     PlayServicesGetCredentialRoutingFingerprint.matchOrNull()?.let { match ->
         val (_, _, availabilityResult) = match.instructionMatches
@@ -269,17 +267,16 @@ internal fun patchPlayServicesCredentialRouting() {
  * Returns the number of patched callsites, or `0` safely when none of the target hidden
  * activities or 7-arg callsites are present in the APK.
  */
-context(patchContext: BytecodePatchContext)
 internal fun patchPendingIntentBalOptIn(): Int {
     var totalPatched = 0
     for (classDescriptor in CREDENTIAL_HIDDEN_ACTIVITY_CLASSES) {
-        val classDef = patchContext.classDefByOrNull(classDescriptor) ?: continue
+        val classDef = classDefByOrNull(classDescriptor) ?: continue
         val hasTargetCall = classDef.methods.any { method ->
             method.implementation?.instructions?.any(::isStartIntentSender7ArgCall) == true
         }
         if (!hasTargetCall) continue
 
-        val mutableClass = patchContext.mutableClassDefBy(classDef)
+        val mutableClass = mutableClassDefBy(classDef)
         if (mutableClass.methods.none {
                 it.name == PENDING_INTENT_BAL_HELPER_NAME &&
                     it.parameterTypes.map { param -> param.toString() } == listOf("Landroid/os/Bundle;")
@@ -339,7 +336,7 @@ internal fun createPendingIntentBalOptionsMethod(definingClass: String): Mutable
             ),
         ),
     )
-    method.addInstructionsWithLabels(0, smaliBody)
+    method.addInstructions(0, smaliBody)
     val lastIdx = method.implementation!!.instructions.lastIndex
     method.removeInstruction(lastIdx)
     return method
@@ -462,7 +459,6 @@ internal fun shouldRestoreZeroAfterCall(insns: List<Instruction>, callIndex: Int
  *
  * Returns the permission replacements for the manifest companion patch.
  */
-context(patchContext: BytecodePatchContext)
 internal fun rewriteMicroGStrings(vendorGroupId: String): Map<String, String> {
     val permissionReplacements: Map<String, String> = GmsConstants.PERMISSIONS.associateWith { perm ->
         perm.replaceFirst("com.google", vendorGroupId)
@@ -474,15 +470,15 @@ internal fun rewriteMicroGStrings(vendorGroupId: String): Map<String, String> {
 
     val candidateTypes = LinkedHashSet<String>()
     for (key in exactReplacements.keys) {
-        patchContext.classDefByStrings(key, StringComparisonType.EQUALS).forEach { candidateTypes.add(it.type) }
+        classDefByStrings(key, StringComparisonType.EQUALS).forEach { candidateTypes.add(it.type) }
     }
     for (authority in GmsConstants.AUTHORITIES) {
-        patchContext.classDefByStrings("content://$authority", StringComparisonType.STARTS_WITH)
+        classDefByStrings("content://$authority", StringComparisonType.STARTS_WITH)
             .forEach { candidateTypes.add(it.type) }
     }
 
     for (type in candidateTypes) {
-        val classDef = patchContext.classDefBy(type)
+        val classDef = classDefBy(type)
         val hitsByMethod = ArrayList<Pair<Method, List<Pair<Int, String>>>>()
         for (method in classDef.methods) {
             val insns = method.implementation?.instructions ?: continue
@@ -501,7 +497,7 @@ internal fun rewriteMicroGStrings(vendorGroupId: String): Map<String, String> {
         }
         if (hitsByMethod.isEmpty()) continue
 
-        val mutCls = patchContext.mutableClassDefBy(type)
+        val mutCls = mutableClassDefBy(type)
         for ((origMethod, replacements) in hitsByMethod) {
             val mutMethod = mutCls.findMutableMethodOf(origMethod)
             val insns = mutMethod.implementation?.instructions ?: continue
@@ -656,7 +652,6 @@ internal fun requireMethodRegistersAndParamBelow16(
  * Credential Manager framework bypass, routing gate + PendingIntent BAL opt-in, response/exception
  * intent Bundle fallbacks), rewrites GMS string literals, and populates [MicroGResourceSession].
  */
-context(patchContext: BytecodePatchContext)
 internal fun applyStandardMicroGHooks(
     vendorGroupId: String,
     spoofedPackageName: String,

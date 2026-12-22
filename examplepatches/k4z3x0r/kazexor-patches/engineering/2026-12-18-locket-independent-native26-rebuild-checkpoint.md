@@ -1,13 +1,15 @@
-# Engineering Checkpoint — Independent Native 2.6.0 Rebuild of Locket Widget (`com.locket.Locket`)
+# Historical Engineering Checkpoint — Native 2.6.0 Rebuild of Locket Widget (`com.locket.Locket`)
+
+> **Correction, 2026-12-20.** The original assessment below is superseded. The [source review](../docs/LOCKET_PROVENANCE.md) records retained translation data and earlier contributions. Independence and a zero count of derived files have not been established. Distribution remains on hold.
 
 - **Date:** 2026-12-18
 - **Branch:** `remediation/full-repo-audit-cleanup`
 - **Target Application:** `com.locket.Locket` `2.6.0` (versionCode `684`)
-- **Classification:** `VERIFIED_INDEPENDENT` (`upstreamRepos = []`, `0` upstream-derived Locket files remaining)
+- **Current classification:** `UNVERIFIED`
 
 ## 1. Objective & Architectural Transformation
 
-Completely removed all **119** legacy upstream-derived Locket files (89 Kotlin files including the entire dead Hermes HBC v96 rewriter stack under `shared/hermes/` and 30 Java extension files descended from `RyuuseiAkira/locket-patches` and `toidicakhia/morphe-app-patches`) and built a **100% independent KazeXor Native Android 2.6.0 architecture from scratch**:
+The rebuild replaced the legacy Hermes implementation with a native Android 2.6.0 suite. The counts below describe the original engineering report.
 
 - **Kotlin Patches (10 production files, 50 unique patches, 0 Hermes/ReactNative code):**
   - [LocketConstants.kt](../patches/src/main/kotlin/app/zaxor/patches/locket/shared/LocketConstants.kt)

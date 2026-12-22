@@ -23,7 +23,9 @@
     // 572 is the live Flux Dispatcher singleton (584 is lodash baseMatchesProperty, 504 is the flux package namespace),
     // 575 tokens.native, 577/578/579 the colour tables (589/590/591 are empty shims in 355.10), 5542 ActionSheetActionCreators,
     // 6259 AlertActionCreators, 1113 i18n (intl/index.native.tsx), 12633 the message menu.
-    selectModules([17, 19, 27, 120, 504, 572, 575, 577, 578, 579, 1113, 1149, 2189, 5542, 6259, 6880, 8857, 12408, 12633, 12983, 17062, 17216]);
+    // 502 AuthenticationStore is always selected: the session keeper (#22) is a fix, not a feature, so minimizing
+    // Discord can never sign you out regardless of which features are built in.
+    selectModules([17, 19, 27, 120, 504, 502, 572, 575, 577, 578, 579, 1113, 1149, 2189, 5542, 6259, 6880, 8857, 12408, 12633, 12983, 17062, 17216]);
     if (features.picker) targetModules[414] = 1;
     if (features.voice) selectModules([1285, 8873, 8846]);
     if (features.anonFiles) selectModules([8846, 8899]);
@@ -199,10 +201,11 @@
     if (features.quickPins) selectModules([5155, 5209, 10895, 12589, 12649, 15640, 18839]);
     if (features.voicePlayback) selectModules([14573, 17027, 17028]);
     if (features.hideIcymi) selectModules([10205, 10220]);
+    if (features.sharpEmojiCorners) targetModules[11307] = 1;   // CustomEmojiContent.tsx: the chat emoji image itself
     if (features.messageRequests) selectModules([1388, 5155, 7030, 7031, 10987]);
     if (features.pollTools) selectModules([5155, 5209, 8861, 10895, 12633, 13539]);
     if (features.codecControl) selectModules([6100, 6147, 16849]);
-    const revision = "0.1.24";
+    const revision = "0.1.25";
     // The Discord build these patches are pinned to (DiscordPatches.kt compatibleWith); shown on the About page.
     const DISCORD_VERSION = "355.10";
     // The exact Discord build these patches were compiled for (DiscordPatches.kt versionCode). Diagnostics compare it
@@ -300,7 +303,7 @@
         betterFolders:false, betterFoldersSingle:true, betterFoldersCollapseStart:false,
         wordMute:false, wordMuteList:"", wordMuteMode:"collapse", wordMuteMaxChars:0, wordMuteMaxLines:0, wordMuteOwn:true, wordMuteDms:true,
         lastSeen:false, lastSeenMessages:true, lastSeenTyping:true, lastSeenVoice:true, lastSeenPresence:true,
-        noMosaic:false, noMosaicAttachments:true, noMosaicEmbeds:true,
+        noMosaic:false, noMosaicAttachments:true, noMosaicEmbeds:true, sharpEmojiCorners:false, sharpEmojiCornersAnimatedOnly:true,
         shareMediaAsFile:false, originalQuality:false, originalQualityWifiOnly:false,
         silentRead:false, silentReadScope:"all", silentReadAckOnSend:true,
         channelNotes:false,
@@ -1623,7 +1626,7 @@
     const featureFor = key => {
         const cached = featureTable[key];
         if (cached !== undefined) return cached;
-        return featureTable[key] = key === "reviewWarning" ? "reviewDB" : /^favouriteAnything[A-Z]/.test(key) ? "favouriteAnything" : /^typingIndicatorUnlock[A-Z]/.test(key) ? "typingIndicatorUnlock" : /^autoLeaveEmpty[A-Z]/.test(key) ? "autoLeaveEmpty" : /^callReminder[A-Z]/.test(key) ? "callReminder" : /^leaveWhenDeafened[A-Z]/.test(key) ? "leaveWhenDeafened" : key === "emojis" || key === "stickers" || key === "hyperlinks" ? "freeNitro" : /^noDelete[A-Z]/.test(key) ? "noDelete" : /^pi[A-Z]/.test(key) ? "platformIndicators" : key === "pastelAll" || key === "pastelContent" ? "pastelize" : key === "readAllMode" ? "readAll" : /^compressUploads[A-Z]/.test(key) ? "compressUploads" : /^quests[A-Z]/.test(key) ? "quests" : /^badges[A-Z]/.test(key) ? "badges" : /^gesture[A-Z]/.test(key) ? "gestures" : /^translateOutgoing(?:[A-Z]|$)/.test(key) ? "translateOutgoing" : /^translate[A-Z]/.test(key) ? "translate" : /^removedAlerts[A-Z]/.test(key) ? "removedAlerts" : /^userNotif[A-Z]/.test(key) ? "userNotif" : /^accountSwitcher[A-Z]/.test(key) ? "accountSwitcher" : /^hiddenChannels[A-Z]/.test(key) ? "hiddenChannels" : /^customThemes[A-Z]/.test(key) ? "customThemes" : /^materialYou[A-Z]/.test(key) ? "materialYou" : /^iconPacks[A-Z]/.test(key) ? "iconPacks" : /^messageHighlight[A-Z]/.test(key) ? "messageHighlight" : /^serverInfo[A-Z]/.test(key) ? "serverInfo" : /^fixEmbeds[A-Z]/.test(key) ? "fixEmbeds" : /^tenorGifs[A-Z]/.test(key) ? "tenorGifs" : /^hideBlocked[A-Z]/.test(key) ? "hideBlocked" : /^bulkDelete[A-Z]/.test(key) ? "bulkDelete" : /^expandBar[A-Z]/.test(key) ? "expandBar" : key === "systemFontSource" ? "systemFont" : /^screenshotRedactor[A-Z]/.test(key) ? "screenshotRedactor" : /^hideMessage[A-Z]/.test(key) ? "hideMessage" : /^sendGuardRail[A-Z]/.test(key) ? "sendGuardRail" : /^saveAttachments[A-Z]/.test(key) ? "saveAttachments" : /^pronounTags[A-Z]/.test(key) ? "pronounTags" : /^typingAvatars[A-Z]/.test(key) ? "typingAvatars" : key === "systemEmojiSource" ? "systemEmoji" : /^cleanChannels[A-Z]/.test(key) ? "cleanChannels" : /^voiceOptions[A-Z]/.test(key) ? "voiceOptions" : /^anonFiles[A-Z]/.test(key) ? "anonFiles" : /^staffTag[A-Z]/.test(key) ? "staffTag" : /^fullImages[A-Z]/.test(key) ? "fullImages" : /^alwaysTrust[A-Z]/.test(key) ? "alwaysTrust" : /^quietReplies[A-Z]/.test(key) ? "quietReplies" : /^viewRaw[A-Z]/.test(key) ? "viewRaw" : /^hideAnything[A-Z]/.test(key) ? "hideAnything" : /^guildLurk[A-Z]/.test(key) ? "guildLurk" : /^customIdle[A-Z]/.test(key) ? "customIdle" : /^fastDeleteChannels[A-Z]/.test(key) ? "fastDeleteChannels" : /^platformSpoof[A-Z]/.test(key) ? "platformSpoof" : /^silentEdit[A-Z]/.test(key) ? "silentEdit" : /^silentDelete[A-Z]/.test(key) ? "silentDelete" : /^localEdit[A-Z]/.test(key) ? "localEdit" : /^localBookmarks[A-Z]/.test(key) ? "localBookmarks" : /^cleanLinks[A-Z]/.test(key) ? "cleanLinks" : /^callConfirm[A-Z]/.test(key) ? "callConfirm" : /^messageTimestamps[A-Z0-9]/.test(key) ? "messageTimestamps" : /^bypassGates[A-Z]/.test(key) ? "bypassGates" : /^textTransforms[A-Z]/.test(key) ? "textTransforms" : /^hideCosmetics[A-Z]/.test(key) ? "hideCosmetics" : /^reduceAnimations[A-Z]/.test(key) ? "reduceAnimations" : /^hideSystemMessages[A-Z]/.test(key) ? "hideSystemMessages" : /^listenAlong[A-Z]/.test(key) ? "listenAlong" : /^backgroundMedia[A-Z]/.test(key) ? "backgroundMedia" : /^fakeDeafen[A-Z]/.test(key) ? "fakeDeafen" : /^unlockStreamQuality[A-Z]/.test(key) ? "unlockStreamQuality" : /^bypassSlowmode[A-Z]/.test(key) ? "bypassSlowmode" : /^perf[A-Z]/.test(key) ? "performanceBoost" : /^pinDMs[A-Z]/.test(key) ? "pinDMs" : /^creationDate[A-Z]/.test(key) ? "creationDate" : /^confirmReactions[A-Z]/.test(key) ? "confirmReactions" : /^keywordAlerts[A-Z]/.test(key) ? "keywordAlerts" : /^cleanComposer[A-Z]/.test(key) ? "cleanComposer" : /^friendConfirm[A-Z]/.test(key) ? "friendConfirm" : /^showMeYourName[A-Z]/.test(key) ? "showMeYourName" : /^reverseImage[A-Z]/.test(key) ? "reverseImageSearch" : /^customRPC[A-Z]/.test(key) ? "customRPC" : /^textMacros[A-Z]/.test(key) ? "textMacros" : /^autoVoiceMute[A-Z]/.test(key) ? "autoVoiceMute" : /^voiceLogger[A-Z]/.test(key) ? "voiceLogger" : /^inAppBranding[A-Z]/.test(key) ? "inAppBranding" : /^statusPresets[A-Z]/.test(key) ? "statusPresets" : /^keepScreenAwake[A-Z]/.test(key) ? "keepScreenAwake" : /^autoMuteNewGuilds[A-Z]/.test(key) ? "autoMuteNewGuilds" : /^autoSpoilerUploads[A-Z]/.test(key) ? "autoSpoilerUploads" : /^noteIndicators[A-Z]/.test(key) ? "noteIndicators" : /^recentChannels[A-Z]/.test(key) ? "recentChannels" : /^callVibration[A-Z]/.test(key) ? "callVibration" : /^charCounter[A-Z]/.test(key) ? "charCounter" : /^persistentDrafts[A-Z]/.test(key) ? "persistentDrafts" : /^privacyQuickPanel[A-Z]/.test(key) ? "privacyQuickPanel" : /^amoledPreset[A-Z]/.test(key) ? "amoledPreset" : /^quietHours[A-Z]/.test(key) ? "quietHours" : /^shareAsQuote[A-Z]/.test(key) ? "shareAsQuote" : /^voiceVolumeBoost[A-Z]/.test(key) ? "voiceVolumeBoost" : /^voiceSleepTimer[A-Z]/.test(key) ? "voiceSleepTimer" : /^favoriteChannels[A-Z]/.test(key) ? "favoriteChannels" : /^localNicknames[A-Z]/.test(key) ? "localNicknames" : /^betterFolders[A-Z]/.test(key) ? "betterFolders" : /^wordMute[A-Z]/.test(key) ? "wordMute" : /^lastSeen[A-Z]/.test(key) ? "lastSeen" : /^noTyping[A-Z]/.test(key) ? "noTyping" : /^noMosaic[A-Z]/.test(key) ? "noMosaic" : /^silentRead[A-Z]/.test(key) ? "silentRead" : /^channelNotes[A-Z]/.test(key) ? "channelNotes" : /^readingAnchor[A-Z]/.test(key) ? "readingAnchor" : /^swipeGuards[A-Z]/.test(key) ? "swipeGuards" : /^hideReactions[A-Z]/.test(key) ? "hideReactions" : /^unreadDigest[A-Z]/.test(key) ? "unreadDigest" : /^linkSafety[A-Z]/.test(key) ? "linkSafety" : /^originalQuality[A-Z]/.test(key) ? "originalQuality" : /^collapseCategories[A-Z]/.test(key) ? "collapseCategories" : /^quickPins[A-Z]/.test(key) ? "quickPins" : /^noVoiceCancel[A-Z]/.test(key) ? "noVoiceCancel" : /^forceKrisp[A-Z]/.test(key) ? "forceKrisp" : /^voicePlayback[A-Z]/.test(key) ? "voicePlayback" : /^hideIcymi[A-Z]/.test(key) ? "hideIcymi" : /^messageRequests[A-Z]/.test(key) ? "messageRequests" : /^pollTools[A-Z]/.test(key) ? "pollTools" : /^codecControl[A-Z]/.test(key) ? "codecControl" : /^modView[A-Z]/.test(key) ? "modView" : key;
+        return featureTable[key] = key === "reviewWarning" ? "reviewDB" : /^favouriteAnything[A-Z]/.test(key) ? "favouriteAnything" : /^typingIndicatorUnlock[A-Z]/.test(key) ? "typingIndicatorUnlock" : /^autoLeaveEmpty[A-Z]/.test(key) ? "autoLeaveEmpty" : /^callReminder[A-Z]/.test(key) ? "callReminder" : /^leaveWhenDeafened[A-Z]/.test(key) ? "leaveWhenDeafened" : key === "emojis" || key === "stickers" || key === "hyperlinks" ? "freeNitro" : /^noDelete[A-Z]/.test(key) ? "noDelete" : /^pi[A-Z]/.test(key) ? "platformIndicators" : key === "pastelAll" || key === "pastelContent" ? "pastelize" : key === "readAllMode" ? "readAll" : /^compressUploads[A-Z]/.test(key) ? "compressUploads" : /^quests[A-Z]/.test(key) ? "quests" : /^badges[A-Z]/.test(key) ? "badges" : /^gesture[A-Z]/.test(key) ? "gestures" : /^translateOutgoing(?:[A-Z]|$)/.test(key) ? "translateOutgoing" : /^translate[A-Z]/.test(key) ? "translate" : /^removedAlerts[A-Z]/.test(key) ? "removedAlerts" : /^userNotif[A-Z]/.test(key) ? "userNotif" : /^accountSwitcher[A-Z]/.test(key) ? "accountSwitcher" : /^hiddenChannels[A-Z]/.test(key) ? "hiddenChannels" : /^customThemes[A-Z]/.test(key) ? "customThemes" : /^materialYou[A-Z]/.test(key) ? "materialYou" : /^iconPacks[A-Z]/.test(key) ? "iconPacks" : /^messageHighlight[A-Z]/.test(key) ? "messageHighlight" : /^serverInfo[A-Z]/.test(key) ? "serverInfo" : /^fixEmbeds[A-Z]/.test(key) ? "fixEmbeds" : /^tenorGifs[A-Z]/.test(key) ? "tenorGifs" : /^hideBlocked[A-Z]/.test(key) ? "hideBlocked" : /^bulkDelete[A-Z]/.test(key) ? "bulkDelete" : /^expandBar[A-Z]/.test(key) ? "expandBar" : key === "systemFontSource" ? "systemFont" : /^screenshotRedactor[A-Z]/.test(key) ? "screenshotRedactor" : /^hideMessage[A-Z]/.test(key) ? "hideMessage" : /^sendGuardRail[A-Z]/.test(key) ? "sendGuardRail" : /^saveAttachments[A-Z]/.test(key) ? "saveAttachments" : /^pronounTags[A-Z]/.test(key) ? "pronounTags" : /^typingAvatars[A-Z]/.test(key) ? "typingAvatars" : key === "systemEmojiSource" ? "systemEmoji" : /^cleanChannels[A-Z]/.test(key) ? "cleanChannels" : /^voiceOptions[A-Z]/.test(key) ? "voiceOptions" : /^anonFiles[A-Z]/.test(key) ? "anonFiles" : /^staffTag[A-Z]/.test(key) ? "staffTag" : /^fullImages[A-Z]/.test(key) ? "fullImages" : /^alwaysTrust[A-Z]/.test(key) ? "alwaysTrust" : /^quietReplies[A-Z]/.test(key) ? "quietReplies" : /^viewRaw[A-Z]/.test(key) ? "viewRaw" : /^hideAnything[A-Z]/.test(key) ? "hideAnything" : /^guildLurk[A-Z]/.test(key) ? "guildLurk" : /^customIdle[A-Z]/.test(key) ? "customIdle" : /^fastDeleteChannels[A-Z]/.test(key) ? "fastDeleteChannels" : /^platformSpoof[A-Z]/.test(key) ? "platformSpoof" : /^silentEdit[A-Z]/.test(key) ? "silentEdit" : /^silentDelete[A-Z]/.test(key) ? "silentDelete" : /^localEdit[A-Z]/.test(key) ? "localEdit" : /^localBookmarks[A-Z]/.test(key) ? "localBookmarks" : /^cleanLinks[A-Z]/.test(key) ? "cleanLinks" : /^callConfirm[A-Z]/.test(key) ? "callConfirm" : /^messageTimestamps[A-Z0-9]/.test(key) ? "messageTimestamps" : /^bypassGates[A-Z]/.test(key) ? "bypassGates" : /^textTransforms[A-Z]/.test(key) ? "textTransforms" : /^hideCosmetics[A-Z]/.test(key) ? "hideCosmetics" : /^reduceAnimations[A-Z]/.test(key) ? "reduceAnimations" : /^hideSystemMessages[A-Z]/.test(key) ? "hideSystemMessages" : /^listenAlong[A-Z]/.test(key) ? "listenAlong" : /^backgroundMedia[A-Z]/.test(key) ? "backgroundMedia" : /^fakeDeafen[A-Z]/.test(key) ? "fakeDeafen" : /^unlockStreamQuality[A-Z]/.test(key) ? "unlockStreamQuality" : /^bypassSlowmode[A-Z]/.test(key) ? "bypassSlowmode" : /^perf[A-Z]/.test(key) ? "performanceBoost" : /^pinDMs[A-Z]/.test(key) ? "pinDMs" : /^creationDate[A-Z]/.test(key) ? "creationDate" : /^confirmReactions[A-Z]/.test(key) ? "confirmReactions" : /^keywordAlerts[A-Z]/.test(key) ? "keywordAlerts" : /^cleanComposer[A-Z]/.test(key) ? "cleanComposer" : /^friendConfirm[A-Z]/.test(key) ? "friendConfirm" : /^showMeYourName[A-Z]/.test(key) ? "showMeYourName" : /^reverseImage[A-Z]/.test(key) ? "reverseImageSearch" : /^customRPC[A-Z]/.test(key) ? "customRPC" : /^textMacros[A-Z]/.test(key) ? "textMacros" : /^autoVoiceMute[A-Z]/.test(key) ? "autoVoiceMute" : /^voiceLogger[A-Z]/.test(key) ? "voiceLogger" : /^inAppBranding[A-Z]/.test(key) ? "inAppBranding" : /^statusPresets[A-Z]/.test(key) ? "statusPresets" : /^keepScreenAwake[A-Z]/.test(key) ? "keepScreenAwake" : /^autoMuteNewGuilds[A-Z]/.test(key) ? "autoMuteNewGuilds" : /^autoSpoilerUploads[A-Z]/.test(key) ? "autoSpoilerUploads" : /^noteIndicators[A-Z]/.test(key) ? "noteIndicators" : /^recentChannels[A-Z]/.test(key) ? "recentChannels" : /^callVibration[A-Z]/.test(key) ? "callVibration" : /^charCounter[A-Z]/.test(key) ? "charCounter" : /^persistentDrafts[A-Z]/.test(key) ? "persistentDrafts" : /^privacyQuickPanel[A-Z]/.test(key) ? "privacyQuickPanel" : /^amoledPreset[A-Z]/.test(key) ? "amoledPreset" : /^quietHours[A-Z]/.test(key) ? "quietHours" : /^shareAsQuote[A-Z]/.test(key) ? "shareAsQuote" : /^voiceVolumeBoost[A-Z]/.test(key) ? "voiceVolumeBoost" : /^voiceSleepTimer[A-Z]/.test(key) ? "voiceSleepTimer" : /^favoriteChannels[A-Z]/.test(key) ? "favoriteChannels" : /^localNicknames[A-Z]/.test(key) ? "localNicknames" : /^betterFolders[A-Z]/.test(key) ? "betterFolders" : /^wordMute[A-Z]/.test(key) ? "wordMute" : /^lastSeen[A-Z]/.test(key) ? "lastSeen" : /^noTyping[A-Z]/.test(key) ? "noTyping" : /^noMosaic[A-Z]/.test(key) ? "noMosaic" : /^sharpEmojiCorners[A-Z]/.test(key) ? "sharpEmojiCorners" : /^silentRead[A-Z]/.test(key) ? "silentRead" : /^channelNotes[A-Z]/.test(key) ? "channelNotes" : /^readingAnchor[A-Z]/.test(key) ? "readingAnchor" : /^swipeGuards[A-Z]/.test(key) ? "swipeGuards" : /^hideReactions[A-Z]/.test(key) ? "hideReactions" : /^unreadDigest[A-Z]/.test(key) ? "unreadDigest" : /^linkSafety[A-Z]/.test(key) ? "linkSafety" : /^originalQuality[A-Z]/.test(key) ? "originalQuality" : /^collapseCategories[A-Z]/.test(key) ? "collapseCategories" : /^quickPins[A-Z]/.test(key) ? "quickPins" : /^noVoiceCancel[A-Z]/.test(key) ? "noVoiceCancel" : /^forceKrisp[A-Z]/.test(key) ? "forceKrisp" : /^voicePlayback[A-Z]/.test(key) ? "voicePlayback" : /^hideIcymi[A-Z]/.test(key) ? "hideIcymi" : /^messageRequests[A-Z]/.test(key) ? "messageRequests" : /^pollTools[A-Z]/.test(key) ? "pollTools" : /^codecControl[A-Z]/.test(key) ? "codecControl" : /^modView[A-Z]/.test(key) ? "modView" : key;
     };
     // Section titles are read whenever Discord draws the list, so they follow the language too. "Fifix" is a name.
     function section(label, keys) {
@@ -1692,7 +1695,7 @@
         voiceSessionTotal:[6032, "ClockIcon"], lateCallNotice:[6032, "ClockIcon"],
         messageLinkPreview:[6019, "LinkIcon"], favoriteChannels:[10183, "StarIcon"], serverEmojiBrowser:[15961, "ChatSmileIcon"],
         localNicknames:[9521, "TagIcon"], betterFolders:[8072, "FolderIcon"], wordMute:[13803, "FiltersHorizontalIcon"], lastSeen:[6032, "ClockIcon"],
-        noMosaic:[10735, "ImagesIcon"], silentRead:[7633, "EyeSlashIcon"], channelNotes:[9125, "PaperIcon"], readingAnchor:[10539, "PinIcon"],
+        noMosaic:[10735, "ImagesIcon"], silentRead:[7633, "EyeSlashIcon"], sharpEmojiCorners:[15961, "ChatSmileIcon"], channelNotes:[9125, "PaperIcon"], readingAnchor:[10539, "PinIcon"],
         swipeGuards:[8069, "ChatIcon"], hideReactions:[10409, "ReactionIcon"], unreadDigest:[10996, "BellIcon"], linkSafety:[11224, "ShieldIcon"],
         shareMediaAsFile:[12289, "ShareIcon"], originalQuality:[10733, "UploadIcon"],
         collapseCategories:[10560, "ChevronSmallDownIcon"], quickPins:[10539, "PinIcon"],
@@ -1883,6 +1886,7 @@
         wordMute:["Mute word", "Filter", "Regex mute", "Spoiler mute", "Collapse long message", "Wall of text"],
         lastSeen:["Last seen", "Last active", "Online log", "Activity tracker", "Offline"],
         noMosaic:["Mosaic", "Media grid", "Photo collage", "Gallery", "Attachments", "Stack photos"],
+        sharpEmojiCorners:["Emoji corners", "Sharp corners", "Square emoji", "Animated emoji", "Nitro emoji", "Rounded emoji"],
         shareMediaAsFile:["Share", "Share file", "Send file", "Share picture", "Share video", "Share sheet"],
         originalQuality:["Original quality", "Full quality", "No compression", "Uncompressed", "HD", "Upload quality", "Photo quality", "Video quality", "Wi-Fi", "Mobile data"],
         silentRead:["Ghost read", "Silent read", "Unread", "Read receipt", "No ack", "Lurk"],
@@ -2438,7 +2442,7 @@
         bypassSlowmode:1, bypassGates:1, viewRaw:1, experiments:1, screenshotRedactor:1, hideMessage:1, saveAttachments:1,
         remindMe:1, sendGuardRail:1, localBookmarks:1, localEdit:1, customThemes:1, iconPacks:1, materialYou:1, cleanLinks:1,
         externalBrowser:1, tenorGifs:1, fixEmbeds:1, typingAvatars:1, typingIndicatorUnlock:1,
-        localNicknames:1, wordMute:1, lastSeen:1, noMosaic:1, silentRead:1, shareMediaAsFile:1};
+        localNicknames:1, wordMute:1, lastSeen:1, noMosaic:1, silentRead:1, shareMediaAsFile:1, sharpEmojiCorners:1};
     // Kept out of RISKY_FEATURES on purpose: these send nothing to Discord and never touch the account. The one
     // exception below (pronounTags) reaches PronounDB with a user ID, which is why it says so in its own description.
     const NETWORK_FEATURES = {pronounTags:1, translate:1, translateOutgoing:1, reviewDB:1, tenorGifs:1, fixEmbeds:1};
@@ -2869,6 +2873,7 @@
         withOptions("messages", "wordMute", "FIFIX_WORDMUTE", "Mute keywords & long messages", "Collapse or hide chat messages matching your words, regex patterns, or a length limit, only on this phone.", "Muted keywords", WordMuteSettings);
         withOptions("people", "lastSeen", "FIFIX_LASTSEEN", "Local last seen tracker", "Records locally when users were last seen sending messages, typing, in voice, or online.", "Last seen", LastSeenSettings);
         withOptions("appearance", "noMosaic", "FIFIX_NOMOSAIC", "Disable media mosaic grid", "Shows multiple photos and videos one per row instead of cropping them into a mosaic collage.", "Media mosaic", NoMosaicSettings);
+        withOptions("appearance", "sharpEmojiCorners", "FIFIX_SHARPEMOJICORNERS", "Sharp emoji corners", "Draws custom and animated (Nitro) emojis in chat with sharp corners instead of rounded ones. Thanks to @itserenx for the report (#23).", "Sharp emoji corners", SharpEmojiCornersSettings);
         withOptions("messages", "silentRead", "FIFIX_SILENTREAD", "Ghost read (no read receipts)", "Keeps channels and DMs unread when you open them until you mark them read manually.", "Ghost read", SilentReadSettings);
         withOptions("servers", "channelNotes", "FIFIX_CHANNELNOTES", "Local channel notes", "Save private notes per channel, thread, or DM. Stored offline on this phone.", "Channel notes", ChannelNotesSettings);
         withOptions("messages", "readingAnchor", "FIFIX_READINGANCHOR", "Local reading anchor", "Pin one resume-reading message per channel and jump back to it anytime.", "Reading anchor", ReadingAnchorSettings);
@@ -12181,6 +12186,37 @@
         // false bypasses Discord's one-shot request cache so a user can retry a rejected request.
         return Promise.resolve().then(() => action(guildId, roleId, false));
     }
+    // Tools upgrade (#21): copies the viewer's own snapshot as JSON, for pasting into a note or sharing with another
+    // admin. It carries exactly what the screen shows — the same 250-role cap, the same cached members — and never
+    // tokens, emails or anything the viewer itself cannot see. Stays on this phone unless the user pastes it out.
+    function serverSettingsCopySnapshot(ui, guildId, guild, server, snap) {
+        patchHit("serverInfo");
+        const out = {
+            fifix:"server-settings-snapshot", version:1, guildId:String(guildId),
+            capturedAt:new Date().toISOString(),
+            guild: guild ? {
+                name:typeof guild.name === "string" ? guild.name : null,
+                ownerId:guild.ownerId || null,
+                memberCount:server && server.members != null ? server.members : null,
+                preferredLocale:guild.preferredLocale || null,
+                verificationLevel:guild.verificationLevel != null ? guild.verificationLevel : null,
+                mfaLevel:guild.mfaLevel != null ? guild.mfaLevel : null,
+                explicitContentFilter:guild.explicitContentFilter != null ? guild.explicitContentFilter : null
+            } : null,
+            rolesLoaded:snap.rolesLoaded, membersLoaded:snap.membersLoaded,
+            roles:snap.roles.map(r => ({id:r.id, name:r.name, position:r.position, color:r.color, hoist:r.hoist,
+                mentionable:r.mentionable, managed:r.managed, permissions:r.rawPermissions != null ? String(r.rawPermissions) : null,
+                grantedPermissions:Array.isArray(r.flags) ? r.flags.slice(0, 64) : null,
+                members:r.members.slice(0, 500).map(m => ({id:m.id, name:m.name}))}))
+        };
+        try {
+            const text = JSON.stringify(out, null, 2), clip = ui.clipboard || RN.Clipboard;
+            if (!clip || typeof clip.setString !== "function") { reviewToast(ui, tr("Copying is unavailable here"), bcIcon(8160, "WarningIcon")); return; }
+            clip.setString(text);
+            haptic("IMPACT_LIGHT");
+            reviewToast(ui, tr("Snapshot copied: {n} roles", {n:snap.roles.length}), bcIcon(7930, "CircleCheckIcon"));
+        } catch (_) { reviewToast(ui, tr("Copying is unavailable here"), bcIcon(8160, "WarningIcon")); }
+    }
     // Recompute only on relevant Discord store changes, not every presence tick or search keystroke.
     function useServerSettingsRevision(guildId) {
         const [revision, setRevision] = React.useState(0);
@@ -12356,6 +12392,8 @@
                 Row && guild ? serverSettingsOverview(guild).map(item => el(Row, {key:item.key, label:item.label, subLabel:item.value})) : null,
                 Row && server && server.members != null ? el(Row, {key:"membercount", label:tr("Members"), subLabel:String(server.members)}) : null),
             footnote("overview-availability", "Only settings present in Discord's local server record are shown. Numbers are Discord's raw values."),
+            el(Group, {key:"tools", title:tr("Tools")},
+                actionRow(ui, "copy-snapshot", "Copy settings snapshot (JSON)", "Copies exactly what this viewer shows: roles, permissions, cached members and the overview. No tokens, no account data.", () => serverSettingsCopySnapshot(ui, props.guildId, guild, server, snap), false)),
             el(Group, {key:"experimental", title:tr("Experimental")},
                 actionRow(ui, "native-settings", "Open Discord settings (experimental)", "Simulates client permissions. Do not edit or save; safety is not guaranteed.", () => serverNativeConfirm(props.guildId), false)),
             el(Group, {key:"roles", title:tr("Roles")},
@@ -15932,6 +15970,88 @@
     function hookPushNotificationActions(exports) {
         const actions = exports && exports.default;
         if (actions && typeof actions.syncDevice === "function") hookExport(actions, "syncDevice", accountSwitcherPushSync);
+        return exports;
+    }
+    // Session keeper (#22): minimizing Discord could sign you out. AuthenticationStore (502) answers gateway close
+    // code 4004 by dispatching APP_USER_DEAUTHENTICATED, whose handler (handleLogout) runs removeToken and clearAll,
+    // so the next start opens at the login screen with every account forgotten. The reporter's "it might log you out
+    // when you minimize" is that deauth racing the app going to the background: the socket drops (Android pauses the
+    // process or the network changes), the close arrives as 4004-shaped, and the logout runs while nobody is looking.
+    //
+    // The fix holds the deauth while Discord is in the background, and verifies the token before letting it through:
+    // handleConnectionClosed is wrapped so a close that names code 4004 first asks GET /users/@me with the same token.
+    // A token Discord still answers (401/403 means refused, anything answered is alive) is not a deauth, so the event
+    // is dropped and the socket reconnects as itself; a token Discord really refuses finishes the logout untouched.
+    // Real 4004s (password changed, sign-out everywhere) still sign you out — on Discord's own next answer.
+    const sessionKeeper = {lastState:"active", suspended:[], checking:false};
+    function sessionKeeperState(state) {
+        if (typeof state !== "string") return;
+        sessionKeeper.lastState = state;
+        if (state === "active") sessionKeeperDrain();
+    }
+    function sessionKeeperInit() {
+        // RN.AppState is React Native's own lifecycle module; module 20908 dispatches APP_STATE_UPDATE from it.
+        try {
+            if (RN && RN.AppState && typeof RN.AppState.addEventListener === "function" && !sessionKeeper.listener) {
+                sessionKeeper.listener = RN.AppState.addEventListener("change", sessionKeeperState);
+                sessionKeeper.lastState = RN.AppState.currentState || "active";
+            }
+        } catch (_) { void _; }
+    }
+    // One held close. Only 4004-shaped deauths are held; every other close path (network drop, resume, 1000/1001)
+    // is untouched. A held close is settled by sessionKeeperDrain, never here.
+    function sessionKeeperHold(orig, self, args) {
+        const close = args[0];
+        if (!Array.isArray(close) || close.length < 2 || close[1] !== 4004) return orig.apply(self, args);
+        const drop = () => { try { dlog("I", "auth", "held a 4004 close; dropped after re-check"); } catch (_) { void _; } };
+        const perform = () => orig.apply(self, args);
+        sessionKeeper.suspended.push({perform, drop});
+        // Foreground again already (or never left): settle it now instead of waiting for a change that won't come.
+        if (sessionKeeper.lastState === "active") sessionKeeperDrain();
+        return Promise.resolve();
+    }
+    // Every held close names the same active token, so one GET /users/@me settles them all: refused (401/403)
+    // finishes the held logouts, anything answered drops them and the gateway reconnects as itself.
+    function sessionKeeperDrain() {
+        if (sessionKeeper.checking || !sessionKeeper.suspended.length) return;
+        const held = sessionKeeper.suspended.splice(0);
+        const tokens = accountTokens();
+        let token = null;
+        try { token = tokens && typeof tokens.getToken === "function" ? tokens.getToken() : null; } catch (_) { void _; }
+        const me = currentUser();
+        // Nothing to verify with (already signed out, no HTTP client yet): Discord's own behavior stands.
+        if (typeof token !== "string" || !token || !me || !me.id) {
+            for (let i = 0; i < held.length; i++) held[i].perform();
+            return;
+        }
+        sessionKeeper.checking = true;
+        accountSwitchCheck(me.id, token).then(result => {
+            sessionKeeper.checking = false;
+            for (let i = 0; i < held.length; i++) result === "invalid" ? held[i].perform() : held[i].drop();
+            sessionKeeperDrain();
+        }, () => {
+            sessionKeeper.checking = false;
+            for (let i = 0; i < held.length; i++) held[i].perform();
+            sessionKeeperDrain();
+        });
+    }
+    function hookAuthStore(exports) {
+        const store = exports && (exports.default || exports);
+        sessionKeeperInit();
+        if (!store || typeof store !== "object" || typeof store.handleConnectionClosed !== "function") return exports;
+        // The store instance carries its held-close bookkeeping, so a re-hook (the early-module pass) keeps one queue.
+        try {
+            if (!store.__fifixHeld) Object.defineProperty(store, "__fifixHeld", {value:sessionKeeper.suspended, configurable:true, writable:true});
+        } catch (_) { void _; }
+        // Only handleConnectionClosed is wrapped; every other AuthenticationStore method is untouched. The store is
+        // the module's default export, so patching it in place covers every caller that required 502.
+        if (!store.handleConnectionClosed.__fifixSessionKeeper) {
+            const orig = store.handleConnectionClosed;
+            const wrapped = function () { return sessionKeeperHold(orig, this, arguments); };
+            wrapped.__fifixSessionKeeper = true;
+            wrapped.__fifixOrig = orig;
+            try { store.handleConnectionClosed = wrapped; } catch (_) { void _; }
+        }
         return exports;
     }
     // Sync again right away when the switch changes, instead of at Discord's next start.
@@ -24806,6 +24926,51 @@
                 switchRow(Switch, "reduceAnimationsGifs", "Disable animated GIF thumbnails", "Loads static thumbnails instead of animated WebP previews in the GIF picker.", rowIcon(10728, "GifIcon")),
                 switchRow(Switch, "reduceAnimationsEffects", "Disable profile effect animations", "Stops animated Nitro profile effects from playing on user profiles.", rowIcon(13355, "SparklesIcon"))),
             footnote("note", "Reduces frame drops and battery drain in active channels.")
+        ].filter(Boolean));
+    }
+
+    // Sharp emoji corners (#23): animated Nitro emojis are cut with rounded corners, and the reporter wanted them
+    // sharp. CustomEmojiContent (11307) is the single component that draws every custom (including animated Nitro)
+    // emoji in chat, so the element tree it renders is walked once per emoji and every borderRadius style it carries
+    // is set to 0. The walk only touches this component, so avatars, stickers and reactions keep their own shapes.
+    function sharpEmojiWalk(node, seen) {
+        if (!node || typeof node !== "object" || seen.has(node)) return node;
+        seen.add(node);
+        if (Array.isArray(node)) { for (let i = 0; i < node.length; i++) sharpEmojiWalk(node[i], seen); return node; }
+        const props = node.props;
+        if (props && typeof props === "object") {
+            const style = props.style;
+            if (style != null && typeof style === "object") {
+                // Arrays of styles (the common RN shape) and plain objects both appear here.
+                const list = Array.isArray(style) ? style : [style];
+                for (let i = 0; i < list.length; i++) {
+                    const entry = list[i];
+                    if (entry && typeof entry === "object" && typeof entry.borderRadius === "number" && entry.borderRadius > 0)
+                        entry.borderRadius = 0;
+                }
+            }
+            if (Array.isArray(props.children)) for (let i = 0; i < props.children.length; i++) sharpEmojiWalk(props.children[i], seen);
+            else if (props.children && typeof props.children === "object") sharpEmojiWalk(props.children, seen);
+        }
+        return node;
+    }
+    function sharpEmojiCornersContent(orig, self, args) {
+        const res = orig.apply(self, args);
+        if (!enabled("sharpEmojiCorners")) return res;
+        patchHit("sharpEmojiCorners");
+        try { sharpEmojiWalk(res, new Set()); } catch (_) { void _; }
+        return res;
+    }
+    function SharpEmojiCornersSettings() {
+        useSettings("sharpEmojiCorners");
+        const ui = reviewUI();
+        if (!React || !RN) return null;
+        const on = enabled("sharpEmojiCorners"), Group = ui.TableRowGroup || RN.View, Switch = ui.TableSwitchRow;
+        return settingsBody(ui, [
+            on ? null : offCard("status", bcIcon(15961, "ChatSmileIcon"), "sharpEmojiCorners"),
+            el(Group, {key:"opts", title:tr("Applies to")},
+                switchRow(Switch, "sharpEmojiCornersAnimatedOnly", "Animated emojis only", "Leaves non-animated custom emojis rounded, the way Discord draws them.", rowIcon(10728, "GifIcon"))),
+            footnote("note", "Changes only how this phone draws emojis in chat. Server emoji images are never modified.")
         ].filter(Boolean));
     }
 
@@ -36185,6 +36350,8 @@
                 if (features.bulkDelete) exports = hookComponent(exports, bulkDeleteChatFooter);
                 return features.customThemes || features.serverEdit ? hookComponent(exports, chatViewWrapperThemeBackground) : exports;
             case 14831: return features.accountSwitcher ? hookMultiAccountStore(exports) : exports;
+            // The session keeper (#22) runs for every build, like the 502 registration that feeds it.
+            case 502: return hookAuthStore(exports);
             case 14830: return features.accountSwitcher ? hookPushNotificationActions(exports) : exports;
             case 14835: return features.accountSwitcher ? hookMultiAccountActions(exports) : exports;
             case 7767: return features.accountSwitcher ? hookComponent(exports, addAccountLogin) : exports;
@@ -36403,6 +36570,7 @@
                 if (!features.noMosaic) return exports;
                 exports = hookExport(exports, "getMosaicMediaTypeForAttachment", noMosaicHook("noMosaicAttachments"));
                 return hookExport(exports, "getMosaicMediaTypeForUnfurledMediaItem", noMosaicHook("noMosaicEmbeds"));
+            case 11307: return features.sharpEmojiCorners ? hookComponent(exports, sharpEmojiCornersContent) : exports;
             case 10234:
                 if (!features.shareMediaAsFile) return exports;
                 exports = hookExport(exports, "getMobileMediaViewerShareExperimentEnabled", shareMediaAsFileHook);

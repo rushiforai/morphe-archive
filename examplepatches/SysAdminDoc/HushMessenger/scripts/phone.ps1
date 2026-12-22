@@ -24,6 +24,11 @@
 
     release deletes the lease and the handle once the token checks out. Release before any build or wait.
 
+    A phone off USB but on wireless debugging (the S25 often is) answers at IP:port: set HUSHMESSENGER_PHONE_ADDRESS
+    to that address in the shell that takes the lease (read it from `adb mdns services`, it changes when wireless
+    debugging restarts), and lease the real serial. The lease file keeps the serial's name and every adb call goes
+    to the address.
+
     HUSHMESSENGER_DEVICE_LEASE_DIR names the lease folder, HUSHMESSENGER_PHONE_PACKAGE the app a touch may land in
     (com.facebook.orca unless set), and ANDROID_HOME the SDK holding adb. There's no param block on purpose: adb's
     own flags (-d, -e, -n, -p) would bind to PowerShell's parameters.
@@ -86,8 +91,12 @@ function Read-PhoneHandle([string]$HandlePath) {
     }
     $saved = [IO.File]::ReadAllText($handleFile) | ConvertFrom-Json
     $phoneSerial = [string]$saved.serial
+    # A phone on wireless adb answers at IP:port, but its lease stays named by the real serial, so every session
+    # sees the same lease whichever way the phone is connected.
+    $target = [string]$saved.address
+    if (-not $target) { $target = $phoneSerial }
     return [pscustomobject]@{
-        Path = $handleFile; Serial = $phoneSerial; Token = [string]$saved.token
+        Path = $handleFile; Serial = $phoneSerial; Target = $target; Token = [string]$saved.token
         Lease = Join-Path (Get-PhoneLeaseFolder) "$phoneSerial.json"; Adb = Get-PhoneAdbPath
     }
 }
@@ -149,11 +158,11 @@ function Invoke-PhoneAdb($Handle, [string[]]$Arguments) {
     $ErrorActionPreference = 'Continue'
     try {
         if (Test-WalkTouch $words) {
-            $front = [string[]]@(& $Handle.Adb -s $Handle.Serial shell $WalkFrontProbe 2>&1 | ForEach-Object { [string]$_ })
+            $front = [string[]]@(& $Handle.Adb -s $Handle.Target shell $WalkFrontProbe 2>&1 | ForEach-Object { [string]$_ })
             $block = Get-WalkInputBlock -Lines $front -Package $phonePackage
             if ($block) { throw "BUSY: $block on $($Handle.Serial). Nothing was sent." }
         }
-        $lines = [string[]]@(& $Handle.Adb -s $Handle.Serial @Arguments 2>&1 | ForEach-Object { [string]$_ })
+        $lines = [string[]]@(& $Handle.Adb -s $Handle.Target @Arguments 2>&1 | ForEach-Object { [string]$_ })
         $exitCode = $LASTEXITCODE
     } finally {
         $ErrorActionPreference = $preference
@@ -163,6 +172,9 @@ function Invoke-PhoneAdb($Handle, [string[]]$Arguments) {
 
 function Invoke-PhoneLease([string]$PhoneSerial, [string]$HandlePath, [string]$Purpose) {
     if ($PhoneSerial -cnotmatch '^[\w.:-]+$') { throw "$PhoneSerial isn't an adb serial." }
+    # Only this shell's value: a wireless port changes whenever wireless debugging restarts, so it's never kept.
+    $address = [string][Environment]::GetEnvironmentVariable('HUSHMESSENGER_PHONE_ADDRESS')
+    if ($address -and $address -cnotmatch '^[\w.-]+:\d+$') { throw "HUSHMESSENGER_PHONE_ADDRESS=$address isn't an IP:port." }
     $handleFile = Resolve-PhonePath $HandlePath
     if (Test-Path -LiteralPath $handleFile) { throw "$handleFile already exists. Release it, or name a new handle." }
     $folder = Get-PhoneLeaseFolder
@@ -183,7 +195,9 @@ function Invoke-PhoneLease([string]$PhoneSerial, [string]$HandlePath, [string]$P
         if (Test-Path -LiteralPath $leaseFile) { throw "BUSY: $PhoneSerial is leased ($leaseFile). Nothing was taken." }
         throw
     }
-    [IO.File]::WriteAllText($handleFile, (ConvertTo-Json -InputObject ([ordered]@{ serial = $PhoneSerial; token = $token }) -Compress))
+    $saved = [ordered]@{ serial = $PhoneSerial; token = $token }
+    if ($address) { $saved.address = $address }
+    [IO.File]::WriteAllText($handleFile, (ConvertTo-Json -InputObject $saved -Compress))
     $handle = Read-PhoneHandle $handleFile
     $model = (Invoke-PhoneAdb $handle @('shell', 'getprop', 'ro.product.model'))
     if ($model.ExitCode -ne 0) {

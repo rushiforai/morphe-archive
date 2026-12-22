@@ -149,12 +149,16 @@ final class UploadSplit {
                 out.remove("publish_on");
             }
         }
+        // Only the new files another turn carries leave the media map: an entry for media the post
+        // already had names no file part, and goes in every turn.
         JSONObject media = post.optJSONObject("media");
         if (media != null) {
+            Set<String> elsewhere = new HashSet<>();
+            for (int other = 0; other < files.size(); other++) if (other != step) elsewhere.addAll(files.get(other));
             JSONObject carried = new JSONObject();
             for (Iterator<String> keys = media.keys(); keys.hasNext(); ) {
                 String key = keys.next();
-                if (files.get(step).contains(key)) carried.put(key, media.get(key));
+                if (!elsewhere.contains(key)) carried.put(key, media.get(key));
             }
             out.put("media", carried);
         }
@@ -425,13 +429,21 @@ final class UploadSplit {
         throw new UnsupportedOperationException(method.getName());
     }
 
-    /** The longest byte array [value] hands out through a public no-argument method, or null. */
-    private static byte[] byteView(Object value) throws Exception {
+    /**
+     * The longest byte array [value] hands out through a public no-argument method, or null. A method
+     * that throws isn't a view of it, so the others are still asked.
+     */
+    private static byte[] byteView(Object value) {
         byte[] longest = null;
         for (Method method : value.getClass().getMethods()) {
             if (method.getParameterTypes().length != 0 || method.getReturnType() != byte[].class) continue;
-            method.setAccessible(true);
-            byte[] bytes = (byte[]) method.invoke(value);
+            byte[] bytes;
+            try {
+                method.setAccessible(true);
+                bytes = (byte[]) method.invoke(value);
+            } catch (ReflectiveOperationException | RuntimeException notAView) {
+                continue;
+            }
             if (bytes != null && (longest == null || bytes.length > longest.length)) longest = bytes;
         }
         return longest;

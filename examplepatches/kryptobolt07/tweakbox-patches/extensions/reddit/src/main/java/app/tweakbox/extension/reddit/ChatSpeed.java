@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 
+import okhttp3.HttpUrl;
 import okhttp3.Interceptor;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -18,8 +19,8 @@ public final class ChatSpeed implements Interceptor {
     private static final ChatWake WAKE = new ChatWake();
     private static final AtomicLong SEQUENCE = new AtomicLong();
     private static final Pattern ENDPOINT = Pattern.compile(
-            "/_matrix/client/(?:r0|v3)/(sync|join/[^/]+|rooms/[^/]+/join|createRoom|rooms/[^/]+/send/[^/]+/[^/]+)");
-    enum Event { POLL, JOINED, CREATED, SENT }
+            "/_matrix/client/(?:r0|v3)/(sync|join/[^/]+|rooms/[^/]+/(?:join|invite)|createRoom|rooms/[^/]+/send/[^/]+/[^/]+)");
+    enum Event { POLL, JOINED, CREATED, INVITED, SENT }
 
     static Event event(String method, String path) {
         java.util.regex.Matcher match = ENDPOINT.matcher(path);
@@ -29,30 +30,61 @@ public final class ChatSpeed implements Interceptor {
         if (action.startsWith("rooms/") && action.indexOf('/', 6) != action.lastIndexOf('/'))
             return method.equals("PUT") ? Event.SENT : null;
         if (!method.equals("POST")) return null;
-        return "createRoom".equals(action) ? Event.CREATED : Event.JOINED;
+        if ("createRoom".equals(action)) return Event.CREATED;
+        if (action.endsWith("/invite")) return Event.INVITED;
+        return Event.JOINED;
+    }
+
+    /** True only for foreground incremental long-polls; skips initial sync, timeout=0, and SyncWorker (offline). */
+    static boolean isLongPoll(HttpUrl url) {
+        if (url == null) return false;
+        String since = url.queryParameter("since");
+        if (since == null || since.isEmpty()) return false;
+        if ("offline".equals(url.queryParameter("set_presence"))) return false;
+        String timeout = url.queryParameter("timeout");
+        if (timeout == null || timeout.isEmpty()) return false;
+        try {
+            return Long.parseLong(timeout) > 0;
+        } catch (NumberFormatException ignored) {
+            return false;
+        }
     }
 
     @Override public Response intercept(Chain chain) throws IOException {
         Request request = chain.request();
         Event event;
-        boolean logging, wake;
+        boolean logging, wake, longPoll;
         try {
             if (!"matrix.redditspace.com".equals(request.url().host())) event = null;
             else event = event(request.method(), request.url().encodedPath());
             logging = event != null && Diagnostics.RECORDING;
             wake = event == Event.JOINED && ExtraFeatures.read(JOIN)
-                    || event == Event.CREATED && ExtraFeatures.read(CREATE);
+                    || (event == Event.CREATED || event == Event.INVITED) && ExtraFeatures.read(CREATE);
+            longPoll = event == Event.POLL && isLongPoll(request.url());
         } catch (RuntimeException | LinkageError ignored) {
             Log.w(TAG, "Chat observation unavailable");
             event = null;
-            logging = wake = false;
+            logging = wake = longPoll = false;
         }
-        if (!logging && !wake && event != Event.POLL) return chain.proceed(request);
+        if (!logging && !wake && !longPoll) return chain.proceed(request);
         long start = logging ? System.nanoTime() : 0;
         long number = logging ? SEQUENCE.incrementAndGet() : 0;
         int status = 0;
         boolean cancelled = false;
-        if (event == Event.POLL) WAKE.polling(true);
+        Object pollToken = longPoll ? chain.call() : null;
+        if (longPoll) {
+            Object stale = WAKE.pollStarted(pollToken);
+            if (stale != null) {
+                try {
+                    cancel(stale);
+                    if (logging && Diagnostics.RECORDING) Diagnostics.event("event=" + event + " seq=" + number
+                            + " statusClass=0 cancelled=true ms=" + elapsed(start));
+                    throw new IOException("Canceled");
+                } catch (RuntimeException | LinkageError ignored) {
+                    Log.w(TAG, "Poll wake unavailable");
+                }
+            }
+        }
         try {
             Response result = chain.proceed(request);
             status = result.code() / 100;
@@ -69,7 +101,7 @@ public final class ChatSpeed implements Interceptor {
             }
             return result;
         } finally {
-            if (event == Event.POLL) WAKE.polling(false);
+            if (longPoll) WAKE.pollEnded(pollToken);
             if (logging && Diagnostics.RECORDING) Diagnostics.event("event=" + event + " seq=" + number
                     + " statusClass=" + status + " cancelled=" + cancelled + " ms=" + elapsed(start));
         }
@@ -88,7 +120,15 @@ public final class ChatSpeed implements Interceptor {
         }
     }
 
-    public static void started(Object job) { WAKE.started(Thread.currentThread(), job); }
+    public static void started(Object job) {
+        try {
+            Object stale = WAKE.started(Thread.currentThread(), job);
+            if (stale != null) cancel(stale);
+        } catch (RuntimeException | LinkageError ignored) {
+            Log.w(TAG, "Poll wake unavailable");
+        }
+    }
+
     public static void finished() { WAKE.finished(Thread.currentThread()); }
 
     public static int pageSize(int original) {

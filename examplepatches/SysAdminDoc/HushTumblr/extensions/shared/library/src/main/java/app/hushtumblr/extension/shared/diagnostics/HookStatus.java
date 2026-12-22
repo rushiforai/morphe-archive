@@ -171,29 +171,6 @@ public final class HookStatus {
         record(family, name, "view id '" + name + "'");
     }
 
-    /**
-     * Removes a view-id miss after the same required view is found later.
-     *
-     * <p>Android can run a layout listener while an activity is still inflating. A lookup can
-     * therefore miss on the first pass and bind on the next one without any Tumblr contract
-     * having changed. Keeping that first pass forever makes a working build look broken. Only
-     * the exact view-id key is removed; member misses and hooks that threw remain evidence.
-     */
-    public static void recoveredViewId(String family, String name) {
-        Family entry = FAMILIES.get(family);
-        if (entry == null || !entry.missed.contains(name)) return;
-        synchronized (STATE_LOCK) {
-            entry = FAMILIES.get(family);
-            if (entry == null || !entry.missed.remove(name)) return;
-            for (Miss miss : entry.order) {
-                if (miss.key.equals(name)) {
-                    entry.order.remove(miss);
-                    break;
-                }
-            }
-        }
-    }
-
     /** A member the extension asked for by name and this build does not have. */
     public static void missingMember(String family, String kind, String owner, String name) {
         String key = owner + '#' + name;
@@ -373,18 +350,6 @@ public final class HookStatus {
         }
     }
 
-    /** The families missing something, in the order the app first touched them. */
-    public static List<String> familiesMissingSomething() {
-        synchronized (STATE_LOCK) {
-            List<String> names = new ArrayList<>();
-            for (String name : SEEN) {
-                Family entry = FAMILIES.get(name);
-                if (entry != null && !entry.order.isEmpty()) names.add(name);
-            }
-            return names;
-        }
-    }
-
     /**
      * One line per family it has heard from: how many lookups bound, how many did not, and the
      * first thing that went missing. A family nothing has touched yet says nothing, because a
@@ -396,9 +361,9 @@ public final class HookStatus {
      *
      * <p>It used to be five pieces glued together here, and no translation table can hold a
      * fragment: a language that puts the count somewhere else in the sentence had nowhere to
-     * go. A bundle with a table sets one of these; a bundle without gets the English below.
+     * go. The line goes into the diagnostic export, which stays in English for whoever reads it.
      */
-    public interface LineWriter {
+    private interface LineWriter {
         String line(String family, long invoked, int found, int ambiguous, int missing, boolean truncated,
                     String firstMiss);
     }
@@ -415,13 +380,6 @@ public final class HookStatus {
         return line.toString();
     };
 
-    private static volatile LineWriter lineWriter;
-
-    /** Set once by a bundle that can translate the line. */
-    public static void setLineWriter(LineWriter writer) {
-        lineWriter = writer;
-    }
-
     public static List<String> report() {
         return report(null);
     }
@@ -436,7 +394,6 @@ public final class HookStatus {
             for (String name : SEEN) {
                 Family entry = FAMILIES.get(name);
                 if (entry == null) continue;
-                LineWriter writer = lineWriter;
                 int ambiguous = entry.ambiguousCount();
                 // The first plain miss is the one to name. An ambiguous lookup recorded before it
                 // used to take its place, so the line counted a miss it never named, and with no
@@ -449,7 +406,7 @@ public final class HookStatus {
                     }
                     if (first == null) first = miss;
                 }
-                String line = (writer == null ? ENGLISH : writer).line(
+                String line = ENGLISH.line(
                         name,
                         entry.invoked.get(),
                         entry.bound.size(),

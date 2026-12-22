@@ -154,7 +154,7 @@ public final class ChatAvatarComet {
     }
 
     public static boolean isEnabled(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.AVATAR_COMET_ENABLED, true);
+        return ZaxorPrefs.bool(context, ZaxorPrefs.AVATAR_COMET_ENABLED, false);
     }
 
     private static boolean drawRing(View view, Canvas canvas, float centerX, float centerY, float halfSize,
@@ -162,7 +162,7 @@ public final class ChatAvatarComet {
         if (!view.isShown()) return false;
         Context context = view.getContext();
         SharedPreferences prefs = ZaxorPrefs.of(context);
-        if (!prefs.getBoolean(ZaxorPrefs.AVATAR_COMET_ENABLED, true)
+        if (!prefs.getBoolean(ZaxorPrefs.AVATAR_COMET_ENABLED, false)
                 || !prefs.getBoolean(subKey, true)) {
             return false;
         }

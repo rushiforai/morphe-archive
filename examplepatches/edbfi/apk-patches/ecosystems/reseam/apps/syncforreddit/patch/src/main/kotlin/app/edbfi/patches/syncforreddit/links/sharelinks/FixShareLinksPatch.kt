@@ -15,7 +15,8 @@ import app.reseam.patch.points
 private const val CONTEXT = "Landroid/content/Context;"
 private const val STRING = "Ljava/lang/String;"
 
-private val routeLink = method("Sync link router") {
+/** Sync's link router, which every link Sync opens passes through. The link is its fourth parameter. */
+internal val routeLink = method("Sync link router") {
     strings("Opening link: ", "Was shortened")
     returns("Z")
     param(0, CONTEXT)

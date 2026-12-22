@@ -41,3 +41,12 @@ val WarpCertificatePinnerCheckFingerprint = Fingerprint(definingClass = "Lokhttp
 val WarpCertificatePinnerCheckOkHttpFingerprint = Fingerprint(definingClass = "Lokhttp3/CertificatePinner;",
     name = "check\$okhttp", parameters = listOf("Ljava/lang/String;", "Lkotlin/jvm/functions/Function0;"),
     returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
+
+// Primary AppConfiguration constructor: 26 parameters, all fields assigned in order.
+// The synthetic default constructor has 28 parameters, so the size check picks the primary one.
+val AppConfigurationConstructorFingerprint = Fingerprint(
+    definingClass = "Lcom/cloudflare/app/data/warpapi/AppConfiguration;",
+    name = "<init>",
+    returnType = "V",
+    custom = { method, _ -> method.parameterTypes.size == 26 },
+)

@@ -36,8 +36,23 @@ test('load the real release plugins, apply bump rules and render release notes o
   const notes = await plugins.generateNotes(input);
   assert.match(notes, /Updated App Support/);
   assert.match(notes, /update supported version/);
-  input.commits[0].message = 'chore: maintain release tooling';
-  assert.ok(!await plugins.analyzeCommits(input));
+  const analyze = (messages, name = 'dev') => plugins.analyzeCommits({
+    ...input, branch: { name },
+    commits: messages.map((message, i) => ({ message, hash: String(i + 1).repeat(40) })),
+  });
+  const manifest = 'chore: Publish v1.159.1-dev.4 in patches-bundle.json [skip ci]';
+  for (const message of ['chore: maintain release tooling', 'docs: update guide',
+    'style(locket): tidy controls', 'refactor: simplify hooks', 'Update settings layout']) {
+    assert.equal(await analyze([message, manifest]), 'patch', message);
+  }
+  assert.equal(await analyze(['feat: add controls', manifest]), 'minor');
+  assert.equal(await analyze(['fix: new API\n\nBREAKING CHANGE: new API']), 'major');
+  assert.ok(!await analyze(['chore: maintain release tooling'], 'main'));
+  assert.ok(!await analyze([]));
+  assert.ok(!await analyze([manifest]));
+  assert.ok(!await analyze(['chore: Release v1.159.1-dev.4 [skip ci]\n\nRelease notes', manifest]));
+  assert.ok(!await analyze(['chore: sync v1.159.0 to dev [skip ci]']));
+  assert.ok(!await analyze(['docs: internal [skip release]', manifest]));
 });
 
 function fixture(t) {

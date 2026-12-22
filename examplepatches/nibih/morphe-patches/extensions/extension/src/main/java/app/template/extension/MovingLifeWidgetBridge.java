@@ -12,6 +12,8 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 
 import org.json.JSONObject;
 
@@ -21,6 +23,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Stores MovingLife weigh-ins into SharedPreferences and renders the weight + 7-day EMA
@@ -78,6 +82,14 @@ public class MovingLifeWidgetBridge {
     private static final String KEY_SEG_DATA = "seg_data_csv";
 
     private static final DateTimeFormatter SHORT_DATE = DateTimeFormatter.ofPattern("MMM d", Locale.US);
+    private static final ExecutorService DB_EXECUTOR = Executors.newSingleThreadExecutor();
+    private static volatile Handler mainHandler;
+    private static final Object ASYNC_LOCK = new Object();
+    private static final List<Runnable> ASYNC_CALLBACKS = new ArrayList<>();
+    private static boolean asyncRunning = false;
+    private static boolean asyncRerun = false;
+    private static boolean asyncForce = false;
+    private static volatile String lastWidgetDataKey = "";
     private static volatile Context appContext;
     private static volatile long firstPatchTsSec = 0L;
     private static volatile List<UserProfile> cachedProfiles = new ArrayList<>();
@@ -244,9 +256,67 @@ public class MovingLifeWidgetBridge {
     }
 
     /**
-     * Immediately bootstraps multi-user profiles, up to 180 weigh-ins, latest clinical metrics,
-     * active plan, circumference tape data, and unclaimed weigh-ins directly from MovingLife's
-     * local GreenDAO SQLite databases (read-only) with zero waiting or manual syncing.
+     * Queues database bootstrap on a single background thread and delivers the callback on the main thread.
+     * Calls made while a pass is running are coalesced into one follow-up pass.
+     */
+    public static void bootstrapAsync(Context context, boolean forceRecomputeLatest, Runnable onDone) {
+        if (context == null) return;
+        init(context);
+        final Context app = context.getApplicationContext();
+        synchronized (ASYNC_LOCK) {
+            if (onDone != null) ASYNC_CALLBACKS.add(onDone);
+            if (forceRecomputeLatest) asyncForce = true;
+            if (asyncRunning) {
+                asyncRerun = true;
+                return;
+            }
+            asyncRunning = true;
+        }
+        DB_EXECUTOR.execute(new Runnable() {
+            @Override
+            public void run() {
+                while (true) {
+                    boolean forceNow;
+                    synchronized (ASYNC_LOCK) {
+                        forceNow = asyncForce;
+                        asyncForce = false;
+                        asyncRerun = false;
+                    }
+                    try {
+                        bootstrapFromLocalDb(app, forceNow);
+                    } catch (Throwable ignored) {
+                    }
+                    List<Runnable> done = null;
+                    synchronized (ASYNC_LOCK) {
+                        if (!asyncRerun) {
+                            done = new ArrayList<>(ASYNC_CALLBACKS);
+                            ASYNC_CALLBACKS.clear();
+                            asyncRunning = false;
+                        }
+                    }
+                    if (done != null) {
+                        final List<Runnable> callbacks = done;
+                        postMain(new Runnable() {
+                            @Override
+                            public void run() {
+                                for (Runnable cb : callbacks) {
+                                    try {
+                                        cb.run();
+                                    } catch (Throwable ignored) {
+                                    }
+                                }
+                            }
+                        });
+                        return;
+                    }
+                }
+            }
+        });
+    }
+
+    /**
+     * Synchronous bootstrap, kept for background workers (Health Connect, exports, task callbacks).
+     * UI entry points should call {@link #bootstrapAsync(Context, boolean, Runnable)}.
      */
     public static void bootstrapFromLocalDb(Context context) {
         bootstrapFromLocalDb(context, false);
@@ -324,7 +394,42 @@ public class MovingLifeWidgetBridge {
             }
             lastBootstrapUid = activeNorm;
             lastBootstrapMs = System.currentTimeMillis();
+            notifyWidgetsIfDataChanged(context);
         } catch (Throwable ignored) {
+        }
+    }
+
+    private static void postMain(Runnable action) {
+        Handler h = mainHandler;
+        if (h == null) {
+            synchronized (ASYNC_LOCK) {
+                h = mainHandler;
+                if (h == null) {
+                    h = new Handler(Looper.getMainLooper());
+                    mainHandler = h;
+                }
+            }
+        }
+        h.post(action);
+    }
+
+    private static void notifyWidgetsIfDataChanged(Context context) {
+        if (context == null) return;
+        List<WeighInEntry> hist = cachedHistory;
+        String key = hist.isEmpty() ? "empty" : (hist.size() + ":" + hist.get(hist.size() - 1).tsSec
+                + ":" + String.format(Locale.US, "%.2f", hist.get(hist.size() - 1).weightKg));
+        String prev = lastWidgetDataKey;
+        if (!key.equals(prev)) {
+            lastWidgetDataKey = key;
+            if (!prev.isEmpty()) {
+                final Context app = context.getApplicationContext();
+                postMain(new Runnable() {
+                    @Override
+                    public void run() {
+                        refreshAllWidgets(app);
+                    }
+                });
+            }
         }
     }
 
@@ -415,11 +520,40 @@ public class MovingLifeWidgetBridge {
     }
 
     private static int parseAgeFromBirthday(String bday, int fallback) {
-        if (bday == null || bday.length() < 4) return fallback;
+        return computeAgeFromBirthday(bday, LocalDate.now(), fallback);
+    }
+
+    /**
+     * Exact age from ISO-like (yyyy-MM-dd, yyyy/MM/dd, yyyyMMdd) or year-only birthday strings.
+     */
+    public static int computeAgeFromBirthday(String bday, LocalDate today, int fallback) {
+        if (bday == null || today == null) return fallback;
+        String raw = bday.trim();
+        if (raw.length() < 4) return fallback;
         try {
-            int year = Integer.parseInt(bday.substring(0, 4));
-            int curYear = LocalDate.now().getYear();
-            int age = curYear - year;
+            int year;
+            int month = 0;
+            int day = 0;
+            String norm = raw.replace('/', '-').replace('.', '-');
+            if (norm.length() >= 10 && norm.charAt(4) == '-' && norm.charAt(7) == '-') {
+                year = Integer.parseInt(norm.substring(0, 4));
+                month = Integer.parseInt(norm.substring(5, 7));
+                day = Integer.parseInt(norm.substring(8, 10));
+                LocalDate.of(year, month, day);
+            } else if (norm.length() >= 8 && Character.isDigit(norm.charAt(0))
+                    && Character.isDigit(norm.charAt(7)) && norm.indexOf('-') < 0) {
+                year = Integer.parseInt(norm.substring(0, 4));
+                month = Integer.parseInt(norm.substring(4, 6));
+                day = Integer.parseInt(norm.substring(6, 8));
+                LocalDate.of(year, month, day);
+            } else {
+                year = Integer.parseInt(norm.substring(0, 4));
+            }
+            int age = today.getYear() - year;
+            if (month > 0 && (today.getMonthValue() < month
+                    || (today.getMonthValue() == month && today.getDayOfMonth() < day))) {
+                age--;
+            }
             return (age >= 10 && age <= 100) ? age : fallback;
         } catch (Throwable ignored) {
             return fallback;
@@ -695,6 +829,7 @@ public class MovingLifeWidgetBridge {
         if (context == null) return;
         MovingLifeWeightWidgetProvider.updateAll(context);
         MovingLifeCompactWidgetProvider.updateAll(context);
+        MovingLifeBodyWidgetProvider.updateAll(context);
     }
 
     public static long getFirstPatchTimestampSec() {
@@ -956,7 +1091,7 @@ public class MovingLifeWidgetBridge {
         saveActivePlanPrefs(wStart, wTarget, fStart, fTarget, startSec, endSec);
         Context ctx = appContext;
         if (ctx != null) {
-            MovingLifeWeightWidgetProvider.updateAll(ctx);
+            refreshAllWidgets(ctx);
         }
     }
 
@@ -1019,6 +1154,7 @@ public class MovingLifeWidgetBridge {
         public final float planWeightTarget;
         public final float planFatStart;
         public final float planFatTarget;
+        public final boolean goalIsFat;
         public final long planStartSec;
         public final long planEndSec;
         public final List<Float> history;
@@ -1032,7 +1168,7 @@ public class MovingLifeWidgetBridge {
                 float ecwTbwRatio, float armSymPct, float legSymPct, float muscleToFatRatio,
                 int bodyFatPercentile, int ffmiPercentile, float waterTargetL,
                 float planWeightStart, float planWeightTarget, float planFatStart, float planFatTarget,
-                long planStartSec, long planEndSec, List<Float> history
+                boolean goalIsFat, long planStartSec, long planEndSec, List<Float> history
         ) {
             this.weightKg = weightKg;
             this.fatPct = fatPct;
@@ -1069,6 +1205,7 @@ public class MovingLifeWidgetBridge {
             this.planWeightTarget = planWeightTarget;
             this.planFatStart = planFatStart;
             this.planFatTarget = planFatTarget;
+            this.goalIsFat = goalIsFat;
             this.planStartSec = planStartSec;
             this.planEndSec = planEndSec;
             this.history = history;
@@ -1078,10 +1215,17 @@ public class MovingLifeWidgetBridge {
     public static InsightsSnapshot readInsightsSnapshot(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         float customW = MovingLifePrefs.getCustomGoalWeightKg(context);
-        boolean useCustom = customW > 10f;
+        float customFat = MovingLifePrefs.getCustomGoalFatPct(context);
+        boolean useFatGoal = "fat".equals(MovingLifePrefs.getGoalType(context)) && customFat > 3f;
+        boolean useCustom = useFatGoal || customW > 10f;
         float planWStart = useCustom ? MovingLifePrefs.getCustomGoalStartKg(context) : prefs.getFloat(KEY_PLAN_W_START, 0f);
         float planWTarget = useCustom ? customW : prefs.getFloat(KEY_PLAN_W_TARGET, 0f);
-        float planFTarget = useCustom ? MovingLifePrefs.getCustomGoalFatPct(context) : prefs.getFloat(KEY_PLAN_F_TARGET, 0f);
+        float latestFat = prefs.getFloat(KEY_FAT, 0f);
+        float planFStart = useCustom
+                ? (MovingLifePrefs.getCustomGoalStartFatPct(context) > 0f
+                        ? MovingLifePrefs.getCustomGoalStartFatPct(context) : latestFat)
+                : prefs.getFloat(KEY_PLAN_F_START, 0f);
+        float planFTarget = useCustom ? customFat : prefs.getFloat(KEY_PLAN_F_TARGET, 0f);
         long planEndSec = useCustom ? MovingLifePrefs.getCustomGoalEndSec(context) : prefs.getLong(KEY_PLAN_END_SEC, 0L);
         return new InsightsSnapshot(
                 prefs.getFloat(KEY_WEIGHT, 0f),
@@ -1117,8 +1261,9 @@ public class MovingLifeWidgetBridge {
                 prefs.getFloat(KEY_WATER_TARGET_L, 2.5f),
                 planWStart,
                 planWTarget,
-                prefs.getFloat(KEY_PLAN_F_START, 0f),
+                planFStart,
                 planFTarget,
+                useFatGoal,
                 prefs.getLong(KEY_PLAN_START_SEC, 0L),
                 planEndSec,
                 parseHistory(prefs.getString(KEY_HISTORY, null))
@@ -1165,14 +1310,25 @@ public class MovingLifeWidgetBridge {
         public final String metricsLine;
         public final String dateText;
         public final List<Float> history;
+        public final float weightKg;
+        public final float fatPct;
+        public final float leanKg;
+        public final float musclePct;
+        public final int bmr;
 
-        Snapshot(boolean synced, String weightText, String deltaText, String metricsLine, String dateText, List<Float> history) {
+        Snapshot(boolean synced, String weightText, String deltaText, String metricsLine, String dateText,
+                 List<Float> history, float weightKg, float fatPct, float leanKg, float musclePct, int bmr) {
             this.synced = synced;
             this.weightText = weightText;
             this.deltaText = deltaText;
             this.metricsLine = metricsLine;
             this.dateText = dateText;
             this.history = history;
+            this.weightKg = weightKg;
+            this.fatPct = fatPct;
+            this.leanKg = leanKg;
+            this.musclePct = musclePct;
+            this.bmr = bmr;
         }
     }
 
@@ -1181,7 +1337,8 @@ public class MovingLifeWidgetBridge {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
             float w = prefs.getFloat(KEY_WEIGHT, 0f);
             if (w <= 0f) {
-                return new Snapshot(false, "--.- kg", "", "Weigh in once to sync", "MovingLife", new ArrayList<Float>());
+                return new Snapshot(false, "--.- kg", "", "Weigh in once to sync", "MovingLife",
+                        new ArrayList<Float>(), 0f, 0f, 0f, 0f, 0);
             }
             float prev = prefs.getFloat(KEY_PREV_WEIGHT, 0f);
             float fat = prefs.getFloat(KEY_FAT, 0f);
@@ -1219,9 +1376,12 @@ public class MovingLifeWidgetBridge {
             if (metrics.length() == 0) metrics.append("Weight synced");
 
             List<Float> hist = parseHistory(prefs.getString(KEY_HISTORY, null));
-            return new Snapshot(true, weightText, deltaText, metrics.toString(), date, hist);
+            float leanKg = (fat > 1f && fat < 75f && w > 5f) ? (w * (1f - fat / 100f)) : 0f;
+            return new Snapshot(true, weightText, deltaText, metrics.toString(), date, hist,
+                    w, fat, leanKg, muscle, bmr);
         } catch (Throwable ignored) {
-            return new Snapshot(false, "--.- kg", "", "Tap to open MovingLife", "MovingLife", new ArrayList<Float>());
+            return new Snapshot(false, "--.- kg", "", "Tap to open MovingLife", "MovingLife",
+                    new ArrayList<Float>(), 0f, 0f, 0f, 0f, 0);
         }
     }
 

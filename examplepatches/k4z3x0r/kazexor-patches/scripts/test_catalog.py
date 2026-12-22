@@ -36,6 +36,28 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(run.returncode == 0, success, run.stderr or run.stdout)
         return run.stderr
 
+    def test_four_app_catalog_and_baseline(self):
+        data = json.loads(self.catalog.read_text(encoding="utf-8"))
+        expected = {"com.google.android.apps.photos": 35, "com.locket.Locket": 50,
+                    "com.netflix.mediaclient": 50, "com.zing.zalo": 65}
+        names = set()
+        counts = {}
+        for patch in data["patches"]:
+            self.assertTrue(patch["description"].strip())
+            name = patch["name"].strip().casefold()
+            self.assertTrue(name and not name.startswith("x0r"))
+            self.assertNotIn(name, names)
+            names.add(name)
+            package, = patch["compatiblePackages"]
+            key = package["packageName"]
+            counts[key] = counts.get(key, 0) + 1
+        self.assertEqual(counts, expected)
+        baseline = json.loads((ROOT / "docs/compatibility/app-baseline.json").read_bytes())
+        self.assertEqual({a["packageName"]: a["patchRegistry"]["patchCount"]
+                          for a in baseline["apps"]}, expected)
+        registry = json.loads((ROOT / "docs/provenance-registry.json").read_bytes())
+        self.assertEqual({a["packageName"]: a["patchCount"] for a in registry["applications"]}, expected)
+
     def test_update_all_outputs(self):
         data = json.loads(self.catalog.read_text(encoding="utf-8"))
         patch = next(p for p in data["patches"] if len(p.get("compatiblePackages") or []) == 1)

@@ -44,10 +44,19 @@ public final class Res {
     public static int font_GoogleSansTextRegular;
 
     // View ids
+    public static int id_button_sheet_container;
+    public static int id_button_sheet_controls_container;
+    public static int id_current_step_container;
     public static int id_gesture_detector_view;
     public static int id_header;
+    public static int id_lane_guidance_list;
+    public static int id_maneuver_image;
     public static int id_media_app_remote_control;
     public static int id_nav_sheet;
+    public static int id_next_step_instruction_container;
+    public static int id_status_container;
+    public static int id_step_instruction_container;
+    public static int id_trip_view_pager;
 
     // Strings
     public static int plurals_REVIEW_COUNT_SHORT;

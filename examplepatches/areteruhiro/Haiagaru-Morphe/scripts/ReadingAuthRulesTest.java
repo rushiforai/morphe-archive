@@ -13,8 +13,7 @@ public final class ReadingAuthRulesTest {
             check(!ReadingAuthRules.isReadingRequest(url,"POST"));
             check(ReadingAuthRules.page(url).equals("https://bbs.eddibb.cc/liveedge/"));
         }
-        for(String url:new String[]{"https://other.invalid/liveedge/subject.txt","https://bbs.eddibb.cc.other.invalid/liveedge/subject.txt",
-                "https://user@bbs.eddibb.cc/liveedge/subject.txt",
+        for(String url:new String[]{"https://user@bbs.eddibb.cc/liveedge/subject.txt",
                 "https://bbs.eddibb.cc:8443/liveedge/subject.txt","https://bbs.eddibb.cc/test/bbs.cgi","bad url"}){
             check(ReadingAuthRules.page(url).equals(url));check(!ReadingAuthRules.isPage(url));
         }
@@ -24,6 +23,18 @@ public final class ReadingAuthRulesTest {
         check(!ReadingAuthRules.isReadingRequest(ReadingAuthRules.BOARD_PAGE,"GET"));
         check(ReadingAuthRules.isPage("https://bbs.eddibb.cc/liveedge/?test=1"));
         check(!ReadingAuthRules.isPage("https://bbs.eddibb.cc/liveedge/subject.txt"));
+        for(String url:new String[]{"https://machi.to/kousinetu/subject.txt",
+                "https://machi.to/subject.txt","https://bbs.example.invalid/a/b/subject.txt"}){
+            check(ReadingAuthRules.eligible(url));check(ReadingAuthRules.isReadingRequest(url,"GET"));
+            check(ReadingAuthRules.isReadingRequest(url,"HEAD"));check(!ReadingAuthRules.isReadingRequest(url,"POST"));
+            check(ReadingAuthRules.page(url).equals(url));check(ReadingAuthRules.isPage(url));
+        }
+        for(String url:new String[]{"http://machi.to/kousinetu/subject.txt",
+                "https://user@machi.to/kousinetu/subject.txt","https://machi.to:8443/kousinetu/subject.txt",
+                "https://machi.to/kousinetu/subject.txt#fragment","https://machi.to/kousinetu/SETTING.TXT",
+                "https://machi.to/kousinetu/a/subject.txt.evil","https://machi.to/kousinetu//subject.txt"}){
+            check(!ReadingAuthRules.eligible(url));check(!ReadingAuthRules.isPage(url));
+        }
         String oldNativeRequest="http://bbs.eddibb.cc/liveedge/subject.txt";
         check(ReadingAuthRules.isReadingRequest(oldNativeRequest,"GET"));
         check(ReadingAuthRules.page(oldNativeRequest).equals(ReadingAuthRules.BOARD_PAGE));

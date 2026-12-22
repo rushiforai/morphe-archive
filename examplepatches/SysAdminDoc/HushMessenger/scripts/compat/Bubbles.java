@@ -198,7 +198,7 @@ final class Bubbles {
                 refs.contains(SHORTCUT_BUILDER+"->build()Landroid/content/pm/ShortcutInfo;")) {
                 for (int at=0;at<c.size();at++) if ((SHORTCUT_BUILDER+"->setLongLived(Z)"+SHORTCUT_BUILDER).equals(ref(c.get(at))) &&
                     c.get(at) instanceof FiveRegisterInstruction call && call.getRegisterCount()==2 && m.getImplementation().getTryBlocks().isEmpty()) {
-                    int write=-1; for(int j=0;j<at;j++) if(c.get(j).getOpcode().setsRegister() && register(c.get(j))==call.getRegisterD()) write=j;
+                    int write=-1; for(int j=0;j<at;j++) if(writes(c.get(j), call.getRegisterD())) write=j;
                     if(write>=0 && write<=2 && c.get(write).getOpcode()==Opcode.CONST_4 && ((NarrowLiteralInstruction)c.get(write)).getNarrowLiteral()==1) shortcuts.add(m);
                 }
             }
@@ -328,7 +328,8 @@ final class Bubbles {
                         result.add(-r - 1); continue;
                     }
                     var i = code.get(previous);
-                    if (!i.getOpcode().setsRegister() || register(i) != r) pending.add(List.of(previous, r));
+                    if (!writes(i, r)) pending.add(List.of(previous, r));
+                    else if (i.getOpcode().setsWideRegister()) result.add(previous);
                     else if (i.getOpcode().name().startsWith("MOVE") && i instanceof TwoRegisterInstruction move)
                         pending.add(List.of(previous, move.getRegisterB()));
                     else if (i.getOpcode() == Opcode.CHECK_CAST) pending.add(List.of(previous, r));

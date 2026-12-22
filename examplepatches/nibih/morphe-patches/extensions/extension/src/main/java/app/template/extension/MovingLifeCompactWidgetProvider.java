@@ -18,7 +18,7 @@ public class MovingLifeCompactWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
-        updateWidgets(context, appWidgetManager, appWidgetIds);
+        requestUpdate(context, appWidgetManager, appWidgetIds);
     }
 
     @Override
@@ -28,7 +28,7 @@ public class MovingLifeCompactWidgetProvider extends AppWidgetProvider {
             int appWidgetId,
             Bundle newOptions
     ) {
-        updateWidgets(context, appWidgetManager, new int[]{appWidgetId});
+        requestUpdate(context, appWidgetManager, new int[]{appWidgetId});
     }
 
     @Override
@@ -41,14 +41,22 @@ public class MovingLifeCompactWidgetProvider extends AppWidgetProvider {
             AppWidgetManager mgr = AppWidgetManager.getInstance(context);
             int[] ids = mgr.getAppWidgetIds(new ComponentName(context, MovingLifeCompactWidgetProvider.class));
             if (ids != null && ids.length > 0) {
-                updateWidgets(context, mgr, ids);
+                renderWidgets(context, mgr, ids);
             }
         } catch (Throwable ignored) {
         }
     }
 
-    private static void updateWidgets(Context context, AppWidgetManager mgr, int[] ids) {
-        MovingLifeWidgetBridge.bootstrapFromLocalDb(context);
+    private static void requestUpdate(final Context context, final AppWidgetManager mgr, final int[] ids) {
+        MovingLifeWidgetBridge.bootstrapAsync(context, false, new Runnable() {
+            @Override
+            public void run() {
+                renderWidgets(context, mgr, ids);
+            }
+        });
+    }
+
+    private static void renderWidgets(Context context, AppWidgetManager mgr, int[] ids) {
         String pkg = context.getPackageName();
         int layoutId = context.getResources().getIdentifier("ml_compact_widget", "layout", pkg);
         int rootId = context.getResources().getIdentifier("ml_compact_root", "id", pkg);

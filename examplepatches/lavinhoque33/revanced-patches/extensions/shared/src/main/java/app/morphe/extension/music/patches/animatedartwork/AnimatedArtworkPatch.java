@@ -195,6 +195,43 @@ public final class AnimatedArtworkPatch {
     private static WeakReference<ImageView> thumbnailRef = new WeakReference<>(null);
 
     private static WeakReference<AnimatedArtworkView> artworkViewRef = new WeakReference<>(null);
+    private static final List<WeakReference<AnimatedArtworkView>> embeddedViews = new ArrayList<>();
+
+
+    /**
+     * @return The file of the current artwork if it is a square artwork shown over the
+     * player artwork, and not a video shown as the player background.
+     */
+    @Nullable
+    public static File currentSquareArtworkFile() {
+        return ENABLED && !isFullscreenPlayer(artworkSource) && !artworkSource.isPlayerBackground()
+                ? artworkFile : null;
+    }
+
+    /**
+     * @return If the player background video is on screen. False while it is still loading.
+     */
+    public static boolean isPlayerBackgroundShown() {
+        AnimatedArtworkView view = artworkViewRef.get();
+        return view != null && view.isShownAsPlayerBackground();
+    }
+
+    /**
+     * Plays a square artwork inside a container, which sets its size.
+     */
+    public static View attachSquareArtwork(ImageView thumbnail, ViewGroup container, File file,
+                                           int width, int height) {
+        AnimatedArtworkView view = AnimatedArtworkView.addInto(thumbnail, container, file, width, height);
+        embeddedViews.add(new WeakReference<>(view));
+        return view;
+    }
+
+    public static void detachAnimatedArtwork(@Nullable View view) {
+        if (!(view instanceof AnimatedArtworkView animated)) return;
+        Utils.verifyOnMainThread();
+        embeddedViews.removeIf(ref -> ref.get() == animated);
+        animated.remove();
+    }
 
     /**
      * Injection point.
@@ -294,8 +331,11 @@ public final class AnimatedArtworkPatch {
 
             Utils.runOnMainThreadNowOrLater(() -> {
                 AnimatedArtworkView artworkView = artworkViewRef.get();
-                if (artworkView != null) {
-                    artworkView.updatePlayback();
+                if (artworkView != null) artworkView.updatePlayback();
+                for (int i = embeddedViews.size() - 1; i >= 0; i--) {
+                    AnimatedArtworkView embedded = embeddedViews.get(i).get();
+                    if (embedded == null) embeddedViews.remove(i);
+                    else embedded.updatePlayback();
                 }
             });
         } catch (Exception ex) {
@@ -395,9 +435,10 @@ public final class AnimatedArtworkPatch {
      */
     static void onArtworkPlaybackError(AnimatedArtworkView artworkView) {
         AnimatedArtworkView mainView = artworkViewRef.get();
-        if (artworkView != mainView) return;
+        if (artworkView != mainView && !(artworkView.embedded && artworkView.playsFile(artworkFile))) return;
 
         artworkView.remove();
+        if (mainView != null && mainView != artworkView) mainView.remove();
         artworkViewRef = new WeakReference<>(null);
 
         File missingFile = artworkFile;

@@ -2,6 +2,110 @@
 
 Unofficial Liquid Glass Navigation bundle, a full Morphe Patches derivative. Written by the build workflow; do not edit by hand.
 
+## [3.0.199](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.199) (2026-12-21)
+
+<!-- liquid-glass: V12.22.5 -->
+<!-- upstream: v2.6.0 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** Temporary diagnostic log for the video-behind-the-bar blur (no visual change)
+
+## [3.0.197](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.197) (2026-12-21)
+
+<!-- liquid-glass: V12.22.4 -->
+<!-- upstream: v2.6.0 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** A feed video playing behind the navigation bar no longer shows its still thumbnail inside the glass and the selected tab; the glass blurs more while a video is behind it
+
+## [3.0.195](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.195) (2026-12-21)
+
+<!-- liquid-glass: V12.22.3 -->
+<!-- upstream: v2.6.0 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** Removed the temporary diagnostic log (no navigation bar fallback problem was found)
+
+## [3.0.193](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.193) (2026-12-21)
+
+<!-- liquid-glass: V12.22.2 -->
+<!-- upstream: v2.6.0 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** Temporary diagnostic log to find why the navigation bar sometimes switches to showing only the app background
+
+## [3.0.191](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.191) (2026-12-21)
+
+<!-- liquid-glass: V12.22.1 -->
+<!-- upstream: v2.6.0 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** The selected tab lens no longer shows sharp, oversaturated content that looked like a sticker over the bar; it is now blurred like the bar and only slightly lighter
+
+## [3.0.189](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.189) (2026-12-21)
+
+<!-- liquid-glass: V12.22 -->
+<!-- upstream: v2.6.0 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** Navigation bar now matches the iOS reference look: darkened clear glass that keeps the colours and shapes behind it (no grey haze), lighter blur, a brighter clear selected-tab lens and a stronger dark outline
+
+## [3.0.187](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.187) (2026-12-21)
+
+<!-- liquid-glass: V12.21.2 -->
+<!-- upstream: v2.6.0 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** Navigation bar grey is lighter again so content shows through, with a soft light sheen in the upper part so it reads as glass
+
+## [3.0.185](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.185) (2026-12-21)
+
+<!-- liquid-glass: V12.21.1 -->
+<!-- upstream: v2.6.0 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass navigation:** Navigation bar glass is a darker, more neutral grey that no longer takes on the colour of the content behind it
+
+## [3.0.183](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.183) (2026-12-21)
+
+<!-- liquid-glass: V12.21 -->
+<!-- upstream: v2.6.0 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass navigation:** Navigation bar looks closer to iOS Liquid Glass: an even grey frosted body, a brighter separate selected-tab lens with a stronger rim, and a thin dark outline around the bar
+
+## [3.0.181](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.181) (2026-12-21)
+
+<!-- liquid-glass: V12.20 -->
+<!-- upstream: v2.6.0 -->
+
+### ✨ New Features
+
+* **YouTube - Liquid Glass navigation:** Stronger refraction at the edges of the navigation bar glass, like a thick glass rim
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass buttons:** Removed the glass circles behind the app top bar buttons (notifications, search, settings). Shorts button circles are unchanged
+
+## [3.0.179](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.179) (2026-12-21)
+
+<!-- liquid-glass: V12.19.2 -->
+<!-- upstream: v2.6.0 -->
+
+### 🐛 Bug Fixes
+
+* **YouTube - Liquid Glass buttons:** Works with the Shorts view count added in official Morphe Patches 2.7.0-dev.10 (the view count cell gets no glass circle)
+* **YouTube - Liquid Glass navigation:** Works with the new navigation bar touch hook of official Morphe Patches 2.7.0-dev.10
+
 ## [3.0.159](https://github.com/Koranoob1/liquid-glass-navigation/releases/tag/v3.0.159) (2026-12-16)
 
 <!-- upstream: v2.6.0 -->

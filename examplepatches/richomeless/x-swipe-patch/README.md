@@ -1,38 +1,61 @@
-# 👋🧩 Morphe Patches template
+# X Swipe Patches
 
-Template repository for Morphe Patches.
-
-## ❓ About
-
-Patches for apps I like.
+Morphe patches for X (Twitter), built around the things X
+doesn't give you: ambient video glow, smarter audio, your login token in your
+own hands, and more.
 
 > **Mission accomplished:** X 12.53 added native swipe to dismiss, so our swipe
 > patches are retired (disabled in code, kept for possible revival). What remains:
 > login token import/export, translate in text selection, duck other audio,
-> ambient mode (back by request, issue #7), withheld bypass, and the Google Maps patch.
+> ambient mode (back by request, issue #7), and withheld bypass.
 
-<!-- TODO: Update this about section with a brief introduction/summary about this repo and what it offers. -->
+## How to use
 
-### How to use these patches
-
-Click the button below, or manually add this repo url to Morphe Manager: https://github.com/richomeless/x-swipe-patch
+Add this repository as a patch source in Morphe Manager:
+https://github.com/richomeless/x-swipe-patch
 
 <a href="https://morphe.software/add-source?github=richomeless/x-swipe-patch">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
-## 🩹 Patches list
+Experimental changes land in the **pre-release** channel first; enable it on
+this source in Morphe Manager if you want them early. Stable releases follow
+once a change is confirmed on a real device.
+
+## What's inside
+
+### X (`com.twitter.android`, 12.53.0-prod.01)
+
+- **Ambient mode** — a soft glow around the video player that follows the
+  video's colors, with Reach and Blur settings. Back by request (issue #7).
+- **Duck other audio** — when an X video plays with sound, other apps' audio
+  is lowered and restored when the video pauses or closes. Muted videos and
+  Spaces are never affected.
+- **Unlock app icons** — use the Premium app icons without a subscription.
+  Pick yours in Piko settings > Swipe Patches > App icon.
+- **Import/Export login token** — export your account token and import it on
+  another profile or device, for example where normal sign-in is blocked.
+  Treat the token like a password.
+- **Translate in text selection** — translate selected text right from the
+  text-selection toolbar.
+- **Bypass country withheld restrictions** — see content withheld in your
+  country. Bring your own proxy or relay URL in the patch options; nothing is
+  routed through anyone else's server by default, for your privacy.
+- **Patch settings** — the in-app settings section for these patches. Requires
+  the Piko NewX settings in the same build.
+
+
+## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.8.6](https://github.com/richomeless/x-swipe-patch/releases/tag/v1.8.6)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**7 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.8.7](https://github.com/richomeless/x-swipe-patch/releases/tag/v1.8.7)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**7 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Google Maps**](PATCHES.md#google-maps-comgoogleandroidappsmaps) | 1 | `26.44.06.1006895251` | [`com.google.android.apps.maps`](https://play.google.com/store/apps/details?id=com.google.android.apps.maps) |
-| 2 | [**Twitter**](PATCHES.md#twitter-comtwitterandroid) | 6 | `12.53.0-prod.01` | [`com.twitter.android`](https://play.google.com/store/apps/details?id=com.twitter.android) |
+| 1 | [**Twitter**](PATCHES.md#twitter-comtwitterandroid) | 7 | `12.53.0-prod.01` | [`com.twitter.android`](https://play.google.com/store/apps/details?id=com.twitter.android) |
 <!-- PATCHES_END -->
 
-### 🛠️ Building locally
+### Building locally
 
 - Run `./gradlew buildAndroid`
 - The built patches .mpp file is found in `patches/build/libs/patches-*.mpp`
@@ -41,11 +64,11 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 
 See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation) for more information.
 
-## 📜 License
+## License
 
-UserXYZ Patches are licensed under the [GNU General Public License v3.0](LICENSE)
+These patches are licensed under the [GNU General Public License v3.0](LICENSE).
 
-## 🙏 Credits
+## Credits
 
 - **Bypass country withheld restrictions** is from the *X Withheld Bypass Patches* bundle by
   **MrTheenD** (GPLv3). Original bundle source field:

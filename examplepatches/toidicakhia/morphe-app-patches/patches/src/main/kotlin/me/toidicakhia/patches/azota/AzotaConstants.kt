@@ -5,9 +5,9 @@ import me.toidicakhia.patches.shared.Constants
 /**
  * Shared metadata constants for Azota Student (`azt.azt`) patches.
  *
- * Target build: Azota Student 9.7.2 (versionCode 124, minSdk 27), distributed as an XAPK bundle
- * containing `azt.azt.apk`, `config.arm64_v8a.apk`, `config.xxhdpi.apk`, `config.en.apk`, and
- * `config.vi.apk`.
+ * Target builds: Azota Student 9.7.3 (versionCode 125, minSdk 27) and 9.7.2 (versionCode 124,
+ * minSdk 27), distributed as XAPK bundles containing `azt.azt.apk`, `config.arm64_v8a.apk`,
+ * `config.xxhdpi.apk`, `config.en.apk`, and `config.vi.apk`.
  */
 object AzotaConstants {
     const val PACKAGE_NAME = "azt.azt"

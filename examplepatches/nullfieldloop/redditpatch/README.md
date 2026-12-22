@@ -11,7 +11,7 @@ in **Morphe Manager v2.11.0+** and the **`morphe-desktop` CLI** (v2.7.0+), and a
 | Patch | Default | What it does |
 |---|---|---|
 | Add/restore r/all feed | On | A real r/all, opened from the Popular tab (see below). |
-| Add/restore r/all in sidebar | On | Adds an r/all row to the top of Reddit's sidebar, for when Home has no feed tabs. |
+| Add/restore r/all in sidebar | On | Adds an r/all row to the top of Reddit's sidebar, for when Home has no feed tabs, and r/random and r/randnsfw rows under it. |
 | Persistent anonymous browsing | On | Incognito stays on until you turn it off, including when opening posts. |
 | Quick anonymous toggle | On | One-tap Incognito without Reddit's intro, confirmation or "You're incognito" screens. |
 | Hide navigation clutter | On | Hides Games and Reddit Answers in the bottom bar and adds RIF-style Refresh and Incognito tabs. Refresh scrolls the current Home feed to the top and reloads it. |
@@ -43,13 +43,35 @@ in **Morphe Manager v2.11.0+** and the **`morphe-desktop` CLI** (v2.7.0+), and a
 - "Back to where you were" after refreshing, and a "Forward to r/all" bar after leaving it; both hide after
   you scroll a set distance.
 - Subreddit filter: long-press a post to filter its subreddit, or edit the list in settings.
+- Keyword filter: hides posts with chosen words in the title or text (whole words, ignoring case; `word*` for
+  words starting with it, `/.../` for a regular expression). Long-press a post to add one, or edit the list in
+  settings. With `MorpheApp/morphe-patches` applied, r/all also uses Morphe's Keyword, Subreddit and Flair
+  filters (**Use Morphe's filters in r/all**).
 - Video sound is off by default (**Video sound in r/all**). The speaker button in any video turns it on or off
   for every video, or only that video if **Speaker button applies to all videos** is off. Videos play with
   Reddit's separate audio track.
+- NSFW and spoiler images and videos are covered until you tap them. **Show NSFW media uncovered** (off by
+  default) shows NSFW media straight away. Spoilers stay covered, and Reddit still decides whether NSFW posts
+  appear in r/all.
 - Posts you've opened, including by tapping their image, GIF or video (**Mark read when opening media**), are
   dimmed (or hidden, if you choose), and a floating button jumps between top-level comments.
+- Light, dark and pitch black themes (**r/all theme**). The default follows Reddit's theme. With
+  `MorpheApp/morphe-patches` applied, r/all also uses the background, secondary and accent colors picked in Morphe's
+  Theme settings (**Use Morphe's theme colors in r/all**).
 - Optional: keep the Popular tab and add r/all as its own tab (experimental).
 - An r/all row at the top of Reddit's left sidebar (**Add/restore r/all in sidebar**).
+- **Go to**: long-press the r/all title, or pick **Go to subreddit…** in the ⋮ menu, to open a subreddit, several
+  joined by `+` (`pics+aww`), a user (`u/name`) or a reddit.com link inside r/all. It remembers the last 10 places,
+  except in Incognito. Each recent place has a × button, and **Clear all** empties the list.
+- Subreddits you open in r/all join **Recently visited** in Reddit's sidebar, as they would in Reddit itself
+  (**Add r/all visits to Recently visited**, on by default). Incognito records nothing.
+- **Random**: Reddit removed r/random in 2024, so r/all picks a random public subreddit itself, from the Go to
+  box, an **r/random** row under r/all in the sidebar (**r/random in the sidebar**), or r/random links. The
+  source is **Random subreddit source**: RedditRand (a third-party list of all subreddits; the request carries
+  only whether NSFW is wanted) or Reddit's own subreddit search. Random NSFW is off until **Allow Random NSFW**
+  is on; then the Go to box shows it and the sidebar gets an **r/randnsfw** row. NSFW picks open in Reddit
+  itself, and Back returns to r/all. Subreddits in your r/all
+  filter are never picked.
 
 ### Settings
 
@@ -174,3 +196,6 @@ Pushing a `v*` tag that matches `version` in `gradle.properties`, `patches-list.
 ## License
 
 GNU General Public License v3.0 — see [LICENSE](LICENSE).
+
+The random subreddit lookup is adapted from [rifpatch](https://github.com/nullfieldloop/rifpatch), which uses
+code from Patcheddit. "This app uses code from Patcheddit. To learn more, visit https://reddit.com/r/patcheddit"

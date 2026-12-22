@@ -3,6 +3,9 @@ rootProject.name = "czyeru"
 pluginManagement {
     repositories {
         gradlePluginPortal()
+        // Kotlin, Guava and ASM come from Maven Central. Without it Gradle only gets
+        // them through the plugin portal's mirror, which sometimes answers "not found".
+        mavenCentral()
         google()
         maven {
             name = "GitHubPackages"

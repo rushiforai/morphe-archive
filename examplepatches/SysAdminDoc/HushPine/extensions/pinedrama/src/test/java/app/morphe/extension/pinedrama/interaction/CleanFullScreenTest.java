@@ -14,6 +14,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
+import android.widget.ProgressBar;
+import android.widget.SeekBar;
 
 import app.morphe.extension.pinedrama.SettingsContextRule;
 import app.morphe.extension.pinedrama.settings.Settings;
@@ -134,6 +136,23 @@ public class CleanFullScreenTest {
         assertFalse(CleanFullScreen.titleOverNewEpisode(0));
     }
 
+    /** PineDrama's clean modes, by the names its enum keeps. */
+    private enum Mode { NO_CLEAN, DRAG_CLEAN, FULL_CLEAN, TITLE_CLEAN }
+
+    @Test public void onlyTheTitleModeGoesFullyCleanAndOnlyWithTheSwitchOn() {
+        for (Mode mode : Mode.values()) {
+            assertFalse("off by default, so " + mode + " stands", CleanFullScreen.dropTitleMode(mode));
+        }
+        assertFalse(CleanFullScreen.dropTitleMode(null));
+
+        Settings.CLEAN_FULL_SCREEN.save(true);
+        assertTrue("the title-only view goes", CleanFullScreen.dropTitleMode(Mode.TITLE_CLEAN));
+        assertFalse("a tap's controls stay", CleanFullScreen.dropTitleMode(Mode.NO_CLEAN));
+        assertFalse(CleanFullScreen.dropTitleMode(Mode.DRAG_CLEAN));
+        assertFalse(CleanFullScreen.dropTitleMode(Mode.FULL_CLEAN));
+        assertFalse(CleanFullScreen.dropTitleMode(null));
+    }
+
     @Test public void withTheSwitchOffClearDisplayIsPineDramas() {
         Object callback = activity.getWindow().getCallback();
         int before = systemUi();
@@ -166,6 +185,118 @@ public class CleanFullScreenTest {
         assertEquals("and it stays for a few seconds", View.VISIBLE, bar.getVisibility());
         idleFor(200);
         assertEquals("then goes again", View.INVISIBLE, bar.getVisibility());
+    }
+
+    /** A video's progress bar, as each feed cell has one; the page here is the feed. */
+    private SeekBar progressBar() {
+        SeekBar progress = new SeekBar(activity);
+        ((ViewGroup) container.getParent()).addView(progress, new FrameLayout.LayoutParams(1000, 80));
+        idle();
+        progress.getViewTreeObserver().dispatchOnGlobalLayout();
+        return progress;
+    }
+
+    @Test public void theProgressBarsGoWithTheBarAndComeBackOnATap() {
+        Settings.CLEAN_FULL_SCREEN.save(true);
+        SeekBar first = progressBar();
+        CleanFullScreen.clearBar(bar);
+        startClearDisplay();
+        assertEquals("hidden as clear display starts", View.INVISIBLE, first.getVisibility());
+
+        // A swipe brings the next video in with its own progress bar, shown.
+        SeekBar next = progressBar();
+        assertEquals("the next video's goes too", View.INVISIBLE, next.getVisibility());
+        first.setVisibility(View.VISIBLE);
+        frame();
+        assertEquals("PineDrama showing it again is undone before the frame", View.INVISIBLE, first.getVisibility());
+
+        tapVideo();
+        assertEquals("a tap brings them back", View.VISIBLE, first.getVisibility());
+        assertEquals(View.VISIBLE, next.getVisibility());
+        idleFor(CleanFullScreen.REVEAL_MILLIS + 100);
+        assertEquals("then they go again", View.INVISIBLE, first.getVisibility());
+
+        next.setVisibility(View.GONE);
+        endClearDisplay();
+        assertEquals("back as clear display ends", View.VISIBLE, first.getVisibility());
+        assertEquals("one PineDrama put away itself stays away", View.GONE, next.getVisibility());
+    }
+
+    @Test public void aFingerStillOnTheProgressBarKeepsItOut() {
+        Settings.CLEAN_FULL_SCREEN.save(true);
+        SeekBar progress = progressBar();
+        CleanFullScreen.clearBar(bar);
+        startClearDisplay();
+        tapVideo();
+        assertEquals(View.VISIBLE, progress.getVisibility());
+
+        // Dragging the knob: down on the bar, and still down when the bar's time is up.
+        int[] at = new int[2];
+        progress.getLocationOnScreen(at);
+        long now = SystemClock.uptimeMillis();
+        MotionEvent down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, at[0] + 10f, at[1] + 10f, 0);
+        activity.getWindow().getCallback().dispatchTouchEvent(down);
+        down.recycle();
+        idleFor(CleanFullScreen.REVEAL_MILLIS + 100);
+        assertEquals("still out while the finger is down", View.VISIBLE, progress.getVisibility());
+
+        MotionEvent up = MotionEvent.obtain(now, now + 4000, MotionEvent.ACTION_UP, at[0] + 400f, at[1] + 10f, 0);
+        activity.getWindow().getCallback().dispatchTouchEvent(up);
+        up.recycle();
+        idleFor(CleanFullScreen.REVEAL_MILLIS + 100);
+        assertEquals("gone a while after the finger lifts", View.INVISIBLE, progress.getVisibility());
+    }
+
+    @Test public void withTheSwitchOffTheProgressBarIsLeftAlone() {
+        SeekBar progress = progressBar();
+        CleanFullScreen.clearBar(bar);
+        startClearDisplay();
+        assertEquals(View.VISIBLE, progress.getVisibility());
+    }
+
+    @Test public void clearDisplayAlsoHidesDeterminateProgressBarButLeavesSpinner() {
+        Settings.CLEAN_FULL_SCREEN.save(true);
+        ViewGroup page = (ViewGroup) container.getParent();
+        ProgressBar line = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
+        line.setIndeterminate(false);
+        page.addView(line);
+        ProgressBar spinner = new ProgressBar(activity);
+        spinner.setIndeterminate(true);
+        page.addView(spinner);
+
+        CleanFullScreen.clearBar(bar);
+        startClearDisplay();
+        assertEquals("determinate video progress bar hides in clear display", View.INVISIBLE, line.getVisibility());
+        assertEquals("indeterminate loading spinner stays visible", View.VISIBLE, spinner.getVisibility());
+
+        tapVideo();
+        assertEquals("determinate video progress bar returns on tap", View.VISIBLE, line.getVisibility());
+        idleFor(CleanFullScreen.REVEAL_MILLIS + 100);
+        assertEquals("determinate video progress bar hides again after reveal timeout",
+                View.INVISIBLE, line.getVisibility());
+
+        endClearDisplay();
+        assertEquals("determinate video progress bar restored on exit", View.VISIBLE, line.getVisibility());
+    }
+
+    @Test public void clearDisplayFitsTheVideoUnlessFillWasChosen() {
+        CleanFullScreen.clearBar(bar);
+        startClearDisplay();
+        assertEquals("off, so PineDrama sizes the video", VideoFit.Mode.LEAVE_ALONE, VideoFit.mode());
+        endClearDisplay();
+
+        Settings.CLEAN_FULL_SCREEN.save(true);
+        assertEquals("not in clear display yet", VideoFit.Mode.LEAVE_ALONE, VideoFit.mode());
+        startClearDisplay();
+        assertEquals("the taller window would stretch it", VideoFit.Mode.FIT, VideoFit.mode());
+        try {
+            Settings.FILL_VIDEO_TO_SCREEN.save(true);
+            assertEquals("a chosen fill stands", VideoFit.Mode.FILL, VideoFit.mode());
+        } finally {
+            Settings.FILL_VIDEO_TO_SCREEN.resetToDefault();
+        }
+        endClearDisplay();
+        assertEquals("back to PineDrama's size once it ends", VideoFit.Mode.LEAVE_ALONE, VideoFit.mode());
     }
 
     @Test public void aSecondTapAwayFromTheBarSendsItBack() {

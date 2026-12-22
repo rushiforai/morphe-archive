@@ -20,9 +20,10 @@
 
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -39,7 +40,7 @@ private const val VIDEO_UPLOAD =
     "Lme/toidicakhia/extension/locket/camera/LocketVideoUpload;"
 
 @Suppress("unused")
-val locketVideoUploadPatch = bytecodePatch(
+val locketVideoUploadPatch = patch(
     name = "Upload videos from camera roll",
     description = "Lets Locket's gallery button pick videos and sends them through the " +
         "recorded-video crop, preview and upload pipeline.",

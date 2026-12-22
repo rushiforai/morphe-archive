@@ -61,7 +61,7 @@ In particular, an `analytics` path can retrieve a user's metrics. It is not auto
 
 ### Model fields worth preserving as anchors
 
-The serialized annotation is still `Lmp/b;` in 14.39.0. HushPinterest avoids depending on this obfuscated annotation name by finding a String-returning `value()` method. It caches field maps per native model class and walks superclasses. See [ModelFields.java](../extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/ads/ModelFields.java#L35).
+The serialized annotation is still `Lmp/b;` in 14.39.0. HushPinterest avoids depending on this obfuscated annotation name by its shape instead: a String `value()` beside Gson's `String[] alternate()`, so a lone `value()` like an injection qualifier's doesn't count. It caches field maps per native model class and walks superclasses. See [ModelFields.java](../extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/ads/ModelFields.java#L35).
 
 The pin model moved from `pe` to `oe`, and its field letters didn't change.
 
@@ -108,6 +108,7 @@ Hide ads starts on. It removes a top-level item when any of these conditions mat
 * Nonblank String in `pin_promotion_id`, `pin_promotion_id_reformatted`, `campaign_id_reformatted`, `ad_destination_url` or `promoted_android_deep_link`. The 14.39.0 pin (`oe`) has no plain `pin_promotion_id`. It keeps the two reformatted ids instead, and they're the ones Pinterest's own ads debugger shows as Pin Promotion ID and Campaign ID.
 * Nonnull `ad_data`, even if that object contains no populated fields.
 * `story_type` that is the shopping spotlight: the String `shopping_spotlight`, or an enum constant named exactly `SHOPPING_SPOTLIGHT` (the typed `ll$c` form). Other enum values, editorial or unknown, don't qualify. See `Ads.isSpotlight`.
+* A Search story whose `referring_source` is exactly `slp_rec_seasonal`, or whose link has `rs=slp_rec_seasonal`. That's how Pinterest 14.47.0 tells its holiday and season promos itself (`zs60.I3`). The story is read by hand from its JSON, so its fields have no names to look up, and the patch writes `Ads.storySource` to read them.
 
 The list includes compatibility markers, not a claim that every marker exists on the current Pin model. `Boolean.TRUE` is required for flags; numeric and String lookalikes don't qualify. `promoter`, `sponsorship`, eligibility fields and `has_been_promoted` are deliberately excluded because ordinary pins can carry them. Preserve those negative cases. See [Ads.java](../extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/ads/Ads.java#L23).
 

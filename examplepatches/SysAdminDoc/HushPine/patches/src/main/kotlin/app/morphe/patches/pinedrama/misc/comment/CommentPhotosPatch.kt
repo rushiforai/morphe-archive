@@ -7,7 +7,8 @@ package app.morphe.patches.pinedrama.misc.comment
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinedrama.misc.settings.configurableBytecodePatch as bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.pinedrama.misc.extension.sharedExtensionPatch
@@ -46,7 +47,7 @@ internal fun declareCommentPhotoPermissions(xml: Document) {
     }
 }
 
-internal val commentPhotosManifestPatch = resourcePatch {
+internal val commentPhotosManifestPatch = patch {
     execute {
         document("AndroidManifest.xml").use { xml -> declareCommentPhotoPermissions(xml) }
     }

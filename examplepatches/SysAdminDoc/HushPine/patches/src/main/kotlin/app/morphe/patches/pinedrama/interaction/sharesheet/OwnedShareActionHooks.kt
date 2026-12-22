@@ -6,9 +6,10 @@ package app.morphe.patches.pinedrama.interaction.sharesheet
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.fieldAccess
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinedrama.misc.settings.configurableBytecodePatch as bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.pinedrama.interaction.downloads.addShareActionToSnapshot
 import app.morphe.patches.pinedrama.interaction.downloads.snapshotActionFields
@@ -238,7 +239,7 @@ internal fun Method.withOwnedShareBody(action: ClassDef): MutableMethod {
     val constructor = action.methods.single { it.isReportActionConstructor() }
     check(AccessFlags.STATIC.isSet(accessFlags) && returnType == OBJECT &&
         parameterTypes.map(CharSequence::toString) == listOf(ACTIVITY, OBJECT)) { "$BLOCK: invalid native factory" }
-    // 48.2.4's trailing flag goes in as false, after the fragment.
+    // 48.3.3's trailing flag goes in as false, after the fragment.
     val last = constructor.parameterTypes.size
     return cloneMutable(additionalRegisters = last + 1).apply {
         addInstructions(
@@ -260,7 +261,7 @@ internal fun Method.withOwnedShareBody(action: ClassDef): MutableMethod {
     }
 }
 
-internal fun BytecodePatchContext.hookOwnedShareActions() {
+internal fun hookOwnedShareActions() {
     val action = NativeReportActionFingerprint.classDef
     val helperReference = action.reportLabelHelper()
     val helper = mutableClassDefBy(helperReference.definingClass).methods.single {
@@ -302,7 +303,7 @@ internal fun BytecodePatchContext.hookOwnedShareActions() {
 }
 
 /** Adds [extension]'s actions to every finished share sheet row; its carriers answer through the shared hooks. */
-internal fun BytecodePatchContext.addOwnedShareAction(extension: String) {
+internal fun addOwnedShareAction(extension: String) {
     val snapshot = ShareSnapshotFingerprint.method
     snapshot.addShareActionToSnapshot(snapshot.snapshotActionFields(ShareSnapshotFingerprint.classDef), extension)
 }

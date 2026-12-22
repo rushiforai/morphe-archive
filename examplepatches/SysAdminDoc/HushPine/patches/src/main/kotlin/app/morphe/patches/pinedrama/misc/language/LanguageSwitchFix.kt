@@ -5,8 +5,8 @@
 package app.morphe.patches.pinedrama.misc.language
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.util.addInstruction
 import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -59,10 +59,9 @@ internal fun Method.callsLanguageSwitch(switch: Method): Boolean =
  * reaches the switch through [I18N_MANAGER_SERVICE]; if it no longer does, this fails the patch
  * rather than change a method the page doesn't use.
  */
-context(patchContext: BytecodePatchContext)
 internal fun installLanguageSwitchFix() {
     val switch = LanguageSwitchFingerprint.method
-    val callers = patchContext.classDefBy(I18N_MANAGER_SERVICE).methods.filter { it.callsLanguageSwitch(switch) }
+    val callers = classDefBy(I18N_MANAGER_SERVICE).methods.filter { it.callsLanguageSwitch(switch) }
     if (callers.isEmpty()) {
         throw PatchException(
             "Language switch: $I18N_MANAGER_SERVICE no longer calls ${switch.definingClass}->${switch.name}",

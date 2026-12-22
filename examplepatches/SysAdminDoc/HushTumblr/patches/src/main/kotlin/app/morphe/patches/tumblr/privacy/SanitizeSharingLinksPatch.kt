@@ -5,7 +5,7 @@
  */
 package app.morphe.patches.tumblr.privacy
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
@@ -30,8 +30,9 @@ import app.morphe.patches.tumblr.misc.extension.freeLocalsAt
 import app.morphe.patches.tumblr.misc.extension.requireStatusMethod
 import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
 import app.morphe.patches.tumblr.misc.settings.settingsPatch
+import app.morphe.util.branchTarget
+import app.morphe.util.endsFlow
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
@@ -72,7 +73,7 @@ val sanitizeSharingLinksPatch = bytecodePatch(
         requireStatusMethod("shareLinkTag")
         requireExtensionHook(PATCH, SHARE_TAG_HOOK)
         val site = resolveShareLink(PATCH)
-        site.method.addInstructionsWithLabels(
+        site.method.addInstructions(
             site.at,
             """
                 invoke-static { }, $SHARE_TAG_HOOK
@@ -164,7 +165,7 @@ internal fun BytecodePatchContext.resolveShareLink(patch: String): ShareLinkSite
         patch,
         tagged > append && body[tagged].opcode == Opcode.MOVE_RESULT_OBJECT &&
             (body[tagged] as OneRegisterInstruction).registerA == link &&
-            body[untagged - 1].opcode == Opcode.GOTO && method.jumpTarget(untagged - 1) == join &&
+            body[untagged - 1].opcode == Opcode.GOTO && method.branchTarget(untagged - 1) == join &&
             (append + 1 until tagged).none { body[it] is OffsetInstruction || body[it].endsFlow() },
         "the shared link builder's tagged and untagged links no longer meet at one step",
     )
@@ -176,14 +177,3 @@ internal fun BytecodePatchContext.resolveShareLink(patch: String): ShareLinkSite
 private fun Instruction.callsAppend(): Boolean = opcode == Opcode.INVOKE_VIRTUAL && methodRef()?.let {
     it.definingClass == URI_BUILDER && it.name == "appendQueryParameter"
 } == true
-
-private fun Instruction.endsFlow(): Boolean =
-    opcode == Opcode.RETURN_VOID || opcode == Opcode.RETURN || opcode == Opcode.RETURN_WIDE ||
-        opcode == Opcode.RETURN_OBJECT || opcode == Opcode.THROW
-
-/** The index of the instruction the branch at [index] jumps to. */
-private fun Method.jumpTarget(index: Int): Int {
-    val body = instructionList()
-    val addresses = body.runningFold(0) { address, instruction -> address + instruction.codeUnits }
-    return addresses.indexOf(addresses[index] + (body[index] as OffsetInstruction).codeOffset)
-}

@@ -27,10 +27,10 @@ import app.morphe.patches.tumblr.misc.extension.requireStatusMethod
 import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
 import app.morphe.patches.tumblr.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.tumblr.misc.settings.settingsPatch
+import app.morphe.util.isJumpTarget
 import app.morphe.util.writesRegister
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
@@ -67,7 +67,7 @@ val sharperImagesPatch = bytecodePatch(
         " Turn it on in Tumblr settings > HushTumblr > Posts. Tumblr can see this one.",
     default = true,
 ) {
-    category("Posts")
+    category("Media")
     dependsOn(settingsPatch, tumblrExtensionPatch)
     compatibleWith(*AppCompatibilities.tumblr())
     execute {
@@ -155,7 +155,7 @@ internal fun BytecodePatchContext.resolveSharperImages(): SharperImagesPlan {
 private fun MutableMethod.requireFallthrough(index: Int) {
     requireShape(
         PATCH,
-        (implementation!!.instructions[index] as BuilderInstruction).location.labels.isEmpty(),
+        !isJumpTarget(index),
         "Tumblr's code jumps straight to a return of the image size chooser",
     )
 }

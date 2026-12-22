@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-27.
  * Modified by lavinhoque33, 2026-11-15.
  * Written by lavinhoque33, 2026-11-15.
@@ -39,6 +40,7 @@ public final class SmartShuffleNative {
 
     public interface Access extends QueueAccess {
         Future<?> smartResolve(byte[] command, List<String> videoIds);
+        Future<?> smartQueueResolve(byte[] command, List<String> videoIds);
         void smartInsert(Object response, int index);
         String smartPlaylistId(Object item);
         Object smartStorage();
@@ -147,8 +149,26 @@ public final class SmartShuffleNative {
     }
 
 
+    /**
+     * Rows of Smart Shuffle. The server does not learn of them: its lookup sends no queue context, so a queue
+     * update of the server drops the rows.
+     */
     public static void insert(long generation, long anchorOccurrenceId, List<String> videoIds,
                               BiConsumer<Item[], Throwable> callback) {
+        insert(generation, anchorOccurrenceId, videoIds, false, callback);
+    }
+
+    /**
+     * Rows queued like the app's own Play next. The lookup sends the queue context and keeps the one of the reply,
+     * so the server knows the rows: the queue it sends when the listener skips to the next song still holds them.
+     */
+    public static void queue(long generation, long anchorOccurrenceId, List<String> videoIds,
+                             BiConsumer<Item[], Throwable> callback) {
+        insert(generation, anchorOccurrenceId, videoIds, true, callback);
+    }
+
+    private static void insert(long generation, long anchorOccurrenceId, List<String> videoIds, boolean known,
+                               BiConsumer<Item[], Throwable> callback) {
         Access access = owner.get();
         if (access == null || videoIds.isEmpty()) {
             Logger.printDebug(() -> "Smart Shuffle native resolve unavailable generation=" + generation
@@ -173,8 +193,10 @@ public final class SmartShuffleNative {
                 int index = requireAnchor(read(current), generation, anchorOccurrenceId, cancellation);
                 Logger.printDebug(() -> "Smart Shuffle native resolve requested generation=" + generation
                         + " cancellation=" + cancellation + " anchor=" + anchorOccurrenceId
-                        + " targetIndex=" + (index + 1) + " videos=" + requested);
-                future = current.smartResolve(playNext(requested.get(0)), requested);
+                        + " targetIndex=" + (index + 1) + " known=" + known + " videos=" + requested);
+                byte[] command = playNext(requested.get(0));
+                future = known ? current.smartQueueResolve(command, requested)
+                        : current.smartResolve(command, requested);
                 synchronized (pending) {
                     if (cancellations.get() != cancellation) {
                         future.cancel(false);

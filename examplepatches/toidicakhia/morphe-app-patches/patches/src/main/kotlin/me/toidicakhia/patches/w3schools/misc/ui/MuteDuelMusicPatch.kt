@@ -1,7 +1,8 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/ui/MuteDuelMusicPatch.kt
 package me.toidicakhia.patches.w3schools.misc.ui
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
@@ -37,7 +38,7 @@ internal fun muteDuelMusicRules(): List<ChunkRule> {
 }
 
 @Suppress("unused")
-val muteDuelMusicPatch = rawResourcePatch(
+val muteDuelMusicPatch = patch(
     name = "Mute Code Duel music",
     description = "Defaults Code Duel background music to muted when no explicit preference has been saved, while still respecting the in-game audio toggle and preserving your choice across sign-out. Off by default; enable in Settings -> W3Schools patches.",
     default = true,

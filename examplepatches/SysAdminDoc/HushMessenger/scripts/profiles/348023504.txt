@@ -247,6 +247,7 @@ hook moments LX/WCP;->A05()Z
 hook moments LX/YI2;->A05()Z
 hook mqtt_telemetry LX/11Z;->A0M(Ljava/lang/String;)V
 hook mqtt_telemetry LX/11Z;->A0Q(LX/142;LX/13b;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;[BIJ)LX/0pX;
+hook muse_fab LX/NnR;->render(LX/2SX;)LX/1HR;
 hook nearby_scans LX/1lb;->A03(Z)Ljava/util/ArrayList;
 hook nearby_scans Lcom/facebook/location/foreground/ForegroundLocationFrameworkController;->A08(Landroid/content/Context;Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/location/foreground/ForegroundLocationFrameworkController;J)V
 hook open_chat_sound LX/9Jr;->A03(Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/messaging/model/messages/Message;ZZ)Z
@@ -260,6 +261,7 @@ hook passkey_login LX/f5J;->isAvailableOnDevice()Z
 hook passkey_login Landroidx/credentials/playservices/CredentialProviderPlayServicesImpl;->isAvailableOnDevice()Z
 hook paste_photo LX/1sN;->onViewCreated(Landroid/view/View;Landroid/os/Bundle;)V
 hook paste_photo LX/PEu;->FUS(Landroid/view/View;LX/0TX;)LX/0TX;
+hook paste_photo_keyboard LX/AML;->onCommitContent(Landroidx/core/view/inputmethod/InputContentInfoCompat;ILandroid/os/Bundle;)Z
 hook people LX/29Q;->A0B()Z
 hook people LX/2dQ;->A05()Z
 hook people_inbox_refresh Lcom/facebook/messaging/msys/threadlist/plugins/core/itemsupplier/ThreadListItemSupplierImplementation;->A0H()Lcom/google/common/collect/ImmutableList;

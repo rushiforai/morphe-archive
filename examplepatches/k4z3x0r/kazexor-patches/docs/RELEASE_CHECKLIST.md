@@ -12,6 +12,12 @@
 
 The [release workflow](../.github/workflows/release.yml) runs the locked [semantic-release core runner](../scripts/release.mjs). The [plugin list](../.releaserc) targets GitHub Releases and Gradle. The [bundle plugin](../scripts/release-bundle.mjs) prepares the catalog, checks the versioned artifact, runs Gradle publication and updates the download manifest after the GitHub upload. A stable release also syncs main to dev without force-pushing. If a branch has advanced, resolve any conflicts before retrying.
 
+### Development bundles
+
+Every validated update to the current tip of `dev` triggers a versioned MPP prerelease, including documentation, tooling, layout changes and unprefixed commits. A push with several commits produces one bundle. If a newer push supersedes a queued build, the newer build includes those changes. Existing major and minor release rules still apply. The stable branch keeps its existing release rules.
+
+Use the [live dev manifest](https://raw.githubusercontent.com/k4z3x0r/kazexor-patches/dev/patches-bundle.json) in Morphe. The workflow updates it after GitHub publishes the MPP and verifies its digest. The manifest inside a source tag can still point to the previous release. Retrying a run with only generated release metadata does not create another version. Explicit CI or release skip markers remain effective.
+
 ## Historical verification record
 
 The following results describe the December 11 cycle only. Use the [live catalog](../PATCHES.md) for current support.

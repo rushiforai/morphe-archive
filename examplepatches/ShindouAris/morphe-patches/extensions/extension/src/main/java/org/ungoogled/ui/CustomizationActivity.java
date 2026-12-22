@@ -176,7 +176,8 @@ public final class CustomizationActivity extends Activity {
                 Shapes.blackThemePatched(), "Black theme",
                 Shapes.lightMapPatched(), "Light map",
                 Shapes.highRefreshPatched(), "120 refresh rate",
-                Shapes.phoneSpeedLimitPatched(), "Speed limit on phone"));
+                Shapes.phoneSpeedLimitPatched(), "Speed limit on phone",
+                Shapes.turnPreviewPatched(), "Turn preview card"));
         section(body, PAGE_HIDE, names(
                 Shapes.hideAdsPatched(), "Sponsored content",
                 Shapes.hideExplorePatched(), "Explore sheet",
@@ -317,6 +318,42 @@ public final class CustomizationActivity extends Activity {
         body.addView(wazeRow);
         wazeSub = (TextView) ((LinearLayout) wazeRow.getChildAt(0)).getChildAt(1);
 
+        autoStartWaze = new Switch(this);
+        autoStartWaze.setChecked(PhoneSpeedLimit.autoStartWaze(this));
+        autoStartWaze.setOnCheckedChangeListener((button, checked) -> {
+            if (updatingWazeSwitch) return;
+            PhoneSpeedLimit.setAutoStartWaze(this, checked);
+            muteWazeRow.setVisibility(checked ? View.VISIBLE : View.GONE);
+            if (checked && (wazeAccess == org.ungoogled.car.AccessCheck.READ_ONLY
+                    || wazeAccess == org.ungoogled.car.AccessCheck.NOT_ALLOWED)) wazeRow.performClick();
+        });
+        autoStartRow = toggleRow("Auto-start Waze Mod in background",
+                "Start Waze when Maps opens on the phone or Android Auto. Only sessions started by Maps stop automatically.",
+                autoStartWaze);
+        body.addView(autoStartRow);
+
+        wazeLocationRow = rowBase("Waze Mod background location", "");
+        wazeLocationRow.setVisibility(View.GONE);
+        wazeLocationSub = (TextView) ((LinearLayout) wazeLocationRow.getChildAt(0)).getChildAt(1);
+        wazeLocationRow.setOnClickListener(v -> {
+            String host = WazeModSource.host(this);
+            if (!WazeModSource.isWaze(host)) return;
+            try {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.fromParts("package", host, null)));
+            } catch (android.content.ActivityNotFoundException | SecurityException e) {
+                Toast.makeText(this, Vi.t("Could not open app settings"), Toast.LENGTH_SHORT).show();
+            }
+        });
+        body.addView(wazeLocationRow);
+
+        Switch muteBackgroundWaze = new Switch(this);
+        muteBackgroundWaze.setChecked(PhoneSpeedLimit.muteBackgroundWaze(this));
+        muteBackgroundWaze.setOnCheckedChangeListener((button, checked) -> PhoneSpeedLimit.setMuteBackgroundWaze(this, checked));
+        muteWazeRow = toggleRow("Mute Waze Mod in background",
+                "Silence only the Waze session started by Maps", muteBackgroundWaze);
+        body.addView(muteWazeRow);
+
         if (Screens.declared(this, org.ungoogled.car.MapsCarAppService.class)) {
             LinearLayout xadasRow = rowBase("Request xADAS permission", XADAS_DESC);
             xadasRow.setOnClickListener(v -> requestXadas());
@@ -339,7 +376,7 @@ public final class CustomizationActivity extends Activity {
                 Uri.fromParts("package", getPackageName(), null))));
         body.addView(locationRow);
 
-        LinearLayout alerts = addSpeedometerStyle(body, OverlaySettings.style(this),
+        LinearLayout alerts = addSpeedometerStyle(body, OverlaySettings.style(this), false,
                 style -> OverlaySettings.setStyle(this, style));
         addChoiceRow(alerts, "Upcoming alerts", OverlaySettings.ALERT_STYLE_LABELS, OverlaySettings.alertRail(this) ? 0 : 1,
                 which -> OverlaySettings.setAlertRail(this, which == 0));
@@ -387,6 +424,12 @@ public final class CustomizationActivity extends Activity {
         overspeedBorder.setChecked(OverlaySettings.overspeedBorder(this));
         overspeedBorder.setOnCheckedChangeListener((button, enabled) -> OverlaySettings.setOverspeedBorder(this, enabled));
         body.addView(toggleRow("Flash red border when speeding", null, overspeedBorder));
+        Switch nativeRotary = new Switch(this);
+        nativeRotary.setChecked(OverlaySettings.nativeRotary(this));
+        nativeRotary.setOnCheckedChangeListener((button, enabled) -> OverlaySettings.setNativeRotary(this, enabled));
+        body.addView(toggleRow("Native Maps controls (experimental)",
+                "Non-touch displays only. Restart Android Auto. Use the arrows, select and back if the host captures the dial.",
+                nativeRotary));
     }
 
     private String autoLocationSummary() {
@@ -404,7 +447,7 @@ public final class CustomizationActivity extends Activity {
 
         addChoiceRow(body, "Position", PhoneSpeedLimit.POSITION_LABELS, PhoneSpeedLimit.position(this),
                 which -> PhoneSpeedLimit.setPosition(this, which));
-        LinearLayout alerts = addSpeedometerStyle(body, PhoneSpeedLimit.style(this),
+        LinearLayout alerts = addSpeedometerStyle(body, PhoneSpeedLimit.style(this), true,
                 style -> PhoneSpeedLimit.setStyle(this, style));
         addChoiceRow(alerts, "Upcoming alerts", OverlaySettings.ALERT_STYLE_LABELS, PhoneSpeedLimit.alertRail(this) ? 0 : 1,
                 which -> PhoneSpeedLimit.setAlertRail(this, which == 0));
@@ -448,14 +491,44 @@ public final class CustomizationActivity extends Activity {
     }
 
     private TextView wazeSub, xadasSub;
+    private View autoStartRow, muteWazeRow;
+    private LinearLayout wazeLocationRow;
+    private TextView wazeLocationSub;
+    private int wazeAccess;
+    private Switch autoStartWaze;
+    private boolean updatingWazeSwitch;
     private int accessCheckGeneration;
     private static final String WAZE_DESC = "Lets Maps read speed, speed limit and alerts from Waze Mod";
     private static final String XADAS_DESC = "Distance to the vehicle ahead. In xADAS Pro turn on sharing with other apps, then allow Maps";
 
+    private void refreshWazeLocation() {
+        String host = WazeModSource.host(this);
+        if (!WazeModSource.isWaze(host)) {
+            wazeLocationRow.setVisibility(View.GONE);
+            return;
+        }
+        PackageManager pm = getPackageManager();
+        boolean background = pm.checkPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION, host)
+                == PackageManager.PERMISSION_GRANTED;
+        boolean precise = pm.checkPermission(Manifest.permission.ACCESS_FINE_LOCATION, host)
+                == PackageManager.PERMISSION_GRANTED;
+        String status = !background ? "Tap to open Permissions > Location and select Allow all the time for Waze Mod."
+                : !precise ? "Background location allowed. Tap to enable precise location for Waze Mod."
+                : "Allowed all the time with precise location";
+        wazeLocationSub.setText(Vi.t(status) + "\n" + host);
+        wazeLocationRow.setVisibility(View.VISIBLE);
+    }
+
     /** Asks Waze Mod and xADAS whether Maps is allowed, and shows the answers under their rows. */
     private void refreshAccess() {
         if (wazeSub == null) return;
+        refreshWazeLocation();
         String source = WazeModSource.selected(this);
+        boolean waze = source.isEmpty() || WazeModSource.isWaze(source);
+        wazeAccess = org.ungoogled.car.AccessCheck.PENDING;
+        autoStartRow.setVisibility(waze ? View.VISIBLE : View.GONE);
+        autoStartWaze.setEnabled(false);
+        muteWazeRow.setVisibility(View.GONE);
         String description = WazeModSource.isWyn(source) ? "Lets Maps read speed, speed limit and alerts from WYN"
                 : WazeModSource.VIETMAP.equals(source) ? "Lets Maps read the VIETMAP LIVE 3.4.3 widget"
                 : WAZE_DESC;
@@ -463,6 +536,17 @@ public final class CustomizationActivity extends Activity {
         wazeSub.setText(Vi.t("Checking access…") + "\n" + Vi.t(description));
         org.ungoogled.car.AccessCheck.waze(this, access -> {
             if (generation != accessCheckGeneration) return;
+            wazeAccess = access;
+            boolean connected = access == org.ungoogled.car.AccessCheck.ALLOWED;
+            boolean supported = waze && (connected || access == org.ungoogled.car.AccessCheck.READ_ONLY
+                    || access == org.ungoogled.car.AccessCheck.NOT_ALLOWED);
+            // Display the effective state. Reflecting a denied grant must never re-open consent.
+            updatingWazeSwitch = true;
+            autoStartWaze.setChecked(connected && PhoneSpeedLimit.autoStartWaze(this));
+            updatingWazeSwitch = false;
+            autoStartWaze.setEnabled(supported);
+            autoStartRow.setVisibility(supported ? View.VISIBLE : View.GONE);
+            muteWazeRow.setVisibility(supported && autoStartWaze.isChecked() ? View.VISIBLE : View.GONE);
             showAccess(wazeSub, access, description, "Not allowed yet", org.ungoogled.car.AccessCheck.wazeInstalled(this));
         });
         if (xadasSub != null) {
@@ -480,6 +564,10 @@ public final class CustomizationActivity extends Activity {
         String status;
         switch (access) {
             case org.ungoogled.car.AccessCheck.ALLOWED: status = "✓ " + Vi.t("Allowed"); break;
+            case org.ungoogled.car.AccessCheck.READ_ONLY:
+                status = Vi.t("Read only · Tap to allow background startup"); break;
+            case org.ungoogled.car.AccessCheck.LEGACY:
+                status = Vi.t("Read only · Update Waze Mod for background startup"); break;
             case org.ungoogled.car.AccessCheck.NOT_ALLOWED: status = "✗ " + Vi.t(notAllowed); break;
             case org.ungoogled.car.AccessCheck.NO_DATA_API:
                 status = "✗ " + Vi.t(WazeModSource.VIETMAP.equals(WazeModSource.selected(this))
@@ -493,15 +581,22 @@ public final class CustomizationActivity extends Activity {
     }
 
     /** Hide the independent overlay's controls without changing its saved preferences. */
-    private LinearLayout addSpeedometerStyle(LinearLayout body, int style, Choice apply) {
+    private LinearLayout addSpeedometerStyle(LinearLayout body, int style, boolean phone, Choice apply) {
+        Switch speed = new Switch(this);
+        speed.setChecked(OverlaySettings.showV3Speed(this, phone));
+        speed.setOnCheckedChangeListener((button, checked) -> OverlaySettings.setShowV3Speed(this, phone, checked));
+        View speedRow = toggleRow("Show current speed", null, speed);
+        speedRow.setVisibility(style == OverlaySettings.STYLE_INTEGRATED ? View.VISIBLE : View.GONE);
         LinearLayout alerts = new LinearLayout(this);
         alerts.setOrientation(LinearLayout.VERTICAL);
         alerts.setVisibility(style == OverlaySettings.STYLE_INTEGRATED ? View.GONE : View.VISIBLE);
         addChoiceRow(body, "Style", OverlaySettings.STYLE_LABELS, styleIndex(style), which -> {
             int selected = OverlaySettings.STYLES[which];
             apply.chosen(selected);
+            speedRow.setVisibility(selected == OverlaySettings.STYLE_INTEGRATED ? View.VISIBLE : View.GONE);
             alerts.setVisibility(selected == OverlaySettings.STYLE_INTEGRATED ? View.GONE : View.VISIBLE);
         });
+        body.addView(speedRow);
         body.addView(alerts);
         return alerts;
     }
@@ -532,6 +627,26 @@ public final class CustomizationActivity extends Activity {
     private void buildUiPage(LinearLayout body) {
         if (Shapes.phoneSpeedLimitPatched()) {
             section(body, PAGE_PHONE_SPEED, Vi.t("Position") + ", " + Vi.t("Style") + ", " + Vi.t("Speedometer size"));
+        }
+        if (Shapes.turnPreviewPatched()) {
+            Switch turn = new Switch(this);
+            turn.setChecked(TurnPreview.enabled(this));
+            body.addView(toggleRow("Turn preview card",
+                    "Long-press to restore the original banner. V2 sends map tile coordinates to Google and may use mobile data.", turn));
+            LinearLayout styleRow = rowBase("Style", TurnPreview.STYLE_LABELS[TurnPreview.styleIndex(TurnPreview.style(this))]);
+            TextView styleSub = (TextView) ((LinearLayout) styleRow.getChildAt(0)).getChildAt(1);
+            styleRow.setVisibility(turn.isChecked() ? View.VISIBLE : View.GONE);
+            styleRow.setOnClickListener(v -> choose("Style", TurnPreview.STYLE_LABELS,
+                    TurnPreview.styleIndex(TurnPreview.style(this)), which -> {
+                        TurnPreview.setStyle(this, TurnPreview.STYLES[which]);
+                        styleSub.setText(Vi.t(TurnPreview.STYLE_LABELS[which]));
+                    }));
+            body.addView(styleRow);
+            turn.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
+                TurnPreview.setEnabled(this, on);
+                styleRow.setVisibility(on ? View.VISIBLE : View.GONE);
+                styleSub.setText(Vi.t(TurnPreview.STYLE_LABELS[TurnPreview.styleIndex(TurnPreview.style(this))]));
+            });
         }
         if (Shapes.rectShapesPatched()) {
             Switch rect = new Switch(this);

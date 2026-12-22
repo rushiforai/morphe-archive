@@ -123,6 +123,7 @@ TMP_DIRS = {
     "chesscom": "chess_com",
     "duolingo": "duolingo",
     "foldersync": "foldersync",
+    "imdb": "imdb",
     "notesnook": "notesnook",
     "nova": "nova_launcher",
     "nytgames": "nyt_games",

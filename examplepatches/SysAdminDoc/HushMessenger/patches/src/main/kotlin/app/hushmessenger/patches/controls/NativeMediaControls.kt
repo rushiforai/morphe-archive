@@ -66,15 +66,8 @@ internal fun screenshotViewerHooks() = setOf(
     "$QUICKSNAP_VIEWER->onCreateView(Landroid/view/LayoutInflater;Landroid/view/ViewGroup;Landroid/os/Bundle;)Landroid/view/View;",
 )
 
-private fun Instruction.mediaArgs(): List<Int> = when (this) {
-    is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
-    is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
-    else -> emptyList()
-}
 private fun Instruction.mediaRef() = (this as? ReferenceInstruction)?.reference.toString()
 private fun Instruction.mediaRegister() = (this as? OneRegisterInstruction)?.registerA
-private fun Instruction.writes(register: Int) = opcode.setsRegister() &&
-    (mediaRegister() == register || ("WIDE" in opcode.toString() && mediaRegister()?.plus(1) == register))
 private fun Method.mediaCode() = implementation?.instructions?.toList().orEmpty()
 private fun mediaFailure(method: Method): Nothing = throw PatchException("Messenger controls: native media contract changed in ${method.hookId()}")
 
@@ -93,7 +86,7 @@ internal fun Method.quicksnapSecureHelper(): String? {
         ref != null && ref.returnType == "V" && ref.parameterTypes.map { it.toString() } == QUICKSNAP_SECURE_PARAMS
     }
     val call = calls.singleOrNull() ?: return null
-    val args = code[call].mediaArgs()
+    val args = code[call].invokeArgs()
     if (code[call].opcode != Opcode.INVOKE_VIRTUAL || args.size != 4) return null
     val flow = runCatching { ReadFlow(this) }.getOrNull() ?: return null
     val windows = runCatching { flow.definitionsAt(call, args[1]) }.getOrNull() ?: return null
@@ -112,7 +105,7 @@ internal fun Method.quicksnapSecureHelper(): String? {
     // 590 asks a static helper for it instead (QHC.A0C: the fragment's dialog's window, or null without a dialog).
     fun helperWindow(at: Int) = at >= 1 && code[at].opcode == Opcode.MOVE_RESULT_OBJECT && code[at - 1].opcode == Opcode.INVOKE_STATIC &&
         ((code[at - 1] as? ReferenceInstruction)?.reference as? MethodReference)?.let { it.returnType == WINDOW && it.parameterTypes.size == 1 } == true &&
-        code[at - 1].mediaArgs().singleOrNull()?.let { holdsViewer(at - 1, it) } == true
+        code[at - 1].invokeArgs().singleOrNull()?.let { holdsViewer(at - 1, it) } == true
     fun noWindow(at: Int) = at >= 0 && code[at].opcode == Opcode.CONST_4 && (code[at] as NarrowLiteralInstruction).narrowLiteral == 0
     if (windows.none { dialogWindow(it) || helperWindow(it) } || windows.any { !dialogWindow(it) && !helperWindow(it) && !noWindow(it) }) return null
     if (yeses.isEmpty() || yeses.any { it < 0 || code[it].opcode != Opcode.CONST_4 || (code[it] as NarrowLiteralInstruction).narrowLiteral != 1 }) return null
@@ -139,7 +132,7 @@ internal fun Method.screenshotViewerSites(): List<Int> {
     fun op(at: Int, opcode: Opcode) = code.getOrNull(at)?.opcode == opcode
     fun reg(at: Int) = code.getOrNull(at)?.mediaRegister()
     fun call(at: Int, reference: String, args: List<Int>) = op(at, Opcode.INVOKE_VIRTUAL) &&
-        code[at].mediaRef() == reference && code[at].mediaArgs() == args
+        code[at].mediaRef() == reference && code[at].invokeArgs() == args
     fun literal(at: Int, register: Int) = op(at, Opcode.CONST_16) && reg(at) == register &&
         (code[at] as? NarrowLiteralInstruction)?.narrowLiteral == SECURE
     fun result(at: Int, type: String, register: Int) = op(at, Opcode.MOVE_RESULT_OBJECT) && reg(at) == register &&
@@ -171,7 +164,7 @@ internal fun Method.screenshotViewerSites(): List<Int> {
             tries.isEmpty() && site >= 2 && literal(site - 2, flag) && nullCheck(site - 1, parameterRegister(3), site + 2) &&
                 call(site, ADD_FLAGS, listOf(window, flag)) && op(site + 1, Opcode.RETURN_VOID) &&
                 call(site + 2, CLEAR_FLAGS, listOf(window, flag)) && op(site + 3, Opcode.RETURN_VOID) && code.size == site + 4 &&
-                code.none { it.writes(window) }
+                code.none { it.writesRegister(window) }
         }
         definingClass == EPHEMERAL_VIEWER && name in EPHEMERAL_DIALOGS &&
             parameterTypes.map { it.toString() } == listOf("Landroid/os/Bundle;") && returnType == "Landroid/app/Dialog;" -> {
@@ -184,11 +177,11 @@ internal fun Method.screenshotViewerSites(): List<Int> {
             sites = listOf(15, 22); allowedJumps = setOf(16); jumpSources = setOf(11, 14)
             tries.isEmpty() && implementation!!.registerCount == 5 && code.size == 47 && result(9, "Landroid/app/Activity;", 0) && literal(10, 1) &&
                 nullCheck(11, 0, 16) && window(12, "Landroid/app/Activity;", 0, 0, 16) && call(15, SET_FLAGS, listOf(0, 1, 1)) &&
-                op(16, Opcode.INVOKE_VIRTUAL) && code[16].mediaArgs() == listOf(4) &&
+                op(16, Opcode.INVOKE_VIRTUAL) && code[16].invokeArgs() == listOf(4) &&
                 ((code[16] as? ReferenceInstruction)?.reference as? MethodReference)?.returnType == "Landroid/app/Dialog;" &&
                 op(17, Opcode.MOVE_RESULT_OBJECT) && reg(17) == 0 && nullCheck(18, 0, 23) &&
                 window(19, "Landroid/app/Dialog;", 0, 0, 23) && call(22, SET_FLAGS, listOf(0, 1, 1)) &&
-                (11..22).none { code[it].writes(1) }
+                (11..22).none { code[it].writesRegister(1) }
         }
         definingClass == QUICKSNAP_VIEWER && name == "onCreateView" &&
             parameterTypes.map { it.toString() } == listOf("Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;", "Landroid/os/Bundle;") &&
@@ -201,7 +194,7 @@ internal fun Method.screenshotViewerSites(): List<Int> {
             val tail = code.branchTarget(site - 8)
             val hoisted = site >= 9 && tail > site && result(site - 9, "Landroid/app/Dialog;", 0) && nullCheck(site - 8, 0, tail) &&
                 call(site - 7, "Landroid/app/Dialog;->getWindow()$WINDOW", listOf(0)) && result(site - 6, WINDOW, 1) &&
-                (site - 5..site - 3).none { code[it].writes(1) || code[it] is OffsetInstruction || code[it].opcode == Opcode.THROW || code[it].opcode.toString().startsWith("RETURN") } &&
+                (site - 5..site - 3).none { code[it].writesRegister(1) || code[it] is OffsetInstruction || code[it].opcode == Opcode.THROW || code[it].opcode.toString().startsWith("RETURN") } &&
                 nullCheck(site - 2, 1, site + 1) && op(tail, Opcode.CONST_4) && reg(tail) == 1 &&
                 (code[tail] as? NarrowLiteralInstruction)?.narrowLiteral == 0 &&
                 code.getOrNull(tail + 1)?.opcode in setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32) && code.branchTarget(tail + 1) == site - 5
@@ -233,7 +226,7 @@ internal fun MutableMethod.injectScreenshotViewer() {
         val old = getInstruction(at)
         // Whole references, so each sits in the patcher DEX as one string the catalog check can find.
         val setter = if (old.mediaRef() == SET_FLAGS) "$SETTINGS->setScreenshotFlags(${WINDOW}II)V" else "$SETTINGS->addScreenshotFlags(${WINDOW}I)V"
-        replaceInstruction(at, "invoke-static {${old.mediaArgs().joinToString(", ") { "v$it" }}}, $setter")
+        replaceInstruction(at, "invoke-static {${old.invokeArgs().joinToString(", ") { "v$it" }}}, $setter")
     }
 }
 
@@ -300,7 +293,7 @@ internal fun discoverAiCells(classes: Iterable<ClassDef>): List<Pair<AiCell, Met
         val last = AI_CELL_PARAMETERS
         if (AccessFlags.STATIC.isSet(ctor.accessFlags) || ctor.implementation?.registerCount != last + 1 || body.size != AI_CELL_PARAMETERS + 4 ||
             body[5].opcode != Opcode.IPUT || store?.registerA != last || store.registerB != 0 || body[5].mediaRef() != label ||
-            body.count { it.mediaRef() == label } != 1 || body.take(5).any { it.writes(0) || it.writes(last) } ||
+            body.count { it.mediaRef() == label } != 1 || body.take(5).any { it.writesRegister(0) || it.writesRegister(last) } ||
             body.any { it is OffsetInstruction } || ctor.implementation!!.tryBlocks.isNotEmpty()) continue
         if (byType.getValue(cls.type).size != 1) continue
         val render = cls.methods.singleOrNull { it.name == "render" } ?: continue
@@ -318,8 +311,8 @@ internal fun discoverAiCells(classes: Iterable<ClassDef>): List<Pair<AiCell, Met
             val code = source.mediaCode()
             for (at in code.indices) {
                 if (code[at].opcode !in setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE) || code[at].mediaRef() != ctor.hookId()) continue
-                val arg = code[at].mediaArgs().lastOrNull() ?: continue
-                val literal = (at - 1 downTo maxOf(0, at - 24)).firstOrNull { code[it].writes(arg) } ?: continue
+                val arg = code[at].invokeArgs().lastOrNull() ?: continue
+                val literal = (at - 1 downTo maxOf(0, at - 24)).firstOrNull { code[it].writesRegister(arg) } ?: continue
                 val value = (code[literal] as? NarrowLiteralInstruction)?.narrowLiteral ?: continue
                 if ((literal + 1 until at).any { code[it] is OffsetInstruction }) continue
                 labels += value
@@ -394,8 +387,8 @@ private fun List<Instruction>.feedsAiCell(at: Int, cell: AiCell): Boolean {
         if (instruction.opcode in GOTOS) { i = branchTarget(i).takeIf { it >= 0 } ?: return false; return@repeat }
         val ref = (instruction as? ReferenceInstruction)?.reference as? MethodReference
         if (instruction.opcode in setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE) && ref?.definingClass == cell.type && ref.name == "<init>")
-            return ref.parameterTypes.size == AI_CELL_PARAMETERS && ref.parameterTypes.last().toString() == "I" && instruction.mediaArgs().lastOrNull() == register
-        if (instruction is OffsetInstruction || instruction.writes(register) || instruction.opcode in EXITS) return false
+            return ref.parameterTypes.size == AI_CELL_PARAMETERS && ref.parameterTypes.last().toString() == "I" && instruction.invokeArgs().lastOrNull() == register
+        if (instruction is OffsetInstruction || instruction.writesRegister(register) || instruction.opcode in EXITS) return false
         i++
     }
     return false
@@ -412,12 +405,12 @@ internal fun Method.aiStickerGrid(cell: AiCell): AiGrid? {
     val found = mutableListOf<AiGrid>()
     for (head in code.indices) {
         if (!op(head, Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE) || code[head].mediaRef() != HAS_NEXT) continue
-        val iterator = code[head].mediaArgs().singleOrNull() ?: continue
+        val iterator = code[head].invokeArgs().singleOrNull() ?: continue
         val more = reg(head + 1)
         val item = reg(head + 4)
         if (!op(head + 1, Opcode.MOVE_RESULT) || !op(head + 2, Opcode.IF_EQZ) || reg(head + 2) != more ||
             !op(head + 3, Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTERFACE_RANGE) || code[head + 3].mediaRef() != NEXT ||
-            code[head + 3].mediaArgs() != listOf(iterator) || !op(head + 4, Opcode.MOVE_RESULT_OBJECT) ||
+            code[head + 3].invokeArgs() != listOf(iterator) || !op(head + 4, Opcode.MOVE_RESULT_OBJECT) ||
             !op(head + 5, Opcode.CHECK_CAST) || reg(head + 5) != item) continue
         // Every item goes back to the head through a plain goto.
         val backs = code.indices.filter { code[it] is OffsetInstruction && code.branchTarget(it) == head }
@@ -452,11 +445,10 @@ internal fun Method.aiStickerGrid(cell: AiCell): AiGrid? {
 }
 
 /**
- * The Suggested grid renders that skip the Generate items, found by the loop around the cell rather than by name. The
- * grid runs its own cell discovery, so it doesn't depend on the cell finder having run first.
+ * The Suggested grid renders that skip the Generate items, found by the loop around the cell rather than by name.
+ * findControls hands it the cells the cell finder just found; asked alone, the grid runs its own cell discovery.
  */
-internal fun findAiStickerGrids(classes: Iterable<ClassDef>): List<Method> {
-    val cells = discoverAiCells(classes).map { it.first }
+internal fun findAiStickerGrids(classes: Iterable<ClassDef>, cells: List<AiCell> = discoverAiCells(classes).map { it.first }): List<Method> {
     aiStickerCells = cells
     return classes.flatMap { it.methods }.filter { method -> cells.any { method.aiStickerGrid(it) != null } }
 }

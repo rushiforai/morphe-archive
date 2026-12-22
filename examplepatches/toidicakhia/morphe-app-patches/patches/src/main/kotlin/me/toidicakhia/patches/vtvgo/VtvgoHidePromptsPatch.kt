@@ -1,7 +1,8 @@
 package me.toidicakhia.patches.vtvgo
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
 
@@ -14,7 +15,7 @@ private const val VIDEO_QUALITY_CONTROL_CLASS = "Lme/toidicakhia/extension/vtvgo
  * control of premium upgrade sheets and centred popup dialogs.
  */
 @Suppress("unused")
-val vtvgoHideUpgradePromptsPatch = bytecodePatch(
+val vtvgoHideUpgradePromptsPatch = patch(
     name = "Hide upgrade prompts",
     description = "Automatically dismisses premium upgrade sheets, popup dialogs such as event popups, and error popovers. Server-side entitlements are unchanged.",
     default = true,

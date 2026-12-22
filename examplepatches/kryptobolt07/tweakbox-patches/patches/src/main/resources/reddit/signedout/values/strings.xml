@@ -3,6 +3,8 @@
     <string name="tweakbox_reddit_signed_out_badge">Signed-out view</string>
     <string name="tweakbox_reddit_signed_out_read_only">Signed-out view is read-only</string>
     <string name="tweakbox_reddit_signed_out_settings_section">Signed-out view</string>
-    <string name="tweakbox_reddit_signed_out_auto_mature_title">Open mature posts, communities and profiles signed out</string>
-    <string name="tweakbox_reddit_signed_out_auto_mature_summary">View mature content that Reddit shows signed-out visitors without age verification. You stay signed in, and the public view is read-only.</string>
+    <string name="tweakbox_reddit_signed_out_auto_mature_title">Open mature content signed out</string>
+    <string name="tweakbox_reddit_signed_out_auto_mature_summary">View age-gated posts, communities and profiles read-only, without your account</string>
+    <string name="tweakbox_reddit_signed_out_search_title">Search signed out</string>
+    <string name="tweakbox_reddit_signed_out_search_summary">Get search results without your account. Search history stays. Your own profile still searches signed in, and private communities show no results.</string>
 </resources>

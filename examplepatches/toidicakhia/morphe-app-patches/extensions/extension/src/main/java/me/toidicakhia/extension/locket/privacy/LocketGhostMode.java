@@ -47,6 +47,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.camera.LocketCameraControls;
 import me.toidicakhia.extension.locket.camera.LocketCompactPreviewScale;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
@@ -737,7 +738,7 @@ public final class LocketGhostMode {
             this.d = density(context);
             setTag(CHAT_EYE_TAG);
             setElevation(dp(d, 8f));
-            setContentDescription("Mark chat as read");
+            setContentDescription(LocketStrings.t("locket.mark_chat_as_read"));
             setClickable(true);
             setFocusable(true);
             strokePaint.setStyle(Paint.Style.STROKE);
@@ -754,7 +755,9 @@ public final class LocketGhostMode {
                 this.markedRead = read;
                 setEnabled(!read);
                 setClickable(!read);
-                setContentDescription(read ? "Chat marked as read" : "Mark chat as read");
+                setContentDescription(read
+                        ? LocketStrings.t("locket.chat_marked_as_read")
+                        : LocketStrings.t("locket.mark_chat_as_read"));
                 applyBackground(read);
                 invalidate();
             } else {
@@ -782,7 +785,9 @@ public final class LocketGhostMode {
             }
             Activity a = activityRef.get();
             if (isAlive(a)) {
-                toast(a, ok ? "Marked as read" : "Couldn't mark as read");
+                toast(a, ok
+                        ? LocketStrings.t("locket.marked_as_read")
+                        : LocketStrings.t("locket.couldn_t_mark_as_read"));
             }
             scheduleChatOverlayRefresh();
         }

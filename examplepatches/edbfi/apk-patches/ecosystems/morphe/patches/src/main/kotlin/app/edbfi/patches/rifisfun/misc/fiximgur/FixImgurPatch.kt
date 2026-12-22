@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.rifisfun.misc.fiximgur
 
+import app.edbfi.behaviour.imgur.options.ImgurOptions
 import app.edbfi.patches.rifisfun.RIF_IS_FUN
 import app.edbfi.patches.rifisfun.misc.extension.EXTENSION
 import app.edbfi.patches.rifisfun.misc.extension.extensionPatch
@@ -49,7 +50,7 @@ val fixImgurPatch =
             default = DEFAULT_CLIENT_ID,
             description = "The Imgur API client ID to load albums with. The default is the app's own.",
             required = true,
-        ) { it?.matches(Regex("[A-Za-z0-9]+")) == true }
+        ) { ImgurOptions.clientIdProblem(it) == null }
 
         execute {
             // The album viewer: a task of the request engine, which sends to the proxy URL it was built with. A new
@@ -82,7 +83,7 @@ val fixImgurPatch =
 
             // Assembled before the first change: it checks what it built and can throw.
             val override = albumBackground(task, background.name, engine, requestUri.name, engineParser.name)
-            val setClientId = ClientIdOptionFingerprint.matchSingle().method.returnEarlyEdit(clientId!!)
+            val setClientId = ClientIdOptionFingerprint.matchSingle().method.returnEarlyEdit(ImgurOptions.clientId(clientId!!))
             val enable = extensionSwitch("Imgur")
 
             setClientId.apply()

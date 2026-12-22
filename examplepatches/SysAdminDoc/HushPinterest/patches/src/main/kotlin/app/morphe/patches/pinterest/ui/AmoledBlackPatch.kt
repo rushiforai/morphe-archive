@@ -7,9 +7,12 @@
 package app.morphe.patches.pinterest.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
 import app.morphe.patches.pinterest.misc.extension.handleTargets
@@ -18,7 +21,6 @@ import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
 import app.morphe.patches.pinterest.misc.extension.requireFreeAt
 import app.morphe.patches.pinterest.misc.extension.requireParameterIntact
 import app.morphe.patches.pinterest.misc.extension.requireStatusMethod
-import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.patches.pinterest.misc.extension.requireThisIntact
 import app.morphe.patches.pinterest.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.pinterest.misc.settings.settingsPatch
@@ -138,7 +140,7 @@ internal data class GlassWash(val draw: Method, val index: Int, val view: Int, v
  * "Refine your search" list right after the row gets its shape, each found apart too.
  */
 @Suppress("unused")
-val amoledBlackPatch = bytecodePatch(
+val amoledBlackPatch = patch(
     name = PATCH,
     description = "Paints the bottom bar pure black in dark mode, so it matches Pinterest's black pages on OLED " +
         "screens. The comments sheet, a pin's menu, the Save to sheet that lists your boards, the other menus " +
@@ -288,17 +290,7 @@ val amoledBlackPatch = bytecodePatch(
                         // a board's sections, are fragments of their own (#48). Each hands its whole view
                         // over as its onCreateView answers it, in front of every return. Both are found
                         // before either changes.
-                        val views = listOf(legacyBoardSheetView(PATCH), sectionPickerView(PATCH))
-                        for (view in views) {
-                            val body = view.instructions()
-                            val returns = body.indices.filter { body[it].opcode == Opcode.RETURN_OBJECT }
-                            if (returns.isEmpty()) throw PatchException("$PATCH: ${view.definingClass} never answers its view")
-                            val method = mutable(view)
-                            for (at in returns.sortedDescending()) {
-                                val answer = (body[at] as OneRegisterInstruction).registerA
-                                method.addInstructionsAtControlFlowLabel(at, "invoke-static/range { v$answer .. v$answer }, $LIST_SAVE_SHEET_HOOK")
-                            }
-                        }
+                        handOverAnswers(PATCH, listOf(legacyBoardSheetView(PATCH), sectionPickerView(PATCH)), LIST_SAVE_SHEET_HOOK)
                         enableCapability("blackSaveSheet")
                     }
                     else -> {
@@ -326,7 +318,7 @@ val amoledBlackPatch = bytecodePatch(
 }
 
 /** Each pin page's own onViewCreated, every one found before any changes. Nothing is changed here. */
-internal fun BytecodePatchContext.pinPageViewCreated(): List<Method> = PIN_PAGES.map { page ->
+internal fun pinPageViewCreated(): List<Method> = PIN_PAGES.map { page ->
     val owner = classDefByOrNull(page) ?: throw PatchException("no $page")
     owner.methods.filter {
         it.name == "onViewCreated" && it.returnType == "V" && it.implementation != null &&
@@ -339,7 +331,7 @@ internal fun BytecodePatchContext.pinPageViewCreated(): List<Method> = PIN_PAGES
  * that takes two of the same look and returns nothing. Its constructors run it with the first look
  * and every change runs it again. Nothing is changed here.
  */
-internal fun BytecodePatchContext.searchGuideLook(): Method {
+internal fun searchGuideLook(): Method {
     val guide = classDefByOrNull(SEARCH_GUIDE) ?: throw PatchException("$PATCH: $SEARCH_GUIDE wasn't found")
     val looks = guide.methods.filter { method ->
         val params = method.parameterTypes.map { it.toString() }
@@ -359,7 +351,7 @@ internal data class ViewSite(val method: Method, val index: Int, val register: I
  * lookup, the card in the stored register. Only the store leads on to the instruction after it.
  * Nothing is changed here.
  */
-internal fun BytecodePatchContext.settingsCardStore(): ViewSite {
+internal fun settingsCardStore(): ViewSite {
     val sites = mutableListOf<ViewSite>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -389,7 +381,7 @@ internal fun BytecodePatchContext.settingsCardStore(): ViewSite {
  * loads the row's shape, at the view call that puts that shape on the row, the row in the call's
  * first register. Only the call leads on to the instruction after it. Nothing is changed here.
  */
-internal fun BytecodePatchContext.searchBubbleFill(): ViewSite {
+internal fun searchBubbleFill(): ViewSite {
     val builders = mutableListOf<Method>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -429,7 +421,7 @@ private fun Method.requireOnlyAfter(index: Int, what: String) {
  * The one method that sets up each of Pinterest's Gestalt sheets on its view, the one that reads
  * both the sheet's header id and its coordinator's. Nothing is changed here.
  */
-internal fun BytecodePatchContext.gestaltSheetSetup(): Method {
+internal fun gestaltSheetSetup(): Method {
     val setups = mutableListOf<Method>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -446,7 +438,7 @@ internal fun BytecodePatchContext.gestaltSheetSetup(): Method {
 }
 
 /** The class of Pinterest's lego menus, whose constructor alone reads both the menu's list id and its Close row's. */
-internal fun BytecodePatchContext.legoMenu(): List<String> {
+internal fun legoMenu(): List<String> {
     val builders = mutableListOf<Method>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -465,7 +457,7 @@ internal fun BytecodePatchContext.legoMenu(): List<String> {
  * up when R8 dropped the one between, on its this register before anything writes it. Null when it
  * hands over to another of its own class's, which does that instead.
  */
-internal fun BytecodePatchContext.builtOnCall(constructor: Method): Int? {
+internal fun builtOnCall(constructor: Method): Int? {
     val own = constructor.definingClass
     if (constructor.callsItsOwn()) return null
     val seen = mutableSetOf(own)
@@ -521,7 +513,7 @@ private fun Instruction.putsIn(register: Int): Boolean {
  * Hands each view of [types] to [hook] from its constructors, right after the constructor of the
  * class it's built on, on its this register. Every class is found and checked before any changes.
  */
-private fun BytecodePatchContext.handOverBuilt(types: List<String>, hook: String) {
+private fun handOverBuilt(types: List<String>, hook: String) {
     val sites = types.flatMap { type ->
         val owner = classDefByOrNull(type) ?: throw PatchException("$PATCH: $type wasn't found")
         if (!isView(type)) throw PatchException("$PATCH: $type isn't a view")
@@ -535,7 +527,7 @@ private fun BytecodePatchContext.handOverBuilt(types: List<String>, hook: String
 
 /** Everything is found and checked before the bar or the glass changes. */
 /** Hands each toast to the extension as soon as the container has had its model build it. */
-internal fun BytecodePatchContext.paintToasts() {
+internal fun paintToasts() {
     val show = mutable(toastShowMethod())
     val body = show.instructions()
     val built = body.indices.filter { index ->
@@ -548,7 +540,7 @@ internal fun BytecodePatchContext.paintToasts() {
     show.addInstructions(built + 2, "invoke-static/range { v$toast .. v$toast }, $TOAST_HOOK")
 }
 
-private fun BytecodePatchContext.paintBottomBar() {
+private fun paintBottomBar() {
     val wash = glassWash()
     if (classDefByOrNull(BOTTOM_BAR) == null) throw PatchException("$PATCH: Pinterest's bottom bar wasn't found")
     val bar = mutableClassDefBy(BOTTOM_BAR)
@@ -568,7 +560,7 @@ private fun BytecodePatchContext.paintBottomBar() {
  * The one place Pinterest's frosted glass washes its blurred backdrop with a color, checked so a
  * hook in front of it can read the view and put its answer where the color was. Nothing is changed here.
  */
-internal fun BytecodePatchContext.glassWash(): GlassWash {
+internal fun glassWash(): GlassWash {
     val glass = classDefByOrNull(BLUR_VIEW) ?: throw PatchException("$PATCH: Pinterest's frosted glass view wasn't found")
     val draw = glass.methods.filter {
         it.name == "draw" && it.returnType == "V" && it.parameters() == listOf("Landroid/graphics/Canvas;")
@@ -593,7 +585,7 @@ internal fun BytecodePatchContext.glassWash(): GlassWash {
  * The method that builds every comments screen: the one onCreateView that looks up the reply bar
  * and answers the screen's root view. Nothing is changed here.
  */
-internal fun BytecodePatchContext.commentsScreen(): Method {
+internal fun commentsScreen(): Method {
     val builders = mutableListOf<Method>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -606,7 +598,7 @@ internal fun BytecodePatchContext.commentsScreen(): Method {
 }
 
 /** The onCreateView that builds the drawer a pin's chevron slides up. Nothing is changed here. */
-internal fun BytecodePatchContext.pinDetailsDrawer(): Method {
+internal fun pinDetailsDrawer(): Method {
     val builders = mutableListOf<Method>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -634,7 +626,7 @@ internal fun Method.inflatedViewAt(): Int {
 }
 
 /** The method that builds a pin's menu and answers the sheet that holds it. Nothing is changed here. */
-internal fun BytecodePatchContext.pinMenuSheet(): Method {
+internal fun pinMenuSheet(): Method {
     val menu = classDefByOrNull(PIN_MENU) ?: throw PatchException("$PATCH: Pinterest's pin menu wasn't found")
     return menu.methods.filter { it.name == "createModalView" && it.implementation != null }
         .one("$PATCH: pin menu builder")
@@ -645,7 +637,7 @@ internal fun BytecodePatchContext.pinMenuSheet(): Method {
  * a view Pinterest's rounded card and answers it. The menu adds the cards to its list itself, so
  * the sheet's own hook never sees them. Nothing is changed here.
  */
-internal fun BytecodePatchContext.pinMenuCard(): Method {
+internal fun pinMenuCard(): Method {
     val builders = mutableListOf<Method>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -660,7 +652,7 @@ internal fun BytecodePatchContext.pinMenuCard(): Method {
  * Hands the view [builder] answers to [hook], right in front of its only return and on every way
  * into it. The hook reads the answered register and writes nothing, so it borrows no register.
  */
-private fun BytecodePatchContext.handOver(builder: Method, what: String, hook: String) {
+private fun handOver(builder: Method, what: String, hook: String) {
     if (!isView(builder.returnType)) {
         throw PatchException("$PATCH: the $what builder answers ${builder.returnType}, which isn't a view")
     }
@@ -673,7 +665,7 @@ private fun BytecodePatchContext.handOver(builder: Method, what: String, hook: S
 }
 
 /** Whether [type] is one of Android's views or a class of Pinterest's built on one. */
-private fun BytecodePatchContext.isView(type: String): Boolean {
+internal fun isView(type: String): Boolean {
     val seen = mutableSetOf<String>()
     var at: String? = type
     while (at != null && seen.add(at)) at = (classDefByOrNull(at) ?: break).superclass

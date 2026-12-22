@@ -60,6 +60,7 @@ final class WazeTtsBridge {
     }
 
     private static boolean speakRaw(String text) {
+        if (BackgroundAudioGate.isMuted()) return true;
         if (text == null || text.trim().isEmpty()) return false;
         Log.i(TAG, "speak: " + text);
         try {

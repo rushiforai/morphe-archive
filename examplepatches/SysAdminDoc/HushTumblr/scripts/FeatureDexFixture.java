@@ -100,6 +100,7 @@ public final class FeatureDexFixture {
     private static final String POST = "Lcom/tumblr/rumblr/model/post/Post;";
     private static final String SHORT_COMMUNITY_INFO = "Lcom/tumblr/rumblr/communities/ShortCommunityInfo;";
     private static final String COMMUNITY_POST = "Lapp/hushtumblr/extension/tumblr/timeline/HushCommunityPost;";
+    private static final String POST_STATE = "Lapp/hushtumblr/extension/tumblr/timeline/HushPostState;";
     private static final String HEADER = "Lcom/tumblr/rumblr/model/post/PostHeaderContext;";
     private static final String PAID_POST = BASE + "timeline/HushPaidPost;";
     private static final String TIMELINE_FILTER = BASE + "timeline/TimelineFilter;";
@@ -150,7 +151,7 @@ public final class FeatureDexFixture {
      * capabilities are off.
      */
     private static final Set<String> ABSENT = Set.of("exploreHeaderAd", "longTrailRows", "longPostExpand", "readableCounts",
-            "forYouTab", "replyKeyboard");
+            "forYouTab", "replyKeyboard", "adSdkStartup", "liveRampStartup", "crashReports");
     private static final List<String> SMALL_CASES = new ArrayList<>();
     private static final String WRAPPED_TAGS = "Lcom/tumblr/ui/widget/PostCardWrappedTags;";
     private static final String TAG_LISTENER = "Lcom/tumblr/ui/widget/t$b;";
@@ -185,6 +186,7 @@ public final class FeatureDexFixture {
         List<String> interfaces = new ArrayList<>();
         if (owner.equals(POST) && methods.stream().anyMatch(m -> m.getName().equals("hushFollowed"))) interfaces.add(PAID_POST);
         if (owner.equals(POST) && methods.stream().anyMatch(m -> m.getName().equals("hushCommunity"))) interfaces.add(COMMUNITY_POST);
+        if (owner.equals(POST) && methods.stream().anyMatch(m -> m.getName().equals("hushState"))) interfaces.add(POST_STATE);
         if (methods.stream().anyMatch(m -> m.getName().equals("hushContent") || m.getName().equals("hushText")))
             interfaces.add(BASE + "timeline/" + (owner.equals(POST) ? "HushPost;" : owner.endsWith("ReblogTrail;") ? "HushTrail;" : "HushText;"));
         if (owner.equals(ACTIVITY_NOTIFICATION) && methods.stream().anyMatch(m -> m.getName().equals("hushNotificationType"))) interfaces.add(HUSH_ACTIVITY);
@@ -1161,6 +1163,8 @@ public final class FeatureDexFixture {
         // Against the SDK launch clean, the only one with Crashlytics in it.
         for (String variant : List.of("crash-good", "crash-missing", "crash-wrong-value")) {
             reset(); enable("disableAnalytics");
+            FLAGS.put("liveRampStartup", true);
+            FLAGS.put("crashReports", true);
             Map<String, List<Method>> classes = new LinkedHashMap<>(sdkClean);
             classes.putAll(hosts(true));
             featureSwitch(classes, true);
@@ -1224,8 +1228,10 @@ public final class FeatureDexFixture {
         getters.put("followed", ref(POST, "followed", "Z"));
         getters.put("can_edit", ref(POST, "editable", "Z"));
         getters.put("other_header", ref(POST, "otherHeader", HEADER));
-        for (String name : List.of("hushContent", "hushTrail", "hushTags", "hushSummary", "hushRebloggedFrom"))
-            getters.put(postKey(name), ref(POST, "original_" + name, name.equals("hushSummary") || name.equals("hushRebloggedFrom") ? STRING : LIST));
+        for (String name : List.of("hushContent", "hushTrail", "hushTags", "hushSummary", "hushRebloggedFrom", "hushState", "hushReplyPreview"))
+            getters.put(postKey(name), ref(POST, "original_" + name,
+                    name.equals("hushState") || name.equals("hushReplyPreview") ? OBJECT
+                            : name.equals("hushSummary") || name.equals("hushRebloggedFrom") ? STRING : LIST));
         getters.put("community", ref(POST, "original_hushCommunity", SHORT_COMMUNITY_INFO));
         model(classes, POST, getters);
         model(classes, HEADER, Map.of("icon", ref(HEADER, "icon", STRING), "other_icon", ref(HEADER, "otherIcon", STRING)));
@@ -1342,6 +1348,8 @@ public final class FeatureDexFixture {
             case "hushTags" -> "tags";
             case "hushSummary" -> "summary";
             case "hushRebloggedFrom" -> "reblogged_from_id";
+            case "hushState" -> "state";
+            case "hushReplyPreview" -> "reply_preview";
             case "hushText" -> "text";
             default -> throw new IllegalArgumentException(name);
         };
@@ -1370,13 +1378,22 @@ public final class FeatureDexFixture {
             classes.put(owner, model);
             classes.put(face, bridge);
         }
-        // Keep reblogs in communities: the community bridge hands the model's community back as an object.
+        // Keep reblogs in communities and unpublished post state: each bridge hands its model field back as an object.
         List<Method> post = new ArrayList<>(classes.get(POST));
         post.add(method(POST, "hushCommunity", OBJECT, false, 2, List.of(
                 invoke(Opcode.INVOKE_VIRTUAL, ref(POST, "original_hushCommunity", SHORT_COMMUNITY_INFO), 1),
                 new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0), new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0))));
+        post.add(method(POST, "hushState", OBJECT, false, 2, List.of(
+                invoke(Opcode.INVOKE_VIRTUAL, ref(POST, "original_hushState", OBJECT), 1),
+                new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0), new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0))));
+        post.add(method(POST, "hushReplyPreview", OBJECT, false, 2, List.of(
+                invoke(Opcode.INVOKE_VIRTUAL, ref(POST, "original_hushReplyPreview", OBJECT), 1),
+                new ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0), new ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0))));
         classes.put(POST, post);
         classes.put(COMMUNITY_POST, List.of(abstractMethod(COMMUNITY_POST, "hushCommunity", OBJECT)));
+        classes.put(POST_STATE, List.of(
+                abstractMethod(POST_STATE, "hushState", OBJECT),
+                abstractMethod(POST_STATE, "hushReplyPreview", OBJECT)));
     }
 
     private static void reviewPrompt(Map<String, List<Method>> classes, String variant) {
@@ -1823,9 +1840,13 @@ public final class FeatureDexFixture {
         for (String variant : List.of("good", "ads-only", "missing", "wrong-return", "not-first", "provider-not-first",
                 "context-inverted", "context-register", "fallback-null", "wrong-fallback", "false-capability", "liveramp-missing")) {
             reset(); enable("hideAds");
+            FLAGS.put("adSdkStartup", !variant.equals("false-capability"));
             boolean analytics = !variant.equals("ads-only");
-            if (analytics) enable("disableAnalytics");
-            if (variant.equals("false-capability")) FLAGS.put("adSdkStartup", false);
+            if (analytics) {
+                enable("disableAnalytics");
+                FLAGS.put("liveRampStartup", true);
+                FLAGS.put("crashReports", true);
+            }
             Map<String, List<Method>> classes = new LinkedHashMap<>(sdkClean);
             classes.putAll(hosts(true));
             timeline(classes, true);

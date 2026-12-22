@@ -79,7 +79,7 @@ public final class VoiceTranscriptTool {
     private VoiceTranscriptTool() { }
 
     public static boolean isEnabled(Context context) {
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.VOICE_TRANSCRIPT_ENABLED, true);
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.VOICE_TRANSCRIPT_ENABLED, false);
     }
 
     /**

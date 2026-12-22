@@ -28,14 +28,14 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import app.hushtumblr.extension.shared.Logger;
 import app.hushtumblr.extension.shared.StringRef;
@@ -78,72 +78,18 @@ public abstract class Setting<T> {
     }
 
     /**
-     * Availability based on a single parent setting being disabled.
-     */
-    public static Availability parentNot(BooleanSetting parent) {
-        return new Availability() {
-            @Override
-            public boolean isAvailable() {
-                return !parent.savedValue();
-            }
-
-            @Override
-            public List<Setting<?>> getParentSettings() {
-                return Collections.singletonList(parent);
-            }
-        };
-    }
-
-    /**
-     * Availability based on all parents being enabled.
-     */
-    public static Availability parentsAll(BooleanSetting... parents) {
-        return new Availability() {
-            @Override
-            public boolean isAvailable() {
-                for (BooleanSetting parent : parents) {
-                    if (!parent.savedValue()) return false;
-                }
-                return true;
-            }
-
-            @Override
-            public List<Setting<?>> getParentSettings() {
-                return Collections.unmodifiableList(Arrays.asList(parents));
-            }
-        };
-    }
-
-    /**
-     * Availability based on any parent being enabled.
-     */
-    public static Availability parentsAny(BooleanSetting... parents) {
-        return new Availability() {
-            @Override
-            public boolean isAvailable() {
-                for (BooleanSetting parent : parents) {
-                    if (parent.savedValue()) return true;
-                }
-                return false;
-            }
-
-            @Override
-            public List<Setting<?>> getParentSettings() {
-                return Collections.unmodifiableList(Arrays.asList(parents));
-            }
-        };
-    }
-
-    /**
      * All settings that were instantiated.
      * When a new setting is created, it is automatically added to this list.
+     * <p>
+     * Settings classes load on whichever thread first reads one, so two can register at once,
+     * and a reader can walk the list while another class adds to it.
      */
-    private static final List<Setting<?>> SETTINGS = new ArrayList<>();
+    private static final List<Setting<?>> SETTINGS = new CopyOnWriteArrayList<>();
 
     /**
      * Map of setting path to setting object.
      */
-    private static final Map<String, Setting<?>> PATH_TO_SETTINGS = new HashMap<>();
+    private static final Map<String, Setting<?>> PATH_TO_SETTINGS = new ConcurrentHashMap<>();
 
     /**
      * The preferences file every setting is saved to. A constant, so code that runs before
@@ -158,7 +104,8 @@ public abstract class Setting<T> {
 
     @Nullable
     public static Setting<?> getSettingFromPath(String str) {
-        return PATH_TO_SETTINGS.get(str);
+        // A row with no key asks too, and the concurrent map refuses a null key.
+        return str == null ? null : PATH_TO_SETTINGS.get(str);
     }
 
     /**
@@ -166,15 +113,6 @@ public abstract class Setting<T> {
      */
     public static List<Setting<?>> allLoadedSettings() {
         return Collections.unmodifiableList(SETTINGS);
-    }
-
-    /**
-     * @return All settings that have been created, sorted by keys.
-     */
-    private static List<Setting<?>> allLoadedSettingsSorted() {
-        //noinspection ComparatorCombinators
-        Collections.sort(SETTINGS, (Setting<?> o1, Setting<?> o2) -> o1.key.compareTo(o2.key));
-        return allLoadedSettings();
     }
 
     /**
@@ -312,54 +250,7 @@ public abstract class Setting<T> {
 
         load();
         lastSavedValue = value;
-        lastSavedStoredValue = preferences.preferences.getAll().get(key);
-    }
-
-    /**
-     * Migrate an old Setting value previously stored in a different SharedPreference.
-     */
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    public static void migrateFromOldPreferences(SharedPrefCategory oldPrefs, Setting setting) {
-        if (!Utils.isMainProcess()) {
-            Logger.printInfo(() -> "Ignored settings migration from a secondary process: " + setting.key);
-            return;
-        }
-        String settingKey = setting.key;
-        if (!oldPrefs.preferences.contains(settingKey)) {
-            return; // Nothing to do.
-        }
-
-        Object newValue = setting.savedValue();
-        final Object migratedValue;
-        if (setting instanceof BooleanSetting) {
-            migratedValue = oldPrefs.getBoolean(settingKey, (Boolean) newValue);
-        } else if (setting instanceof IntegerSetting) {
-            migratedValue = oldPrefs.getIntegerString(settingKey, (Integer) newValue);
-        } else if (setting instanceof LongSetting) {
-            migratedValue = oldPrefs.getLongString(settingKey, (Long) newValue);
-        } else if (setting instanceof FloatSetting) {
-            migratedValue = oldPrefs.getFloatString(settingKey, (Float) newValue);
-        } else if (setting instanceof StringSetting) {
-            migratedValue = oldPrefs.getString(settingKey, (String) newValue);
-        } else {
-            Logger.printException(() -> "Unknown setting: " + setting);
-            // Remove otherwise it'll show a toast on every launch.
-            oldPrefs.preferences.edit().remove(settingKey).apply();
-            return;
-        }
-
-        if (migratedValue.equals(newValue)) {
-            Logger.printDebug(() -> "Value does not need migrating: " + settingKey);
-            oldPrefs.removeKey(settingKey);
-            return; // Old value is already equal to the new setting value.
-        }
-
-        Logger.printDebug(() -> "Migrating old preference value into current preference: " + settingKey);
-        if (setting.save(migratedValue)) {
-            oldPrefs.removeKey(settingKey);
-        } else {
-            Logger.printException(() -> "Kept old preference after migration failed: " + settingKey);
-        }
+        lastSavedStoredValue = preferences.getStored(key);
     }
 
     /**
@@ -427,7 +318,7 @@ public abstract class Setting<T> {
             final T previousSaved;
             final Object previousStored;
             try {
-                previousStored = preferences.preferences.getAll().get(key);
+                previousStored = preferences.getStored(key);
                 previousSaved = storedValue();
             } catch (RuntimeException unreadable) {
                 Logger.printException(() -> "Could not read setting before save: " + key, unreadable);
@@ -444,7 +335,7 @@ public abstract class Setting<T> {
             value = newValue;
             try {
                 persistCurrentValue();
-                Object savedStored = preferences.preferences.getAll().get(key);
+                Object savedStored = preferences.getStored(key);
                 if (!previousSaved.equals(newValue)) savedWriteRevision++;
                 lastSavedValue = newValue;
                 lastSavedStoredValue = savedStored;
@@ -459,14 +350,14 @@ public abstract class Setting<T> {
                     failure.addSuppressed(rollbackFailure);
                 }
                 try {
-                    if (Objects.equals(previousStored, preferences.preferences.getAll().get(key))) {
+                    if (Objects.equals(previousStored, preferences.getStored(key))) {
                         value = previousValue;
                     } else {
                         load();
                         value = coerce(value);
                     }
                     lastSavedValue = storedValue();
-                    lastSavedStoredValue = preferences.preferences.getAll().get(key);
+                    lastSavedStoredValue = preferences.getStored(key);
                 } catch (RuntimeException unreadable) {
                     failure.addSuppressed(unreadable);
                 }
@@ -547,7 +438,7 @@ public abstract class Setting<T> {
         synchronized (Setting.class) {
             if (savedWritesInProgress != 0) return;
             T stored = storedValue();
-            Object raw = preferences.preferences.getAll().get(key);
+            Object raw = preferences.getStored(key);
             if (!stored.equals(coerce(lastSavedValue))) savedWriteRevision++;
             lastSavedValue = stored;
             lastSavedStoredValue = raw;
@@ -563,7 +454,7 @@ public abstract class Setting<T> {
     public final boolean isSavedPreferenceUnchanged() {
         synchronized (Setting.class) {
             return storedValue().equals(coerce(lastSavedValue))
-                    && Objects.equals(lastSavedStoredValue, preferences.preferences.getAll().get(key));
+                    && Objects.equals(lastSavedStoredValue, preferences.getStored(key));
         }
     }
 
@@ -686,7 +577,7 @@ public abstract class Setting<T> {
                         setting.value = setting.coerce(setting.value);
                     }
                     setting.lastSavedValue = setting.storedValue();
-                    setting.lastSavedStoredValue = preferences.preferences.getAll().get(setting.key);
+                    setting.lastSavedStoredValue = preferences.getStored(setting.key);
                 } catch (RuntimeException unreadable) {
                     setting.value = entry.getValue();
                     restored = false;

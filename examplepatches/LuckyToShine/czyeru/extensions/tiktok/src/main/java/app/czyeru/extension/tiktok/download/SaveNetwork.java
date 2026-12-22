@@ -6,6 +6,7 @@
  */
 package app.czyeru.extension.tiktok.download;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.net.ConnectivityManager;
 import android.net.Network;
@@ -95,6 +96,7 @@ final class SaveNetwork {
         if (allowed()) MediaJobScheduler.releaseParked();
     }
 
+    @SuppressLint("MissingPermission") // TikTok declares ACCESS_NETWORK_STATE.
     private static boolean askPhone() {
         try {
             Context context = Utils.getContext();
@@ -113,6 +115,7 @@ final class SaveNetwork {
     }
 
     /** Starts following the network the first time a save asks, and only once. */
+    @SuppressLint("MissingPermission") // TikTok declares ACCESS_NETWORK_STATE.
     private static synchronized void listen() {
         if (listening) return;
         try {

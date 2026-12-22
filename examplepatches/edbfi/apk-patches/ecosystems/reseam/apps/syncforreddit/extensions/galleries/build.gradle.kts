@@ -3,7 +3,10 @@
 dependencies {
     compileOnly(project(":shared:behaviour-reddit-api"))
     compileOnly(project(":shared:behaviour-reddit-media"))
+    compileOnly(project(":shared:runtime-reddit-media"))
     testImplementation(project(":shared:behaviour-reddit-api"))
     testImplementation(project(":shared:behaviour-reddit-media"))
-    testImplementation("org.json:json:20260814")
+    testImplementation(project(":shared:runtime-net-http"))
+    testImplementation(project(":shared:runtime-reddit-media"))
+    testImplementation(libs.org.json)
 }

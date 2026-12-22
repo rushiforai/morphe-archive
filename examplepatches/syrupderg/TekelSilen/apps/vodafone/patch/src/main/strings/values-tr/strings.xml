@@ -26,6 +26,10 @@
     <string name="hide_floating_assistant_description">Fatura, tarife, kullanım, ayarlar ve mağaza sayfalarındaki hareketli TOBi simgesini gizler.</string>
     <string name="hide_assistant_bubble">TOBi konuşma balonunu gizle</string>
     <string name="hide_assistant_bubble_description">Ana sayfadaki konuşma balonunu gizler ve TOBi\'nin kendiliğinden açılmasını engeller.</string>
+    <string name="block_trackers">Takipçileri engelle</string>
+    <string name="block_trackers_description">Uygulamada ve Vodafone Happy sayfalarında Tealium, Adobe, Smartlook, Adjust, Firebase Analytics, Crashlytics ve Firebase Performance\'ı engeller. Bildirimler için gereken Netmera ve Firebase Messaging korunur.</string>
+    <string name="usage_widget">Kullanım widgetı</string>
+    <string name="usage_widget_description">Ana ekrana dört boyutta (1×1, 2×2, 4×2 ve 4×4) tarifeden ve ek paketlerden kalanları, uygulamanın en son yüklediği hâliyle gösteren widgetlar ekler. Ne gösterecekleri ayarlardan seçilir.</string>
     <string name="dark_mode">Koyu tema</string>
     <string name="dark_mode_description">Telefonun temasına uyan koyu tema ekler. Android 12 veya üzerinde uygulama her zaman koyu da olabilir.</string>
     <string name="usage_on_home">Ana sayfada kalan kullanımlar</string>
@@ -34,6 +38,8 @@
     <string name="wheel_on_home_description">Faturanın yanına Hediye Çarkı kartı ekler. Yalnızca faturalı hatlarda çalışır.</string>
     <string name="show_used_amounts">Kullanılan miktarları göster</string>
     <string name="show_used_amounts_description">Yalnızca kalanı değil, ne kadar internet, dakika ve SMS kullandığınızı da gösterir.</string>
+    <string name="usage_colors">Kullanım renkleri</string>
+    <string name="usage_colors_description">Uygulamanın, ana ekranın ve widgetın kullanım çubuklarını kullanıldıkça yeşilden kırmızıya boyar.</string>
     <string name="skip_happy_animation">Vodafone Happy animasyonunu atla</string>
     <string name="skip_happy_animation_description">Vodafone Happy veya Hediye Çarkı açılırken oynatılan animasyonu ve sesi atlar.</string>
     <string name="settings_menu">Ayarlar menüsü</string>

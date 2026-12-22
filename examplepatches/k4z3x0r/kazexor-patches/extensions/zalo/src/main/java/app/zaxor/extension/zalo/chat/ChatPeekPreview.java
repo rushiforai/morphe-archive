@@ -65,7 +65,7 @@ public final class ChatPeekPreview {
     private ChatPeekPreview() { }
 
     public static boolean isEnabled(Context context) {
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.CHAT_PEEK_PREVIEW, true);
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.CHAT_PEEK_PREVIEW, false);
     }
 
     /** Pure preview slicer & sanitizer (unit-tested). */

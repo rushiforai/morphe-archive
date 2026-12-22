@@ -20,6 +20,7 @@ package me.toidicakhia.extension.azota;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
@@ -477,7 +478,7 @@ public final class AzotaSettingsDialog {
                             updateReloadBannerVisibility();
                             AzotaWebViewBridge.refreshInjectedRow();
                         },
-                        null));
+                        t -> confirmBeforeEnabling(t, subToggles, s, s.appLeaveTitle)));
 
                 card.addView(createInsetDivider(ctx));
 
@@ -597,7 +598,7 @@ public final class AzotaSettingsDialog {
                             updateHeaderBadge();
                             AzotaWebViewBridge.refreshInjectedRow();
                         },
-                        null));
+                        t -> confirmBeforeEnabling(t, subToggles, s, s.allowScreenshotsTitle)));
 
                 card.addView(createInsetDivider(ctx));
 
@@ -644,6 +645,46 @@ public final class AzotaSettingsDialog {
                 }
                 contentContainer.addView(card, cardLp);
             }
+        }
+
+        private void confirmBeforeEnabling(
+                AzotaToggleView toggle, AzotaToggleView[] options, AzotaStrings strings, String title) {
+            toggle.setOnClickListener(v -> {
+                if (!toggle.isEnabled()) {
+                    return;
+                }
+                if (toggle.isChecked()) {
+                    toggle.setChecked(false);
+                    return;
+                }
+
+                Activity activity = activityRef.get();
+                Dialog sheetDialog = dialogRef.get();
+                if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                        || sheetDialog == null || !sheetDialog.isShowing()) {
+                    return;
+                }
+                boolean hasSelection = false;
+                for (AzotaToggleView option : options) {
+                    hasSelection |= option.isChecked();
+                }
+                AlertDialog confirmation = new AlertDialog.Builder(activity)
+                        .setTitle(String.format(strings.enableTitle, title))
+                        .setMessage(strings.enableMessage(hasSelection))
+                        .setNegativeButton(strings.cancelLabel, null)
+                        .setPositiveButton(strings.enableLabel, (dialog, which) -> {
+                            if (sheetDialog.isShowing() && !activity.isFinishing() && !activity.isDestroyed()) {
+                                toggle.setChecked(true);
+                            }
+                        })
+                        .create();
+                try {
+                    confirmation.show();
+                    AzotaRuntime.registerActiveDialog(activity, confirmation);
+                } catch (WindowManager.BadTokenException ignored) {
+                    // The activity closed before the confirmation could be shown.
+                }
+            });
         }
 
         private LinearLayout buildReloadBanner(Context ctx, AzotaStrings s) {

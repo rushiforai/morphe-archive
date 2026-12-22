@@ -9,7 +9,9 @@ package app.morphe.patches.pinedrama.feedfilter
 import app.morphe.Fixtures
 import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.takes
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.getReference
@@ -91,7 +93,7 @@ class SharePromptAnchorsTest {
         Fixtures.forEachDeclared { apk ->
             val version = Fixtures.versionOf(apk)
             var checked = false
-            val probe = bytecodePatch(name = "share prompt probe") {
+            val probe = patch(name = "share prompt probe") {
                 execute {
                     fun ops(m: Method) = m.implementation!!.instructions.filter { it.opcode != Opcode.NOP }.toList()
                     val feed = mutableClassDefBy(FULL_FEED_PANEL_DESCRIPTOR)

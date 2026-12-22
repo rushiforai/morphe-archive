@@ -6,6 +6,8 @@ import android.widget.LinearLayout;
 
 import app.reseam.runtime.Export;
 
+import dev.syrup.tekelsilen.vodafone.settings.OtherSettings;
+
 import com.netmera.NetmeraPushObject;
 import com.netmera.data.NMCategoryPreference;
 import com.vodafone.selfservis.core.model.squad.growth.profile.account.releatedmenu.ReleatedItem;
@@ -33,7 +35,7 @@ public final class Filters {
 
     @Export
     public static boolean isTariffNotification(NetmeraPushObject push) {
-        if (!Settings.isOn("tariff_notifications")) return true;
+        if (!OtherSettings.tariffNotifications.getValue()) return true;
         List<Integer> categories = push.getCategories();
         return categories != null && categories.contains(TARIFF_CATEGORY);
     }
@@ -49,7 +51,7 @@ public final class Filters {
 
     @Export
     public static List<NMCategoryPreference> tariffCategory(List<NMCategoryPreference> categories) {
-        if (!Settings.isOn("tariff_notifications")) return categories;
+        if (!OtherSettings.tariffNotifications.getValue()) return categories;
         List<NMCategoryPreference> kept = new ArrayList<>();
         for (NMCategoryPreference category : categories) {
             Integer id = category.getCategoryId();
@@ -66,7 +68,7 @@ public final class Filters {
     /** Removes "Dijital servisler". It is found by its link because the title depends on the language. */
     @Export
     public static List<SubItem> trayItems(List<SubItem> items) {
-        if (items == null || !Settings.isOn("hide_digital_services")) return items;
+        if (items == null) return items;
         List<SubItem> kept = new ArrayList<>();
         for (SubItem item : items) {
             String link = item == null ? null : item.getDeeplink();
@@ -78,7 +80,6 @@ public final class Filters {
     /** Removes "Eğlence" (shortcut4) and "Bana ne var?" (shortcut3). */
     @Export
     public static List<ShortcutInfo> shortcuts(List<ShortcutInfo> shortcuts) {
-        if (!Settings.isOn("clean_shortcuts")) return shortcuts;
         List<ShortcutInfo> kept = new ArrayList<>();
         for (ShortcutInfo shortcut : shortcuts) {
             String id = shortcut.getId();
@@ -93,7 +94,7 @@ public final class Filters {
      */
     @Export
     public static List<ReleatedItem> accountTiles(List<ReleatedItem> tiles) {
-        if (tiles == null || !Settings.isOn("hide_account_promotions")) return tiles;
+        if (tiles == null) return tiles;
         List<ReleatedItem> kept = new ArrayList<>();
         for (ReleatedItem tile : tiles) {
             String link = tile == null ? null : tile.getLink();
@@ -105,7 +106,7 @@ public final class Filters {
     /** Only hides the tab. The item stays in the list, because the app addresses tabs by position. */
     @Export
     public static void hideAdvantagesTab(List<BottomNavigationItem> items, TrayModel tray) {
-        if (items == null || tray == null || !Settings.isOn("hide_advantages")) return;
+        if (items == null || tray == null) return;
         List<View> tabs = tray.getTabList();
         if (tabs == null) return;
         for (int i = 0; i < items.size() && i < tabs.size(); i++) {

@@ -3,10 +3,12 @@ import argparse
 import concurrent.futures
 import gzip
 import json
+import sys
 import time
 import urllib.parse
 import urllib.request
 
+STALE_DAYS = 5
 API = "https://arctic-shift.photon-reddit.com/api/posts/search"
 AGENT = "reddit-keyword-filter-list/1.0 (+https://github.com/bryceaspringfield/morphe)"
 PREFIX = "Overview for "
@@ -18,6 +20,7 @@ def fetch(after, before=None):
     if before:
         params["before"] = before
     query = urllib.parse.urlencode(params)
+    last = None
     for attempt in range(30):
         try:
             request = urllib.request.Request(API + "?" + query, headers={"User-Agent": AGENT})
@@ -27,10 +30,15 @@ def fetch(after, before=None):
                 raise RuntimeError(data["error"])
             return data.get("data") or []
         except Exception as ex:
+            last = ex
             wait = min(60, 10 * (attempt + 1))
             print(f"retry after {wait} s: {ex}", flush=True)
             time.sleep(wait)
-    raise RuntimeError("the archive did not answer")
+    raise ArchiveDown(f"the archive did not answer: {last}")
+
+
+class ArchiveDown(RuntimeError):
+    pass
 
 
 def read_range(after, before, label):
@@ -71,8 +79,13 @@ def main():
             names.update(line.strip() for line in f if line.strip())
     start, now = len(names), int(time.time())
     edges = [after + (now - after) * i // args.workers for i in range(args.workers)] + [None]
-    with concurrent.futures.ThreadPoolExecutor(args.workers) as pool:
-        results = list(pool.map(lambda i: read_range(edges[i], edges[i + 1], f"range {i + 1}"), range(args.workers)))
+    try:
+        with concurrent.futures.ThreadPoolExecutor(args.workers) as pool:
+            results = list(pool.map(lambda i: read_range(edges[i], edges[i + 1], f"range {i + 1}"), range(args.workers)))
+    except ArchiveDown as ex:
+        age = (now - after) / 86400
+        print(f"::warning::{ex}; the list stays as it was, {age:.1f} days behind")
+        sys.exit(1 if age >= STALE_DAYS else 0)
     for found, _ in results:
         names |= found
     resume = max(after, results[-1][1])

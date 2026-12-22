@@ -1,5 +1,6 @@
 package org.ungoogled.car;
 
+import android.app.AppOpsManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -11,13 +12,16 @@ import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.car.app.AppManager;
 import androidx.car.app.CarContext;
 import androidx.car.app.CarToast;
+import androidx.car.app.HostInfo;
 import androidx.car.app.Screen;
 import androidx.car.app.SurfaceCallback;
 import androidx.car.app.SurfaceContainer;
@@ -49,7 +53,10 @@ final class MapsCarScreen extends Screen {
 
     private final ProjectionHost maps;
     private final MapsCarNavigation guidance;
-    private final WazeModClient waze;
+    private final CarWazeSession waze;
+    private final Runnable reconnectWaze;
+    private boolean wazeNoticeShown;
+    private boolean destroyed;
     private final XadasClient xadas;
     private final OverlaySettings settings;
     private final WazeOverlay overlay;
@@ -57,11 +64,25 @@ final class MapsCarScreen extends Screen {
     private final Handler main = new Handler(Looper.getMainLooper());
     private boolean hasSurface;
     private boolean showRotaryControls;
+    private final boolean nativeRotary;
+    private boolean needsInitialFocus;
+    private boolean moving;
+    private boolean zooming;
 
     /** Refreshes overlay placement when Maps adds, moves or removes a card. */
     private final Runnable watchPanels = new Runnable() {
         @Override
         public void run() {
+            if (needsInitialFocus && hasSurface && maps.focusNativeControl()) needsInitialFocus = false;
+            if (nativeRotary && hasSurface) {
+                boolean move = maps.moveOpen();
+                boolean zoom = move || maps.zoomOpen();
+                if (moving != move || zooming != zoom) {
+                    moving = move;
+                    zooming = zoom;
+                    invalidate();
+                }
+            }
             if (overlay.setCards(maps.overlayCards())) maps.redraw();
             updateOverspeedBorder();
             main.postDelayed(this, 250);
@@ -73,6 +94,7 @@ final class MapsCarScreen extends Screen {
         public void onSurfaceAvailable(@NonNull SurfaceContainer container) {
             Log.i(TAG, "surface available " + container.getWidth() + "x" + container.getHeight() + " dpi " + container.getDpi());
             maps.attach(container);
+            needsInitialFocus = nativeRotary;
             hasSurface = container.getSurface() != null && container.getSurface().isValid();
             updateOverspeedBorder();
         }
@@ -107,9 +129,29 @@ final class MapsCarScreen extends Screen {
         }
     };
 
-    MapsCarScreen(@NonNull CarContext context) {
+    MapsCarScreen(@NonNull CarContext context, @NonNull LifecycleOwner session) {
         super(context);
-        maps = new ProjectionHost(context);
+        // CarUiInfo is negotiated once, when Maps creates the projected display.
+        nativeRotary = defaultRotaryControls() && OverlaySettings.nativeRotary(context);
+        maps = new ProjectionHost(context, nativeRotary);
+        if (nativeRotary) {
+            var dispatcher = context.getOnBackPressedDispatcher();
+            dispatcher.addCallback(this, new OnBackPressedCallback(true) {
+                @Override
+                public void handleOnBackPressed() {
+                    if (getScreenManager().getTop() == MapsCarScreen.this && (maps.zoomOpen() || maps.moveOpen())) {
+                        maps.key(KeyEvent.KEYCODE_BACK);
+                        return;
+                    }
+                    setEnabled(false);
+                    try {
+                        dispatcher.onBackPressed();
+                    } finally {
+                        setEnabled(true);
+                    }
+                }
+            });
+        }
         guidance = new MapsCarNavigation(context, maps::stopNavigation);
         overspeedBorder = new OverspeedBorder(maps::redraw);
         settings = new OverlaySettings(context, this::onOverlaySettingsChanged);
@@ -119,7 +161,27 @@ final class MapsCarScreen extends Screen {
             overspeedBorder.draw(canvas, area);
             return overlay.draw(canvas, area, safe, density);
         });
-        waze = new WazeModClient(context, new WazeModClient.Listener() {
+        // Search and split-screen changes can replace a surface within the same car session.
+        waze = new CarWazeSession(context, session, new WazeModClient.Listener() {
+            private String source;
+
+            @Override public void onSourceChanged(String pkg) {
+                source = pkg;
+                main.post(MapsCarScreen.this::clearWazeNotice);
+            }
+
+            @Override public void onStartupState(String state) {
+                String pkg = source;
+                if (!WazeModSource.isWaze(pkg)) return;
+                if ("consent_required".equals(state)) {
+                    main.post(() -> askAccess(WazeModSource.requestAccess(pkg)));
+                } else if ("start_blocked".equals(state) || "permission_required".equals(state)) {
+                    main.post(() -> offerWazeLaunch(pkg, "permission_required".equals(state)));
+                } else if ("running".equals(state) || "off".equals(state)) {
+                    main.post(MapsCarScreen.this::clearWazeNotice);
+                }
+            }
+
             @Override
             public void onData(WazeData data) {
                 overlay.set(data);
@@ -130,7 +192,11 @@ final class MapsCarScreen extends Screen {
             public void onAccessNeeded(Intent request) {
                 main.post(() -> askAccess(request));
             }
-        });
+        }, isAndroidAutoHost(context), this::clearWazeNotice);
+        reconnectWaze = () -> {
+            clearWazeNotice();
+            waze.reconnect();
+        };
         xadas = new XadasClient(context, (meters, verdict) -> {
             overlay.lead(meters, verdict);
             maps.redraw();
@@ -159,9 +225,9 @@ final class MapsCarScreen extends Screen {
                 CarVehicle.attach(MapsCarScreen.this);
                 guidance.start();
                 getCarContext().getCarService(AppManager.class).setSurfaceCallback(callback);
-                WazeModAccessActivity.onGranted = waze::connect;
+                WazeModAccessActivity.onGranted = reconnectWaze;
                 main.post(watchPanels);
-                waze.connect();
+                waze.start();
                 xadas.start();
             }
 
@@ -170,7 +236,11 @@ final class MapsCarScreen extends Screen {
                 Log.i(TAG, "screen destroyed");
                 CarVehicle.detach(MapsCarScreen.this);
                 guidance.close();
-                WazeModAccessActivity.onGranted = null;
+                destroyed = true;
+                if (WazeModAccessActivity.onGranted == reconnectWaze) {
+                    clearWazeNotice();
+                    WazeModAccessActivity.onGranted = null;
+                }
                 waze.close();
                 xadas.close();
                 hasSurface = false;
@@ -180,6 +250,21 @@ final class MapsCarScreen extends Screen {
                 maps.close();
             }
         });
+    }
+
+    // CarAppService accepts other projection hosts too. Only the Android Auto host may
+    // initiate a background session. Verify the Binder UID as well as the handshake name.
+    private static boolean isAndroidAutoHost(CarContext context) {
+        HostInfo host = context.getHostInfo();
+        if (host == null || !"com.google.android.projection.gearhead".equals(host.getPackageName())) return false;
+        try {
+            context.getApplicationContext().getSystemService(AppOpsManager.class)
+                    .checkPackage(host.getUid(), host.getPackageName());
+            return true;
+        } catch (RuntimeException unavailable) {
+            Log.w(TAG, "Cannot verify Android Auto host, keeping alert access read-only", unavailable);
+            return false;
+        }
     }
 
     void carConfigurationChanged() {
@@ -204,6 +289,7 @@ final class MapsCarScreen extends Screen {
     }
 
     private void updateRotaryControls() {
+        if (nativeRotary) return;
         boolean enabled = OverlaySettings.rotaryControls(getCarContext(), defaultRotaryControls());
         if (showRotaryControls == enabled) return;
         showRotaryControls = enabled;
@@ -243,6 +329,7 @@ final class MapsCarScreen extends Screen {
      * cannot open a phone screen from Android Auto itself).
      */
     private void askAccess(Intent request) {
+        if (destroyed || !waze.isActive() || wazeNoticeShown) return;
         Context app = getCarContext().getApplicationContext();
         if (!java.util.Objects.equals(request.getPackage(), WazeModSource.host(app))) return;
         boolean wyn = WazeModSource.isWyn(request.getPackage());
@@ -261,14 +348,49 @@ final class MapsCarScreen extends Screen {
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .build());
+        wazeNoticeShown = true;
         CarToast.makeText(getCarContext(), org.ungoogled.ui.Vi.t(wyn ? "Open the phone to let Maps read WYN alerts"
                         : "Open the phone to let Maps read Waze Mod data"),
                 CarToast.LENGTH_LONG).show();
     }
 
+    /** Never bring a phone activity to the foreground without a user tap. */
+    private void offerWazeLaunch(String pkg, boolean needsLocation) {
+        if (destroyed || !waze.isActive() || wazeNoticeShown) return;
+        Context app = getCarContext().getApplicationContext();
+        if (!pkg.equals(WazeModSource.host(app)) || !PhoneSpeedLimit.autoStartWaze(app)) return;
+        Intent launch = app.getPackageManager().getLaunchIntentForPackage(pkg);
+        if (launch == null) return;
+        NotificationManager notifications = app.getSystemService(NotificationManager.class);
+        notifications.createNotificationChannel(new NotificationChannel(
+                ACCESS_CHANNEL, Vi.t("Alert source"), NotificationManager.IMPORTANCE_HIGH));
+        PendingIntent open = PendingIntent.getActivity(app, ACCESS_NOTIFICATION, launch,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        notifications.notify(ACCESS_NOTIFICATION, new Notification.Builder(app, ACCESS_CHANNEL)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle(Vi.t("Open Waze Mod for Android Auto alerts"))
+                .setContentText(Vi.t(needsLocation ? "Allow location access in Waze Mod when parked"
+                        : "Waze Mod could not start automatically. Tap when parked to open it."))
+                .setContentIntent(open)
+                .setOnlyAlertOnce(true)
+                .setLocalOnly(true)
+                .setAutoCancel(true)
+                .build());
+        wazeNoticeShown = true;
+    }
+
+    private void clearWazeNotice() {
+        if (!wazeNoticeShown) return;
+        getCarContext().getApplicationContext().getSystemService(NotificationManager.class)
+                .cancel(ACCESS_NOTIFICATION);
+        wazeNoticeShown = false;
+    }
+
     @NonNull
     @Override
     public Template onGetTemplate() {
+        // The old map-controls preference only governs the touch-based fallback.
+        if (nativeRotary) return nativeControls();
         ActionStrip.Builder actions = new ActionStrip.Builder();
         if (showRotaryControls || defaultRotaryControls()) {
             // Keep an entry to turn the controls back on when the head unit cannot tap Maps' settings.
@@ -297,6 +419,51 @@ final class MapsCarScreen extends Screen {
                 .setMapActionStrip(mapActions)
                 .setPanModeListener(maps::panModeChanged)
                 .build();
+    }
+
+    // CAL hosts can consume rotation and center before Maps sees them. Keep explicit
+    // actions for those hosts, and leave focus traversal and zoom state to Maps.
+    private Template nativeControls() {
+        ActionStrip actions = new ActionStrip.Builder()
+                .addAction(zooming ? zoomAction(true) : command("gs_chevron_left_vd_theme_24", android.R.drawable.ic_media_previous,
+                        () -> maps.rotate(1)))
+                .addAction(zooming ? zoomAction(false) : command("gs_chevron_right_vd_theme_24", android.R.drawable.ic_media_next,
+                        () -> maps.rotate(-1)))
+                .addAction(command("gs_check_vd_theme_24", android.R.drawable.checkbox_on_background,
+                        () -> maps.key(KeyEvent.KEYCODE_DPAD_CENTER)))
+                .addAction(command("gs_arrow_back_vd_theme_24", android.R.drawable.ic_menu_revert,
+                        () -> maps.key(KeyEvent.KEYCODE_BACK)))
+                .build();
+        // Action.PAN hides the action strips on some hosts without forwarding input or Back.
+        // Keep navigation in the template and send individual directions to Maps instead.
+        ActionStrip.Builder tools = new ActionStrip.Builder();
+        if (moving) {
+            tools.addAction(direction("gs_keyboard_arrow_up_vd_theme_24", KeyEvent.KEYCODE_DPAD_UP))
+                    .addAction(direction("gs_chevron_left_vd_theme_24", KeyEvent.KEYCODE_DPAD_LEFT))
+                    .addAction(direction("gs_chevron_right_vd_theme_24", KeyEvent.KEYCODE_DPAD_RIGHT))
+                    .addAction(direction("gs_keyboard_arrow_down_vd_theme_24", KeyEvent.KEYCODE_DPAD_DOWN));
+        } else {
+            tools.addAction(command("traffic_widget_icon_zoom_in", android.R.drawable.ic_menu_zoom,
+                    () -> maps.openNativeControl(false)))
+                    .addAction(command("car_only_ic_pan", android.R.drawable.ic_menu_directions,
+                            () -> maps.openNativeControl(true)));
+        }
+        return new NavigationTemplate.Builder().setActionStrip(actions).setMapActionStrip(tools.build()).build();
+    }
+
+    private Action zoomAction(boolean in) {
+        return command(in ? "gs_add_vd_theme_24" : "quantum_gm_ic_remove_black_24",
+                in ? android.R.drawable.ic_menu_add : android.R.drawable.ic_menu_zoom, () -> {
+            if (maps.zoomOpen() || maps.moveOpen()) maps.rotate(in ? 1 : -1);
+        });
+    }
+
+    private Action direction(String name, int keyCode) {
+        return command(name, android.R.drawable.ic_menu_directions, () -> maps.moveMap(keyCode));
+    }
+
+    private Action command(String name, int fallback, Runnable handler) {
+        return new Action.Builder().setIcon(icon(name, fallback)).setOnClickListener(handler::run).build();
     }
 
     private CarIcon icon(String name, int fallback) {

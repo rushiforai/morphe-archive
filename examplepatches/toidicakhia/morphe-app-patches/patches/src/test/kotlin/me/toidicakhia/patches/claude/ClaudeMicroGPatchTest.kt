@@ -1,7 +1,7 @@
 package me.toidicakhia.patches.claude
 
-import app.morphe.patcher.patch.Option
-import app.morphe.patcher.patch.OptionException
+import app.morphe.patcher.patch.*
+
 import kotlin.test.*
 import me.toidicakhia.patches.claude.network.claudeSpoofFirebaseCertPatch
 import me.toidicakhia.patches.claude.system.CLAUDE_ORIGINAL_CERT_SHA1

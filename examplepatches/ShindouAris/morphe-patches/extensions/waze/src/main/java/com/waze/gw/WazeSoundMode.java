@@ -37,6 +37,7 @@ final class WazeSoundMode {
      * value, feature switched off in Settings) allows the clip, so a wrong guess never mutes it.
      */
     static boolean allowsClip(String slot) {
+        if (BackgroundAudioGate.isMuted()) return false;
         try {
             if (!respectSetting()) return true;
             int mode = current();

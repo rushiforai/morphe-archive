@@ -24,11 +24,17 @@ public final class QuietChatsPatch {
         if (quiet || chats == null || chats.trim().isEmpty()) return quiet;
         try {
             Object title = notification.getClass().getField("title").get(notification);
-            if (title == null) return false;
-            String chat = title.toString().trim().toLowerCase(Locale.ROOT);
+            Object app = notification.getClass().getField("appLabel").get(notification);
+            String shown = title == null ? "" : title.toString().trim();
+            String chat = shown.toLowerCase(Locale.ROOT);
             for (String name : names(chats)) {
-                if (matches(chat, name)) return true;
+                if (matches(chat, name)) {
+                    log("quiet chats: no popup for \"" + shown + "\" (" + app + ")");
+                    return true;
+                }
             }
+            // Only the chat's name, never the message, so a name that doesn't match can be checked.
+            log("quiet chats: popup for \"" + shown + "\" (" + app + "), not on the list " + parsedList());
         } catch (Throwable t) {
             Log.e("DutchPharaoh", "quiet chats", t);
         }
@@ -54,5 +60,24 @@ public final class QuietChatsPatch {
             names = list.toArray(new String[0]);
         }
         return names;
+    }
+
+    private static String parsedList() {
+        StringBuilder out = new StringBuilder("[");
+        for (int i = 0; i < names.length; i++) {
+            if (i > 0) out.append(", ");
+            out.append('"').append(names[i]).append('"');
+        }
+        return out.append(']').toString();
+    }
+
+    private static void log(String message) {
+        Log.i("DutchPharaoh", message);
+        try {
+            Class.forName("app.seb3thehacker.gearslip.GearslipLog")
+                    .getMethod("write", String.class, String.class, String.class)
+                    .invoke(null, "I", message, "APP");
+        } catch (Throwable ignored) {
+        }
     }
 }

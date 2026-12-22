@@ -110,8 +110,8 @@ public final class VideoOverlayHider {
     // TikTok's own ids are looked up under the running package, which a cloned build renames
     // along with its resource table (#59). Feature modules keep their original names there.
     private static final String SEARCH_MODULE_PACKAGE = "com.zhiliaoapp.musically.df_search_biz";
-    private static final String[] VISUAL_SEARCH_LAYER_IDS = {"48.3.2:p3"};
-    private static final String[] VISUAL_SEARCH_PILL_IDS = {"48.3.2:l3"};
+    private static final String[] VISUAL_SEARCH_LAYER_IDS = {"48.3.2:pw"};
+    private static final String[] VISUAL_SEARCH_PILL_IDS = {"48.3.2:lw"};
     private static final String[] LIVE_ENTRANCE_IDS = {"48.3.2:luz"};
     /**
      * The block under a LIVE preview in the main feed: the "Tap to watch LIVE" line, the badges,
@@ -159,13 +159,13 @@ public final class VideoOverlayHider {
     private static final String[] LOADING_LINE_IDS = {"48.3.2:ow1"};
     /**
      * The story-count button is a sibling of the main feed, outside its tab strip and cells. It's
-     * the folded LIVE row's pill, so the LIVE row switch takes it too (#262).
+     * the folded LIVE row's pill, so it can go with the row (#262) or on its own (#449).
      */
     private static final String[] FOLLOWING_STORY_IDS = {"48.3.2:ye9"};
     /**
      * The Following tab's LIVE and stories row: the root of feed_skylight_container_layout, which
      * holds the row of circles (#262). Hidden only by its switch, whose hook already keeps the row
-     * folded; this takes away a row that was open before. The pill is wsy, beside it.
+     * folded; this takes away a row that was open before.
      */
     private static final String[] SKYLIGHT_IDS = {"48.3.2:jyt"};
     /**
@@ -346,6 +346,7 @@ public final class VideoOverlayHider {
     private static WeakReference<View> rescaleRoot = new WeakReference<>(null);
     private static final ViewTreeObserver.OnPreDrawListener RESCALE = () -> {
         reapplyScale();
+        FeedButtonColors.refresh(null);
         reapplyFade();
         refill();
         reapplyLifts();
@@ -493,6 +494,9 @@ public final class VideoOverlayHider {
     private static boolean ghostNow;
     /** The caption frame's level this pass: the fade's, or kept in sight while the rest is invisible. */
     private static int anchorLevel = 100;
+    /** Independent levels for the top tabs and bottom bar this pass (#145). */
+    private static int topTabsLevel = 100;
+    private static int bottomBarLevel = 100;
 
     /** Whether the current pass has See-through bottom bar on, for the main feed (#145). */
     private static boolean seeThroughBarNow;
@@ -712,6 +716,11 @@ public final class VideoOverlayHider {
             int chosenFade = overlaysOn ? Math.max(0, Math.min(100, Settings.FADE_CONTROLS_OPACITY.get())) : 100;
             // The caption frame's own level (#462): under 100 it wins over the fade for that frame.
             int chosenCaption = overlaysOn ? Math.max(0, Math.min(100, Settings.FADE_CAPTION_OPACITY.get())) : 100;
+            // Independent top tabs and bottom bar levels (#145): under 100 each overrides the shared fade.
+            int chosenTopTabs = overlaysOn
+                    ? Math.max(NAVIGATION_FADE_FLOOR, Math.min(100, Settings.FADE_TOP_TABS_OPACITY.get())) : 100;
+            int chosenBottomBar = overlaysOn
+                    ? Math.max(NAVIGATION_FADE_FLOOR, Math.min(100, Settings.FADE_BOTTOM_BAR_OPACITY.get())) : 100;
             // With the fade set, Clear display keeps the controls it covers in sight at that
             // level instead of taking them away, and lets taps through them (#84). Across a
             // carried swipe the incoming video's controls show the same way rather than going.
@@ -730,6 +739,10 @@ public final class VideoOverlayHider {
             } else {
                 anchorLevel = chosenCaption < 100 ? BurnInGuard.drawn(chosenCaption) : fadeLevel;
             }
+            topTabsLevel = ghostNow ? 0
+                    : Math.max(NAVIGATION_FADE_FLOOR, chosenTopTabs < 100 ? BurnInGuard.drawn(chosenTopTabs) : fadeLevel);
+            bottomBarLevel = ghostNow ? 0
+                    : Math.max(NAVIGATION_FADE_FLOOR, chosenBottomBar < 100 ? BurnInGuard.drawn(chosenBottomBar) : fadeLevel);
             boolean carryHides = carry && !fadedClear;
             topBarHeld = carryHides && (!RememberClearDisplayPatch.isClearDisplayNow()
                     || RememberClearDisplayPatch.isPageUncleared());
@@ -753,7 +766,10 @@ public final class VideoOverlayHider {
             // Asked for here and confirmed after the walk by TikTok's own bar being on screen,
             // which it shows only in Clear display; see gateClearControls.
             boolean clearControls = !HushfeedPause.isPaused() && Settings.HIDE_CLEAR_DISPLAY_CONTROLS.get();
-            boolean statusBar = Settings.HIDE_STATUS_BAR.get();
+            boolean hideProgress = overlaysOn && Settings.HIDE_VIDEO_PROGRESS_BAR.get();
+            boolean statusBar = Settings.HIDE_STATUS_BAR.get()
+                    || overlaysOn && clearLive && Settings.HIDE_STATUS_BAR_IN_CLEAR_DISPLAY.get()
+                    && (detailPager || FeedVisibility.isOnFeed(activity));
             // The video goes up under a see-through status bar: the spacer TikTok keeps for the bar
             // above each video goes, as it does with the bar hidden, which wins (#145). A video
             // opened from search, a profile or the Liked and Favorites grids keeps the same spacer
@@ -800,7 +816,14 @@ public final class VideoOverlayHider {
             updateRailButtonsWanted(rail);
             boolean bottomActions = !detailPager && !actionBar && !carry && !HushfeedPause.isPaused()
                     && Settings.BOTTOM_VIDEO_ACTIONS.get();
-            boolean anyRail = counts || bottomActions || BottomVideoActions.active();
+            String colors = overlaysOn ? Settings.FEED_BUTTON_COLOR.get() : "default";
+            boolean blackCounts = "black_counts".equals(colors);
+            boolean blackIcons = blackCounts || "black".equals(colors);
+            if (overlaysOn && !detailPager && Settings.BLACK_LIVE_BUTTON.get() && !Settings.HIDE_LIVE_ENTRANCE.get()) {
+                FeedButtonColors.icon(view(activity, activity.getPackageName(), LIVE_ENTRANCE_IDS), false);
+            }
+            boolean anyRail = counts || bottomActions || BottomVideoActions.active()
+                    || blackIcons || FeedButtonColors.active();
             for (boolean one : rail) {
                 anyRail |= one;
             }
@@ -816,7 +839,7 @@ public final class VideoOverlayHider {
             touchScale = Math.min(MAX_TOUCH_SCALE, Math.max(1f, touchScale));
             // The time over the bar asks the caption for room on the main feed (#173); an opened
             // video's caption already moves with its own bar (see alignBarRows), so none there.
-            int roomAbove = detailPager ? 0 : SeekbarTime.roomAbove();
+            int roomAbove = detailPager || hideProgress ? 0 : SeekbarTime.roomAbove();
             // Raise the caption and buttons (#680) lifts them by as much more on the main feed.
             int raise = detailPager ? 0 : raisePx(activity);
             // Let the music line use the free width (#682).
@@ -824,12 +847,14 @@ public final class VideoOverlayHider {
             wideMusicNow = wideMusic;
             // The Following tab's LIVE row (#262) is the main feed's; an opened video has none.
             boolean skylight = Settings.HIDE_FOLLOWING_LIVE_ROW.get() && !detailPager && !HushfeedPause.isPaused();
+            boolean hideStoryCount = overlaysOn && !detailPager && Settings.HIDE_FOLLOWING_STORY_COUNT.get()
+                    && FeedVisibility.isOnFeedItself(activity);
             // Its Stories pill can be glass (#409); a pill that has the glass keeps the pass going
             // until TikTok's own background is back. An opened video over the feed keeps it as is.
             storiesGlassNow = StoriesPillGlass.wanted();
             if (caption || music || actionBar || surveys || tabStrip || carry || detailCommentBar || anchor
-                    || skylight || storiesGlassNow || Settings.GLASS_FEED_TABS.get() || StoriesPillGlass.holdsAny()
-                    || clearControls || detailSearchBox
+                    || skylight || hideStoryCount || storiesGlassNow || Settings.GLASS_FEED_TABS.get() || StoriesPillGlass.holdsAny()
+                    || clearControls || hideProgress || detailSearchBox
                     || statusBar || seeThroughStatusBar || SeeThroughStatusBar.anyFilled()
                     || seeThroughBar || lensBarNow || fillUnderBar || SeeThroughBottomBar.holdsBackground()
                     || openedBar != null || VideoUnderGestureBar.holdsAny() || PageUnderBar.holds()
@@ -837,7 +862,8 @@ public final class VideoOverlayHider {
                     || !MUSIC_WRAPPERS_SQUEEZED.isEmpty() || wideMusic || MusicLineWidth.holdsAny()
                     || !SEEK_BARS_LIFTED.isEmpty()
                     || !LIVE_CAPTIONS_LIFTED.isEmpty() || !CAPTION_LABELS.isEmpty()
-                    || fadeLevel != 100 || anchorLevel != 100 || !FADED_TO.isEmpty() || !BAR_ROWS_MOVED.isEmpty()
+                    || fadeLevel != 100 || anchorLevel != 100 || topTabsLevel != 100 || bottomBarLevel != 100
+                    || !FADED_TO.isEmpty() || !BAR_ROWS_MOVED.isEmpty()
                     || !CAPTIONS_LIFTED.isEmpty() || !DISCS_LIFTED.isEmpty() || !RAILS_LIFTED.isEmpty()
                     || touchScale != 1f || scaledLastPass || roomAbove > 0 || raise > 0) {
                 ViewGroup root = activity.findViewById(android.R.id.content);
@@ -863,8 +889,9 @@ public final class VideoOverlayHider {
                 wanted[BOTTOM_TABS_TARGET] = tabStrip && (FeedVisibility.isOnFeed(activity)
                         || FeedVisibility.isFeedPageScrolledAway(activity));
                 wanted[BOTTOM_TABS_DIVIDER_TARGET] = wanted[BOTTOM_TABS_TARGET];
-                // The pill only opens the LIVE row, which its switch keeps folded (#262).
-                wanted[FOLLOWING_STORY_TARGET] = skylight || tabStrip && !FeedVisibility.isStoryVisible(activity);
+                // Hiding the count alone leaves the row free to open and fold as usual.
+                wanted[FOLLOWING_STORY_TARGET] = skylight
+                        || (tabStrip || hideStoryCount) && !FeedVisibility.isStoryVisible(activity);
                 wanted[DETAIL_COMMENT_BAR_TARGET] = detailCommentBar;
                 wanted[DETAIL_MESSAGE_BAR_TARGET] = detailCommentBar;
                 // Only ever read; see pairDetailCommentBar.
@@ -877,7 +904,7 @@ public final class VideoOverlayHider {
                 wanted[CLEAR_PLAYBACK_TARGET] = clearControls;
                 // Keep the progress bar (#237): TikTok's own bar and its loading line stay as
                 // TikTok draws them in Clear display, so they keep their drag and their listeners.
-                boolean clearSeekBar = clearControls && !Settings.KEEP_CLEAR_DISPLAY_SEEK_BAR.get();
+                boolean clearSeekBar = hideProgress || clearControls && !Settings.KEEP_CLEAR_DISPLAY_SEEK_BAR.get();
                 wanted[CLEAR_SEEK_BAR_TARGET] = clearSeekBar;
                 wanted[LOADING_LINE_TARGET] = clearSeekBar;
                 wanted[CLEAR_PHOTO_EXIT_TARGET] = clearControls;
@@ -929,7 +956,7 @@ public final class VideoOverlayHider {
                 int cellId = identifier(activity, activity.getPackageName(), CELL_ROOT_ID);
                 try {
                     collect(root, table, needsCell, found, cellId, cellId == 0);
-                    if (animatedCounts) wearCounts(found);
+                    if (animatedCounts || blackCounts) wearCounts(found, blackCounts);
                     // Only a strip this class hid is ever put back, and that one was the
                     // column's, so the column is looked up only while the strip is wanted.
                     if (detailCommentBar || stripForBar || fillUnderBar) {
@@ -1006,9 +1033,9 @@ public final class VideoOverlayHider {
                     }
                     // Before the guard, so it measures the caption where this pass leaves it.
                     liftWidgetLayers(strips, liftForStrip, layerId, cellId, infoIds, cardHintId, pillLift, roomLayers,
-                            roomAbove, raise);
+                            roomAbove, raise, seeThroughStatusBar);
                     guardBottomSpacer(hidden, found, TRAVERSAL.selected, seeThroughBar, cellId);
-                    gateClearControls(hidden, found, TRAVERSAL.selected, carry);
+                    gateClearControls(hidden, found, TRAVERSAL.selected, carry || hideProgress);
                     // Looked up while the picture is grown or still carries a scale to put back.
                     int coverId = wanted[PLAYER_VIEW_TARGET] || SeeThroughStatusBar.anyFilled()
                             ? identifier(activity, activity.getPackageName(), COVER_STILL_ID) : 0;
@@ -1032,7 +1059,7 @@ public final class VideoOverlayHider {
                     // height low over the tabs until a later layout (#232).
                     if (settleStripColumns(strips) && liftForStrip) {
                         liftWidgetLayers(strips, true, layerId, cellId, infoIds, cardHintId, pillLift, roomLayers,
-                                roomAbove, raise);
+                                roomAbove, raise, seeThroughStatusBar);
                     }
                     // Both the LIVE picture and its caption need the final pager height.
                     liftLiveCaptions(activity, root, seeThroughBar, cellId);
@@ -1056,7 +1083,13 @@ public final class VideoOverlayHider {
                         int selected = TRAVERSAL.selected[RAIL_TARGET_START + i];
                         if (selected < 0) continue;
                         for (View button : found.get(selected)) {
+                            int first = scaled.size();
                             collectIcons(button, scaled);
+                            if (blackIcons && i != 0) {
+                                for (int j = first; j < scaled.size(); j++) {
+                                    FeedButtonColors.icon(scaled.get(j), i == 1 || i == 3);
+                                }
+                            }
                         }
                     }
                     int actionBarId = selectedId(
@@ -1070,6 +1103,7 @@ public final class VideoOverlayHider {
                         final float scale = touchScale;
                         Logger.printDebug(() -> "Rail scale " + scale + " written to " + count + " icons");
                     }
+                    FeedButtonColors.refresh(root);
                     rememberScaled(scaled, touchScale, root);
                     scaledLastPass = touchScale != 1f;
                 } finally {
@@ -1168,7 +1202,7 @@ public final class VideoOverlayHider {
             }
         }
         View watched = rescaleRoot.get();
-        if (touchScale != 1f || !FADED_TO.isEmpty() || !FADED_HERE.isEmpty()
+        if (touchScale != 1f || FeedButtonColors.active() || !FADED_TO.isEmpty() || !FADED_HERE.isEmpty()
                 || !CAPTION_LABELS.isEmpty() || !WIDGETS_LIFTED.isEmpty()
                 || !SEEK_BARS_LIFTED.isEmpty() || !LIVE_CAPTIONS_LIFTED.isEmpty()
                 || ClearDisplayShownControls.anyKept() || SeeThroughStatusBar.anyFilled()) {
@@ -1362,7 +1396,7 @@ public final class VideoOverlayHider {
      * Animated counts (#606): the like, comment, save and share counts the walk found, in every
      * cell the feed keeps, wear Animated text's pick. Its loop leaves the ones off the screen be.
      */
-    private static void wearCounts(List<List<View>> found) {
+    private static void wearCounts(List<List<View>> found, boolean black) {
         for (int i = 0; i < RAIL_COUNT_TEXT_IDS.length; i++) {
             int at = firstCandidate(COUNT_TEXT_TARGET_START + i);
             for (int c = 0; c < RAIL_COUNT_TEXT_IDS[i].length; c++) {
@@ -1370,7 +1404,8 @@ public final class VideoOverlayHider {
                 for (int v = 0, n = views.size(); v < n; v++) {
                     View view = views.get(v);
                     if (view instanceof TextView) {
-                        AnimatedText.wearChosen((TextView) view, AnimatedText.FEED_COUNTS);
+                        if (black) FeedButtonColors.count((TextView) view);
+                        else AnimatedText.wearChosen((TextView) view, AnimatedText.FEED_COUNTS);
                     }
                 }
             }
@@ -1925,7 +1960,7 @@ public final class VideoOverlayHider {
      */
     private static void liftWidgetLayers(List<View> strips, boolean liftForStrip, int layerId, int cellId,
                                          int[] infoIds, int cardHintId, int pillLift, List<View> roomLayers,
-                                         int room, int raise) {
+                                         int room, int raise, boolean seeThroughStatusBar) {
         Map<View, Float> lifts = new HashMap<>();
         // The pill's share of each layer's lift, kept apart so the time's room is weighed against
         // the strip's room alone and the pill goes on top of whichever is larger.
@@ -1978,14 +2013,13 @@ public final class VideoOverlayHider {
         // A story can put both its upper action and the reply box inside a single
         // full-height layer. Cancel the layer's lift only for its top controls.
         if (liftForStrip) {
-            boolean inset = Settings.SEE_THROUGH_STATUS_BAR.get() && !Settings.HIDE_STATUS_BAR.get();
             for (View layer : new ArrayList<>(lifts.keySet())) {
                 if (layer.getId() == layerId && layer instanceof ViewGroup group) {
-                    keepTopActions(group, lifts.get(layer), inset, 0, lifts);
+                    keepTopActions(group, lifts.get(layer), seeThroughStatusBar, 0, lifts);
                 }
             }
         }
-        if (!corners.isEmpty() && Settings.SEE_THROUGH_STATUS_BAR.get() && !Settings.HIDE_STATUS_BAR.get()) {
+        if (!corners.isEmpty() && seeThroughStatusBar) {
             for (View control : corners) {
                 int roomAtTop = control.getTop() - SeeThroughStatusBar.statusBarHeight(control);
                 if (roomAtTop < 0) lifts.put(control, (float) roomAtTop);
@@ -2514,15 +2548,20 @@ public final class VideoOverlayHider {
         return frame != null && frame.getParent() instanceof ViewGroup ? frame : null;
     }
 
+    private static final String CAPTION_TITLE_ID = "title";
+    private static final String CAPTION_TOGGLE_MARGIN_ID = "toggle_margin";
+    private static final String CAPTION_TRANSLATE_BUTTON_ID = "translate_button_container";
+
     private static View captionBox(View caption) {
         if (!(caption.getParent() instanceof ViewGroup block)
                 || !(block.getParent() instanceof ViewGroup column)
                 || !(column.getParent() instanceof android.widget.FrameLayout box)) return null;
         Context context = caption.getContext();
-        String pkg = context.getPackageName();
-        int title = RESOURCE_IDS.resolve(context.getResources(), pkg, "title", false);
-        int margin = RESOURCE_IDS.resolve(context.getResources(), pkg, "toggle_margin", false);
-        int translate = RESOURCE_IDS.resolve(context.getResources(), pkg, "translate_button_container", false);
+        int title = RESOURCE_IDS.resolve(context.getResources(), context.getPackageName(), CAPTION_TITLE_ID, false);
+        int margin = RESOURCE_IDS.resolve(context.getResources(), context.getPackageName(),
+                CAPTION_TOGGLE_MARGIN_ID, false);
+        int translate = RESOURCE_IDS.resolve(context.getResources(), context.getPackageName(),
+                CAPTION_TRANSLATE_BUTTON_ID, false);
         if (title == 0 || margin == 0 || translate == 0) return null;
         View label = block.findViewById(title);
         View spacer = column.findViewById(margin);
@@ -2963,7 +3002,7 @@ public final class VideoOverlayHider {
      * would take that away too; and when TikTok takes the bar down, all three come back.
      */
     private static void gateClearControls(boolean[] hidden, List<List<View>> found, int[] selected,
-                                          boolean carry) {
+                                          boolean keepProgressHidden) {
         // A photo's close button carries its own signal: TikTok shows its parent only in Clear
         // display. Put back once that parent is gone, the button stays out of sight and out of reach.
         int photoExit = selected[CLEAR_PHOTO_EXIT_TARGET];
@@ -2976,8 +3015,8 @@ public final class VideoOverlayHider {
         hidden[firstCandidate(CLEAR_PLAYBACK_TARGET)] = false;
         // Across a carried swipe the bar on screen is the incoming video's ordinary one, which
         // its own clear is about to take; it stays away until then. So does the incoming
-        // video's loading line, which is on screen exactly then.
-        if (!carry) {
+        // video's loading line. Hide the progress bar does the same on every video.
+        if (!keepProgressHidden) {
             hidden[firstCandidate(CLEAR_SEEK_BAR_TARGET)] = false;
             hidden[firstCandidate(LOADING_LINE_TARGET)] = false;
         }
@@ -3098,7 +3137,9 @@ public final class VideoOverlayHider {
                         if (target == TAB_STRIP_TARGET) {
                             StoriesPillGlass.apply(view, !detailPager && Settings.GLASS_FEED_TABS.get(), Settings.GLASS_FEED_TABS);
                         }
-                        setFaded(view, wanted ? 100 : ghostNow ? 0 : Math.max(NAVIGATION_FADE_FLOOR, fadeLevel));
+                        int barLevel = (target == BOTTOM_TABS_TARGET || target == BOTTOM_TABS_DIVIDER_TARGET)
+                                ? bottomBarLevel : topTabsLevel;
+                        setFaded(view, wanted ? 100 : barLevel);
                         // The bottom bar goes INVISIBLE, never GONE (#456). Taken on a cold start
                         // before its first layout, a gone bar never lays out its tabs, and TikTok
                         // places its Inbox bubble from the Inbox tab's spot: at x 0 with no width

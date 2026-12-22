@@ -1,8 +1,13 @@
 package app.ezorith.patches.bing.wallpaper
 
+import app.ezorith.patches.bing.settings.morpheSettingsExtensionPatch
+import app.ezorith.patches.bing.settings.registerMorpheSetting
+import app.ezorith.patches.bing.settings.skipIfDisabledSmali
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.ezorith.patches.bing.shared.Constants.COMPATIBILITY_BING
+
+private const val KEY = "center_wallpaper"
 
 @Suppress("unused")
 val centerWallpaperPatch = patch(
@@ -12,13 +17,17 @@ val centerWallpaperPatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_BING)
 
+    dependsOn(morpheSettingsExtensionPatch)
+
     execute {
+        registerMorpheSetting(KEY)
+
         // Static: p0 = src Bitmap, p1 = x, p2 = y, p3 = w, p4 = h. One local (v0).
         // Replaces the buggy body with a crop that honors x and y, clamped to the bitmap.
-        // The original code after this block becomes unreachable.
+        // When switched off in Morphe Settings, the original code runs instead.
         WallpaperCropFingerprint.method.addInstructions(
             0,
-            """
+            skipIfDisabledSmali(KEY, 0, "original_crop") + """
                 if-lez p3, :invalid
                 if-lez p4, :invalid
 
@@ -52,6 +61,9 @@ val centerWallpaperPatch = patch(
                 :invalid
                 const/4 p0, 0x0
                 return-object p0
+
+                :original_crop
+                nop
             """,
         )
     }

@@ -7,11 +7,11 @@
 package app.morphe.patches.pinterest.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
@@ -65,12 +65,12 @@ private const val STRING = "Ljava/lang/String;"
 private const val OBJECT = "Ljava/lang/Object;"
 
 @Suppress("unused")
-val hideAdvertisingIdPatch = bytecodePatch(
+val hideAdvertisingIdPatch = patch(
     name = PATCH,
     description = "Pinterest sees an empty advertising ID with ad tracking limited, the same as if you deleted your" +
         " advertising ID in Android. Pinterest also stops keeping its browser ID in Google's Block Store, so a reinstall" +
         " doesn't bring the old one back. Good for keeping ads from following you. On by default. Turn it off in " +
-        "HushPinterest settings > Privacy.",
+        "HushPinterest settings > Privacy. Pinterest can see this one.",
     default = true,
 ) {
     category("Privacy")
@@ -85,7 +85,7 @@ val hideAdvertisingIdPatch = bytecodePatch(
         val edits = ADVERTISING_ID_GETTERS.map { (getter, hook) -> answerFilter(getter, hook) }
         val store = findBrowserIdStore()
         val browserId = browserIdHooks(store)
-        (edits + browserId).forEach { it.apply(this) }
+        (edits + browserId).forEach { it.apply() }
         // The store's own delete, on the save's continuation, so the save's callers get its Boolean.
         writeStub(ADVERTISING_ID, DELETE_BROWSER_ID_STUB, 4, """
             check-cast p0, ${store.owner.type}
@@ -101,7 +101,7 @@ val hideAdvertisingIdPatch = bytecodePatch(
 }
 
 /** Sends each value the getter returns through the hook, leaving the getter's own read untouched. */
-private fun BytecodePatchContext.answerFilter(getter: String, hook: String): PrivacyMethodEdit {
+private fun answerFilter(getter: String, hook: String): PrivacyMethodEdit {
     val owner = classDefByOrNull(getter.substringBefore("->"))
         ?: throw PatchException("$PATCH: Google's advertising ID info class wasn't found")
     val original = owner.methods.singleOrNull { it.identity() == getter }
@@ -127,7 +127,7 @@ private fun BytecodePatchContext.answerFilter(getter: String, hook: String): Pri
 }
 
 /** Throws unless the extension has [hook] as a public static method the app's code can call. */
-private fun BytecodePatchContext.requireHook(hook: String) {
+private fun requireHook(hook: String) {
     val extension = classDefByOrNull(ADVERTISING_ID)?.methods?.singleOrNull { it.identity() == hook }
     if (extension == null || !AccessFlags.PUBLIC.isSet(extension.accessFlags) || !AccessFlags.STATIC.isSet(extension.accessFlags)) {
         throw PatchException("$PATCH: no callable hook $hook")
@@ -150,7 +150,7 @@ internal data class BrowserIdStore(val owner: ClassDef, val read: Method, val sa
  * that builds its delete request, on one continuation type. Pinterest keeps its browser ID there under
  * the key "pid". Throws naming what's wrong, before any change, unless exactly one class has all three.
  */
-internal fun BytecodePatchContext.findBrowserIdStore(): BrowserIdStore {
+internal fun findBrowserIdStore(): BrowserIdStore {
     val complete = mutableListOf<BrowserIdStore>()
     val partial = mutableListOf<String>()
     classDefForEach { owner ->
@@ -221,7 +221,7 @@ private fun Method.mentions(type: String): Boolean = implementation?.instruction
  * Also checks the delete the extension's stub calls: it and the wrapper have to be public, and so
  * does the continuation type the stub casts to, since the stub sits in another package.
  */
-private fun BytecodePatchContext.browserIdHooks(store: BrowserIdStore): List<PrivacyMethodEdit> {
+private fun browserIdHooks(store: BrowserIdStore): List<PrivacyMethodEdit> {
     requireHook(SKIP_BROWSER_ID_HOOK)
     requireHook(SAVE_BROWSER_ID_HOOK)
     requireStub(ADVERTISING_ID, DELETE_BROWSER_ID_STUB)
@@ -234,7 +234,7 @@ private fun BytecodePatchContext.browserIdHooks(store: BrowserIdStore): List<Pri
     }
     val read = ImmutableMethod.of(store.read).toMutable()
     read.requireLocals("$PATCH: Block Store read", 1)
-    read.addInstructionsWithLabels(
+    read.addInstructions(
         0,
         """
             invoke-static/range { p1 .. p1 }, $SKIP_BROWSER_ID_HOOK
@@ -247,7 +247,7 @@ private fun BytecodePatchContext.browserIdHooks(store: BrowserIdStore): List<Pri
     )
     val save = ImmutableMethod.of(store.save).toMutable()
     save.requireLocals("$PATCH: Block Store save", 1)
-    save.addInstructionsWithLabels(
+    save.addInstructions(
         0,
         """
             invoke-static/range { p0 .. p3 }, $SAVE_BROWSER_ID_HOOK

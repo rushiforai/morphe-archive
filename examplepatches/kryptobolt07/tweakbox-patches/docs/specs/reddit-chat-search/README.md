@@ -1,7 +1,7 @@
 # Reddit — Chat Search
 
 - **Status:** `in-progress`
-- **Updated:** `2026-12-20`
+- **Updated:** `2026-12-21`
 - **Verified:** `2026.50.0`
 - **App:** `com.reddit.frontpage`
 - **Summary:** Discover chats and search available messages from Chats home or browse and search one conversation from its header. Each entry keeps its scope, filters and return path.
@@ -14,7 +14,7 @@
 
 With chat search enabled, hold a message and choose **Mark unread from here**. The reminder belongs to the account on this device. Opening the conversation uses Reddit’s scroll action. The unread dot clears when the target loads. An explicit search jump takes precedence. This never rewinds server receipts.
 
-Reddit’s native **NEW** divider marks the return point without repeating names or timestamps. A confirmed position adds a quiet **Seen** footer in DMs or a count and up to three known avatars in groups. A thread position must match its root. Room entry and incoming receipt events refresh the SDK database snapshot off the UI thread, without receipt requests. Group avatars use Reddit’s image loader. See [I22 and I23](contract.md#interaction-contract).
+Reddit’s native **NEW** divider marks the return point without repeating names or timestamps. See [I22 and I33](contract.md#interaction-contract).
 
 [2026.50.0 upgrade and validation](../../journal/2026-12-18-reddit-2026-50-port.md). Phone follow-up remains open.
 
@@ -33,7 +33,7 @@ Reddit’s native **NEW** divider marks the return point without repeating names
 | [Reddit — Complete chat directory](directory.md) | 2026-12-18 | Account-wide room inventory with independent type, status and access, saved between restarts and reconciled by counts. |
 | [Reddit — Search history, storage and performance](history.md) | 2026-12-18 | Private per-account SQLite history, backward paging, restart coverage and performance checks. |
 | [Reddit — Chat Search hooks](hooks.md) | 2026-12-18 | Kotlin fingerprints, UI hooks, navigation and the read-only session cache bridge. |
-| [Reddit — Chat Search implementation and verification](implementation.md) | 2026-12-20 | Redesign tasks, prototype evidence, offline checks and remaining device tests. |
+| [Reddit — Chat Search implementation and verification](implementation.md) | 2026-12-21 | Redesign tasks, prototype evidence, offline checks and remaining device tests. |
 | [Reddit — Native pagination and retention](native-paging.md) | 2026-12-18 | Native page writes, startup eviction and safe reuse of local history. |
 | [Reddit — Chat Search screen sketches](screens.md) | 2026-12-14 | Proposed mobile layouts, how they adapt the Discord references, and one manual walkthrough for the next build. |
 | [Reddit — Chat Search verification](verification.md) | 2026-12-20 | Acceptance expectations (X1–X14), standing checks (S1–S8), offline fixtures, and run-ID verification log. |
@@ -74,7 +74,7 @@ Bold marks the default. Typing preserves a manual tab choice. Applying a message
 - **Global** focuses the field on entry. All shows recent queries as a compact horizontal chip bar when empty, up to three chats with a See all action, and matching messages. Chats stays visible even when date/sender/has filters are active (listing chats with matching activity). Media and Links narrow the same hits.
 - **In a room** open with the keyboard down so the first tab is usable immediately. Focus on the empty editor shows up to six room-local recent queries in a compact horizontal chip bar with Clear.
 - **Members** lists joined members, hosts first, then alphabetical, with Reddit's Host badge and native profile navigation. Direct chats have no member directory.
-- **Media** uses a three-column grid of rounded shimmer tiles and thumbnails with GIF/Sticker badges (stickers render with a transparent background and no box/border, matching native chat). **Pins** lists pinned messages with a neutral unavailable state for unresolved pins. **Links** shows domain, shortened URL, sender and date.
+- **Media** uses two columns with full-width panoramic images and transparent stickers. Dates follow Chats. In **Extra features → Chats**, **Text shown with photos and videos** chooses Nothing, Message, Name, or Name and message (default), and **Name shown with photos and videos** chooses Chat (default: the other participant's username and avatar in 1:1 chats, or group name and avatar in group chats) or Sender (actual message sender). Preview quality defaults to Standard. Data saver and High request smaller and larger Matrix thumbnails. The original and direct image URLs stay unchanged. **Pins** lists pinned messages with a neutral unavailable state for unresolved pins. **Links** shows domain, shortened URL, sender and date.
 - **Message rows** group under centered hairline date dividers with a sticky top day header (`ChatStickyDate`) while scrolling, show a peeking Snoovatar in Reddit's own proportions or 40 dp circular avatar, bold sender/partner name, compact time, and up to three lines of highlighted excerpt (with muted `You: ` prefix on Global DM self messages and aspect-ratio-fitted inline media thumbnails). Pulsing native-themed skeletons (`ChatSkeletons`) show during initial room population, uncovered message ranges, and media loads. Empty states show a centered muted icon, bold title, concise hint and optional action pill.
 
 ### Filters
@@ -102,6 +102,8 @@ Mentions is omitted where structured mention targets are absent (`2026.49.0`). E
 
 ## Native integration
 
+`ChatSearchMode` owns the overlay lifetime, directory subscription and query revision. `ChatSearchCoverage` must use that same viewer identity for demand and cancellation. `ChatSearchSelectionTest` covers the tab choices when typing, clearing a room constraint and combining content types.
+
 Reuse Reddit's icons, `rdt_*` theme colours (`rdt_ds_color_upvote` accent, `rdt_ds_color_tone5` avatar backdrop), `RedditBase` text appearances, and native peeking-Snoovatar geometry (`ChatAvatarView`: for `/snoovatar/` the artwork is 48 dp wide and never cut at the sides, its top 47 dp above the bottom of a 36 dp circle that cuts only the lowest part; a 40 dp circle for profile/default icons). Reset recycled rows and cancel previous Glide loads. Keep the patch off by default with no overlap with Morphe.
 
 ## Data, protocol & privacy
@@ -121,3 +123,7 @@ Reuse Reddit's icons, `rdt_*` theme colours (`rdt_ds_color_upvote` accent, `rdt_
 ## Acceptance
 
 Use [X1–X14](verification.md#expectations) and the [manual walkthrough](screens.md#one-manual-pass). The screenshots describe the interaction pattern. Reddit supplies the identity, visual language and supported content.
+
+## Dead ends
+
+- `@v2026.50.0` **Matrix read receipts (incoming indicators, saved read times, and Don’t send read receipts):** Reddit’s Matrix homeserver (`matrix.redditspace.com`) never broadcasts peers’ `m.read` ephemeral receipts. Verified on a live two-account read test and across `1,143` rooms / `2,202` `read_receipt` rows on device (`0` non-self rows with `read_receipt.originServerTs != event.originServerTs`) and in native sync code (`SplitLazyRoomSyncEphemeralJsonAdapter` → `JoinedRoomHandler` stores every `m.read` userId raw with no client-side filtering and `RoomFilter.ephemeral = null`). All read-receipt features were removed; **Privacy → Hide when I’m typing** (`I33`) and **Mark messages as unread** (`I22`, `I26`) remain.

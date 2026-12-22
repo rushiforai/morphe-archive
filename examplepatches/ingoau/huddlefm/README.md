@@ -37,7 +37,7 @@ Invite the bot to a huddle, or mention it in the huddle's thread. It joins and p
 
 ## Self hosting
 
-You need a dedicated Slack user for the bot, with a Slack app (Socket Mode) and browser session credentials from that same user.
+You need a dedicated Slack user for the bot, and browser session credentials from that user. HuddleFM sets up its own Slack app as that user.
 
 1. Get `compose.yaml`:
 
@@ -49,13 +49,13 @@ curl -fsSL -o compose.yaml https://raw.githubusercontent.com/ingoau/huddlefm/mai
 
 ```sh
 SLACK_WORKSPACE_URL=https://example.slack.com
-SLACK_XOXP=xoxp-...   # Slack app user token (Web API)
-SLACK_XAPP=xapp-...   # Slack app-level token (Socket Mode)
-SLACK_XOXC=xoxc-...   # Browser session token for joining huddles
+SLACK_XOXC=xoxc-...   # Browser session token
 SLACK_XOXD=xoxd-...   # Browser `d` cookie for that session
 ```
 
-`SLACK_XOXP`, `SLACK_XOXC` and `SLACK_XOXD` must belong to the same Slack user; HuddleFM checks on startup. On Enterprise Grid, set `SLACK_ENTERPRISE_XOXC` instead of `SLACK_XOXC`.
+On first start, HuddleFM creates a Slack app called HuddleFM as the bot user, installs it, and keeps its tokens in `data/`. If your workspace needs an admin to approve apps, it asks once and waits up to five minutes. If approval hasn't come by then, it exits, and each restart checks again without asking again. When a new version of HuddleFM needs more permissions, it updates the app and asks again, carrying on with the permissions it has until they're approved.
+
+On Enterprise Grid, also set `SLACK_ENTERPRISE_XOXC` and `SLACK_TEAM_ID`, and keep `SLACK_XOXC` set, since that's what sets up the app. To use an app you made yourself instead, set both its user token as `SLACK_XOXP` and its app-level token as `SLACK_XAPP` (setting only one is an error); it must belong to the same Slack user, which HuddleFM checks on startup. With your own app, `SLACK_XOXC` isn't needed on Enterprise Grid.
 
 3. Create the data directory, owned by the user the container runs as (on Linux, Docker would otherwise create it as root, and HuddleFM couldn't write to it):
 

@@ -6,7 +6,7 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
 import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
@@ -16,7 +16,7 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 
 /** Pinterest's full-size sheet for someone else's profile photo, which its servers give only some accounts (#48). */
 @Suppress("unused")
-val fullSizeProfilePhotosPatch = bytecodePatch(
+val fullSizeProfilePhotosPatch = patch(
     name = "Full-size profile photos",
     description = "Opens someone's profile photo full size when you tap it on their profile, the way Pinterest " +
         "already does for some accounts. Starts off. Turn it on in HushPinterest settings > Interface.",

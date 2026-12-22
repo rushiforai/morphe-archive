@@ -15,6 +15,8 @@ import java.io.IOException;
 public abstract class ResponseBody implements Closeable {
     public abstract MediaType contentType();
 
+    public abstract long contentLength();
+
     public final String string() throws IOException {
         throw new UnsupportedOperationException("stub");
     }

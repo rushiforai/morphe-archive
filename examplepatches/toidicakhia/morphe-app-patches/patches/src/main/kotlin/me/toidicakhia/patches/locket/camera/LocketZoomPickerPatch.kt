@@ -20,11 +20,12 @@
 
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -47,7 +48,7 @@ private const val CAMERA_CONTROLS =
     "Lme/toidicakhia/extension/locket/camera/LocketCameraControls;"
 
 @Suppress("unused")
-val locketZoomPickerPatch = bytecodePatch(
+val locketZoomPickerPatch = patch(
     name = "Camera zoom picker",
     description = "Shows Locket's native Compose camera zoom button on every device. Tapping it " +
         "cycles through 0.5x, 1x, 2x, 3x and 5x (limited to the zoom range your camera reports), " +

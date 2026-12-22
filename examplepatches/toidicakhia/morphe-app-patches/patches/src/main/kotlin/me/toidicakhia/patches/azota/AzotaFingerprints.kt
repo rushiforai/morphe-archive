@@ -1,5 +1,7 @@
 package me.toidicakhia.patches.azota
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
@@ -9,7 +11,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
  * Matches Flutter's `LifecycleChannel.sendState(AppLifecycleState, boolean)`
- * (`Lai0;->c(Lmo1;Z)V` in Azota Student 9.7.2).
+ * (`Lai0;->c(Lmo1;Z)V` in 9.7.2; `Lzh0;->c(Lqo1;Z)V` in 9.7.3).
  *
  * Obfuscated class/enum descriptors are matched dynamically via the unique
  * `"AppLifecycleState."` prefix string.
@@ -58,7 +60,20 @@ internal object OnWindowFocusEventJsClinitFingerprint : Fingerprint(
 )
 
 /**
- * Matches `LegacySharedPreferencesPlugin.onAttachedToEngine(FlutterPluginBinding)`
+ * Matches Kotlin/JNI `LegacySharedPreferencesPlugin.onAttachedToEngine(FlutterPluginBinding)`
+ * (`Lun1;->onAttachedToEngine(Lzz0;)V` in Azota Student 9.7.3+).
+ */
+internal object SharedPreferencesApiOnAttachedFingerprint : Fingerprint(
+    name = "onAttachedToEngine",
+    returnType = "V",
+    strings = listOf("SharedPreferencesPlugin", "Received exception while setting up SharedPreferencesPlugin"),
+    custom = { _, classDef ->
+        "Lio/flutter/plugins/sharedpreferences/SharedPreferencesApi;" in classDef.interfaces
+    }
+)
+
+/**
+ * Matches Java `LegacySharedPreferencesPlugin.onAttachedToEngine(FlutterPluginBinding)`
  * (`Lpn1;->onAttachedToEngine(Lnz0;)V` in Azota Student 9.7.2).
  */
 internal object SharedPreferencesPluginOnAttachedFingerprint : Fingerprint(
@@ -69,24 +84,13 @@ internal object SharedPreferencesPluginOnAttachedFingerprint : Fingerprint(
 
 /**
  * Matches the R8-obfuscated `NoScreenshotPlugin.onAttachedToEngine(FlutterPluginBinding)`
- * (`Lp02;->onAttachedToEngine(Lnz0;)V` in Azota Student 9.7.2).
+ * (`Lp02;->onAttachedToEngine(Lnz0;)V` in 9.7.2; `Lj12;->onAttachedToEngine(Lzz0;)V` in 9.7.3).
  */
 internal object NoScreenshotOnAttachedToEngineFingerprint : Fingerprint(
     name = "onAttachedToEngine",
     returnType = "V",
     strings = listOf("com.flutterplaza.no_screenshot_methods", "com.flutterplaza.no_screenshot_streams")
 )
-
-/**
- * Resolves `LegacySharedPreferencesPlugin.clear(String, List)` structurally by signature
- * without relying on obfuscated R8 method names.
- */
-internal fun MutableClass.findSharedPreferencesClearMethod(): MutableMethod =
-    findSingleMethod("SharedPreferences clear(String, List)") { method ->
-        method.returnType == "Z" &&
-            method.parameterTypes.map { it.toString() } ==
-            listOf("Ljava/lang/String;", "Ljava/util/List;")
-    }
 
 /**
  * Resolves the `NoScreenshotPlugin` method that disables screenshots (`Window.addFlags`).

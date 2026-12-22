@@ -4002,6 +4002,17 @@
     "Reset dashboard background": "Reset dashboard background",
     "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.": "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.",
     "Fifix storage is unavailable; background changes may not persist.": "Fifix storage is unavailable; background changes may not persist.",
-    "Selected": "Selected"
+    "Selected": "Selected",
+    "Sharp emoji corners": "Kantikuvat",
+    "Draws custom and animated (Nitro) emojis in chat with sharp corners instead of rounded ones. Thanks to @itserenx for the report (#23).": "Piirtää omat ja animoidut (Nitro-)jaustukuvat chatissa suorilla kulmilla pyörien sijaan. Kiitos @itserenx raportista (#23).",
+    "Animated emojis only": "Vain animoidut jaustukuvat",
+    "Leaves non-animated custom emojis rounded, the way Discord draws them.": "Jättää ei-animatoidut omat jaustukuvat pyöreiksi, kuten Discord ne piirtää.",
+    "Applies to": "Koskee",
+    "Changes only how this phone draws emojis in chat. Server emoji images are never modified.": "Muuttaa vain, miten tämä puhelin piirtää jaustukuvat chatissa. Jaustukuvien kuvia ei koskaan muuteta.",
+    "Tools": "Työkalut",
+    "Copy settings snapshot (JSON)": "Kopioi asetusten tilannekuva (JSON)",
+    "Copies exactly what this viewer shows: roles, permissions, cached members and the overview. No tokens, no account data.": "Kopioi täsmälleen sen, mitä tämä katselin näyttää: roolit, käyttöoikeudet, välimuistissa olevat jäsenet ja yleiskatsaus. Ei tunnuksia, ei tilitietoja.",
+    "Copying is unavailable here": "Kopiointi ei ole käytettävissä tässä",
+    "Snapshot copied: {n} roles": "Tilannekuva kopioitu: {n} roolia"
   }
 }

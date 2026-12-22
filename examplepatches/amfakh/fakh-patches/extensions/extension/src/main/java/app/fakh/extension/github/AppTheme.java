@@ -25,6 +25,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -38,14 +39,21 @@ import java.util.regex.Pattern;
  * Compose reads them through {@link MaterialYou}. XML resources are rebuilt on the phone: a resource table loaded on
  * top of the app's own with a {@link ResourcesLoader} gives each color that Material You points at a system color the
  * theme's tone. Its entries carry the night qualifier of their mode and the phone's own SDK level, which is more
- * specific than the app's entries except AMOLED black's {@code notlong} ones, so pitch black still applies on top.
+ * specific than the app's entries. Pitch black has its own table that goes on top of this one.
  */
 public final class AppTheme {
     private static final String TAG = "FakhPatches";
     private static final Pattern PALETTE = Pattern.compile("system_(accent|neutral)([123])_(\\d+)");
 
+    /** The dark canvas and cards, which the resource patch also lists for its {@code notlong} entries. */
+    private static final String[] BLACK_SURFACES = {
+            "appBackground", "backgroundPrimary", "backgroundSecondary", "gradientHeaderBackgroundStart",
+    };
+
     private static ResourcesLoader loader;
     private static boolean built;
+    /** AMOLED black's colors, which no theme choice changes, once built. */
+    private static ResourcesLoader black;
     /** The theme of light and dark mode, once read. */
     private static CodeThemes.Theme[] themes;
 
@@ -79,14 +87,36 @@ public final class AppTheme {
     }
 
     /**
-     * Adds the themes' XML colors to a context's resources.
+     * Adds AMOLED black's and the themes' XML colors to a context's resources. Black is loaded too because a phone
+     * can leave out the {@code notlong} override that picks the resource patch's entries.
      *
-     * @param context The context an activity is attached with, whose round qualifier is still off.
+     * @param context    The context an activity is attached with, whose round qualifier is still off.
+     * @param pitchBlack Whether AMOLED black is on.
      */
-    static void install(Context context) {
+    static void install(Context context, boolean pitchBlack) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return;
+        Resources resources = context.getResources();
         ResourcesLoader colors = loader(context);
-        if (colors != null) context.getResources().addLoaders(colors);
+        if (colors != null) resources.addLoaders(colors);
+        ResourcesLoader surfaces = black(context);
+        if (surfaces == null) return;
+        // The later loader wins, so black goes back on top of the theme.
+        resources.removeLoaders(surfaces);
+        if (pitchBlack) resources.addLoaders(surfaces);
+    }
+
+    /** The loader of the dark surfaces in black, built once per process; null when it can't be built. */
+    private static synchronized ResourcesLoader black(Context context) {
+        if (black != null) return black;
+        Map<Integer, Integer> colors = new TreeMap<>();
+        for (String name : BLACK_SURFACES) {
+            int id = context.getResources().getIdentifier(name, "color", context.getPackageName());
+            if (id != 0) colors.put(id, Color.BLACK);
+        }
+        if (!colors.isEmpty()) {
+            black = load(context, "fakh_black.arsc", Collections.singletonMap(true, colors));
+        }
+        return black;
     }
 
     /** The loader of both modes' colors, built once per process; null without a theme. */
@@ -100,21 +130,26 @@ public final class AppTheme {
             Map<Integer, Integer> colors = resourceColors(context, theme, dark);
             if (!colors.isEmpty()) modes.put(dark, colors);
         }
-        if (modes.isEmpty()) return null;
+        if (!modes.isEmpty()) loader = load(context, "fakh_theme.arsc", modes);
+        return loader;
+    }
+
+    /** Writes a color table to the cache and loads it; null when that fails. */
+    private static ResourcesLoader load(Context context, String name, Map<Boolean, Map<Integer, Integer>> modes) {
         try {
-            File table = new File(context.getCacheDir(), "fakh_theme.arsc");
+            File table = new File(context.getCacheDir(), name);
             try (OutputStream out = new FileOutputStream(table)) {
                 out.write(table(context.getPackageName(), modes));
             }
             try (ParcelFileDescriptor descriptor = ParcelFileDescriptor.open(table, ParcelFileDescriptor.MODE_READ_ONLY)) {
                 ResourcesLoader created = new ResourcesLoader();
                 created.addProvider(ResourcesProvider.loadFromTable(descriptor, null));
-                loader = created;
+                return created;
             }
         } catch (IOException | RuntimeException e) {
             Log.w(TAG, "App theme", e);
+            return null;
         }
-        return loader;
     }
 
     /**

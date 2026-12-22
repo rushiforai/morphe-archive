@@ -36,6 +36,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.lang.ref.WeakReference;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.ui.LocketBottomSheetChrome;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
@@ -183,6 +184,32 @@ public final class LocketHistoryFilterDialog extends Dialog {
         return sb.length() == 0 ? "All moments" : sb.toString();
     }
 
+    public static String getActiveFilterSummaryLocalized() {
+        if (!isFilterActive()) {
+            return LocketStrings.t("locket.all_moments");
+        }
+        StringBuilder sb = new StringBuilder();
+        if (!activeQuery.isEmpty()) {
+            sb.append('"').append(activeQuery).append('"');
+        }
+        if (MEDIA_PHOTO.equals(activeMedia)) {
+            appendPart(sb, LocketStrings.t("locket.photos"));
+        } else if (MEDIA_VIDEO.equals(activeMedia)) {
+            appendPart(sb, LocketStrings.t("locket.videos"));
+        }
+        if (RANGE_TODAY.equals(activeDateRange)) {
+            appendPart(sb, LocketStrings.t("locket.today"));
+        } else if (RANGE_7D.equals(activeDateRange)) {
+            appendPart(sb, LocketStrings.t("locket.7_days"));
+        } else if (RANGE_30D.equals(activeDateRange)) {
+            appendPart(sb, LocketStrings.t("locket.30_days"));
+        }
+        if (activeBookmarkedOnly) {
+            appendPart(sb, LocketStrings.t("locket.bookmarked"));
+        }
+        return sb.length() == 0 ? LocketStrings.t("locket.all_moments") : sb.toString();
+    }
+
     public static long resolveFromSeconds(String dateRange, long nowSeconds) {
         long safeNow = Math.max(0L, nowSeconds);
         if (RANGE_TODAY.equals(dateRange)) {
@@ -279,7 +306,7 @@ public final class LocketHistoryFilterDialog extends Dialog {
         queryInput = new EditText(activity);
         queryInput.setText(activeQuery);
         queryInput.setSelection(queryInput.getText().length());
-        queryInput.setHint("Search captions, overlays, or friend name...");
+        queryInput.setHint(LocketStrings.t("locket.search_captions_overlays_or_friend_name"));
         queryInput.setHintTextColor(COLOR_WHITE_50);
         queryInput.setTextColor(COLOR_WHITE);
         queryInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
@@ -291,8 +318,8 @@ public final class LocketHistoryFilterDialog extends Dialog {
         content.addView(searchCard);
 
         // 2. Media Type Chips
-        content.addView(buildLabel(activity, "MEDIA TYPE"));
-        String[] mediaLabels = {"All", "Photos", "Videos"};
+        content.addView(buildLabel(activity, LocketStrings.t("locket.media_type")));
+        String[] mediaLabels = {LocketStrings.t("locket.all"), LocketStrings.t("locket.photos"), LocketStrings.t("locket.videos")};
         String[] mediaValues = {MEDIA_ALL, MEDIA_PHOTO, MEDIA_VIDEO};
         LinearLayout mediaRow = buildChipRow(activity);
         mediaChips = new TextView[mediaLabels.length];
@@ -310,8 +337,8 @@ public final class LocketHistoryFilterDialog extends Dialog {
         content.addView(mediaRow);
 
         // 3. Date Range Chips
-        content.addView(buildLabel(activity, "DATE RANGE"));
-        String[] rangeLabels = {"Any", "Today", "7 days", "30 days"};
+        content.addView(buildLabel(activity, LocketStrings.t("locket.date_range")));
+        String[] rangeLabels = {LocketStrings.t("locket.any"), LocketStrings.t("locket.today"), LocketStrings.t("locket.7_days"), LocketStrings.t("locket.30_days")};
         String[] rangeValues = {RANGE_ANY, RANGE_TODAY, RANGE_7D, RANGE_30D};
         LinearLayout rangeRow = buildChipRow(activity);
         rangeChips = new TextView[rangeLabels.length];
@@ -344,14 +371,14 @@ public final class LocketHistoryFilterDialog extends Dialog {
         textCol.setOrientation(LinearLayout.VERTICAL);
         textCol.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView tTitle = new TextView(activity);
-        tTitle.setText("Bookmarked only");
+        tTitle.setText(LocketStrings.t("locket.bookmarked_only"));
         tTitle.setTextColor(COLOR_WHITE);
         tTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         tTitle.setTypeface(LocketVipDialog.resolveTypeface(activity, true));
         textCol.addView(tTitle);
 
         TextView tSub = new TextView(activity);
-        tSub.setText("Filter History feed to saved bookmarks");
+        tSub.setText(LocketStrings.t("locket.filter_history_feed_to_saved_bookmarks"));
         tSub.setTextColor(COLOR_WHITE_60);
         tSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         tSub.setTypeface(LocketVipDialog.resolveTypeface(activity, false));
@@ -372,7 +399,7 @@ public final class LocketHistoryFilterDialog extends Dialog {
         vaultRow.setOrientation(LinearLayout.VERTICAL);
         vaultRow.setPadding(dp(d, 14), dp(d, 12), dp(d, 14), dp(d, 12));
         TextView vTitle = new TextView(activity);
-        vTitle.setText("Open Bookmarks Vault \u2192");
+        vTitle.setText(LocketStrings.t("locket.open_bookmarks_vault"));
         vTitle.setTextColor(COLOR_GOLD);
         vTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
         vTitle.setTypeface(LocketVipDialog.resolveTypeface(activity, true));
@@ -395,21 +422,21 @@ public final class LocketHistoryFilterDialog extends Dialog {
         brLp.topMargin = dp(d, 16);
         btnRow.setLayoutParams(brLp);
 
-        TextView clearBtn = buildActionButton(activity, "Clear", false);
+        TextView clearBtn = buildActionButton(activity, LocketStrings.t("locket.clear"), false);
         LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(0, dp(d, 46), 1f);
         cLp.rightMargin = dp(d, 8);
         clearBtn.setLayoutParams(cLp);
-        clearBtn.setOnClickListener(v -> applyAndDismiss("", MEDIA_ALL, RANGE_ANY, false, "Filters cleared"));
+        clearBtn.setOnClickListener(v -> applyAndDismiss("", MEDIA_ALL, RANGE_ANY, false, LocketStrings.t("locket.filters_cleared")));
         btnRow.addView(clearBtn);
 
-        TextView applyBtn = buildActionButton(activity, "Apply", true);
+        TextView applyBtn = buildActionButton(activity, LocketStrings.t("locket.apply"), true);
         applyBtn.setLayoutParams(new LinearLayout.LayoutParams(0, dp(d, 46), 1.4f));
         applyBtn.setOnClickListener(v -> {
             String q = queryInput.getText() != null ? queryInput.getText().toString().trim() : "";
             boolean empty =
                     q.isEmpty() && MEDIA_ALL.equals(draftMedia) && RANGE_ANY.equals(draftRange) && !draftBookmarkedOnly;
             applyAndDismiss(q, draftMedia, draftRange,
-                    draftBookmarkedOnly, empty ? "Showing all History" : "History filter applied");
+                    draftBookmarkedOnly, empty ? LocketStrings.t("locket.showing_all_history") : LocketStrings.t("locket.history_filter_applied"));
         });
         btnRow.addView(applyBtn);
         content.addView(btnRow);
@@ -429,7 +456,7 @@ public final class LocketHistoryFilterDialog extends Dialog {
         applyFilter(q, media, range, bmOnly);
         if (isAlive(a)) {
             try {
-                Toast.makeText(a, msg, Toast.LENGTH_SHORT).show();
+                Toast.makeText(a, LocketStrings.t(msg), Toast.LENGTH_SHORT).show();
             } catch (RuntimeException ignored) {
             }
         }
@@ -453,14 +480,14 @@ public final class LocketHistoryFilterDialog extends Dialog {
         col.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView title = new TextView(activity);
-        title.setText("Search & Filter History");
+        title.setText(LocketStrings.t("locket.search_filter_history"));
         title.setTextColor(COLOR_WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
         title.setTypeface(LocketVipDialog.resolveTypeface(activity, true));
         col.addView(title);
 
         TextView sub = new TextView(activity);
-        sub.setText("Filters vertical History & 3-column Grid live");
+        sub.setText(LocketStrings.t("locket.filters_vertical_history_3_column_grid_live"));
         sub.setTextColor(COLOR_WHITE_60);
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         sub.setTypeface(LocketVipDialog.resolveTypeface(activity, false));
@@ -468,13 +495,13 @@ public final class LocketHistoryFilterDialog extends Dialog {
 
         header.addView(col);
         header.addView(LocketBottomSheetChrome.buildCloseButton(activity, d, COLOR_WHITE_88, COLOR_WHITE_08,
-                "Close", this::dismiss));
+                LocketStrings.t("locket.close"), this::dismiss));
         return header;
     }
 
     private TextView buildLabel(Activity activity, String text) {
         TextView tv = new TextView(activity);
-        tv.setText(text);
+        tv.setText(LocketStrings.t(text));
         tv.setTextColor(COLOR_WHITE_60);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         tv.setTypeface(LocketVipDialog.resolveTypeface(activity, true));
@@ -496,7 +523,7 @@ public final class LocketHistoryFilterDialog extends Dialog {
 
     private TextView buildChip(Activity activity, String label, boolean selected, boolean trailingGap) {
         TextView tv = new TextView(activity);
-        tv.setText(label);
+        tv.setText(LocketStrings.t(label));
         tv.setGravity(Gravity.CENTER);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         tv.setTypeface(LocketVipDialog.resolveTypeface(activity, true));
@@ -533,7 +560,7 @@ public final class LocketHistoryFilterDialog extends Dialog {
 
     private TextView buildActionButton(Activity activity, String text, boolean primary) {
         TextView btn = new TextView(activity);
-        btn.setText(text);
+        btn.setText(LocketStrings.t(text));
         btn.setGravity(Gravity.CENTER);
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         btn.setTypeface(LocketVipDialog.resolveTypeface(activity, true));

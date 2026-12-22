@@ -1,12 +1,13 @@
 package me.toidicakhia.patches.wifikey
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
 
 @Suppress("unused")
-val wifiKeySpoofPurchasePatch = bytecodePatch(
+val wifiKeySpoofPurchasePatch = patch(
     name = "Spoof purchase success",
     description = "Reports a successful purchase to the WebView pay page without going through Google Play billing. The entitlement is verified by the app's server, so VIP access may not persist between launches.",
     default = true,

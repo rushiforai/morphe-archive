@@ -29,7 +29,7 @@ internal fun PatchRuntime.stockPreferenceScreen(name: String): XmlDocument {
  * Edits preference screen [name] after declaring xmlns:[prefix] as [uri], then puts the compiled file's chunks back
  * in the order Android reads.
  *
- * Reseam's `declare_namespace` (crates/apk/src/axml/edit.rs, still in 1.4.0) inserts the declaration at index 0 of the
+ * Reseam's `declare_namespace` (crates/apk/src/axml/edit.rs, still in 1.6.1) inserts the declaration at index 0 of the
  * document's events, so a file that didn't declare [prefix] is written with its namespace chunk ahead of the string
  * pool, and Android refuses it ("Corrupt XML binary file"). Delete this once a pinned SDK writes it after the
  * resource map.

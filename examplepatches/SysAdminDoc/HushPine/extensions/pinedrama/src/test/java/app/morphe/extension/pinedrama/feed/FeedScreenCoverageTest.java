@@ -93,8 +93,10 @@ public class FeedScreenCoverageTest {
      * after which its entry says YES, NO or NONE and it comes off this list.
      */
     static final Set<String> WAITING_FOR_A_DEVICE = Set.of(
-            "hide_feed_search_button", "hide_playlist_bar", "hide_event_badge",
+            "hide_feed_search_button", "keep_search_button", "hide_playlist_bar", "hide_event_badge",
             "hide_inserted_cards",
+            "caption_text_size", "caption_background", "caption_font_weight",
+            "caption_bottom_offset", "caption_landscape_offset",
             "double_tap_action", "double_tap_split_zones", "double_tap_top_left_action",
             "double_tap_top_right_action", "double_tap_bottom_left_action", "double_tap_bottom_right_action");
 
@@ -113,7 +115,32 @@ public class FeedScreenCoverageTest {
     static {
         put("hide_feed_follow_button", YES, YES, NONE);
         put("hide_feed_save_button", YES, YES, NONE);
+        // The creator picture's assem binds the same way in the feed and in an opened video.
+        put("hide_story_rings", YES, YES, NONE);
+        put("hide_live_ring", YES, YES, NONE);
+        // The picture at the top of a profile, which neither window draws.
+        put("open_story_over_live", NONE, NONE, NONE);
+        // The count formatters are static and every window's counts go through them.
+        put("show_exact_counts", YES, YES, NONE);
 
+        // An overlay on whichever window shows the feed: MainActivity or the DetailActivity pager in
+        // front of it (BlockAuthorOverlay.controlsActivity). PineDrama has no LIVE cell.
+        put("block_author_button", YES, YES, NONE);
+        put("local_hide_button", YES, YES, NONE);
+        put("block_sound_button", YES, YES, NONE);
+        // The same overlay; FeedMute.isFeedHost counts the detail pager as the feed.
+        put("feed_mute_button", YES, YES, NONE);
+        // The same overlay again, and BlockAuthorOverlay hides it over a LIVE preview.
+        put("not_interested_button", YES, YES, NONE);
+
+        // The creator row component both pagers' cells build, watched in MainActivity and DetailActivity.
+        put("feed_description_text_size", YES, YES, NONE);
+        put("feed_author_text_size", YES, YES, NONE);
+        put("show_author_region", YES, YES, NONE);
+        put("region_as_flag", YES, YES, NONE);
+        put("show_author_handle", YES, YES, NONE);
+        // The same row, and the profile grid's view count besides.
+        put("show_engagement_rate", YES, YES, NONE);
         put("always_show_publish_date", YES, YES, NONE);
         put("publish_date_exact_time", YES, YES, NONE);
         // Both only shape the exact time, so they reach where it does.
@@ -128,6 +155,11 @@ public class FeedScreenCoverageTest {
 
         // Whether an opened video shows a search button of its own is the open part.
         put("hide_feed_search_button", YES, UNCHECKED, NONE);
+        put("keep_search_button", YES, UNCHECKED, NONE);
+        // Hide video overlays: a slot, a gate and a badge list the cells of both pagers build.
+        put("hide_fullscreen_button", YES, YES, NONE);
+        put("hide_feed_report_button", YES, YES, NONE);
+        put("hide_location_labels", YES, YES, NONE);
         put("hide_bottom_search_bar", YES, YES, NONE);
         put("hide_playlist_bar", YES, UNCHECKED, NONE);
         put("hide_event_badge", YES, UNCHECKED, NONE);
@@ -145,6 +177,18 @@ public class FeedScreenCoverageTest {
         // SecApiImpl's puzzle entry points serve every window. PineDrama has no LiveHostUser, the
         // LIVE copy Hushfeed also hooks.
         put("hide_browsing_captcha_popups", YES, YES, NONE);
+        // The popup layer's task start and Pop Suite serve the whole app, so every window.
+        put("popup_label_checklist", YES, YES, NONE);
+        // The sleep-hour slot sits on the feed's cells, which both pagers build.
+        put("hide_wind_down_screens", YES, YES, NONE);
+
+        // Captions: a hook on the caption renderer, if an opened video uses the same one.
+        put("caption_text_size", YES, UNCHECKED, NONE);
+        put("caption_background", YES, UNCHECKED, NONE);
+        // The same caption layout the size reaches, and its container.
+        put("caption_font_weight", YES, UNCHECKED, NONE);
+        put("caption_bottom_offset", YES, UNCHECKED, NONE);
+        put("caption_landscape_offset", YES, UNCHECKED, NONE);
 
         // Clear display follows TikTok's own mode in either window (#84).
         put("automatic_clear_display", YES, YES, NONE);

@@ -1,14 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# From edbfi-ci templates/dependabot.special.yml, plus Gradle. rea (.rea/) is bumped by hand with
+# From edbfi-ci templates/dependabot.special.yml, plus a Gradle entry per edition. rea (.rea/) is bumped by hand with
 # its skill lock, so it has no entry here.
 version: 2
-registries:
-  # Morphe's plugin and patcher.
-  morphe:
-    type: maven-repository
-    url: https://maven.pkg.github.com/MorpheApp/registry
-    username: edbfi
-    password: ${{ secrets.GH_PACKAGES_READ_TOKEN }}
 updates:
   - package-ecosystem: github-actions
     directory: /
@@ -26,9 +19,29 @@ updates:
       patch-minor: { patterns: ["*"], update-types: [minor, patch] }
   - package-ecosystem: gradle
     directory: /ecosystems/morphe
-    registries: [morphe]
     schedule: { interval: weekly, day: monday, time: "05:00", timezone: Europe/Copenhagen }
     cooldown: { exclude: ["*"] } # zizmor: ignore[dependabot-cooldown] -- updates merge on green without delay
     commit-message: { prefix: chore, include: scope }
     groups:
       patch-minor: { patterns: ["*"], update-types: [minor, patch] }
+    ignore:
+      # Tracks the OkHttp Sync bundles: Sync's extension compiles and tests against it but doesn't ship it.
+      - dependency-name: com.squareup.okhttp3:okhttp
+      # The plugin, patcher and smali fork move together and only to what stable Morphe Manager and CLI support.
+      - dependency-name: software.morphe*
+      # A safety net: the patcher and smali pins are [versions]-only entries the plugin reads, which Dependabot may
+      # not see.
+      - dependency-name: io.github.morpheapp:morphe-patcher
+      - dependency-name: com.github.MorpheApp.smali*
+  - package-ecosystem: gradle
+    directory: /ecosystems/reseam
+    schedule: { interval: weekly, day: monday, time: "05:00", timezone: Europe/Copenhagen }
+    cooldown: { exclude: ["*"] } # zizmor: ignore[dependabot-cooldown] -- updates merge on green without delay
+    commit-message: { prefix: chore, include: scope }
+    groups:
+      patch-minor: { patterns: ["*"], update-types: [minor, patch] }
+    ignore:
+      # Tracks the OkHttp Sync bundles: Sync's extensions compile and test against it but don't ship it.
+      - dependency-name: com.squareup.okhttp3:okhttp
+      # The workspace plugin and SDK move with the Reseam CLI pinned in recipes.just.
+      - dependency-name: app.reseam*

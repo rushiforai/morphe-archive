@@ -70,8 +70,9 @@ final class ThemePage {
         Runnable[] refresh = new Runnable[1];
         refresh[0] = () -> fill(from, sections, tabsRow, colors, refresh[0]);
         refresh[0].run();
-        String hint = I18n.tr("Add more themes with a link from Open VSX Repository.");
+        String hint = "";
         if (Features.has(CodeThemes.KEY) || Features.has(ChoiceSheets.FILE_ICON_THEME)) {
+            hint = I18n.tr("Add more themes with a link from Open VSX Repository.");
             header.addView(ChoiceSheets.linkInput(from, colors, "https://open-vsx.org/search?q=theme", ThemePage::install,
                     saved -> installed(from, saved, refresh[0])));
         }

@@ -20,12 +20,13 @@
 
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
@@ -46,7 +47,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val UNRESTRICTED_SEND_LENGTH_MS = 86_400_000L
 
 @Suppress("unused")
-val locketVideoCropPatch = bytecodePatch(
+val locketVideoCropPatch = patch(
     name = "Skip redundant video crop",
     description = "Copies a video that already matches the crop size instead of re-encoding it, " +
         "caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, " +

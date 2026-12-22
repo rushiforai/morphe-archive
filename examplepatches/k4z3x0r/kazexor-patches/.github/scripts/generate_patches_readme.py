@@ -353,7 +353,7 @@ def index_row(index, app_name, package_name, count, labels, status_label):
 def build_readme_section_vi():
     """Build the compact Vietnamese app index table for the README."""
     lines = [
-        f"> **[v{ver}](https://github.com/{owner}/{repo}/releases/tag/v{ver})**"
+        f"> **[Danh mục mã nguồn](patches-list.json)**"
         f"&nbsp;&nbsp;&middot;&nbsp;&nbsp;`{branch}`&nbsp;&nbsp;&middot;&nbsp;&nbsp;"
         f"**{total} bản vá** trên **{len(sorted_packages)} ứng dụng**"
         f"&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Danh mục đầy đủ](PATCHES.md)",
@@ -384,7 +384,7 @@ def build_readme_section_vi():
 def build_readme_section():
     """Build the compact app index table for the README."""
     lines = [
-        f"> **[v{ver}](https://github.com/{owner}/{repo}/releases/tag/v{ver})**"
+        f"> **[Source catalog](patches-list.json)**"
         f"&nbsp;&nbsp;&middot;&nbsp;&nbsp;`{branch}`&nbsp;&nbsp;&middot;&nbsp;&nbsp;"
         f"{totals_label()}"
         f"&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full catalog](PATCHES.md)",
@@ -426,7 +426,7 @@ def build_patches_doc():
     sections = [
         "# Patches",
         "",
-        f"> Generated from `patches-list.json` — **v{ver}** (`{branch}`) · "
+        f"> Generated from `patches-list.json` — base version **v{ver}** (`{branch}`) · "
         f"{totals_label()} · "
         f"back to [README](README.md)",
         "",

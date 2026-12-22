@@ -21,6 +21,11 @@ object Constants {
             // Version the patch was developed and tested against (APKMirror arm64-v8a nodpi APK, Nov 2026).
             // Gboard's version name includes the ABI suffix.
             AppTarget(version = "18.6.10.1002251336-release-arm64-v8a"),
+            // Latest stable release (Dec 2026). All patches apply; experimental until tried on a phone.
+            AppTarget(
+                version = "18.8.4.1022711984-release-arm64-v8a",
+                isExperimental = true,
+            ),
             // The patch hooks framework / Cronet APIs, not obfuscated Gboard code,
             // so other versions are expected to work too.
             AppTarget(

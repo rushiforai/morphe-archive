@@ -50,20 +50,6 @@
     },
     {
       "paths": [
-        "extensions/shared/library/src/main/java/app/hushpinterest/extension/shared/L10nTranslations.java"
-      ],
-      "origin": "ported",
-      "upstream": "https://github.com/SysAdminDoc/HushTelegram",
-      "commit": "8c54a1d9992f5a19c39dd0246abe74dec1292e05",
-      "via": [
-        "https://github.com/SysAdminDoc/HushThreads",
-        "https://github.com/SysAdminDoc/Hushfacebook"
-      ],
-      "license": "GPL-3.0-only",
-      "changes": "Renamed for Pinterest: packages app.hushpinterest.extension.pinterest, app.hushpinterest.extension.shared and app.morphe.patches.pinterest, so the payload can't collide with another Morphe source's classes. Pinterest's application, launcher activity, target build and signer in place of Telegram's, Pinterest's own feature families and wording, and the Telegram-only features taken out. Earlier history: Renamed for Telegram: packages app.hushtelegram.extension.telegram, app.hushtelegram.extension.shared and app.morphe.patches.telegram, so the payload can't collide with another Morphe source's classes. Telegram's application, launcher activity, target build and signer in place of Threads', Telegram's own feature families and wording, and the Threads-only features taken out. Earlier history: Renamed for Threads: packages app.morphe.patches.threads and app.morphe.extension.hushthreads, Threads' names, targets and signers in place of Facebook's, and Facebook-only features taken out."
-    },
-    {
-      "paths": [
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/SettingsBackup.java"
       ],
       "origin": "ported",
@@ -99,10 +85,18 @@
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/ChoiceCards.java",
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/DialogChoices.java",
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/FamilyNames.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/AboutPage.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/FeedPage.java",
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/HushPinterestPreferenceFragment.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/InterfacePage.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/LinksPage.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/PausePage.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/PinActionsPage.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/PrivacyPage.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/SettingsRows.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/UpdatesPage.java",
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/NoCookies.java",
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/PatchFamily.java",
-        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/QuickSetupKeys.java",
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/ReleaseCheck.java",
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/ReleaseTransport.java",
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/ReportProblemForm.java",
@@ -132,6 +126,7 @@
     },
     {
       "paths": [
+        "extensions/shared/library/src/main/java/app/hushpinterest/extension/shared/L10nTable.java",
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/ads/**",
         "patches/src/main/kotlin/app/morphe/patches/pinterest/ads/**",
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/privacy/**",
@@ -164,8 +159,12 @@
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/SeenPinsForPreference.java",
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/AiLabelPreference.java",
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/ImageSizeShowsPreference.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/BoardCoverDimmingPreference.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/OpeningBoardPreference.java",
         "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/SeenPinsLimitPreference.java",
-        "patches/src/main/kotlin/app/morphe/patches/pinterest/actions/**"
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/PinsAheadPreference.java",
+        "patches/src/main/kotlin/app/morphe/patches/pinterest/actions/**",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/Sketches.java"
       ],
       "origin": "original",
       "upstream": "https://github.com/SysAdminDoc/HushPinterest",
@@ -244,6 +243,84 @@
       "via": [],
       "license": "GPL-3.0-only",
       "changes": "Unchanged apart from the package, app.morphe.patches.pinterest.shared. Powers, roots, atan2, a finite check and fixed decimals built from StrictMath.exp, StrictMath.log, comparisons and arithmetic, for patch code that runs in Morphe Manager's 32-bit ARM JVM, whose interpreter gets java.lang.Math's pow, sqrt, abs(double) and the rest wrong. The custom splash logo's size math goes through it."
+    },
+    {
+      "paths": [
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/CategoryGrid.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/CategoryStrip.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/CategoryTiles.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/DescriptionInfo.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/HelpSheet.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/PageHero.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/PinterestSees.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "commit": "b23e5e62218c5a4745113bc2ee5a3cc38732dbac",
+      "via": [
+        "https://github.com/SysAdminDoc/HushGram"
+      ],
+      "license": "GPL-3.0-only",
+      "changes": "The settings look HushGram's settings screen set for every Hush app, as HushThreads carries it: the category tiles, the main page's grid of category cards and the red ! beside a switch that changes what the app tells Pinterest. Renamed for Pinterest: package app.hushpinterest.extension.pinterest.settings and the hushpinterest_ extra. Pinterest's own sections in the tile color, glyph and group maps in place of Threads', MetaSees renamed PinterestSees with the four switches that change what the app tells Pinterest, and its line reads \"Pinterest can see this.\". On a category's page, the hero card at the top, the chips that move between the pages, and the ? that keeps a switch's description in a sheet."
+    },
+    {
+      "paths": [
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/HeaderColumn.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "commit": "b23e5e62218c5a4745113bc2ee5a3cc38732dbac",
+      "via": [
+        "https://github.com/SysAdminDoc/Hushfacebook",
+        "https://github.com/SysAdminDoc/HushGram",
+        "https://github.com/SysAdminDoc/hushfeed",
+        "https://github.com/andrewliang25/morphe-patches",
+        "https://github.com/SapitoSucio/FroggoMorphePatches"
+      ],
+      "license": "GPL-3.0-only",
+      "changes": "The column that holds the settings bar, the header, the notice and the search over the list, and slides the header up under the bar as the list scrolls, as HushThreads carries it from Hushfacebook. Renamed for Pinterest: package app.hushpinterest.extension.pinterest.settings."
+    },
+    {
+      "paths": [
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/SettingsHeader.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "commit": "b23e5e62218c5a4745113bc2ee5a3cc38732dbac",
+      "via": [
+        "https://github.com/SysAdminDoc/Hushfacebook",
+        "https://github.com/SysAdminDoc/HushGram"
+      ],
+      "license": "GPL-3.0-only",
+      "changes": "HushGram's settings header as HushThreads carries it: the logo at the start with the name and the version line beside it. Here the logo is HushPinterest's own from the drawable the settings patch adds, the name is plain text in the title color, and the version line names Pinterest."
+    },
+    {
+      "paths": [
+        "patches/src/main/kotlin/app/morphe/patches/pinterest/misc/settings/SettingsLogo.kt"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "commit": "b23e5e62218c5a4745113bc2ee5a3cc38732dbac",
+      "via": [
+        "https://github.com/SysAdminDoc/Hushfacebook",
+        "https://github.com/SysAdminDoc/HushGram"
+      ],
+      "license": "GPL-3.0-only",
+      "changes": "HushThreads' settings logo patch, which came from Hushfacebook's and before that HushGram's app icon patch: the picture the patch carries goes into drawable-nodpi as hushpinterest_settings_logo, refused before any write when it's already there, by a resource patch the settings patch depends on. Renamed for Pinterest: package app.morphe.patches.pinterest.misc.settings and the hushpinterest_ names."
+    },
+    {
+      "paths": [
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/PicturePair.java",
+        "extensions/pinterest/src/main/java/app/hushpinterest/extension/pinterest/settings/SettingPictures.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "commit": "b23e5e62218c5a4745113bc2ee5a3cc38732dbac",
+      "via": [
+        "https://github.com/SysAdminDoc/HushGram"
+      ],
+      "license": "GPL-3.0-only",
+      "changes": "The help sheet's Off and On pictures of what a switch changes, which HushGram's settings screen set for every Hush app, as HushThreads carries them: two small phone screens drawn in the page's colors with the changed part in the accent, mirrored right to left, hidden when a sketch fails. Renamed for Pinterest: package app.hushpinterest.extension.pinterest.settings and the hushpinterest_ tag. Threads' post shape is gone and the pen draws outlines and lines; the sketches themselves are Pinterest's own."
     }
   ]
 }

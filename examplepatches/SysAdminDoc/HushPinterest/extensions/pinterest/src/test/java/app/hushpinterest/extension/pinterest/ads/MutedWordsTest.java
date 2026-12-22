@@ -52,6 +52,8 @@ public class MutedWordsTest {
     @Target(ElementType.FIELD)
     @interface Json {
         String value();
+
+        String[] alternate() default {};
     }
 
     static final class Pin {

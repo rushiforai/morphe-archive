@@ -319,7 +319,7 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
         Set<PatchFamily> build = PatchFamily.inThisBuild();
 
         if (build.contains(PatchFamily.HIDE_ADS) || build.contains(PatchFamily.HIDE_SUGGESTED_USERS)
-                || build.contains(PatchFamily.HIDE_INTEREST_PROMPTS)
+                || build.contains(PatchFamily.HIDE_INTEREST_PROMPTS) || build.contains(PatchFamily.HIDE_LIVE_CHATS)
                 || build.contains(PatchFamily.RETURN_REFRESH) || build.contains(PatchFamily.VIDEO_AUTOPLAY)
                 || build.contains(PatchFamily.VIDEO_LOOPING)
                 || build.contains(PatchFamily.MAX_IMAGE_QUALITY) || build.contains(PatchFamily.SWIPE_TO_SEARCH)) {
@@ -344,6 +344,12 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
                         L10n.t("Hide interest prompts"),
                         L10n.t("Takes away the cards that ask if you're interested in a post, or if search "
                                 + "results were relevant. Nothing is answered for you.")));
+            }
+            if (build.contains(PatchFamily.HIDE_LIVE_CHATS)) {
+                feed.addPreference(toggle(context, Settings.HIDE_LIVE_CHATS,
+                        L10n.t("Hide live chats"),
+                        L10n.t("Live Chats cards come out of your feed before Threads shows them, leaving "
+                                + "ordinary posts untouched.")));
             }
             if (build.contains(PatchFamily.RETURN_REFRESH)) {
                 feed.addPreference(toggle(context, Settings.BLOCK_RETURN_REFRESH,
@@ -1255,6 +1261,7 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
         else if (setting == Settings.HIDE_SEARCH_SUGGESTIONS) icon = SettingsIcons.SEARCH;
         else if (setting == Settings.HIDE_SUGGESTED_THREADS) icon = SettingsIcons.FEED;
         else if (setting == Settings.HIDE_INTEREST_PROMPTS) icon = SettingsIcons.HELP;
+        else if (setting == Settings.HIDE_LIVE_CHATS) icon = SettingsIcons.BLOCK;
         else if (setting == Settings.BLOCK_RETURN_REFRESH) icon = SettingsIcons.BOOKMARK;
         else if (setting == Settings.RETURN_REFRESH_NO_LIMIT) icon = SettingsIcons.CLOCK;
         else if (setting == Settings.DISABLE_VIDEO_AUTOPLAY || setting == Settings.DISABLE_VIDEO_LOOPING

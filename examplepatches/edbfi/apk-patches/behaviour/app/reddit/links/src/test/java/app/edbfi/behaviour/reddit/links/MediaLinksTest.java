@@ -33,4 +33,49 @@ public class MediaLinksTest {
         for (String url : kept) assertEquals(url, MediaLinks.unwrap(url));
         assertEquals(null, MediaLinks.unwrap(null));
     }
+
+    @Test
+    public void opensVideoPlayersAsTheirVideo() {
+        String video = "https://v.redd.it/38pfkygj7t8i1";
+        String[] players = {
+            "https://reddit.com/link/19ufld69v60sl/video/38pfkygj7t8i1/player",
+            "https://www.reddit.com/link/19ufld69v60sl/video/38pfkygj7t8i1/player/",
+            "http://old.reddit.com/link/1ypsg3x/video/38pfkygj7t8i1/player?utm_source=share",
+            "https://www.reddit.com/link/1ypsg3x/video/38pfkygj7t8i1/player#t=3",
+            "https://WWW.Reddit.com/link/1ypsg3x/video/38pfkygj7t8i1",
+        };
+        for (String url : players) assertEquals(url, video, MediaLinks.unwrap(url));
+    }
+
+    @Test
+    public void unwrapsRedditVideos() {
+        String video = "https://v.redd.it/38pfkygj7t8i1";
+        String[] wrapped = {
+            // Old Reddit's "Copy link", unencoded.
+            "https://reddit.com/media?url=https://v.redd.it/38pfkygj7t8i1/HLSPlaylist.m3u8",
+            "https://www.reddit.com/media?url=https%3A%2F%2Fv.redd.it%2F38pfkygj7t8i1%2FDASHPlaylist.mpd",
+            "https://www.reddit.com/media?url=https%3A%2F%2Fv.redd.it%2F38pfkygj7t8i1%2FHLSPlaylist.m3u8%3Fa%3D1%26v%3D1",
+            "https://www.reddit.com/media?url=https%3A%2F%2Fv.redd.it%2F38pfkygj7t8i1",
+            "https://www.reddit.com/media/?url=https%3A%2F%2FV.REDD.IT%2F38pfkygj7t8i1%2F",
+        };
+        for (String url : wrapped) assertEquals(url, video, MediaLinks.unwrap(url));
+    }
+
+    @Test
+    public void leavesOtherVideoLinks() {
+        String[] kept = {
+            "https://example.com/link/19ufld69v60sl/video/38pfkygj7t8i1/player",
+            "https://www.reddit.com/r/pics/link/19ufld69v60sl/video/38pfkygj7t8i1/player",
+            "https://www.reddit.com/link/19ufld69v60sl/video/38pfkygj7t8i1/player/extra",
+            "https://www.reddit.com/link/19ufld69v60sl/video//player",
+            "https://www.reddit.com/link/19ufld69v60sl/image/38pfkygj7t8i1",
+            "https://www.reddit.com/link/../video/38pfkygj7t8i1/player",
+            "https://www.reddit.com/media?url=http%3A%2F%2Fv.redd.it%2F38pfkygj7t8i1",
+            "https://www.reddit.com/media?url=https%3A%2F%2Fv.redd.it%2F38pfkygj7t8i1%2FDASH_720.mp4",
+            "https://www.reddit.com/media?url=https%3A%2F%2Fv.redd.it.example.com%2F38pfkygj7t8i1",
+            "https://www.reddit.com/media?url=https%3A%2F%2Fv.redd.it%2F",
+            "https://v.redd.it/38pfkygj7t8i1",
+        };
+        for (String url : kept) assertEquals(url, MediaLinks.unwrap(url));
+    }
 }

@@ -22,6 +22,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import app.morphe.extension.hushthreads.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
@@ -96,7 +98,7 @@ public class LoadedRepliesTest {
         Settings.FILTER_COMMENTS.resetToDefault();
         CommentSettings.FILTER_COMMENT_PATTERNS.resetToDefault();
         LoadedReplies.clear();
-        CommentFilter.captureResponse(null);
+        CommentFilter.captureResponse(null, null);
         HookStatus.clear();
     }
 
@@ -141,6 +143,79 @@ public class LoadedRepliesTest {
                 LoadedReplies.forPost("100", 100, 0));
         assertEquals("- @alice: first\n  - @dave: under first", LoadedReplies.forPost("100", 2, 5));
         assertNull("nothing was loaded for this post", LoadedReplies.forPost("999", 100, 1));
+    }
+
+    private static void page(Object coordinator, String root, List<Thread> threads) {
+        CommentFilter.capture(threads, coordinator, ignored -> root);
+        CommentFilter.filter(threads);
+    }
+
+    @Test public void laterPagesWithoutARootReachBothExportLimitsInOrder() {
+        Settings.SAVE_POST_REPLIES.save(true);
+        Object screen = new Object();
+        List<Thread> rows = new ArrayList<>();
+        List<String> lines = new ArrayList<>();
+        for (int i = 1; i <= 110; i++) {
+            rows.add(reply(String.valueOf(1000 + i), "writer", "reply " + i));
+            lines.add("- @writer: reply " + i);
+        }
+
+        page(screen, "100_77", rows.subList(0, 8));
+        page(screen, null, rows.subList(7, 50));
+        page(screen, null, rows.subList(49, 110));
+
+        for (int limit : new int[] { 25, 100 }) {
+            assertEquals(String.join("\n", lines.subList(0, limit)), LoadedReplies.forPost("100", limit, 0));
+        }
+    }
+
+    @Test public void interleavedScreensKeepTheirOwnPagesEvenWhenTheyCompareEqual() throws Exception {
+        Settings.SAVE_POST_REPLIES.save(true);
+        Object first = new String("screen");
+        Object second = new String("screen");
+        List<Thread> firstPage = Collections.singletonList(reply("201", "alice", "first"));
+        ExecutorService otherParser = Executors.newSingleThreadExecutor();
+        try {
+            CommentFilter.capture(firstPage, first, ignored -> "100");
+            otherParser.submit(() -> page(second, "200", Collections.singletonList(reply("301", "bob", "second")))).get();
+            CommentFilter.filter(firstPage);
+
+            page(new String("screen"), null, Collections.singletonList(reply("401", "outsider", "unassociated")));
+            page(second, null, Collections.singletonList(reply("302", "dan", "second continued")));
+            otherParser.submit(() -> page(first, null, Collections.singletonList(reply("202", "eve", "first continued")))).get();
+        } finally {
+            otherParser.shutdownNow();
+        }
+        assertEquals("- @alice: first\n- @eve: first continued", LoadedReplies.forPost("100", 100, 0));
+        assertEquals("- @bob: second\n- @dan: second continued", LoadedReplies.forPost("200", 100, 0));
+    }
+
+    @Test public void aNewRootReplacesTheOldOneAndTurningExportsOffForgetsIt() {
+        Settings.SAVE_POST_REPLIES.save(true);
+        Object screen = new Object();
+        page(screen, "100", Collections.singletonList(reply("201", "alice", "first")));
+        page(screen, "200", Collections.singletonList(reply("301", "bob", "second")));
+        page(screen, null, Collections.singletonList(reply("302", "dan", "continued")));
+        assertEquals("- @alice: first", LoadedReplies.forPost("100", 100, 0));
+        assertEquals("- @bob: second\n- @dan: continued", LoadedReplies.forPost("200", 100, 0));
+
+        Settings.SAVE_POST_REPLIES.save(false);
+        page(screen, "300", Collections.singletonList(reply("401", "eve", "disabled")));
+        Settings.SAVE_POST_REPLIES.save(true);
+        page(screen, null, Collections.singletonList(reply("402", "fred", "no known root")));
+        assertNull(LoadedReplies.forPost("200", 100, 0));
+        assertNull(LoadedReplies.forPost("300", 100, 0));
+    }
+
+    @Test public void overlappingPageAddsAnInlineAnswerUnderItsOriginalReply() {
+        Settings.SAVE_POST_REPLIES.save(true);
+        Object screen = new Object();
+        page(screen, "100", Arrays.asList(reply("201", "alice", "first"), reply("202", "bob", "second")));
+        page(screen, null, Arrays.asList(
+                new Thread("201", new Post("201_9", "alice", "first edited"), new Post("203_9", "carol", "answer")),
+                reply("204", "dan", "third")));
+        assertEquals("- @alice: first edited\n  - @carol: answer\n- @bob: second\n- @dan: third",
+                LoadedReplies.forPost("100", 100, 1));
     }
 
     /** A reply's text, its caption when that says something else, and its link, a line each; a reply with no words is left out. */
@@ -215,7 +290,7 @@ public class LoadedRepliesTest {
         assertSame(replies, CommentFilter.filterAndKeep(replies, text));
         assertEquals("no answer was read before the list", 0, LoadedReplies.posts());
 
-        CommentFilter.capture("an answer", answer -> "100_77");
+        CommentFilter.capture("an answer", null, answer -> "100_77");
         assertSame(replies, CommentFilter.filterAndKeep(replies, text));
         assertEquals("with the filter off, every loaded reply is kept",
                 "- @alice: nice\n- @bob: cheap shoes at shopee.vn", LoadedReplies.forPost("100", 100, 1));
@@ -223,7 +298,7 @@ public class LoadedRepliesTest {
 
         Settings.FILTER_COMMENTS.save(true);
         CommentSettings.FILTER_COMMENT_PATTERNS.save("shopee.vn");
-        CommentFilter.capture("an answer", answer -> "100_77");
+        CommentFilter.capture("an answer", null, answer -> "100_77");
         assertEquals(Collections.singletonList(kept), CommentFilter.filterAndKeep(replies, text));
         assertEquals("- @alice: nice", LoadedReplies.forPost("100", 100, 1));
 
@@ -232,7 +307,7 @@ public class LoadedRepliesTest {
         assertEquals("the answer's post is used once", 0, LoadedReplies.posts());
 
         Settings.SAVE_POST_REPLIES.save(false);
-        CommentFilter.capture("an answer", answer -> "100_77");
+        CommentFilter.capture("an answer", null, answer -> "100_77");
         CommentFilter.filterAndKeep(replies, text);
         assertEquals(0, LoadedReplies.posts());
     }

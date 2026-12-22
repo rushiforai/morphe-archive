@@ -4,6 +4,9 @@
  */
 package app.morphe.patches.pinedrama.interaction.offlinevideos
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.pinedrama.misc.extension.sharedExtensionPatch
 import app.morphe.patches.pinedrama.misc.settings.SettingsStatusLoadFingerprint
@@ -110,7 +113,7 @@ val customOfflineVideosLimitPatch = bytecodePatch(
         // The download limit choices: an enum found by the constants it declares, whose custom
         // entry is built with the limit, the minutes and the size the extension overrides.
         val options = OfflineModeOptionEnumFingerprint.method
-        // The enum's own type, off the match. It was written here as LX/0HNR;, which is the
+        // The enum's own type, off the match. It was written here as LX/0HP0;, which is the
         // 46.2.3 name and nothing else.
         val optionEnum = options.definingClass
         val customEnumFieldWriteIndex = options.indexOfFirstInstructionOrThrow {

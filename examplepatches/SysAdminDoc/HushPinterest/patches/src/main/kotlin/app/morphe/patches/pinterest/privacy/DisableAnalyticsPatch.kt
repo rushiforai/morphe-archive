@@ -7,12 +7,14 @@
 package app.morphe.patches.pinterest.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
@@ -108,22 +110,22 @@ internal fun deactivateFirebaseAnalytics(document: Document) {
 }
 
 /** A dependency failure prevents the irreversible manifest edit from running. */
-internal val analyticsPreflightPatch = bytecodePatch {
+internal val analyticsPreflightPatch = patch {
     dependsOn(settingsPatch, pinterestExtensionPatch)
     execute { analyticsPlan() }
 }
 
-internal val disableFirebaseAnalyticsManifestPatch = resourcePatch {
+internal val disableFirebaseAnalyticsManifestPatch = patch {
     dependsOn(analyticsPreflightPatch)
     execute { document("AndroidManifest.xml").use(::deactivateFirebaseAnalytics) }
 }
 
 @Suppress("unused")
-val disableAnalyticsPatch = bytecodePatch(
+val disableAnalyticsPatch = patch(
     name = PATCH,
     description = "Stops Pinterest from sending usage reports, crash reports and ad-tracking data to outside " +
         "companies, and turns off Google's analytics inside the app. Good if you'd rather share less. On " +
-        "by default. Turn it off in HushPinterest settings > Privacy.",
+        "by default. Turn it off in HushPinterest settings > Privacy. Pinterest can see this one.",
     default = true,
 ) {
     category("Privacy")
@@ -134,7 +136,7 @@ val disableAnalyticsPatch = bytecodePatch(
         val plan = analyticsPlan()
         val owner = mutableClassDefBy(ANALYTICS)
         plan.wrappers.forEach { owner.methods.add(it.toMutable()) }
-        plan.edits.forEach { it.apply(this) }
+        plan.edits.forEach { it.apply() }
         enableCapability("analyticsUploads")
         enableCapability("analyticsTasks")
         enableStatus("disableAnalytics")
@@ -144,7 +146,7 @@ val disableAnalyticsPatch = bytecodePatch(
 private data class AnalyticsPlan(val wrappers: List<ImmutableMethod>, val edits: List<PrivacyMethodEdit>)
 
 /** All discovery and instruction assembly occurs on immutable input or detached method copies. */
-private fun BytecodePatchContext.analyticsPlan(): AnalyticsPlan {
+private fun analyticsPlan(): AnalyticsPlan {
     val status = classDefBy(SETTINGS_STATUS)
     for (name in listOf("disableAnalytics", "analyticsTasks", "analyticsUploads")) {
         val method = status.methods.singleOrNull { it.name == name && it.parameterTypes.isEmpty() && it.returnType == "Z" }
@@ -278,7 +280,7 @@ private fun Method.requireAnalyticsHookBody() {
 }
 
 /** Creates completed values with the vendor's own response types, so subscribers can clean up. */
-internal fun BytecodePatchContext.completedResponseFactories(services: List<Method>): Map<String, String> {
+internal fun completedResponseFactories(services: List<Method>): Map<String, String> {
     val factories = mutableMapOf<String, String>()
     val bodies = mutableMapOf<String, String>()
     for (service in services) {
@@ -558,7 +560,7 @@ private fun Method.strings(): List<String> = implementation?.instructions?.mapNo
         com.android.tools.smali.dexlib2.iface.reference.StringReference)?.string
 }.orEmpty()
 
-private fun BytecodePatchContext.requireConstructor(type: String, parameters: List<String>) {
+private fun requireConstructor(type: String, parameters: List<String>) {
     if (classDefBy(type).methods.none { method -> method.name == "<init>" &&
             AccessFlags.PUBLIC.isSet(method.accessFlags) && method.parameterTypes.map { it.toString() } == parameters }) {
         throw PatchException("$PATCH: $type has no public constructor for $parameters")
@@ -573,7 +575,7 @@ private fun uploadWrapper(original: MethodReference, name: String, blocked: Stri
         ANALYTICS, name, parameters.map { ImmutableMethodParameter(it, null, null) }, original.returnType,
         AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, MutableMethodImplementation(width + 2),
     ).toMutable().apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-static {}, $ANALYTICS->blockUpload()Z
@@ -591,7 +593,7 @@ private fun uploadWrapper(original: MethodReference, name: String, blocked: Stri
 }
 
 /** The scheduler owns a Runnable and the enum whose un-obfuscated labels identify startup tasks. */
-private fun BytecodePatchContext.analyticsTaskEdit(): PrivacyMethodEdit {
+private fun analyticsTaskEdit(): PrivacyMethodEdit {
     val enums = mutableListOf<String>()
     classDefForEach { owner ->
         if (owner.superclass == "Ljava/lang/Enum;" && owner.fields.any { it.name == "TAG_APPSFLYER_INIT" } &&
@@ -615,7 +617,7 @@ private fun BytecodePatchContext.analyticsTaskEdit(): PrivacyMethodEdit {
     val name = identity.substringAfter("->").substringBefore('(')
     val method = ImmutableMethod.of(classDefBy(owner).methods.single { it.name == name && it.parameterTypes.isEmpty() }).toMutable()
     method.requireLocals(PATCH, 1)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             iget-object v0, p0, $owner->$tag:$tagType
@@ -635,7 +637,7 @@ private data class EngageServiceCheck(val test: Int, val register: Int, val type
  * Every Engage call goes through one client method that reads the bound service and refuses with
  * Engage's own exception when it is missing. The hook sits between that read and its null test.
  */
-private fun BytecodePatchContext.engageGatewayEdit(): PrivacyMethodEdit {
+private fun engageGatewayEdit(): PrivacyMethodEdit {
     val clients = mutableListOf<ClassDef>()
     classDefForEach { owner ->
         if (owner.methods.any { it.name == "<clinit>" && ENGAGE_BIND in it.strings() }) clients += owner

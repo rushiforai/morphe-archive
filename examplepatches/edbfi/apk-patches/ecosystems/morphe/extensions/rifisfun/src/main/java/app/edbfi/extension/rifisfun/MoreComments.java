@@ -2,6 +2,8 @@
 package app.edbfi.extension.rifisfun;
 
 import android.util.Log;
+import app.edbfi.runtime.net.http.Http;
+import app.edbfi.runtime.reddit.api.RedditApi;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -46,10 +48,12 @@ public final class MoreComments {
         protected InputStream response(final RequestHook.Request request, InputStream body) throws Exception {
             app.edbfi.behaviour.reddit.api.MoreComments.Wanted wanted =
                     app.edbfi.behaviour.reddit.api.MoreComments.wanted(request.form);
-            JSONArray firstPage = new JSONArray(new String(Http.readAll(body), StandardCharsets.UTF_8));
+            byte[] page = Http.read(body, RedditApi.MAX_BYTES);
+            JSONArray firstPage = new JSONArray(new String(page, StandardCharsets.UTF_8));
             final Thread caller = Thread.currentThread();
             JSONObject answer = app.edbfi.behaviour.reddit.api.MoreComments.answer(wanted, origin(request.appUrl),
-                    null, firstPage, url -> page(request, url), caller::isInterrupted, pool(),
+                    null, firstPage, url -> page(request, url),
+                    () -> request.isCancelled() || caller.isInterrupted(), pool(),
                     app.edbfi.behaviour.reddit.api.MoreComments.ANSWER_DEADLINE_MS);
             return new ByteArrayInputStream(answer.toString().getBytes(StandardCharsets.UTF_8));
         }
@@ -89,8 +93,7 @@ public final class MoreComments {
         try {
             Http.Reply reply = request.get(url, app.edbfi.behaviour.reddit.api.MoreComments.PAGE_TIMEOUT_MS);
             if (reply.status != 200) Log.w(App.TAG, "Reddit returned " + reply.status + " for " + url);
-            return new app.edbfi.behaviour.reddit.api.MoreComments.Page(reply.status,
-                    reply.headers.get("X-Ratelimit-Remaining"), reply.headers.get("X-Ratelimit-Reset"), reply.body);
+            return RedditApi.commentPage(reply);
         } catch (IOException error) {
             Log.w(App.TAG, "Comment page failed: " + url, error);
             throw error;

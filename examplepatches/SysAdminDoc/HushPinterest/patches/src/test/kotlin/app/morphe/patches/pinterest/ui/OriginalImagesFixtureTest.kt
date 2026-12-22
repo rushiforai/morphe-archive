@@ -11,6 +11,8 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.TestPatchContext
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
 import com.android.tools.smali.dexlib2.Opcode
@@ -408,7 +410,7 @@ class OriginalImagesFixtureTest {
         }
     }
 
-    private fun patched(context: app.morphe.patcher.patch.BytecodePatchContext, method: Method) =
+    private fun patched(context: TestPatchContext, method: Method) =
         context.mutableClassDefBy(method.definingClass).methods.single {
             it.name == method.name && it.parameterTypes == method.parameterTypes && it.returnType == method.returnType
         }.implementation!!.instructions.toList()

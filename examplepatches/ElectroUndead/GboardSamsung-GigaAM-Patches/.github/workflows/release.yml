@@ -18,6 +18,14 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify release metadata (hard blocking gate)
+        run: python3 scripts/verify_release.py
+
       - name: Validate synced release metadata
         id: metadata
         shell: pwsh

@@ -5,10 +5,10 @@
     <string name="disable_sync_for_lemmy_bottom_sheet_description">Removes the Sync for Lemmy promotion that shows at every start.</string>
     <string name="fix_other_discussions">Fix Other discussions</string>
     <string name="fix_other_discussions_description">Fixes \"Other discussions\" failing to load, by searching Reddit for the link instead.</string>
-    <string name="use_user_endpoint">Use /user/ endpoint</string>
-    <string name="use_user_endpoint_description">Requests user profiles from /user/ instead of /u/. Not needed today: Reddit redirects /u/ to /user/, and the app follows the redirect.</string>
     <string name="fix_share_links">Fix /s/ links</string>
     <string name="fix_share_links_description">Opens Reddit share links (/s/) as the post they point to, from the app and from other apps.</string>
+    <string name="fix_media_links">Fix media links</string>
+    <string name="fix_media_links_description">Opens reddit.com/media links and Reddit\'s video player links as the image or video they show.</string>
     <string name="fix_view_more_comments">Fix View more comments</string>
     <string name="fix_view_more_comments_description">Fixes \"View more\" not loading further comments.</string>
     <string name="fix_post_thumbnails">Fix post thumbnails</string>

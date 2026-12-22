@@ -2,8 +2,7 @@
 
 **App:** MyDialog (`net.omobio.dialogsc`) · target **18.7.0**
 (versionCode 1130100232, minSdk 23, targetSdk 35) with 18.6.5 kept as the older
-layout target. The current compatibility entry uses the intentional `test.omobio.dialogsc`
-side-by-side package alias; the production fixture uses `net.omobio.dialogsc`.
+layout target. The compatibility entry targets the production package `net.omobio.dialogsc`.
 
 The app is React Native + Hermes with a native security stack. The current patches cover
 security/root/emulator checks, signature and SSL pinning, installer verification,

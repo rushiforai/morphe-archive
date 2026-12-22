@@ -116,7 +116,7 @@
   "about_installed": "安裝咗",
   "about_changelog_heading": "綜合變更記錄",
   "about_oss_heading": "開源歸因",
-  "about_oss_body": "建立喺形態修補程式（ GPL-3.0）上面。 Aurora X0R 設計系統係一個原創嘅100 % 非根用戶介面引擎。存儲庫： %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · GitHub 項目同發佈: %1$s",
   "lang_title": "語言同地區",
   "lang_subtitle": "%1$d 驗證語言 • 支援 RTL",
   "lang_search_hint": "搜尋語言、指令碼或程式碼 ...",

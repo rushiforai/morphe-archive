@@ -1,13 +1,14 @@
 package me.toidicakhia.patches.proxyman
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import me.toidicakhia.patches.shared.Constants.PROXYMAN_COMPATIBILITY
 import me.toidicakhia.patches.shared.bypassPairIpLicenseClient
 
 @Suppress("unused")
-val proxymanUnlockProPatch = bytecodePatch(name = "Unlock Pro",
+val proxymanUnlockProPatch = patch(name = "Unlock Pro",
     description = "Unlocks all Pro features and bypasses the PairIP license check.", default = true) {
     compatibleWith(PROXYMAN_COMPATIBILITY)
 

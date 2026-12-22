@@ -5,7 +5,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_VIDEO_TO_GIF
 
 private const val RETURN_UNIT = """
-    sget-object v0, Ldc/B;->a:Ldc/B;
+    sget-object v0, Lec/B;->a:Lec/B;
     return-object v0
 """
 
@@ -23,12 +23,12 @@ private const val RETURN_UNIT = """
  *
  * Split out of the former combined telemetry patch in 1.3.1.
  *
- * 1.3.2 crash fix: initToto does NOT return Unit — it returns an LBa/a result
+ * 1.3.2 crash fix: initToto does NOT return Unit — it returns an LCa/a result
  * object (two flags and a timestamp), and xa/j.invokeSuspend check-casts the
- * result to LBa/a. The 1.3.0/1.3.1 Unit return crashed the app at the splash
+ * result to LCa/a. The 1.3.0/1.3.1 Unit return crashed the app at the splash
  * screen with "ClassCastException: dc.B cannot be cast to Ba.a" (confirmed by
  * the on-device logcat crash buffer). initToto now returns the SDK's own
- * neutral result instance, the LBa/a$b singleton (built with 0L, false,
+ * neutral result instance, the LCa/a$b singleton (built with 0L, false,
  * false), which is the value the stock code itself produces for a skipped
  * cycle — xa/j reads its fields and takes the no-work path. The other three
  * methods genuinely return Unit (verified in their own bytecode and at their
@@ -45,12 +45,12 @@ val disableTotoPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_VIDEO_TO_GIF)
 
     execute {
-        // NOT a Unit return: initToto returns an LBa/a result and its caller
+        // NOT a Unit return: initToto returns an LCa/a result and its caller
         // check-casts it. Return the SDK's neutral singleton instance instead.
         TotoInitFingerprint.method.addInstructions(
             0,
             """
-                sget-object v0, LBa/a${'$'}b;->d:LBa/a${'$'}b;
+                sget-object v0, LCa/a${'$'}b;->d:LCa/a${'$'}b;
                 return-object v0
             """
         )

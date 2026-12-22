@@ -17,9 +17,11 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.music.interaction.downloads.emptyQueueContext
+import app.morphe.patches.music.interaction.downloads.installNativeQueueBatch
 import app.morphe.patches.music.interaction.downloads.installPureSongMenuLookup
 import app.morphe.patches.music.interaction.downloads.onlineQueueRequesterType
 import app.morphe.patches.music.interaction.downloads.resolveIsolatedQueueBatch
+import app.morphe.patches.music.interaction.downloads.resolveNativeQueueBatch
 import app.morphe.patches.music.interaction.jam.*
 import app.morphe.patches.music.interaction.playlisttracktap.CommandResolverFingerprint
 import app.morphe.util.cloneMutable
@@ -125,10 +127,13 @@ internal fun BytecodePatchContext.resolveSmartShuffleNative(): () -> Unit {
     }
     val executor = bridge("patch_jamExecutor").fields().single()
     val dispatcher = requestBridge.fields().single { it.definingClass == manager.type }
+    val queueRequest = Fingerprint(strings = listOf("music/get_queue")).classDef.type
     // Metadata only: a clone of the native lookup that sends an empty queue context and registers no reply observer.
-    val isolatedLookup = resolveIsolatedQueueBatch(dispatch.getMutableMethod(),
-        Fingerprint(strings = listOf("music/get_queue")).classDef.type, onlineQueueRequesterType(),
-        "smartIsolatedResolve")
+    val isolatedLookup = resolveIsolatedQueueBatch(dispatch.getMutableMethod(), queueRequest,
+        onlineQueueRequesterType(), "smartIsolatedResolve")
+    // The app's own Play next for a list: it sends the live queue context and keeps the one of the reply, so
+    // the server knows the rows and its later queue updates keep them.
+    val queueLookup = resolveNativeQueueBatch(dispatch.getMutableMethod(), queueRequest)
 
     // PlaybackStartDescriptor's semantic diagnostic orders video, playlist, index, videoIds.
     // Music 9.50 appends another `%s` to the format, so the diagnostic is matched by its prefix.
@@ -210,6 +215,15 @@ internal fun BytecodePatchContext.resolveSmartShuffleNative(): () -> Unit {
             ${emptyQueueContext("v3")}
             invoke-static {p2}, $NATIVE->isolatedResolve(Ljava/util/List;)V
             ${invokeKind(isolatedLookup.method)} {v1, v0, v2, p2, v3}, ${isolatedLookup.method}
+            move-result-object v0
+            return-object v0
+        """)
+        installNativeQueueBatch(queueLookup)
+        manager.addBridge("smartQueueResolve", listOf("[B", "Ljava/util/List;"),
+            "Ljava/util/concurrent/Future;", 7, body = proto.decode("p1", "v0") + """
+            iget-object v1, p0, $dispatcher
+            iget-object v2, p0, $executor
+            ${invokeKind(queueLookup)} {v1, v0, v2, p2}, $queueLookup
             move-result-object v0
             return-object v0
         """)

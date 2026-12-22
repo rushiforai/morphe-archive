@@ -102,8 +102,8 @@ import javax.tools.ToolProvider;
  * honours and which are not part of the Java API. They are looked up by name, and without them, or
  * without the compiler, nothing is merged.
  *
- * <p>The steps and their arguments are the CLI's own (desktop 2.7.0's PatchEngine, which calls
- * patcher 2.9.0's ApkMerger.mergeBundle, which calls ApkMerger.merge): the modules merged without
+ * <p>The steps and their arguments are the CLI's own (desktop 2.8.0's PatchEngine, which calls
+ * patcher 2.9.1's ApkMerger.mergeBundle, which calls ApkMerger.merge): the modules merged without
  * force, the manifests' split attributes taken out, the resources directory left as the splits
  * have it (2.8.2 no longer validates it), the manifest's own extractNativeLibs kept, and
  * ApkUtils.writeAlignedApk's alignment of 4 with 16384 for native libraries.

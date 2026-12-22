@@ -11,10 +11,7 @@ internal object Constants {
     const val RUNTIME_CLASS = "Lcom/topgboard/voicefirst/extension/VoiceFirstRuntime;"
 
     val TARGET_VERSIONS = listOf(
-        AppTarget(version = "18.8.3.1022711984-beta-arm64-v8a", isExperimental = false),
-        AppTarget(version = "18.8.3.1022711984-release-arm64-v8a", isExperimental = false),
-        AppTarget(version = "18.6.10.1002251336-release-arm64-v8a", isExperimental = true),
-        AppTarget(version = "18.6.3.1002251336-release-arm64-v8a", isExperimental = true),
+        AppTarget(version = "18.8.4.1022711984-beta-arm64-v8a", isExperimental = false),
     )
 
     val COMPATIBILITY_GBOARD = Compatibility(

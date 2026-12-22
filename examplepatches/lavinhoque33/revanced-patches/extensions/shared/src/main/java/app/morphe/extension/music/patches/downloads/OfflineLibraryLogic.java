@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-08.
  * Modified by lavinhoque33, 2026-11-10
  */
@@ -73,6 +74,23 @@ final class OfflineLibraryLogic {
         if (songs.isEmpty()) return null;
 
         return new SourceRow(songsId, title, songs.size(), songs.size(), songs.get(0).videoId(), null);
+    }
+
+    /**
+     * The row that opens the mixes made from the downloads: there while a downloaded song can play offline, with the
+     * cover of the first list that has one. It counts no songs, as a song of two lists would count twice.
+     */
+    @Nullable
+    static SourceRow mixesRow(String mixesId, String title, List<SourceRow> sources, @Nullable SourceRow noPlaylist) {
+        String cover = null;
+        for (SourceRow source : sources) {
+            if (source.availableCount() > 0 && source.coverVideoId() != null) {
+                cover = source.coverVideoId();
+                break;
+            }
+        }
+        if (cover == null && noPlaylist != null) cover = noPlaylist.coverVideoId();
+        return cover == null ? null : new SourceRow(mixesId, title, 0, 0, cover, null);
     }
 
     /** The artist and the duration of a song, whichever are known, joined by a dot. */

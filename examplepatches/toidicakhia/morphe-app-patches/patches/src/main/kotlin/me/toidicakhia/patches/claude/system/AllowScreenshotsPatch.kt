@@ -4,10 +4,11 @@
  */
 package me.toidicakhia.patches.claude.system
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.getFreeRegisterProvider
 import app.morphe.patcher.util.returnEarly
 import app.morphe.util.indexOfFirstInstructionOrThrow
@@ -58,7 +59,7 @@ private object ScreenCaptureDetectionInitFingerprint : Fingerprint(definingClass
     parameters = listOf("Lh56/j;"), returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR))
 
 @Suppress("unused")
-val claudeAllowScreenshotsPatch = bytecodePatch(
+val claudeAllowScreenshotsPatch = patch(
     name = "Allow screenshots",
     description = "Allows screenshots/screen recording and shows Claude in the " +
         "recents preview instead of blanking it with a secure window. Also stops " +

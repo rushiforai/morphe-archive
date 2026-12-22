@@ -380,6 +380,7 @@ public final class FeedTapPause {
         try {
             if (handler == null || media == null || state == null) return false;
             if (FeedHoldSpeed.middlePauses() && onMiddleThird(point)) return holdStill(handler, media, state);
+            if (FeedHoldSeek.pressed()) return true;
             if (!switchedOn()) return false;
             if (FeedHoldSpeed.holding()) {
                 heldFast = new WeakReference<>(state);

@@ -51,6 +51,7 @@ public class ActivityHistoryTest {
     @Before public void turnedOn() {
         app = RuntimeEnvironment.getApplication();
         HookStatus.clear();
+        ActivityHistory.forgetOpenedForTests();
         ActivityHistory.clear(app);
         ActivityHistory.nowForTests = now;
         Settings.LIKE_COMMENT_HISTORY.save(true);
@@ -58,6 +59,7 @@ public class ActivityHistoryTest {
 
     @After public void restore() {
         ActivityHistory.nowForTests = null;
+        ActivityHistory.forgetOpenedForTests();
         ActivityHistory.clear(app);
         Settings.LIKE_COMMENT_HISTORY.resetToDefault();
         PauseForTests.resume();
@@ -103,6 +105,76 @@ public class ActivityHistoryTest {
         assertFalse("nothing written", file().contains(ActivityHistory.ENTRIES));
         assertTrue(report(), report().contains(FamilyNames.LIKE_COMMENT_HISTORY));
         assertFalse(report(), report().contains("noted"));
+    }
+
+    /** The same pin as its own page loads it, which is the one time Pinterest says how you reacted to it. */
+    private static Map<String, Object> opened(String id, String title, Integer reaction) {
+        Map<String, Object> pin = pin(id, title);
+        pin.put("reaction_by_me", reaction);
+        return pin;
+    }
+
+    @Test public void aPinLikedBeforeTheSwitchWentOnJoinsTheEndOfTheListWhenItOpens() {
+        ActivityHistory.commentPosted("5151", "Nice");
+        ActivityHistory.pinOpened(opened("4242", "Blue kitchen", 1));
+        List<ActivityHistory.Entry> found = entries();
+        assertEquals(2, found.size());
+        ActivityHistory.Entry like = found.get(1);
+        assertEquals("nothing dates it, so it goes under what has a date", ActivityHistory.Kind.LIKE, like.kind);
+        assertEquals("4242", like.pinId);
+        assertEquals("Blue kitchen", like.title);
+        assertEquals(1, like.reaction);
+        assertEquals(0, like.time);
+
+        ActivityHistory.pinOpened(opened("4242", "Blue kitchen", 1));
+        assertEquals("opening it again listed it twice", 2, entries().size());
+
+        // Liking it again gives it a date and the top, as for any other pin.
+        later(5_000);
+        ActivityHistory.likeSent(pin("4242", null), "4242", 1);
+        found = entries();
+        assertEquals(2, found.size());
+        assertEquals("4242", found.get(0).pinId);
+        assertEquals(START + 5_000, found.get(0).time);
+        assertEquals("Blue kitchen", found.get(0).title);
+        assertTrue(report(), report().contains("earlier like noted 1"));
+    }
+
+    @Test public void aPinWithoutYourLikeOrWithTheListOffAddsNothingWhenItOpens() {
+        ActivityHistory.pinOpened(opened("1", null, 0));
+        ActivityHistory.pinOpened(opened("2", null, null));
+        ActivityHistory.pinOpened(pin("3", null));
+        ActivityHistory.pinOpened(opened("not a pin", null, 1));
+        ActivityHistory.pinOpened(null);
+        ActivityHistory.pinOpened(new Object());
+        assertTrue(entries().isEmpty());
+
+        Settings.LIKE_COMMENT_HISTORY.save(false);
+        Map<String, Object> liked = opened("4", null, 1);
+        ActivityHistory.pinOpened(liked);
+        assertTrue(entries().isEmpty());
+        // The page that's still open counts once the switch goes on.
+        Settings.LIKE_COMMENT_HISTORY.save(true);
+        ActivityHistory.pinOpened(liked);
+        assertEquals(1, entries().size());
+        assertFalse(report(), report().contains("threw"));
+    }
+
+    @Test public void aLikeTakenBackStaysOffWhileThePageStillHasTheOlderPin() {
+        ActivityHistory.likeSent(pin("4242", null), "4242", 1);
+        ActivityHistory.likeRemoved("4242");
+        ActivityHistory.pinOpened(opened("4242", null, 1));
+        assertTrue("the like came back", entries().isEmpty());
+        ActivityHistory.likeSent(pin("4242", null), "4242", 1);
+        assertEquals(1, entries().size());
+    }
+
+    @Test public void aFullListKeepsItsDatedEntriesOverAnEarlierLike() {
+        for (int i = 0; i < ActivityHistory.LIMIT; i++) ActivityHistory.commentPosted(String.valueOf(1000 + i), "Comment");
+        ActivityHistory.pinOpened(opened("4242", null, 1));
+        assertEquals(ActivityHistory.LIMIT, entries().size());
+        assertEquals("1000", entries().get(ActivityHistory.LIMIT - 1).pinId);
+        assertFalse(report(), report().contains("earlier like noted"));
     }
 
     @Test public void likesCommentsAndRepliesAreNotedNewestFirst() {
@@ -249,6 +321,20 @@ public class ActivityHistoryTest {
         assertEquals(ActivityHistory.Kind.COMMENT, photo.kind);
         assertNull(photo.text);
     }
+
+    /** The precompiled id check answers exactly as String.matches("[0-9]{1,30}") did. */
+    @Test public void aPinIdIsOneToThirtyAsciiDigits() {
+        String thirty = "123456789012345678901234567890";
+        String[] samples = {"0", "4242", thirty, thirty + "1", "", "12a", "-1", " 1", "1 ", "1\n", "+1",
+                new String(new char[] {ARABIC_INDIC_FOUR})};
+        for (String sample : samples) {
+            assertEquals(sample, sample.matches("[0-9]{1,30}"), ActivityHistory.validId(sample));
+        }
+        assertFalse(ActivityHistory.validId(null));
+    }
+
+    /** A digit outside ASCII, which [0-9] never matched. */
+    private static final char ARABIC_INDIC_FOUR = (char) 0x0664;
 
     @Test public void aLongCommentIsCutWithoutSplittingACharacter() {
         StringBuilder text = new StringBuilder();

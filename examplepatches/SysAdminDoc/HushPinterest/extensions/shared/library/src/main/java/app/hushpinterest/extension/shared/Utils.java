@@ -33,6 +33,8 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Color;
 import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PersistableBundle;
@@ -90,9 +92,9 @@ public class Utils {
     @SuppressLint("StaticFieldLeak")
     static volatile Context context;
 
-    private static String versionName;
+    private static volatile String versionName;
     private static volatile long versionCode = -1;
-    private static String applicationLabel;
+    private static volatile String applicationLabel;
     private static volatile String processName;
 
     @ColorInt
@@ -105,11 +107,15 @@ public class Utils {
 
     private static boolean appIsUsingBoldIcons;
 
-    // Cached Collator instance with its locale.
+    /**
+     * A Collator for the language it was made for, one per thread: a Collator keeps working state
+     * between calls and isn't safe to share between threads.
+     */
+    private static final ThreadLocal<Pair<Locale, Collator>> COLLATOR = new ThreadLocal<>();
+
+    /** The handler every post to the main thread goes through, made on first use. */
     @Nullable
-    private static Locale cachedCollatorLocale;
-    @Nullable
-    private static Collator cachedCollator;
+    private static volatile Handler mainHandler;
 
     private static final Pattern PUNCTUATION_PATTERN = Pattern.compile("\\p{P}+");
     private static final Pattern DIACRITICS_PATTERN = Pattern.compile("\\p{M}");
@@ -132,9 +138,10 @@ public class Utils {
     }
 
     private static PackageInfo getPackageInfo() throws PackageManager.NameNotFoundException {
-        final var packageName = Objects.requireNonNull(getContext()).getPackageName();
+        Context appContext = Objects.requireNonNull(getContext());
+        final var packageName = appContext.getPackageName();
 
-        PackageManager packageManager = context.getPackageManager();
+        PackageManager packageManager = appContext.getPackageManager();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             return packageManager.getPackageInfo(
                     packageName,
@@ -152,16 +159,18 @@ public class Utils {
      * @return The version name of the app, such as 20.13.41
      */
     public static String getAppVersionName() {
-        if (versionName == null) {
+        String name = versionName;
+        if (name == null) {
             try {
-                versionName = getPackageInfo().versionName;
+                name = getPackageInfo().versionName;
             } catch (Exception ex) {
                 Logger.printException(() -> "Failed to get package info", ex);
-                versionName = "Unknown";
+                name = "Unknown";
             }
+            versionName = name;
         }
 
-        return versionName;
+        return name;
     }
 
     /**
@@ -184,17 +193,20 @@ public class Utils {
     }
 
     public static String getApplicationName() {
-        if (applicationLabel == null) {
+        String label = applicationLabel;
+        if (label == null) {
             try {
+                Context appContext = Objects.requireNonNull(getContext());
                 ApplicationInfo applicationInfo = getPackageInfo().applicationInfo;
-                applicationLabel = (String) applicationInfo.loadLabel(context.getPackageManager());
+                label = (String) applicationInfo.loadLabel(appContext.getPackageManager());
             } catch (Exception ex) {
                 Logger.printException(() -> "Failed to get application name", ex);
-                applicationLabel = "Unknown";
+                label = "Unknown";
             }
+            applicationLabel = label;
         }
 
-        return applicationLabel;
+        return label;
     }
 
     /**
@@ -270,8 +282,10 @@ public class Utils {
     }
 
     /**
-     * General purpose pool for network calls and other background tasks.
-     * All tasks run at max thread priority.
+     * General purpose pool for network calls and other background tasks: three threads kept, up to
+     * six while the queue is full, an extra thread let go after ten idle seconds, and a queue of 32
+     * waiting tasks, past which a task is refused ({@link #runOnBackgroundThread} answers false).
+     * Threads are daemons at normal priority.
      */
     private static final ThreadPoolExecutor backgroundThreadPool = new ThreadPoolExecutor(
             3,
@@ -328,36 +342,17 @@ public class Utils {
         }
     }
 
-    /** Waits until background work submitted before this call has finished. */
+    /**
+     * Waits until background work submitted before this call has finished, along with anything that
+     * work submits in turn. Watches the count of tasks in flight rather than adding a task of its
+     * own, which the pool refuses once its queue is full.
+     */
     public static void awaitBackgroundTasksForTests() throws Exception {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
-        while (true) {
-            long remaining = deadline - System.nanoTime();
-            if (remaining <= 0) throw new TimeoutException("Background tasks did not finish");
-            backgroundThreadPool.submit(() -> { }).get(remaining, TimeUnit.NANOSECONDS);
-            if (backgroundTasksInFlight.get() == 0 && backgroundThreadPool.getQueue().isEmpty()) {
-                return;
-            }
+        while (backgroundTasksInFlight.get() != 0) {
+            if (deadline - System.nanoTime() <= 0) throw new TimeoutException("Background tasks did not finish");
+            Thread.sleep(2);
         }
-    }
-
-    /**
-     * Simulates a delay by doing meaningless calculations.
-     * Used for debugging to verify UI timeout logic.
-     */
-    @SuppressWarnings("UnusedReturnValue")
-    public static long doNothingForDuration(long amountOfTimeToWaste) {
-        final long timeCalculationStarted = System.currentTimeMillis();
-        Logger.printDebug(() -> "Artificially creating delay of: " + amountOfTimeToWaste + "ms");
-
-        long meaninglessValue = 0;
-        while (System.currentTimeMillis() - timeCalculationStarted < amountOfTimeToWaste) {
-            // Could do a thread sleep, but that will trigger an exception if the thread is interrupted.
-            meaninglessValue += Long.numberOfLeadingZeros((long) Math.exp(Math.random()));
-        }
-        // Return the value, otherwise the compiler or VM might optimize and remove the meaningless time wasting work,
-        // leaving an empty loop that hammers on the System.currentTimeMillis native call.
-        return meaninglessValue;
     }
 
     public static boolean containsAny(String value, String... targets) {
@@ -863,7 +858,21 @@ public class Utils {
      * Automatically logs any exceptions the runnable throws.
      */
     public static void runOnMainThreadDelayed(Runnable runnable, long delayMillis) {
-        new Handler(Looper.getMainLooper()).postDelayed(() -> runAndLogFailure(runnable), delayMillis);
+        mainHandler().postDelayed(() -> runAndLogFailure(runnable), delayMillis);
+    }
+
+    /**
+     * The one handler posts to the main thread go through, rather than a new one per post. Made
+     * again only if the main looper is a different one, which only a test sandbox does.
+     */
+    static Handler mainHandler() {
+        Looper main = Looper.getMainLooper();
+        Handler handler = mainHandler;
+        if (handler == null || handler.getLooper() != main) {
+            handler = new Handler(main);
+            mainHandler = handler;
+        }
+        return handler;
     }
 
     /**
@@ -949,21 +958,24 @@ public class Utils {
      * <code>android.permission.ACCESS_NETWORK_STATE</code>,
      * otherwise the app will crash if this method is used.
      */
-    @SuppressWarnings({"MissingPermission", "deprecation"})
+    @SuppressWarnings("MissingPermission")
     public static NetworkType getNetworkType() {
         Context networkContext = getContext();
         if (networkContext == null) {
             return NetworkType.NONE;
         }
-        ConnectivityManager cm = (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
-        var networkInfo = cm.getActiveNetworkInfo();
-
-        if (networkInfo == null || !networkInfo.isConnected()) {
+        ConnectivityManager cm = (ConnectivityManager) networkContext.getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null) {
             return NetworkType.NONE;
         }
-        var type = networkInfo.getType();
-        return (type == ConnectivityManager.TYPE_MOBILE)
-                || (type == ConnectivityManager.TYPE_BLUETOOTH) ? NetworkType.MOBILE : NetworkType.OTHER;
+        // The default network is there only once it's connected.
+        Network network = cm.getActiveNetwork();
+        NetworkCapabilities capabilities = network == null ? null : cm.getNetworkCapabilities(network);
+        if (capabilities == null) {
+            return NetworkType.NONE;
+        }
+        return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+                || capabilities.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH) ? NetworkType.MOBILE : NetworkType.OTHER;
     }
 
     /**
@@ -1216,18 +1228,21 @@ public class Utils {
     }
 
     /**
-     * Returns a cached Collator for the current locale, or creates a new one if locale changed.
+     * Returns this thread's cached Collator for the current locale, or creates a new one if the
+     * locale changed or this thread has none yet.
      */
-    private static Collator getCollator() {
+    static Collator getCollator() {
         Locale currentLocale = BaseSettings.MORPHE_LANGUAGE.get().getLocale();
 
-        if (cachedCollator == null || !currentLocale.equals(cachedCollatorLocale)) {
-            cachedCollatorLocale = currentLocale;
-            cachedCollator = Collator.getInstance(currentLocale);
-            cachedCollator.setStrength(Collator.SECONDARY); // Case-insensitive, diacritic-insensitive.
+        Pair<Locale, Collator> cached = COLLATOR.get();
+        if (cached == null || !currentLocale.equals(cached.first)) {
+            Collator collator = Collator.getInstance(currentLocale);
+            collator.setStrength(Collator.SECONDARY); // Case-insensitive, diacritic-insensitive.
+            cached = new Pair<>(currentLocale, collator);
+            COLLATOR.set(cached);
         }
 
-        return cachedCollator;
+        return cached.second;
     }
 
     /**

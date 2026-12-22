@@ -191,6 +191,66 @@ public class ClearLogBufferPreferenceTest {
         return preference;
     }
 
+    @Test public void theBufferKeepsItsCountThroughAppendEvictClearAndUndo() {
+        char[] filler = new char[1000];
+        java.util.Arrays.fill(filler, 'x');
+        String body = new String(filler);
+        // About a thousand characters each, so the 250,000-character bound evicts the oldest.
+        for (int i = 0; i < 300; i++) {
+            LogBufferManager.appendEvent(DiagnosticCategory.OTHER, "Bound", "INFO", "#" + i + "#" + body);
+        }
+        int[] counts = assertCountsAgree();
+        assertTrue("kept " + counts[0], counts[0] > 200 && counts[0] < 300);
+        String kept = LogBufferManager.snapshotForCrash(Integer.MAX_VALUE);
+        assertFalse(kept.contains("#0#"));
+        assertTrue(kept.contains("#299#"));
+
+        // Short events, thousands of them: the count still matches the deque after every eviction.
+        for (int i = 0; i < 7000; i++) {
+            LogBufferManager.appendEvent(DiagnosticCategory.OTHER, "B", "I", Integer.toString(i));
+        }
+        counts = assertCountsAgree();
+        assertTrue("kept " + counts[0], counts[0] > 1000 && counts[0] <= 7000);
+        kept = LogBufferManager.snapshotForCrash(Integer.MAX_VALUE);
+        assertFalse(kept.contains("#299#"));
+        assertTrue(kept.endsWith("| B | I | 6999"));
+        int beforeClear = counts[0];
+
+        LogBufferManager.clearLogBuffer();
+        counts = assertCountsAgree();
+        assertEquals(0, counts[0]);
+        assertEquals(0, counts[2]);
+
+        LogBufferManager.appendEvent(DiagnosticCategory.OTHER, "After", "INFO", "new one");
+        LogBufferManager.appendEvent(DiagnosticCategory.OTHER, "After", "INFO", "new two");
+        assertEquals(2, assertCountsAgree()[0]);
+
+        assertEquals(LogBufferManager.UndoResult.RESTORED, LogBufferManager.undoClear());
+        counts = assertCountsAgree();
+        // Everything cleared fits back with the two new ones only if the bound allows; the oldest go first.
+        assertTrue("kept " + counts[0], counts[0] <= beforeClear + 2 && counts[0] >= 2);
+        kept = LogBufferManager.snapshotForCrash(Integer.MAX_VALUE);
+        assertTrue(kept.endsWith("| After | INFO | new one\n" + lastLineOf(kept)));
+        assertTrue(lastLineOf(kept).endsWith("| After | INFO | new two"));
+        assertTrue(kept.contains("| B | I | 6999\n"));
+        assertFalse(LogBufferManager.canUndoClear());
+
+        LogBufferManager.appendEvent(DiagnosticCategory.OTHER, "B", "I", "after undo");
+        assertCountsAgree();
+    }
+
+    /** The kept count matches the deque, and the kept characters stay under the bound. */
+    private static int[] assertCountsAgree() {
+        int[] counts = LogBufferManager.bufferCountsForTests();
+        assertEquals("kept count against the deque", counts[1], counts[0]);
+        assertTrue("characters " + counts[2], counts[2] <= 250_000);
+        return counts;
+    }
+
+    private static String lastLineOf(String text) {
+        return text.substring(text.lastIndexOf('\n') + 1);
+    }
+
     private static void emptyEverythingAndDropUndo() {
         // The second empty clear replaces the first clear's snapshot with nothing.
         LogBufferManager.clearLogBuffer();

@@ -960,7 +960,10 @@ public class InboxQueryNativeTest {
         int calls, first, last;
         RuntimeException failure;
         List<?> models;
-        public void LJFF(List<?> models, Pair<Integer, Integer> positions) {
+        // PineDrama's helper, with its real names on 48.2.3 and 48.3.3: the (List, Pair) entry is
+        // LIZLLL and LJFF is an unrelated one-argument method.
+        public void LJFF(Object unrelated) { throw new AssertionError("the one-argument LJFF was called"); }
+        public void LIZLLL(List<?> models, Pair<Integer, Integer> positions) {
             calls++;
             if (failure != null) throw failure;
             this.models = models; first = positions.getFirst(); last = positions.getSecond();

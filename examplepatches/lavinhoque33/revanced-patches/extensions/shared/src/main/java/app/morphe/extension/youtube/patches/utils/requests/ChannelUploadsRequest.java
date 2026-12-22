@@ -4,6 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  * Modified by lavinhoque33, 2026-10-24: adapted to the RVX extension classes.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches.utils.requests;
@@ -392,7 +393,7 @@ public final class ChannelUploadsRequest {
     /**
      * Lower case words without accents, so a search matches titles written with or without them.
      */
-    private static List<String> normalizedWords(String text) {
+    static List<String> normalizedWords(String text) {
         List<String> words = new ArrayList<>();
         for (String word : normalize(text).split("\\s+")) {
             if (!word.isEmpty()) {
@@ -413,7 +414,7 @@ public final class ChannelUploadsRequest {
         return matches(text, normalizedWords(query));
     }
 
-    private static boolean matches(String text, List<String> queryWords) {
+    static boolean matches(String text, List<String> queryWords) {
         if (queryWords.isEmpty()) {
             return false;
         }

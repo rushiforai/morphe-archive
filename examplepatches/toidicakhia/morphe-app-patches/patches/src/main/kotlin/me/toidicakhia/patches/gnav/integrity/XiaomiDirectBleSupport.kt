@@ -1,10 +1,10 @@
 package me.toidicakhia.patches.gnav.integrity
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -43,7 +43,7 @@ internal data class XiaomiDirectBleSymbols(val directTransportType: String, val 
     val activeLookupMethodName: String, val pairingProfileType: String, val pairingProfileAddressFieldName: String,
     val settingsStateType: String, val settingsDeviceAddressFieldName: String, val settingsDeviceIdFieldName: String)
 
-internal fun BytecodePatchContext.resolveXiaomiDirectBleSymbols(): XiaomiDirectBleSymbols =
+internal fun resolveXiaomiDirectBleSymbols(): XiaomiDirectBleSymbols =
     resolveXiaomiDirectBleSymbolsFromClasses(directTransportClass = XiaomiDirectTransportFingerprint.classDef,
         directBleConfigClass = XiaomiDirectBleConfigFingerprint.classDef,
         velaConfigClass = XiaomiVelaConfigFingerprint.classDef,
@@ -380,7 +380,7 @@ internal fun patchXiaomiDirectBleTransport(method: MutableMethod, symbols: Xiaom
         "invoke-virtual {v$destReg, v$addrReg}, $storeType->${symbols.lookupProfileMethodName}(Ljava/lang/String;)$profileType",
     )
     method.replaceInstruction(fallbackIdx + 3, "move-result-object v$destReg")
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         fallbackIdx + 4,
         """
             if-eqz v$destReg, :fallback_xms
@@ -519,7 +519,7 @@ internal data class XiaomiDirectLifecycleSymbols(val transportInterfaceType: Str
     val sessionCollectorType: String, val launchWatchCoroutineType: String,
     val launchWatchCoroutineInitRef: String, val launchWatchCoroutineCaseByte: Int)
 
-internal fun BytecodePatchContext.resolveXiaomiDirectLifecycleSymbols(
+internal fun resolveXiaomiDirectLifecycleSymbols(
     symbols: XiaomiDirectBleSymbols,
 ): XiaomiDirectLifecycleSymbols {
     val directClass = classDefBy(symbols.directTransportType)
@@ -705,7 +705,7 @@ internal fun BytecodePatchContext.resolveXiaomiDirectLifecycleSymbols(
 
 private data class SwitchSite(val switchAddr: Int, val payloadTargetAddr: Int, val readsByteField: Boolean)
 
-private fun BytecodePatchContext.resolveMainActivityLaunchCoroutine(transportInterfaceType: String,
+private fun resolveMainActivityLaunchCoroutine(transportInterfaceType: String,
     launchWearMethodName: String): Triple<String, String, Int> {
     val matches = mutableListOf<Triple<String, String, Int>>()
 
@@ -856,24 +856,18 @@ internal fun patchXiaomiDirectWatchAppStatus(method: MutableMethod): Boolean {
             ((insns[idx] as? ReferenceInstruction)?.reference as? StringReference)?.string == "WATCH_APP_MISSING"
     } ?: throw PatchException("Expected single 'WATCH_APP_MISSING' string in ${method.definingClass}->${method.name}")
 
-    if (missingStrIdx + 2 >= insns.size || insns[missingStrIdx + 1].opcode != Opcode.RETURN_OBJECT) {
+    if (missingStrIdx + 1 >= insns.size || insns[missingStrIdx + 1].opcode != Opcode.RETURN_OBJECT) {
         throw PatchException("Unexpected instruction layout after 'WATCH_APP_MISSING' in ${method.definingClass}->${method.name}")
     }
-    val fallbackStartIdx = missingStrIdx + 2
-    val fallbackInsn = insns[fallbackStartIdx]
-    val fallbackString = if (fallbackInsn.opcode == Opcode.CONST_STRING || fallbackInsn.opcode == Opcode.CONST_STRING_JUMBO) {
-        ((fallbackInsn as? ReferenceInstruction)?.reference as? StringReference)?.string
-    } else {
-        null
+    val unverifiedStrIdx = ((missingStrIdx + 2)..insns.lastIndex).singleOrNull { idx ->
+        (insns[idx].opcode == Opcode.CONST_STRING || insns[idx].opcode == Opcode.CONST_STRING_JUMBO) &&
+            ((insns[idx] as? ReferenceInstruction)?.reference as? StringReference)?.string == "WATCH_APP_UNVERIFIED"
+    } ?: throw PatchException("Expected single 'WATCH_APP_UNVERIFIED' string after 'WATCH_APP_MISSING' in ${method.definingClass}->${method.name}")
+    if (unverifiedStrIdx + 1 >= insns.size || insns[unverifiedStrIdx + 1].opcode != Opcode.RETURN_OBJECT) {
+        throw PatchException("Unexpected instruction layout after 'WATCH_APP_UNVERIFIED' in ${method.definingClass}->${method.name}")
     }
-    if (fallbackString != "WATCH_APP_UNVERIFIED") {
-        throw PatchException(
-            "Expected 'WATCH_APP_UNVERIFIED' string at index $fallbackStartIdx after 'WATCH_APP_MISSING' in ${method.definingClass}->${method.name}, found ${fallbackString ?: fallbackInsn.opcode}",
-        )
-    }
-    val reg = (insns[missingStrIdx] as OneRegisterInstruction).registerA
-    method.replaceInstruction(fallbackStartIdx, "const-string v$reg, \"WATCH_APP_INSTALLED\"")
-    method.addInstruction(fallbackStartIdx + 1, "return-object v$reg")
+    val reg = (insns[unverifiedStrIdx] as OneRegisterInstruction).registerA
+    method.replaceInstruction(unverifiedStrIdx, "const-string v$reg, \"WATCH_APP_INSTALLED\"")
     return true
 }
 
@@ -964,7 +958,7 @@ internal fun patchXiaomiDirectLaunchOnTestConnection(method: MutableMethod,
     val rCoroutine = freeRegs[2]
     val rConst = freeRegs[3]
 
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         callHelloIdx,
         """
             invoke-virtual {v$mainActivityReg}, ${formatMethodRef(getTransportRef)}

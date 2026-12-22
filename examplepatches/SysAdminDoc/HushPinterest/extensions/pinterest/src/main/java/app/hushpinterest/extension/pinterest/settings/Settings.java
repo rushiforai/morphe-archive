@@ -219,6 +219,9 @@ public class Settings extends BaseSettings {
     /** Arrows in View's full-screen picture to the pins before and after it in the grid (#48). Starts off. */
     public static final BooleanSetting VIEWER_ARROWS =
             new BooleanSetting("hushpinterest_viewer_arrows", FALSE);
+    /** Copy in the long-press menu (#72): the pin's full-size picture on the clipboard. Starts off. */
+    public static final BooleanSetting LONG_PRESS_COPY =
+            new BooleanSetting("hushpinterest_long_press_copy", FALSE);
     /** The round long-press menu stays open after a lift on no button, so a button can be tapped (#48). Starts off. */
     public static final BooleanSetting LONG_PRESS_STAYS =
             new BooleanSetting("hushpinterest_long_press_menu_stays", FALSE);
@@ -232,6 +235,12 @@ public class Settings extends BaseSettings {
     /** The button that sends straight to WhatsApp or the app last shared with (#35). */
     public static final BooleanSetting LONG_PRESS_HIDE_SEND_APP =
             new BooleanSetting("hushpinterest_long_press_hide_send_app", FALSE);
+    /** Pinterest's See more and See less buttons in the long-press menu, one experiment for both (#69). */
+    public static final BooleanSetting LONG_PRESS_HIDE_SEE_MORE =
+            new BooleanSetting("hushpinterest_long_press_hide_see_more", FALSE);
+    /** The long-press menu as Pinterest's list of buttons instead of the round menu (#69). */
+    public static final BooleanSetting LONG_PRESS_LIST =
+            new BooleanSetting("hushpinterest_long_press_list", FALSE);
     public static final BooleanSetting EXTERNAL_BROWSER =
             new BooleanSetting("hushpinterest_external_browser", FALSE);
     public static final BooleanSetting SYSTEM_SHARE =
@@ -393,6 +402,15 @@ public class Settings extends BaseSettings {
     /** #48: volume down and up move a pin page, or View, to the next and previous pin. Starts off. */
     public static final BooleanSetting VOLUME_KEYS_CHANGE_PINS =
             new BooleanSetting("hushpinterest_volume_keys_change_pins", FALSE);
+    /** #67: a pin page keeps more pins ready on each side, so quick swipes don't wait. Starts off. */
+    public static final BooleanSetting LOAD_PINS_AHEAD =
+            new BooleanSetting("hushpinterest_load_pins_ahead", FALSE);
+    /** #67: pins open with their neighbors for accounts Pinterest opens them alone for. Starts off. */
+    public static final BooleanSetting SWIPE_BETWEEN_PINS =
+            new BooleanSetting("hushpinterest_swipe_between_pins", FALSE);
+    /** #48: a button on a pin page that shows its picture full screen, moving through the page's pins. Starts off. */
+    public static final BooleanSetting PIN_PAGE_FULL_SCREEN =
+            new BooleanSetting("hushpinterest_pin_page_full_screen", FALSE);
     /** #48: someone else's profile photo opens full size when tapped, kept behind an experiment. */
     public static final BooleanSetting FULL_SIZE_PROFILE_PHOTOS =
             new BooleanSetting("hushpinterest_full_size_profile_photos", FALSE);
@@ -409,6 +427,9 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushpinterest_let_screen_sleep", FALSE);
     public static final BooleanSetting CUSTOM_SAVE_SOUND =
             new BooleanSetting("hushpinterest_custom_save_sound", FALSE);
+    /** The click heard as a pin is saved, on a Save button or in the Save to sheet, is off (#67). */
+    public static final BooleanSetting SILENT_SAVE_TAPS =
+            new BooleanSetting("hushpinterest_silent_save_taps", FALSE);
     /**
      * The logo picked when patching on the screen Android shows while Pinterest starts, on Android
      * 13 and newer ({@link app.hushpinterest.extension.pinterest.ui.SplashLogo}). Android keeps the

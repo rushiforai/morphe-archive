@@ -1,7 +1,8 @@
 package me.toidicakhia.patches.shared
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.returnEarly
 
@@ -28,7 +29,7 @@ internal object PairIpPerformLocalInstallerCheckFingerprint : Fingerprint(defini
  * `isLocalCheckPassed` / `performLocalInstallerCheck`) so repacked APKs
  * start without Play signature or installer checks.
  */
-internal fun BytecodePatchContext.bypassPairIpLicenseClient(requireAtLeastOne: Boolean = true,
+internal fun bypassPairIpLicenseClient(requireAtLeastOne: Boolean = true,
     includeLocalChecks: Boolean = false, minRequired: Int = 1) {
     var matched = listOf(PairIpCheckLicenseFingerprint,
         PairIpInitializeLicenseCheckFingerprint, PairIpConnectToLicensingServiceFingerprint).count { fingerprint ->

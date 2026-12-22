@@ -1774,6 +1774,12 @@ public final class NetflixRuntime {
      * Attaches a compact floating "⚙ X0R" quick-settings pill on the My Netflix tab screen
      * so users can open Netflix X0R toggles in 1 tap without digging into App Settings.
      */
+    private static volatile WeakReference<Activity> myNetflixHost = new WeakReference<>(null);
+
+    static void refreshMyNetflixPill() {
+        attachMyNetflixPill(myNetflixHost.get());
+    }
+
     public static void attachMyNetflixPill(final Activity activity) {
         if (activity == null) {
             return;
@@ -1796,7 +1802,13 @@ public final class NetflixRuntime {
                             return;
                         }
                         ViewGroup root = (ViewGroup) content;
-                        if (root.findViewWithTag("zaxor_my_netflix_pill") != null) {
+                        myNetflixHost = new WeakReference<>(activity);
+                        View existing = root.findViewWithTag("zaxor_my_netflix_pill");
+                        if (!NetflixSettings.showMyNetflixPill()) {
+                            if (existing != null) root.removeView(existing);
+                            return;
+                        }
+                        if (existing != null) {
                             return;
                         }
                         float d = activity.getResources().getDisplayMetrics().density;

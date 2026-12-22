@@ -28,7 +28,7 @@ val playerToolboxAndDownloadsPatch = patch(
     extendWith(EXTENSION_FILE)
 
     execute {
-        applyPlayerABLoop(true)
+        applyPlayerABLoop()
         markNetflixFeatureApplied(NetflixFeatureId.SCENE_BOOKMARKS)
         applyOfflineDownloadTweaks(multiChannelAudio = true, forceEnableOffline = true)
         applyDisableSmartDownloads()

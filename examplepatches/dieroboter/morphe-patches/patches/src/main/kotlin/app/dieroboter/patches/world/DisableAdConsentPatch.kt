@@ -47,11 +47,22 @@ val disableAdConsentPatch = bytecodePatch(
             (instructions[i] as? ReferenceInstruction)?.reference?.toString() ==
                 "Lcom/applovin/sdk/AppLovinTermsAndPrivacyPolicyFlowSettings;->setEnabled(Z)V"
         } ?: throw PatchException("setEnabled(Z) call not found in setupGAM")
-        val argRegister = (instructions[setEnabledIndex] as FiveRegisterInstruction).registerD
+        val callInsn = instructions[setEnabledIndex] as? FiveRegisterInstruction
+            ?: throw PatchException("setEnabled(Z) call is not a five-register invoke in setupGAM")
+        val argRegister = callInsn.registerD
+        // Stop at the first instruction that actually writes the argument
+        // register; an intervening non-const write must not be skipped over.
         val constIndex = (setEnabledIndex - 1 downTo 0).firstOrNull { i ->
-            instructions[i].opcode == Opcode.CONST_4 &&
-                (instructions[i] as OneRegisterInstruction).registerA == argRegister
-        } ?: throw PatchException("No const/4 feeding setEnabled(Z) in setupGAM")
+            val insn = instructions[i]
+            val regA = (insn as? OneRegisterInstruction)?.registerA
+            (insn.opcode.setsRegister() && regA == argRegister) ||
+                (insn.opcode.setsWideRegister() && regA != null && regA + 1 == argRegister)
+        } ?: throw PatchException("No instruction writing argument register for setEnabled(Z) in setupGAM")
+        if (instructions[constIndex].opcode != Opcode.CONST_4) {
+            throw PatchException(
+                "Expected const/4 feeding setEnabled(Z), found ${instructions[constIndex].opcode}"
+            )
+        }
         val literal = (instructions[constIndex] as NarrowLiteralInstruction).narrowLiteral
         if (literal != 1) {
             throw PatchException("Expected setEnabled(true) literal 1 in setupGAM, found $literal")

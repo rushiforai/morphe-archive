@@ -24,8 +24,11 @@ jobs:
           SOURCE_BRANCH: ${{ github.ref_name }}
           TARGET_BRANCH: main
         run: |
-          # Check if PR already exists (base=main, head=dev)
-          if gh pr list --base "$TARGET_BRANCH" --head "$SOURCE_BRANCH" --json number | jq -e '. | length > 0' >/dev/null; then
+          # A fork can also have a branch named dev. Only this repository's PR counts.
+          HAS_PR=$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" \
+            -f state=open -f base="$TARGET_BRANCH" -f head="$GITHUB_REPOSITORY_OWNER:$SOURCE_BRANCH" \
+            --jq 'any(.[]; .head.repo.id == .base.repo.id)')
+          if [ "$HAS_PR" = true ]; then
             echo "Pull request already exists."
             exit 0
           fi

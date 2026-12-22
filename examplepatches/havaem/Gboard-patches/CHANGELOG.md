@@ -1,3 +1,20 @@
+## [5.0.4-dev.2](https://github.com/havaem/Gboard-patches/compare/v5.0.4-dev.1...v5.0.4-dev.2) (2026-12-22)
+
+### ♻️ Improvements
+
+* **Gboard:** shorter descriptions on the settings pages and in the patch list, in English, Vietnamese and Traditional Chinese.
+* **Gboard / Text Expander:** **Remove accents** and **Wrap selected text** moved to their own **Selected text** section. In the shortcut dialog the app picker looks like a button, and the variable buttons are easier to tap.
+* **Gboard / Per-App Language:** **Forget all apps** asks before it clears the list.
+* **Gboard / Custom Stickers:** removed the **How to use** section. Packs that are hidden still say so in the list.
+
+## [5.0.4-dev.1](https://github.com/havaem/Gboard-patches/compare/v5.0.3...v5.0.4-dev.1) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **Gboard / Backup & Restore:** the clipboard suggestion shows above the keyboard again after importing **Gboard settings** from a Gboard personal data backup. (upstream)
+  * Exported Gboard settings no longer include the time of the last clipboard suggestion you tapped, so a backup can't hide clips you copy later.
+  * If clipboard suggestions are already missing, import a backup again with **Gboard settings** selected, then tap **Restart Gboard** on the result page. Older backups that still contain this time work too.
+
 ## [5.0.3](https://github.com/havaem/Gboard-patches/compare/v5.0.2...v5.0.3) (2026-12-14)
 
 ### ✨ New Features

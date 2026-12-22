@@ -332,6 +332,11 @@ public class PausedHooksTest {
                 () -> PostFooter.commentCount(5) == 0,
                 () -> !"5 likes".contentEquals(PostFooter.commentLikesDescription("5 likes")),
                 () -> replyDescriptionCleared(context)));
+        // The comment button's count under a post shows the post's notes instead (with Hide note
+        // counts off, since Hide note counts wins when both are on).
+        probes.put(Settings.ONE_NOTES_COUNT,
+                Collections.singletonList(() -> withoutSwitch(Settings.HIDE_NOTE_COUNTS,
+                        () -> !"5".equals(PostFooterForTests.commentTextWithNotes(467, "5")))));
         // The footer under a post leaves out a button. Each answer is kept until Tumblr restarts, so
         // each probe asks as a fresh start would.
         probes.put(Settings.HIDE_LIKE_BUTTON,
@@ -353,6 +358,8 @@ public class PausedHooksTest {
         probes.put(Settings.HIDE_REBLOGS, Collections.singletonList(TimelineItems::aPageLosesItsReblog));
         // A dashboard page with a reblog of your own comes back without it.
         probes.put(Settings.HIDE_OWN_REBLOGS, Collections.singletonList(TimelineItems::aPageLosesYourReblog));
+        // A dashboard page with an original post of your own comes back without it.
+        probes.put(Settings.HIDE_OWN_POSTS, Collections.singletonList(TimelineItems::aPageLosesYourOwnOriginalPost));
         // A dashboard page with a mutual's reblog of your post comes back without it.
         probes.put(Settings.HIDE_REBLOGS_OF_YOURS, Collections.singletonList(TimelineItems::aPageLosesAReblogOfYourPost));
         // A dashboard page with a post you'd already liked comes back without it.
@@ -452,8 +459,9 @@ public class PausedHooksTest {
             @Override public int hushPlayInPlace() { return 1; }
             @Override public void hushPausePlayback() { }
         }) != 0));
-        // Tumblr's 640 pick of an image becomes its listed 1280 copy.
+        // Tumblr's 640 pick of an image becomes its listed 1280 copy, and a feed GIF swaps to its still poster.
         probes.put(Settings.SHARPER_IMAGES, Collections.singletonList(PausedHooksTest::sharperPick));
+        probes.put(Settings.PAUSE_FEED_GIFS, Collections.singletonList(PausedHooksTest::pauseFeedGifPick));
         // A long post keeps its first rows above Tumblr's Read more row, and a long trail entry gets a cut.
         probes.put(Settings.COLLAPSE_LONG_POSTS, Arrays.asList(() -> LongPosts.post(new Object(), true, longRows()) != null,
                 PausedHooksTest::trailCut));
@@ -483,6 +491,13 @@ public class PausedHooksTest {
         dependency.save(true);
         try { return probe.changedTumblr(); }
         finally { dependency.save(saved); }
+    }
+
+    private static boolean withoutSwitch(BooleanSetting overrider, Probe probe) {
+        boolean saved = overrider.savedValue();
+        if (saved) overrider.save(false);
+        try { return probe.changedTumblr(); }
+        finally { if (saved) overrider.save(true); }
     }
 
     private static boolean caption(Context context, boolean gallery) {
@@ -527,6 +542,15 @@ public class PausedHooksTest {
     private static boolean sharperPick() {
         HushPhotoSize picked = photoSize(640, 960);
         return SharperImages.pick(Arrays.asList(photoSize(1280, 1920), picked), picked, 640) != picked;
+    }
+
+    private static boolean pauseFeedGifPick() {
+        HushPhotoSize picked = new HushPhotoSize() {
+            @Override public String getUrl() { return "https://64.media.tumblr.com/abc/s400x300/anim.gif"; }
+            @Override public int getWidth() { return 400; }
+            @Override public int getHeight() { return 300; }
+        };
+        return SharperImages.pick(Arrays.asList(photoSize(400, 300), picked), picked, 400) != picked;
     }
 
     /** Twenty paragraphs of about five lines each, a post of a couple of screens. */

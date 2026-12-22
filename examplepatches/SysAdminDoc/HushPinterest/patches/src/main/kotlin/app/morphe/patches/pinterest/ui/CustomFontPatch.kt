@@ -9,9 +9,10 @@
 package app.morphe.patches.pinterest.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.enableStatus
 import app.morphe.patches.pinterest.misc.extension.parameterRegisterNumber
@@ -82,7 +83,7 @@ internal class DefaultReads(val method: Method, val at: List<DefaultRead>)
  * Everything is found and checked before the first change.
  */
 @Suppress("unused")
-val customFontPatch = bytecodePatch(
+val customFontPatch = patch(
     name = CUSTOM_FONT_PATCH,
     description = "Shows Pinterest's text in a font file you pick, a .ttf or .otf, or in the phone's system font. " +
         "Icons keep their own look. Starts off. Pick one with Font file in HushPinterest settings > Interface, " +
@@ -117,7 +118,7 @@ val customFontPatch = bytecodePatch(
 }
 
 /** Throws unless the extension has the hook and the three stand-ins this patch sends Pinterest to. */
-private fun BytecodePatchContext.requireCustomFontExtension() {
+private fun requireCustomFontExtension() {
     val extension = classDefByOrNull(CUSTOM_FONT) ?: throw PatchException("$CUSTOM_FONT_PATCH: the extension has no $CUSTOM_FONT")
     fun publicStatic(flags: Int) = AccessFlags.PUBLIC.isSet(flags) && AccessFlags.STATIC.isSet(flags)
     extension.methods.singleOrNull {
@@ -135,7 +136,7 @@ private fun BytecodePatchContext.requireCustomFontExtension() {
  * shape. Its one return goes through the hook with the font's id, so that id has to still be in
  * its parameter's register there, and both registers have to fit a plain call.
  */
-internal fun BytecodePatchContext.fontLoader(): FontLoader {
+internal fun fontLoader(): FontLoader {
     val loaders = methodsWithString(FONT_RESOURCE).filter { it.isFontLoader() }
     val loader = loaders.singleOrNull()
         ?: throw PatchException("$CUSTOM_FONT_PATCH: this Pinterest build has ${loaders.size} ResourcesCompat font loaders, not 1")
@@ -165,7 +166,7 @@ internal fun Method.isFontLoader(): Boolean {
  * reads themselves have to move. The extension's own reads stay. Pinterest with none at all is
  * refused.
  */
-internal fun BytecodePatchContext.defaultReads(): List<DefaultReads> {
+internal fun defaultReads(): List<DefaultReads> {
     val fields = ANDROID_DEFAULTS.mapKeys { (name, _) -> "$TYPEFACE->$name:$TYPEFACE" }
     val found = mutableListOf<DefaultReads>()
     classDefForEach { classDef ->

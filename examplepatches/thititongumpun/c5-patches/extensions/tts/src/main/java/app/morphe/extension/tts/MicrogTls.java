@@ -13,7 +13,7 @@ import javax.net.ssl.SSLContext;
 /**
  * Google TTS voice downloads over MicroG-RE's Conscrypt (from fangkampanat/google-tts-microg).
  * Replaces Google TTS' Play services provider install. Does not change TLS trust policy.
- * Checks MicroG-RE's signer (same key for 7.2.1 and 7.4.0) instead of one APK's SHA-256.
+ * Checks MicroG-RE's signer (same key for 7.2.1 through 7.6.1) instead of one APK's SHA-256.
  */
 public final class MicrogTls {
     private static final String PACKAGE = "app.revanced.android.gms";
@@ -46,9 +46,16 @@ public final class MicrogTls {
                     .getMethod("insertProvider", Context.class).invoke(null, remote);
             Provider provider = Security.getProvider(PROVIDER);
             // microG catches initialization errors internally: a normal return is insufficient.
-            if (provider == null || !provider.getClass().getName()
-                    .startsWith("com.google.android.gms.org.conscrypt.")) {
-                throw new IOException("MicroG Conscrypt provider was not installed");
+            String microg = "MicroG-RE " + caller.getPackageManager().getPackageInfo(PACKAGE, 0).versionName;
+            if (provider == null) {
+                throw new IOException("MicroG Conscrypt provider was not installed: no " + PROVIDER
+                        + " provider after insertProvider (" + microg + ")");
+            }
+            String providerClass = provider.getClass().getName();
+            if (!providerClass.startsWith("com.google.android.gms.org.conscrypt.")) {
+                throw new IOException("MicroG Conscrypt provider was not installed: " + PROVIDER
+                        + " is " + providerClass + " from " + provider.getClass().getClassLoader()
+                        + " (" + microg + ")");
             }
             if (!PROVIDER.equals(SSLContext.getDefault().getProvider().getName())) {
                 throw new IOException("Default TLS context did not select MicroG Conscrypt");

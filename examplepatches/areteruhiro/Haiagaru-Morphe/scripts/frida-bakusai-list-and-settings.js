@@ -37,10 +37,10 @@ rpc.exports.test = mode => new Promise((resolve, reject) => Java.perform(() => {
                 Java.use(root + 'ResponseMultiSelection').add(menu, 0x4847382, '選択', null);
                 check(String(menu.findItem(0x4847382).getIcon().getClass().getName()) ===
                     'android.graphics.drawable.VectorDrawable', 'native menu item uses the vector');
-                const page = H.settingsCategory(activity, 'ADVANCED');
+                const page = H.settingsCategory(activity, 'EXTERNAL');
                 const login = find(page, '爆サイにログイン（Zauth）');
                 const toggle = find(page, '爆サイのCookieをブロックする');
-                check(login && toggle, 'both controls in Haiagaru network settings');
+                check(login && toggle, 'both controls in Haiagaru external board settings');
                 const prefsField = Gateway.class.getDeclaredField('prefs');
                 prefsField.setAccessible(true);
                 const prefs = Java.cast(prefsField.get(gateway), Java.use('android.content.SharedPreferences'));
@@ -59,6 +59,46 @@ rpc.exports.test = mode => new Promise((resolve, reject) => Java.perform(() => {
                     else prefs.edit().remove(key).commit();
                 }
                 if (mode === 'pacing-settings') {
+                    const form = Java.use(root + 'SettingsFormKt').settingsRows.overload('android.view.ViewGroup');
+                    const group = Java.use('android.widget.LinearLayout').$new(activity);
+                    Java.use(root + 'SiteBoardSettingsActivity').addBakusaiControls(activity, group);
+                    const bound = form.call(Java.use(root + 'SettingsFormKt'), group);
+                    const BoundSetting = Java.use(root + 'BoundSetting');
+                    const rows = new Map();
+                    for (let i = 0; i < bound.size(); i++) {
+                        const row = Java.cast(bound.get(i), BoundSetting);
+                        rows.set(String(row.getLabel()), row);
+                    }
+                    for (const [title, effect] of [
+                        ['爆サイのCookieをブロックする', '受信したCookieも保存しません'],
+                        ['爆サイのスレ一覧のタイムアウトを延長', '120秒'],
+                        ['爆サイのスレ本文のタイムアウトを延長', '1〜600秒'],
+                        ['爆サイで取得できたレスを読み込み中にプレビュー', 'NG判定前'],
+                        ['爆サイのスレ一覧の取得間隔を空ける', '一覧の間隔待ちを省きます'],
+                    ]) {
+                        check(rows.has(title) && String(rows.get(title).getDescription()).includes(effect),
+                            'effect is in the option summary: ' + title);
+                    }
+                    const timeout = Java.cast(rows.get('爆サイのスレ本文のタイムアウト（秒）').getControl(),
+                        Java.use('android.widget.EditText'));
+                    const extension = Java.cast(rows.get('爆サイのスレ本文のタイムアウトを延長').getControl(), Switch);
+                    const saved = prefs.getAll();
+                    const enableKey = 'extendBakusaiThreadTimeout';
+                    const timeoutKey = 'bakusaiThreadTimeoutSeconds';
+                    try {
+                        extension.setChecked(true);
+                        TextView.setText.overload('java.lang.CharSequence').call(timeout, '180');
+                        check(gateway.configuredBakusaiThreadTimeoutSeconds() === 180, 'body timeout persists');
+                        extension.setChecked(false);
+                        check(!timeout.isEnabled(), 'body timeout field is disabled with the option off');
+                    } finally {
+                        const editor = prefs.edit();
+                        if (saved.containsKey(enableKey)) editor.putBoolean(enableKey, String(saved.get(enableKey)) === 'true');
+                        else editor.remove(enableKey);
+                        if (saved.containsKey(timeoutKey)) editor.putInt(timeoutKey, Number(String(saved.get(timeoutKey))));
+                        else editor.remove(timeoutKey);
+                        editor.commit();
+                    }
                     const pace = Java.cast(find(page, '爆サイのスレ一覧の取得間隔を空ける'), Switch);
                     const EditText = Java.use('android.widget.EditText');
                     function findDelay(view) {
@@ -105,7 +145,7 @@ rpc.exports.test = mode => new Promise((resolve, reject) => Java.perform(() => {
     const showAt = Java.use('android.widget.PopupWindow').showAtLocation
         .overload('android.view.View', 'int', 'int', 'int');
     const dismiss = Java.use('android.widget.PopupWindow').dismiss.overload();
-    const upstream = Java.use(root + 'SiteBoardGateway$HttpTransport').get.overload('java.lang.String');
+    const upstream = Java.use(root + 'SiteBoardGateway$HttpTransport').get.overload('java.lang.String', root + 'BakusaiReadProgress');
     const send = Gateway.send.overload('java.net.Socket', 'int', 'java.lang.String', '[B');
     const result = { banner: null, dismissed: false, count: null };
     function unhook() { for (const method of [showAt, dismiss, upstream, send]) method.implementation = null; }
@@ -115,16 +155,16 @@ rpc.exports.test = mode => new Promise((resolve, reject) => Java.perform(() => {
     }
     showAt.implementation = function (anchor, gravity, x, y) {
         const text = label(this);
-        if (text.includes('ゆっくり読み込みしています')) result.banner = text;
+        if (text.includes('爆サイのスレ一覧')) result.banner = text;
         return showAt.call(this, anchor, gravity, x, y);
     };
     dismiss.implementation = function () {
-        if (label(this).includes('ゆっくり読み込みしています')) result.dismissed = true;
+        if (label(this).includes('爆サイのスレ一覧')) result.dismissed = true;
         return dismiss.call(this);
     };
-    upstream.implementation = function (url) {
+    upstream.implementation = function (url, progress) {
         if (String(url).includes('/ctgid=148/bid=1548/')) Java.use('java.lang.Thread').sleep(1800);
-        return upstream.call(this, url);
+        return upstream.call(this, url, progress);
     };
     send.implementation = function (socket, status, type, bytes) {
         if (status === 200 && String(type).includes('Shift_JIS')) {

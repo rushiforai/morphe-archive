@@ -28,161 +28,39 @@
 ## Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.14.1](https://github.com/HaiGH-Space/morphe-patches/releases/tag/v1.14.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**41 patches** across **20 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+### 📦 Patches List (v1.15.0)
 
-<table>
-  <thead>
-    <tr>
-      <th>#</th>
-      <th>App</th>
-      <th>Patches</th>
-      <th>Version</th>
-      <th width="260">Package</th>
-    </tr>
-  </thead>
-  <tbody>
-  <tr>
-    <td>1</td>
-    <td><img src="https://publicmetadata.co.uk/com.chesspatterns.app" width="24" height="24" alt="">&nbsp;<a href="PATCHES.md#chess-patterns-comchesspatternsapp"><strong>Chess&nbsp;Patterns</strong></a></td>
-    <td>3</td>
-    <td><code>1.6.0</code></td>
-    <td><a href="https://play.google.com/store/apps/details?id=com.chesspatterns.app"><code>com.chesspatterns.app</code></a></td>
-  </tr>
-  <tr>
-    <td>2</td>
-    <td><img src="https://publicmetadata.co.uk/com.chilllive.chillwallpaperproject" width="24" height="24" alt="">&nbsp;<a href="PATCHES.md#chill-wallpaper-comchilllivechillwallpaperproject"><strong>Chill&nbsp;Wallpaper</strong></a></td>
-    <td>2</td>
-    <td><code>1.2.7.6</code></td>
-    <td><a href="https://play.google.com/store/apps/details?id=com.chilllive.chillwallpaperproject"><code>com.chilllive.chillwallpaperproject</code></a></td>
-  </tr>
-  <tr>
-    <td>3</td>
-    <td><img src="https://publicmetadata.co.uk/com.chineseskill" width="24" height="24" alt="">&nbsp;<a href="PATCHES.md#chineseskill-comchineseskill"><strong>ChineseSkill</strong></a></td>
-    <td>3</td>
-    <td><code>6.6.84</code></td>
-    <td><a href="https://play.google.com/store/apps/details?id=com.chineseskill"><code>com.chineseskill</code></a></td>
-  </tr>
-  <tr>
-    <td>4</td>
-    <td><img src="https://publicmetadata.co.uk/com.duolingo" width="24" height="24" alt="">&nbsp;<a href="PATCHES.md#duolingo-comduolingo"><strong>Duolingo</strong></a></td>
-    <td>2</td>
-    <td><code>6.107.4</code></td>
-    <td><a href="https://play.google.com/store/apps/details?id=com.duolingo"><code>com.duolingo</code></a></td>
-  </tr>
-  <tr>
-    <td>5</td>
-    <td><img src="https://publicmetadata.co.uk/com.wonder" width="24" height="24" alt="">&nbsp;<a href="PATCHES.md#elevate-brain-training-comwonder"><strong>Elevate&nbsp;&#8209;&nbsp;Brain&nbsp;Training</strong></a></td>
-    <td>1</td>
-    <td><code>5.268.0</code></td>
-    <td><a href="https://play.google.com/store/apps/details?id=com.wonder"><code>com.wonder</code></a></td>
-  </tr>
-  <tr>
-    <td>6</td>
-    <td><img src="https://publicmetadata.co.uk/app.expressiveisland" width="24" height="24" alt="">&nbsp;<a href="PATCHES.md#expressive-island-appexpressiveisland"><strong>Expressive&nbsp;Island</strong></a></td>
-    <td>2</td>
-    <td><code>0.1.29</code>,&nbsp;<code>0.1.46</code></td>
-    <td><a href="https://play.google.com/store/apps/details?id=app.expressiveisland"><code>app.expressiveisland</code></a></td>
-  </tr>
-  <tr>
-    <td>7</td>
-    <td><img src="https://publicmetadata.co.uk/com.foxit.mobile.pdf.lite" width="24" height="24" alt="">&nbsp;<a href="PATCHES.md#foxit-pdf-editor-comfoxitmobilepdflite"><strong>Foxit&nbsp;PDF&nbsp;Editor</strong></a></td>
-    <td>3</td>
-    <td><code>2026.6.0.1026.0325</code></td>
-    <td><a href="https://play.google.com/store/apps/details?id=com.foxit.mobile.pdf.lite"><code>com.foxit.mobile.pdf.lite</code></a></td>
-  </tr>
-  <tr>
-    <td>8</td>
-    <td><img src="https://publicmetadata.co.uk/com.gaminik.i18n" width="24" height="24" alt="">&nbsp;<a href="PATCHES.md#gaminik-comgaminiki18n"><strong>Gaminik</strong></a></td>
-    <td>4</td>
-    <td><code>6.1.1</code></td>
-    <td><a href="https://play.google.com/store/apps/details?id=com.gaminik.i18n"><code>com.gaminik.i18n</code></a></td>
-  </tr>
-  <tr>
-    <td>9</td>
-    <td><img src="https://publicmetadata.co.uk/menion.android.locus" width="24" height="24" alt="">&nbsp;<a href="PATCHES.md#locus-map-menionandroidlocus"><strong>Locus&nbsp;Map</strong></a></td>
-    <td>1</td>
-    <td><code>4.37.1</code></td>
-    <td><a href="https://play.google.com/store/apps/details?id=menion.android.locus"><code>menion.android.locus</code></a></td>
-  </tr>
-  <tr>
-    <td>10</td>
-    <td><img src="https://publicmetadata.co.uk/com.lb.lwp_plus" width="24" height="24" alt="">&nbsp;<a href="PATCHES.md#lwp-comlblwp_plus"><strong>LWP+</strong></a></td>
-    <td>1</td>
-    <td><code>3.83</code></td>
-    <td><a href="https://play.google.com/store/apps/details?id=com.lb.lwp_plus"><code>com.lb.lwp_plus</code></a></td>
-  </tr>
-  <tr>
-    <td>11</td>
-    <td><img src="https://publicmetadata.co.uk/com.mapswithme.maps.pro" width="24" height="24" alt="">&nbsp;<a href="PATCHES.md#mapsme-commapswithmemapspro"><strong>MAPS.ME</strong></a></td>
-    <td>2</td>
-    <td><code>v18.0.72060&#8209;googleRelease</code></td>
-    <td><a href="https://play.google.com/store/apps/details?id=com.mapswithme.maps.pro"><code>com.mapswithme.maps.pro</code></a></td>
-  </tr>
-  <tr>
-    <td>12</td>
-    <td><img src="https://publicmetadata.co.uk/bitpit.launcher" width="24" height="24" alt="">&nbsp;<a href="PATCHES.md#niagara-launcher-bitpitlauncher"><strong>Niagara&nbsp;Launcher</strong></a></td>
-    <td>1</td>
-    <td><code>1.16.41</code></td>
-    <td><a href="https://play.google.com/store/apps/details?id=bitpit.launcher"><code>bitpit.launcher</code></a></td>
-  </tr>
-  <tr>
-    <td>13</td>
-    <td><img src="https://publicmetadata.co.uk/com.teslacoilsw.launcher" width="24" height="24" alt="">&nbsp;<a href="PATCHES.md#nova-launcher-comteslacoilswlauncher"><strong>Nova&nbsp;Launcher</strong></a></td>
-    <td>2</td>
-    <td><code>90100&nbsp;(9.0.1)</code>,&nbsp;<code>90200&nbsp;(9.0.2)</code>,&nbsp;<code>90301&nbsp;(9.0.3)</code>,&nbsp;<code>90400&nbsp;(9.0.4)</code></td>
-    <td><a href="https://play.google.com/store/apps/details?id=com.teslacoilsw.launcher"><code>com.teslacoilsw.launcher</code></a></td>
-  </tr>
-  <tr>
-    <td>14</td>
-    <td><img src="https://publicmetadata.co.uk/com.eartraining.pitchtrainer" width="24" height="24" alt="">&nbsp;<a href="PATCHES.md#pitch-trainer-comeartrainingpitchtrainer"><strong>Pitch&nbsp;Trainer</strong></a></td>
-    <td>3</td>
-    <td><code>6.7.2</code></td>
-    <td><a href="https://play.google.com/store/apps/details?id=com.eartraining.pitchtrainer"><code>com.eartraining.pitchtrainer</code></a></td>
-  </tr>
-  <tr>
-    <td>15</td>
-    <td><img src="https://publicmetadata.co.uk/app.playlingo.android" width="24" height="24" alt="">&nbsp;<a href="PATCHES.md#playlingo-appplaylingoandroid"><strong>PlayLingo</strong></a></td>
-    <td>2</td>
-    <td><code>6.44</code></td>
-    <td><a href="https://play.google.com/store/apps/details?id=app.playlingo.android"><code>app.playlingo.android</code></a></td>
-  </tr>
-  <tr>
-    <td>16</td>
-    <td><img src="https://publicmetadata.co.uk/com.joytunes.simplypiano" width="24" height="24" alt="">&nbsp;<a href="PATCHES.md#simply-piano-comjoytunessimplypiano"><strong>Simply&nbsp;Piano</strong></a></td>
-    <td>2</td>
-    <td><code>7.33.11</code></td>
-    <td><a href="https://play.google.com/store/apps/details?id=com.joytunes.simplypiano"><code>com.joytunes.simplypiano</code></a></td>
-  </tr>
-  <tr>
-    <td>17</td>
-    <td><img src="https://publicmetadata.co.uk/com.tap_to_translate.snap_translate" width="24" height="24" alt="">&nbsp;<a href="PATCHES.md#tap-translate-screen-ez-screen-translator-comtap_to_translatesnap_translate"><strong>Tap&nbsp;Translate&nbsp;Screen&nbsp;&#8209;&nbsp;EZ&nbsp;Screen&nbsp;Translator</strong></a></td>
-    <td>2</td>
-    <td><code>1.127</code></td>
-    <td><a href="https://play.google.com/store/apps/details?id=com.tap_to_translate.snap_translate"><code>com.tap_to_translate.snap_translate</code></a></td>
-  </tr>
-  <tr>
-    <td>18</td>
-    <td><img src="https://publicmetadata.co.uk/com.inverseai.video_converter" width="24" height="24" alt="">&nbsp;<a href="PATCHES.md#video-converter-cominverseaivideo_converter"><strong>Video&nbsp;Converter</strong></a></td>
-    <td>2</td>
-    <td><code>20.19.0</code></td>
-    <td><a href="https://play.google.com/store/apps/details?id=com.inverseai.video_converter"><code>com.inverseai.video_converter</code></a></td>
-  </tr>
-  <tr>
-    <td>19</td>
-    <td><img src="https://publicmetadata.co.uk/com.habits.todolist.plan.wish" width="24" height="24" alt="">&nbsp;<a href="PATCHES.md#wish-habit-todo-comhabitstodolistplanwish"><strong>Wish&nbsp;&#8209;&nbsp;Habit&nbsp;&amp;&nbsp;Todo</strong></a></td>
-    <td>1</td>
-    <td><code>3.0.21</code></td>
-    <td><a href="https://play.google.com/store/apps/details?id=com.habits.todolist.plan.wish"><code>com.habits.todolist.plan.wish</code></a></td>
-  </tr>
-  <tr>
-    <td>20</td>
-    <td><img src="https://publicmetadata.co.uk/cn.wps.moffice_eng" width="24" height="24" alt="">&nbsp;<a href="PATCHES.md#wps-office-cnwpsmoffice_eng"><strong>WPS&nbsp;Office</strong></a></td>
-    <td>2</td>
-    <td><code>26.11.2</code></td>
-    <td><a href="https://play.google.com/store/apps/details?id=cn.wps.moffice_eng"><code>cn.wps.moffice_eng</code></a></td>
-  </tr>
-  </tbody>
-</table>
+For full patch descriptions and options, see [PATCHES.md](PATCHES.md).
+
+| App | Patches | Target Versions |
+| :--- | :---: | :--- |
+| <img src=".github/assets/universal-icon.svg" width="24" height="24" alt="universal" style="vertical-align: middle;"> [**Universal Patches**](#universal-patches) | 2 | ALL |
+| <img src="https://play-lh.googleusercontent.com/pcsb/AEecphYotbrlZx11f9TDO1rMoryNQSgHf16w0SgEn0xQpx31mei2ZDoo3JnoL4lU1dFcDYf2dSpFGhJw7xDy8zvApa4hIQLSVPg=s96-rw" width="24" height="24" alt="com.chesspatterns.app" style="vertical-align: middle;"> [**Chess Patterns**](#chess-patterns-comchesspatternsapp)<br><code>com.chesspatterns.app</code> | 2 | <code>1.6.0</code> |
+| <img src="https://play-lh.googleusercontent.com/1j9ETKhdM6QH0ZxYFIBgbHB71Wj6dR-xVIGGsUiMYhpiSlfRbEvTowAowptkqMh30WtHnXAWBP1szbvREs71Ow=s96-rw" width="24" height="24" alt="com.chilllive.chillwallpaperproject" style="vertical-align: middle;"> [**Chill Wallpaper**](#chill-wallpaper-comchilllivechillwallpaperproject)<br><code>com.chilllive.chillwallpaperproject</code> | 1 | <code>1.2.7.6</code> |
+| <img src="https://play-lh.googleusercontent.com/N6FzWKwrry0q0mUo_OPpMvxYzbXjsf6a4jygKXBPp41NFgXYL1KWRfuS6-IeJgHgOJfwJhwPOJPwjEzM8uxgfA=s96-rw" width="24" height="24" alt="com.chineseskill" style="vertical-align: middle;"> [**ChineseSkill**](#chineseskill-comchineseskill)<br><code>com.chineseskill</code> | 2 | <code>6.6.84</code> |
+| <img src="https://play-lh.googleusercontent.com/pqFmHbv3xch90DSVOb5yPXiTSzhRUNeKwayFQog3ljIBfvDGyUBAJv7wX1ympc5mE__G6Mult5pd4siYXsp4Bg=s96-rw" width="24" height="24" alt="com.duolingo" style="vertical-align: middle;"> [**Duolingo**](#duolingo-comduolingo)<br><code>com.duolingo</code> | 2 | <code>6.107.4</code> |
+| <img src="https://play-lh.googleusercontent.com/TwDRIekqMRBFSZef-olqyuq-u4HjhsGs99VjQDw_-fKaM_V-72zfPHV_z7dmUsxAOFOHnQJXsCLhs1jQjoFXeg=s96-rw" width="24" height="24" alt="com.wonder" style="vertical-align: middle;"> [**Elevate - Brain Training**](#elevate---brain-training-comwonder)<br><code>com.wonder</code> | 1 | <code>5.268.0</code> |
+| <img src="https://play-lh.googleusercontent.com/8V5bgOrPvwkDlOaTqH9nuz4J0HWjvIyMCBq8aPP9ow9dfDHRqF-HlQmgW3IZnwXJa3_p-LofZnwQKIcxBw33=s96-rw" width="24" height="24" alt="app.expressiveisland" style="vertical-align: middle;"> [**Expressive Island**](#expressive-island-appexpressiveisland)<br><code>app.expressiveisland</code> | 1 | <code>0.1.29</code> ... <code>0.1.46</code> |
+| <img src="https://play-lh.googleusercontent.com/FlxJ1nPxOLWPqiNAVh54NWHT0J7lxizvtYgtNyHQOjjV15rIcxm53eAfE6kOQMAcvfI76l0BFcPwEdXkbkT1qA=s96-rw" width="24" height="24" alt="com.foxit.mobile.pdf.lite" style="vertical-align: middle;"> [**Foxit PDF Editor**](#foxit-pdf-editor-comfoxitmobilepdflite)<br><code>com.foxit.mobile.pdf.lite</code> | 3 | <code>2026.6.0.1026.0325</code> |
+| <img src="https://play-lh.googleusercontent.com/QFkl81Gm2q1J6FOlkRcDgN8W2ztVead5IBE35egJRo9RiVN4rybhj_fkk6rpxhlJd8InKaTJW8nS_0CLF7Qxzw=s96-rw" width="24" height="24" alt="com.gaminik.i18n" style="vertical-align: middle;"> [**Gaminik**](#gaminik-comgaminiki18n)<br><code>com.gaminik.i18n</code> | 4 | <code>6.1.1</code> |
+| <img src="https://play-lh.googleusercontent.com/LQBIpPK6vjMZrU7xm1kbi3ZROMHYx2c1Xx91qumFJ9UMARb4U-9SD1kDuV4HWXC-LAs2vkJBMsrkH1wyyWH0CLg=s96-rw" width="24" height="24" alt="menion.android.locus" style="vertical-align: middle;"> [**Locus Map**](#locus-map-menionandroidlocus)<br><code>menion.android.locus</code> | 1 | <code>4.37.1</code> |
+| <img src="https://play-lh.googleusercontent.com/WNG0BIPJ32bJHPPY6nmol4IfjxZ3Eu3MMr-P8uv0z7isy97wpNsDT1JCgU1Zn5hJYB0lTYzUEqRR0Cn5nhp5=s96-rw" width="24" height="24" alt="com.lb.lwp_plus" style="vertical-align: middle;"> [**LWP+**](#lwp-comlblwp-plus)<br><code>com.lb.lwp_plus</code> | 1 | <code>3.83</code> |
+| <img src="https://play-lh.googleusercontent.com/5hxv4Qjfr3i_vZW3Ex9Slvv56U7IgksXjnMFnprTMAJ_BFu_zCUKzUUPlsMuRqRsVItqXlye9Kt1K1QG1Rhmvw=s96-rw" width="24" height="24" alt="com.mapswithme.maps.pro" style="vertical-align: middle;"> [**MAPS.ME**](#mapsme-commapswithmemapspro)<br><code>com.mapswithme.maps.pro</code> | 2 | <code>v18.0.72060-googleRelease</code> |
+| <img src="https://play-lh.googleusercontent.com/tai75Z_AKAlpEacz5dTM_JwsROMTQEFBb5vA_QExlyZollSCz5BIJkDvIPw4tW2PqpzE1z-pWMtXY6KtvGVY=s96-rw" width="24" height="24" alt="app.mealbird" style="vertical-align: middle;"> [**Mealbird**](#mealbird-appmealbird)<br><code>app.mealbird</code> | 1 | ALL |
+| <img src="https://play-lh.googleusercontent.com/JlMECY2mkbb_OHc8BJhK4jkkGEcAuvRTKcO7DG3lIAfCBpucicYnPdMkHIQnhD3TbMFBstVuXPOjU74X56gxcg=s96-rw" width="24" height="24" alt="com.sparkine.muvizedge" style="vertical-align: middle;"> [**Muviz Edge**](#muviz-edge-comsparkinemuvizedge)<br><code>com.sparkine.muvizedge</code> | 1 | ALL |
+| <img src="https://play-lh.googleusercontent.com/ICu0sx5FFQHp03c1DS8L48ULnXDUDDyqSWwi62VktysMO4ZFwVaGSqFKjZ9Iv-1Mu1plJVSB2CvIrdygkKtRFg=s96-rw" width="24" height="24" alt="bitpit.launcher" style="vertical-align: middle;"> [**Niagara Launcher**](#niagara-launcher-bitpitlauncher)<br><code>bitpit.launcher</code> | 1 | <code>1.16.41</code> |
+| <img src="https://play-lh.googleusercontent.com/EjZ_GvtqfnMOzFh9X-WB3FnuNeqCuBKPC9Hc6UOWGKN8gniMN-Mebc89UE-sfFfD4286t_oIZr28RV0Yy99uAWM=s96-rw" width="24" height="24" alt="com.shallwaystudio.nodemotion" style="vertical-align: middle;"> [**NodeMotion**](#nodemotion-comshallwaystudionodemotion)<br><code>com.shallwaystudio.nodemotion</code> | 1 | ALL |
+| <img src="https://play-lh.googleusercontent.com/EihoqDPSzditTLnmP-N0GjXmbvNdnZyW7YZKxRocA_kVIsaXhM9lBlfPrJmhBcSQmiydPXgise1ZTAlOOH7ZsQ=s96-rw" width="24" height="24" alt="com.teslacoilsw.launcher" style="vertical-align: middle;"> [**Nova Launcher**](#nova-launcher-comteslacoilswlauncher)<br><code>com.teslacoilsw.launcher</code> | 2 | <code>90100 (9.0.1)</code> ... <code>90400 (9.0.4)</code> |
+| <img src="https://play-lh.googleusercontent.com/yr6t6JVOX2JU4iKPMWqhyY-K7A8aLkauXWocjBs_x7Izt1HP6SkXx-XAZa58pZfTNEeNI8w7fYsGMGxWqNqIVA=s96-rw" width="24" height="24" alt="widget.dd.com.overdrop.free" style="vertical-align: middle;"> [**Overdrop - Weather &amp; Widgets**](#overdrop---weather-widgets-widgetddcomoverdropfree)<br><code>widget.dd.com.overdrop.free</code> | 1 | ALL |
+| <img src="https://play-lh.googleusercontent.com/nVet2k0kxF1WjZOSQ1scL6Fn9dHZqy_zBPeFoy97vsCVG4F5rtXDGKnnboKp4aaAwByTYWudFIScutMj4Dzwmw=s96-rw" width="24" height="24" alt="com.eartraining.pitchtrainer" style="vertical-align: middle;"> [**Pitch Trainer**](#pitch-trainer-comeartrainingpitchtrainer)<br><code>com.eartraining.pitchtrainer</code> | 2 | <code>6.7.2</code> |
+| <img src="https://play-lh.googleusercontent.com/TSvFhk5kNnBlYf2epE87NWwQLCFnCcks7_US4l489ctxJG98ONb2Dfzyo6QATrAOzJeOmdsq2_puEqOf2YOgpP0=s96-rw" width="24" height="24" alt="app.playlingo.android" style="vertical-align: middle;"> [**PlayLingo**](#playlingo-appplaylingoandroid)<br><code>app.playlingo.android</code> | 1 | <code>6.44</code> |
+| <img src="https://play-lh.googleusercontent.com/rfs0SbXy-yC2IfkSOxpFS-rxP5_8_2zQpFq5WSE8rv37L3Xv2GFZ18BlTFJjy6xXJfKhBg92Z-rQm1ETNZC5tuk=s96-rw" width="24" height="24" alt="com.joytunes.simplypiano" style="vertical-align: middle;"> [**Simply Piano**](#simply-piano-comjoytunessimplypiano)<br><code>com.joytunes.simplypiano</code> | 2 | <code>7.33.11</code> |
+| <img src="https://play-lh.googleusercontent.com/harkQsLsZBrXUHlbbq7ZMVbWffu_wlx6KiK3wWMd_TI9n9PW95P4lh3UrcPLT4MHEOSpga4IsScuHFS2C6Mv=s96-rw" width="24" height="24" alt="com.tap_to_translate.snap_translate" style="vertical-align: middle;"> [**Tap Translate Screen - EZ Screen Translator**](#tap-translate-screen---ez-screen-translator-comtap-to-translatesnap-translate)<br><code>com.tap_to_translate.snap_translate</code> | 1 | <code>1.127</code> |
+| <img src="https://play-lh.googleusercontent.com/MXa_SjB_z2mVWNDByY4RdKi0B2wf1RF4Hmdt4nHG6GQF6tSYEW3aK5ORcH3ioFoTYh_b1gV2wnlH6n8LCv4VRQ=s96-rw" width="24" height="24" alt="com.inverseai.video_converter" style="vertical-align: middle;"> [**Video Converter**](#video-converter-cominverseaivideo-converter)<br><code>com.inverseai.video_converter</code> | 2 | <code>20.19.0</code> |
+| <img src="https://play-lh.googleusercontent.com/vljCNuTpkSWuUx4jxZjI3x4ACZgekxp5VHwQequQ-J30bAPKgHACqMtz8dyKom_DFXFj8jQ3kGTWsS4n7yXe=s96-rw" width="24" height="24" alt="com.habits.todolist.plan.wish" style="vertical-align: middle;"> [**Wish - Habit &amp; Todo**](#wish---habit-todo-comhabitstodolistplanwish)<br><code>com.habits.todolist.plan.wish</code> | 1 | <code>3.0.21</code> |
+| <img src="https://play-lh.googleusercontent.com/IrviqpGmCduI8CYHUyUVPa2V4a8e1FOxO8tYCUUvaYSHGhih4BdPyjtInBf8SZokbpT6-NImQP6-BM2rQu_UgA=s96-rw" width="24" height="24" alt="cn.wps.moffice_eng" style="vertical-align: middle;"> [**WPS Office**](#wps-office-cnwpsmoffice-eng)<br><code>cn.wps.moffice_eng</code> | 2 | <code>26.11.2</code> |
+
+[![Add to Morphe](.github/assets/add-to-morphe.svg)](https://morphe.software/add-source?github=HaiGH-Space/morphe-patches)
 <!-- PATCHES_END -->
 
 <img src=".github/assets/divider.svg" width="100%" alt="" />

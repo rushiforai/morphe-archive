@@ -6,11 +6,11 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
@@ -47,7 +47,7 @@ internal class InboxUpdates(val presenter: Method, val addAt: Int, val scratch: 
  * the section, header and all, out of the page, and since the feed is never added it never loads.
  * Messages and the rest of the Inbox are other sections, added by calls of their own.
  */
-internal fun BytecodePatchContext.inboxUpdates(): InboxUpdates {
+internal fun inboxUpdates(): InboxUpdates {
     val feed = methodsWithString(INBOX_UPDATES_FEED).filter { it.name == "<init>" }.one("$PATCH: the Updates feed").definingClass
     val presenters = mutableListOf<Method>()
     classDefForEach { owner ->
@@ -72,7 +72,7 @@ internal fun BytecodePatchContext.inboxUpdates(): InboxUpdates {
 }
 
 @Suppress("unused")
-val hideInboxUpdatesPatch = bytecodePatch(
+val hideInboxUpdatesPatch = patch(
     name = PATCH,
     description = "Leaves the Updates section out of your Inbox, so it doesn't load. The pin ideas Pinterest puts there go, " +
         "and so do the activity updates in that section. Your messages stay. Starts off. Turn it on in HushPinterest settings > Notifications.",
@@ -86,7 +86,7 @@ val hideInboxUpdatesPatch = bytecodePatch(
         val updates = inboxUpdates()
         val method = mutable(updates.presenter)
         val after = method.getInstruction(updates.addAt + 1)
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             updates.addAt,
             """
                 invoke-static {}, $INBOX_UPDATES_HOOK

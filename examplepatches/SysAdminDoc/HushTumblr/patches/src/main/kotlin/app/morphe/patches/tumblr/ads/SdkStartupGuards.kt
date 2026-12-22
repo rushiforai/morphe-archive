@@ -5,7 +5,7 @@
  */
 package app.morphe.patches.tumblr.ads
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -84,10 +84,10 @@ internal val LIVERAMP_STARTUP_GUARDS = listOf(
 
 /**
  * Puts each guard's question in front of its target's first instruction. A build without one of
- * the SDK classes skips that guard: the SDK can't start from a class that isn't there. A class
- * that is there in a shape the guard doesn't fit leaves every target untouched and answers false,
- * so the patch records no capability and the rest of the switch still works. Throws only when the
- * extension lacks a hook.
+ * the SDK classes skips that guard: the SDK can't start from a class that isn't there. A build
+ * with none of them guards nothing and answers false, as does a class that is there in a shape the
+ * guard doesn't fit, which leaves every target untouched. Either way the patch records no
+ * capability and the rest of the switch still works. Throws only when the extension lacks a hook.
  */
 internal fun BytecodePatchContext.guardStartups(patch: String, guards: List<StartupGuard>): Boolean {
     guards.forEach { requireExtensionHook(patch, it.hook) }
@@ -112,11 +112,15 @@ internal fun BytecodePatchContext.guardStartups(patch: String, guards: List<Star
         }
         planned += guard to smali
     }
+    if (planned.isEmpty()) {
+        patchLog.warning("$patch: this build has none of the SDK classes its launch guards are for, so no SDK launch is guarded")
+        return false
+    }
 
     for ((guard, smali) in planned) {
         val signature = guard.target.substringAfter("->")
         val method = mutableClassDefBy(guard.target.substringBefore("->")).methods.single { it.signature() == signature }
-        method.addInstructionsWithLabels(0, smali, ExternalLabel("hush_launch", method.getInstruction(0)))
+        method.addInstructions(0, smali, ExternalLabel("hush_launch", method.getInstruction(0)))
     }
     return true
 }

@@ -1,11 +1,12 @@
 package me.toidicakhia.patches.locket.friends
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -26,7 +27,7 @@ private const val FRIEND_INFO =
     "Lme/toidicakhia/extension/locket/friends/LocketFriendInfo;"
 
 @Suppress("unused")
-val locketFriendInfoPatch = bytecodePatch(
+val locketFriendInfoPatch = patch(
     name = "Friend list username, UID & user info",
     description = "Shows each friend's @username and UID in the Friends list; tap to view full user info and copy UID/username.",
     default = true,

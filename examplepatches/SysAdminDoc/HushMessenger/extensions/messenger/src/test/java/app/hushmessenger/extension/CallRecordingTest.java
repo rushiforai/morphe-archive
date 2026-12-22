@@ -733,4 +733,61 @@ public class CallRecordingTest {
         assertEquals("t_42", recent.get(0)[0]);
         assertEquals("Alex Kim", recent.get(0)[1]);
     }
+
+    @Test public void pausedElapsedTimeNeverDropsUnderConcurrentResume() throws Exception {
+        CallRecording.Session session = new CallRecording.Session(RuntimeEnvironment.getApplication(), null);
+        java.util.concurrent.atomic.AtomicBoolean running = new java.util.concurrent.atomic.AtomicBoolean(true);
+        java.util.concurrent.atomic.AtomicBoolean dipped = new java.util.concurrent.atomic.AtomicBoolean(false);
+        Thread reader = new Thread(() -> {
+            long last = 0;
+            while (running.get()) {
+                long now = session.elapsed();
+                if (now < last) dipped.set(true);
+                last = now;
+            }
+        });
+        reader.start();
+        for (int i = 0; i < 200; i++) {
+            session.pause(true);
+            ShadowSystemClock.advanceBy(Duration.ofMillis(5));
+            session.pause(false);
+            ShadowSystemClock.advanceBy(Duration.ofMillis(5));
+        }
+        running.set(false);
+        reader.join(5000);
+        assertFalse("elapsed() must never double-subtract a pause window", dipped.get());
+    }
+
+    @Test public void showNotificationUnregistersPreviousStopReceiver() {
+        List<android.content.BroadcastReceiver> registered = new java.util.ArrayList<>();
+        List<android.content.BroadcastReceiver> unregistered = new java.util.ArrayList<>();
+        android.content.ContextWrapper tracker = new android.content.ContextWrapper(RuntimeEnvironment.getApplication()) {
+            @Override public int checkSelfPermission(String permission) {
+                return android.content.pm.PackageManager.PERMISSION_GRANTED;
+            }
+
+            @Override public android.content.Intent registerReceiver(android.content.BroadcastReceiver receiver, android.content.IntentFilter filter) {
+                registered.add(receiver);
+                return null;
+            }
+
+            @Override public android.content.Intent registerReceiver(android.content.BroadcastReceiver receiver, android.content.IntentFilter filter, int flags) {
+                registered.add(receiver);
+                return null;
+            }
+
+            @Override public void unregisterReceiver(android.content.BroadcastReceiver receiver) {
+                unregistered.add(receiver);
+            }
+        };
+        try {
+            CallRecording.showNotification(tracker);
+            CallRecording.showNotification(tracker);
+            assertEquals(2, registered.size());
+            assertEquals("second showNotification must unregister the prior stopReceiver", 1, unregistered.size());
+            assertSame(registered.get(0), unregistered.get(0));
+        } finally {
+            CallRecording.resetForTests();
+        }
+    }
 }

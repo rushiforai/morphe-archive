@@ -159,7 +159,7 @@ public final class ChatEntityExtractor {
     public static String bakedMessageTextField() { return "f"; }
 
     public static boolean isEnabled(Context context) {
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.CHAT_ENTITY_EXTRACTOR, true);
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.CHAT_ENTITY_EXTRACTOR, false);
     }
 
     public static final class MessageSnippet {

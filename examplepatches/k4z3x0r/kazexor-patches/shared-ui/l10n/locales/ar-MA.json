@@ -116,7 +116,7 @@
   "about_installed": "مثبت",
   "about_changelog_heading": "سجل التغييرات",
   "about_oss_heading": "التراخيص مفتوحة المصدر",
-  "about_oss_body": "مبني على Morphe Patcher (GPL-3.0). نظام Aurora X0R Design System هو محرك واجهة أصلي 100% بدون روت. المستودع: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · مشروع GitHub والإصدارات: %1$s",
   "lang_title": "اللغة والمنطقة",
   "lang_subtitle": "%1$d لغة موثقة • دعم كامل للاتجاه من اليمين لليسار",
   "lang_search_hint": "ابحث عن اللغة أو الخط أو الرمز...",

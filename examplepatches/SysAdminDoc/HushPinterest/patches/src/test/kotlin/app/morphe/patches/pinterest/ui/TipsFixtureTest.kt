@@ -11,7 +11,7 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -45,7 +45,7 @@ class TipsFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val found = read(build)
             val context = PatchContexts.of(ExtensionDex.classes() + found.classes)
-            context.educationTips()
+            context.asCurrent { educationTips() }
             assertEquals("${build.name}: tips", 1, flag(context, "tips"))
 
             // The stubs read each int field through the enum the router compares it with.
@@ -145,7 +145,7 @@ class TipsFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val found = read(build)
             val context = PatchContexts.of(ExtensionDex.classes() + found.classes)
-            context.educationTips()
+            context.asCurrent { educationTips() }
             assertEquals("${build.name}: tips", 1, flag(context, "tips"))
             assertEquals("${build.name}: saveButtonHint", 1, flag(context, "saveButtonHint"))
             val enum = found.experience.second
@@ -163,7 +163,7 @@ class TipsFixtureTest {
             ImmutableClassDef(owner.type, owner.accessFlags, owner.superclass, owner.interfaces, owner.sourceFile,
                 owner.annotations, owner.fields.filterNot { it.name == SAVE_HINT }, owner.methods) }
         val context = PatchContexts.of(ExtensionDex.classes() + classes)
-        context.educationTips()
+        context.asCurrent { educationTips() }
         assertEquals("tips stays", 1, flag(context, "tips"))
         assertEquals("no Save button hint switch", 0, flag(context, "saveButtonHint"))
         assertEquals("the router is still asked first", TIP_DECLINE_HOOK, reference(patched(context, found.router)[0]))
@@ -188,7 +188,7 @@ class TipsFixtureTest {
         for ((reason, case) in cases) {
             val (input, message) = case
             val context = PatchContexts.of(input)
-            val thrown = assertThrows(reason, PatchException::class.java) { context.educationTips() }
+            val thrown = assertThrows(reason, PatchException::class.java) { context.asCurrent { educationTips() } }
             assertTrue("$reason: ${thrown.message}", thrown.message.orEmpty().contains(message))
             if (context.mutableClassDefBy(SETTINGS_STATUS).methods.any { it.name == "tips" }) {
                 assertEquals("$reason left tips set", 0, flag(context, "tips"))
@@ -271,13 +271,13 @@ class TipsFixtureTest {
 
     private fun kind(opcode: Opcode) = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
 
-    private fun stubBody(context: BytecodePatchContext, name: String) =
+    private fun stubBody(context: TestPatchContext, name: String) =
         context.mutableClassDefBy(EDUCATION_TIPS).methods.single { it.name == name }.instructions()
 
-    private fun flag(context: BytecodePatchContext, name: String) =
+    private fun flag(context: TestPatchContext, name: String) =
         (context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.implementation!!.instructions.first() as NarrowLiteralInstruction).narrowLiteral
 
-    private fun patched(context: BytecodePatchContext, method: Method) =
+    private fun patched(context: TestPatchContext, method: Method) =
         context.mutableClassDefBy(method.definingClass).methods.single {
             it.name == method.name && it.parameterTypes == method.parameterTypes && it.returnType == method.returnType
         }.instructions()

@@ -381,7 +381,7 @@ internal fun findGalleryToChat(classes: Iterable<ClassDef>): List<Method> {
     galleryChatRoute = null
     val all = classes.toList()
     val methods = all.flatMap { it.methods }
-    val byType = all.associateBy { it.type }
+    val byType = classes.classesByType()
     val (items, itemsIntent) = methods.mapNotNull { method -> method.galleryItemsIntent(byType)?.let { method to it } }.singleOrNull()
         ?: return emptyList()
     if (items.galleryChatEvent() == null) return emptyList()

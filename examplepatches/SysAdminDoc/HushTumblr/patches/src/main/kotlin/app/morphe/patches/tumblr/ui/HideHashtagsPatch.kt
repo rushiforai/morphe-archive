@@ -6,7 +6,6 @@
 package app.morphe.patches.tumblr.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -33,6 +32,8 @@ import app.morphe.patches.tumblr.misc.extension.requireLocals
 import app.morphe.patches.tumblr.misc.extension.requireStatusMethod
 import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
 import app.morphe.patches.tumblr.misc.settings.settingsPatch
+import app.morphe.util.isBranchTarget
+import app.morphe.util.isJumpTarget
 import app.morphe.util.namedRegisters
 import app.morphe.util.writesRegister
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -189,7 +190,7 @@ internal fun BytecodePatchContext.resolveTvTags(): TvTagsSite {
 
     val write = body.indices.filter { it > split && body.writesLineAt(it) }
         .only(PATCH, "the place Tumblr TV writes a post's line")
-    requireShape(PATCH, writer.isJumpTarget(write - 1),
+    requireShape(PATCH, writer.isBranchTarget(write - 1),
         "Tumblr TV's post text doesn't write its line where the description and the tags meet")
     val read = body[write - 1] as TwoRegisterInstruction
     val line = body[write - 1].fieldRef()!!.name
@@ -244,7 +245,7 @@ private fun MutableMethod.handNoTagsWhenAsked() {
     val text = parameterRegister(tagParameter("Ljava/lang/String;"))
     val list = parameterRegister(tagParameter("Ljava/util/List;"))
     val first = getInstruction(0)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static {}, $HIDE_TAGS_HOOK

@@ -23,15 +23,25 @@ import org.robolectric.annotation.Config;
 import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.hushpinterest.extension.pinterest.settings.FamilyNames;
 import app.hushpinterest.extension.pinterest.settings.PatchFamily;
@@ -57,6 +67,8 @@ public class SeenPinsTest {
     @Target(ElementType.FIELD)
     @interface Json {
         String value();
+
+        String[] alternate() default {};
     }
 
     static final class Pin {
@@ -598,6 +610,199 @@ public class SeenPinsTest {
         assertTrue(SeenPinStore.seenSince(100, Integer.MIN_VALUE));
         SeenPinStore.write();
         assertEquals(4 + SeenPinStore.LINE, file.length());
+    }
+
+    /**
+     * A folded file that can't take the sorted file's place (full storage, say) loses nothing: the
+     * old file keeps answering, the folded pins wait in memory and the log, the part file goes, and
+     * the next fold files them all.
+     */
+    @Test
+    public void aFoldWhoseFileCantTakeItsPlaceKeepsEveryPin() throws Exception {
+        SeenPins.KEEP.save(SeenPins.UNLIMITED);
+        int minute = SeenPins.minute();
+        sortedFile(1_000, minute - 10_000);
+        for (long id = 2_001; id <= 2_000 + SeenPinStore.MERGE_AT; id++) SeenPinStore.record(id, minute);
+        Path sorted = file(SeenPinStore.SORTED).toPath();
+        SeenPinStore.moverForTests = (from, to, options) -> {
+            if (to.equals(sorted)) throw new IOException("no room left");
+            Files.move(from, to, options);
+        };
+        SeenPinStore.write();
+        assertFalse(file(SeenPinStore.SORTED + ".new").exists());
+        assertEquals(1_000, SeenPinStore.sortedForTests());
+        assertEquals(SeenPinStore.MERGE_AT, SeenPinStore.inMemoryForTests());
+        assertEquals(1_000 + SeenPinStore.MERGE_AT, SeenPinStore.size());
+        assertTrue(SeenPinStore.seenSince(1, Integer.MIN_VALUE));
+        assertTrue(SeenPinStore.seenSince(1_000, Integer.MIN_VALUE));
+        assertTrue(SeenPinStore.seenSince(2_001, Integer.MIN_VALUE));
+        assertTrue(SeenPinStore.seenSince(2_000 + SeenPinStore.MERGE_AT, Integer.MIN_VALUE));
+        SeenPinStore.moverForTests = null;
+        SeenPinStore.record(9_001, minute);
+        SeenPinStore.write();
+        assertEquals(1_001 + SeenPinStore.MERGE_AT, SeenPinStore.sortedForTests());
+        assertEquals(0, SeenPinStore.inMemoryForTests());
+        assertEquals(1_001 + SeenPinStore.MERGE_AT, SeenPinStore.size());
+        restart();
+        assertEquals(1_001 + SeenPinStore.MERGE_AT, SeenPinStore.size());
+        assertTrue(SeenPinStore.seenSince(1, Integer.MIN_VALUE));
+        assertTrue(SeenPinStore.seenSince(2_001, Integer.MIN_VALUE));
+        assertTrue(SeenPinStore.seenSince(9_001, Integer.MIN_VALUE));
+    }
+
+    /** A failed fold after Bring back retries on the next save without losing restored pins across restart. */
+    @Test
+    public void aFailedFoldAfterBringBackRetriesOnNextSave() throws Exception {
+        int minute = SeenPins.minute();
+        sortedFile(300, minute - 10_000);
+        SeenPinStore.record(9_001, minute);
+        assertEquals(301, SeenPins.forget());
+        SeenPinStore.write();
+        assertTrue(file(SeenPinStore.FORGOTTEN).exists());
+        assertEquals(301, SeenPins.bringBack());
+        Path sorted = file(SeenPinStore.SORTED).toPath();
+        SeenPinStore.moverForTests = (from, to, options) -> {
+            if (to.equals(sorted)) throw new IOException("temporary error");
+            Files.move(from, to, options);
+        };
+        SeenPinStore.write();
+        assertTrue("FORGOTTEN stays until fold succeeds", file(SeenPinStore.FORGOTTEN).exists());
+        SeenPinStore.moverForTests = null;
+        // Next save with no new record() must retry the failed fold and merge FORGOTTEN back into SORTED.
+        SeenPinStore.write();
+        assertFalse(file(SeenPinStore.FORGOTTEN).exists());
+        restart();
+        assertEquals(301, SeenPins.remembered());
+        assertTrue(SeenPinStore.seenSince(1, Integer.MIN_VALUE));
+        assertTrue(SeenPinStore.seenSince(300, Integer.MIN_VALUE));
+        assertTrue(SeenPinStore.seenSince(9_001, Integer.MIN_VALUE));
+    }
+
+    /** Forget followed by Bring back during a failing fold must never drop the pins being folded. */
+    @Test
+    public void forgetAndBringBackDuringAFailingFoldKeepEveryPin() throws Exception {
+        int minute = SeenPins.minute();
+        for (long id = 1; id <= 10; id++) SeenPinStore.record(id, minute);
+        SeenPinStore.limitChanged();
+        Path sorted = file(SeenPinStore.SORTED).toPath();
+        // Simulate forget() + bringBack() running while foldStep() is moving the file, then the move fails.
+        SeenPinStore.moverForTests = (from, to, options) -> {
+            if (to.equals(sorted)) {
+                SeenPinStore.forget();
+                SeenPinStore.bringBack();
+                throw new IOException("move failed after forget and bringBack");
+            }
+            Files.move(from, to, options);
+        };
+        SeenPinStore.write();
+        SeenPinStore.moverForTests = null;
+        for (long id = 1; id <= 10; id++) assertTrue("pin " + id, SeenPinStore.seenSince(id, Integer.MIN_VALUE));
+        assertEquals(10, SeenPinStore.size());
+        SeenPinStore.write();
+        restart();
+        assertEquals(10, SeenPinStore.size());
+        for (long id = 1; id <= 10; id++) assertTrue("restarted pin " + id, SeenPinStore.seenSince(id, Integer.MIN_VALUE));
+    }
+
+    /** Storage that can't replace a file in one step still gets the folded file and the log, by a plain replace. */
+    @Test
+    public void aMoveTheStorageCantMakeInOneStepStillLands() throws Exception {
+        int minute = SeenPins.minute();
+        List<String> plain = new ArrayList<>();
+        SeenPinStore.moverForTests = (from, to, options) -> {
+            if (Arrays.asList(options).contains(StandardCopyOption.ATOMIC_MOVE)) {
+                throw new AtomicMoveNotSupportedException(from.toString(), to.toString(), "not on this storage");
+            }
+            plain.add(to.getFileName().toString());
+            Files.move(from, to, options);
+        };
+        for (long id = 1; id <= 100; id++) SeenPinStore.record(id, minute);
+        SeenPinStore.limitChanged();
+        SeenPinStore.write();
+        assertEquals(100, SeenPinStore.sortedForTests());
+        assertTrue(plain.toString(), plain.contains(SeenPinStore.SORTED));
+        assertTrue(plain.toString(), plain.contains(SeenPinStore.FILE));
+        assertFalse(file(SeenPinStore.SORTED + ".new").exists());
+        restart();
+        assertEquals(100, SeenPinStore.size());
+        assertTrue(SeenPinStore.seenSince(100, Integer.MIN_VALUE));
+    }
+
+    /**
+     * A cell coming on screen reads no file, not even the first time, and the count Settings shows
+     * reads none either: a save checks new sightings against the sorted file, and until then a pin
+     * the file already holds counts as new.
+     */
+    @Test
+    public void sightingsAndTheCountReadNoFile() throws Exception {
+        int minute = SeenPins.minute();
+        sortedFile(5_000, minute - 10_000);
+        // A hundred pins the file holds, seen again, and a hundred new ones.
+        for (long id = 4_901; id <= 5_100; id++) SeenPinStore.record(id, minute);
+        assertFalse(SeenPinStore.loadedForTests());
+        SeenPinStore.write();
+        assertTrue(SeenPinStore.loadedForTests());
+        assertEquals(5_100, SeenPinStore.size());
+        assertFalse(SeenPinStore.sortedOpenForTests());
+        SeenPinStore.record(10, minute);
+        assertEquals(5_101, SeenPinStore.size());
+        SeenPinStore.write();
+        assertEquals(5_100, SeenPinStore.size());
+        assertFalse(SeenPinStore.sortedOpenForTests());
+        assertTrue(SeenPinStore.seenSince(10, minute));
+        assertTrue(SeenPinStore.seenSince(5_100, minute));
+        assertFalse(SeenPinStore.seenSince(5_101, Integer.MIN_VALUE));
+    }
+
+    /** Sightings, counts and saves from several threads at once: nothing throws, nothing's lost, and the count comes out exact. */
+    @Test
+    public void sightingsCountsAndSavesFromSeveralThreadsAtOnce() throws Exception {
+        SeenPins.KEEP.save(SeenPins.UNLIMITED);
+        int minute = SeenPins.minute();
+        sortedFile(2_000, minute - 10_000);
+        ExecutorService pool = Executors.newFixedThreadPool(6);
+        CountDownLatch go = new CountDownLatch(1);
+        AtomicBoolean stop = new AtomicBoolean();
+        try {
+            List<Future<?>> sightings = new ArrayList<>();
+            for (int thread = 0; thread < 4; thread++) {
+                // Each thread overlaps the next, and the first two overlap the file.
+                long from = 1_000L * thread + 1;
+                sightings.add(pool.submit(() -> {
+                    go.await();
+                    for (long id = from; id < from + 3_000; id++) SeenPinStore.record(id, minute);
+                    return null;
+                }));
+            }
+            Future<?> counting = pool.submit(() -> {
+                go.await();
+                while (!stop.get()) {
+                    int count = SeenPinStore.size();
+                    if (count < 2_000) throw new AssertionError("counted " + count);
+                }
+                return null;
+            });
+            Future<?> saving = pool.submit(() -> {
+                go.await();
+                while (!stop.get()) SeenPinStore.write();
+                return null;
+            });
+            go.countDown();
+            for (Future<?> each : sightings) each.get(2, TimeUnit.MINUTES);
+            stop.set(true);
+            counting.get(2, TimeUnit.MINUTES);
+            saving.get(2, TimeUnit.MINUTES);
+        } finally {
+            stop.set(true);
+            pool.shutdownNow();
+        }
+        SeenPinStore.write();
+        // Pins 1 to 6,000, the first 2,000 already on file, each counted once.
+        assertEquals(6_000, SeenPinStore.size());
+        for (long id = 1; id <= 6_000; id++) assertTrue(String.valueOf(id), SeenPinStore.seenSince(id, Integer.MIN_VALUE));
+        assertFalse(SeenPinStore.seenSince(6_001, Integer.MIN_VALUE));
+        restart();
+        assertEquals(6_000, SeenPinStore.size());
     }
 
     /** A pin with an ad's fields, which the list filter takes out after Home's page hook has run. */

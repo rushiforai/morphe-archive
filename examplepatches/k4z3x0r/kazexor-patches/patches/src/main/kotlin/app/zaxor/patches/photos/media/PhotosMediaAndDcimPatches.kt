@@ -1,6 +1,8 @@
 /*
  * Portions derived from https://github.com/lokesh-sparrow/loki-patches, https://github.com/rushiforai/morphe-patches, https://github.com/RookieEnough/De-Vanced, https://github.com/hmy0901/GPhotos-MediaScanner (GPL-3.0)
  * Modified by https://github.com/k4z3x0r/kazexor-patches
+ * Loki Patches by Lokesh Sparrow
+ * Copyright (C) 2026 Lokesh Sparrow
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // patches/src/main/kotlin/app/zaxor/patches/photos/media/PhotosMediaAndDcimPatches.kt

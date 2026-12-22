@@ -1,0 +1,540 @@
+// The gallery of a room's saved setup: a cover per group, each group's images, and one image at
+// full size. Every image is drawn by Crack's own image component (image.ts) from its address, so
+// Crack loads and caches it; the lists mount only the tiles near what is on screen, and only the
+// full-size viewer mounts the images next to the one shown, so a swipe finds them loading. A tile
+// that fails says so and loads again on request, by mounting its image anew. With "스포일러 방지" on
+// in the room's settings, every image the chat has not shown is drawn blurred (seen.ts), and so is
+// every image until the chat has been read. Crack's image component ignores `blurRadius` on the
+// phone, so a blurred image is React Native's own Image, as Crack's locked ending cards are, which
+// loads it apart from Crack's cache.
+import { findCopy } from '../../usernote-ai/src/crack.ts';
+import { crack, crackIcon, keyboardScreenLayout, showToast } from '../../lib/crack.ts';
+import type { ScreenChat } from '../../lib/chat-screen.ts';
+import { ButtonRow, Note } from '../../lib/kit.tsx';
+import { h, native, type Node, useEffect, useState } from '../../lib/react.ts';
+import { type Navigation, useVisits } from '../../lib/screen.tsx';
+import { errorMessage } from '../../lib/util.ts';
+import { type CrackImage, useCrackImage } from './image.ts';
+import type { Seen, Shown } from './seen.ts';
+import type { Room, Store } from './store.ts';
+import { expand, type Gallery, type GalleryGroup, type GalleryImage } from './template.ts';
+
+const COLUMNS = 2;
+const INITIAL_ROWS = 6;
+/**
+ * A tile's width over its height before its image loads, the narrowest it takes, and the widest
+ * that still shares a row. Authors' images are mostly landscape, about 1216 by 832.
+ */
+const PLACEHOLDER_RATIO = 3 / 2;
+const MIN_RATIO = 0.5;
+const BANNER_RATIO = 2;
+const UNSUPPORTED = '이 버전의 크랙에서는 이미지를 표시할 수 없습니다.';
+const SETTINGS = '설정';
+/** In dp, of the image as decoded at the view's size. */
+const BLUR = 20;
+
+/** Crack's SettingStroke icon. */
+const SettingIcon = crackIcon([
+  '0 0 24 24',
+  [
+    [
+      'M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6M9.8 12a2.2 2.2 0 1 1 4.4 0 2.2 2.2 0 0 1-4.4 0',
+      true,
+    ],
+    [
+      'M10.4 1.21c-.606 0-1.111.417-1.262.97l-.002.008-.566 2.27q-.735.333-1.386.803l-2.245-.64-.008-.003a1.3 1.3 0 0 0-1.477.608L1.853 8.008l-.004.006a1.3 1.3 0 0 0 .238 1.574l1.68 1.62A7 7 0 0 0 3.72 12c0 .272.019.54.046.793L2.08 14.419l-.005.005a1.32 1.32 0 0 0-.225 1.562l.004.006 1.6 2.782a1.3 1.3 0 0 0 1.478.608l2.257-.644c.432.307.895.574 1.381.799l.567 2.275.002.008c.151.553.656.97 1.262.97h3.22c.607 0 1.111-.417 1.262-.97l.002-.008.566-2.27q.735-.333 1.386-.803l2.245.64.009.003a1.3 1.3 0 0 0 1.476-.608l1.601-2.782.004-.006a1.3 1.3 0 0 0-.238-1.575l-1.68-1.619A7 7 0 0 0 20.3 12c0-.272-.019-.54-.046-.793l1.687-1.626.005-.005c.403-.404.512-1.04.225-1.562l-.004-.006-1.6-2.782a1.3 1.3 0 0 0-1.477-.608l-2.258.644a8.6 8.6 0 0 0-1.381-.799l-.567-2.275-.002-.008a1.31 1.31 0 0 0-1.262-.97zm-.474 4.424.704-2.824h2.76l.702 2.818.377.153a7 7 0 0 1 1.705.987l.322.254 2.798-.798 1.365 2.37-2.099 2.024.058.405c.048.334.082.662.082.977s-.034.632-.082.98l-.056.403 2.097 2.023-1.365 2.37-2.803-.8-.323.262a6.4 6.4 0 0 1-1.69.977l-.384.15-.704 2.825h-2.76l-.702-2.818-.377-.153a7 7 0 0 1-1.705-.987l-.322-.254-2.798.798-1.365-2.37 2.099-2.024-.058-.405A7 7 0 0 1 5.32 12c0-.315.034-.632.082-.98l.056-.403-2.097-2.023 1.365-2.37 2.804.8.322-.261a6.4 6.4 0 0 1 1.69-.978z',
+      true,
+    ],
+  ],
+]);
+
+/** The gallery of the room's saved setup, or null when it has none that expands. */
+export function galleryOf(store: Store, room: Room): Gallery | null {
+  const setup = store.known(room);
+  const expansion = setup && expand(setup);
+  return expansion && expansion.ok ? expansion.gallery : null;
+}
+
+/** A group's name on its cover and as its screen's title. */
+const titleOf = (group: GalleryGroup, fallback: string) => group.label || fallback;
+
+function Page(props: { title: string; navigation: Navigation; right?: Node; children?: Node }) {
+  const { NavigationHeader } = crack();
+  const Layout = keyboardScreenLayout();
+  return (
+    <Layout>
+      <NavigationHeader
+        variant="modal"
+        title={props.title}
+        divider
+        onBackPress={() => props.navigation.goBack()}
+        rightSlot={props.right}
+      />
+      {props.children}
+    </Layout>
+  );
+}
+
+function Message(props: { text: string }) {
+  const { View } = crack();
+  return (
+    <View p={20}>
+      <Note text={props.text} />
+    </View>
+  );
+}
+
+interface Spoilers {
+  /** Whether an image is drawn blurred. */
+  hides(url: string): boolean;
+  /** While the chat is being read or could not be read, what the gallery says about it. */
+  header: Node;
+}
+
+/** A hook: which images the gallery blurs, by the switch in the room's settings. */
+function useSpoilers(props: { room: ScreenChat; store: Store; seen: Seen }): Spoilers {
+  const { Button } = crack();
+  const [reads, setReads] = useState(0);
+  const [shown, setShown] = useState<Shown | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const on = props.store.preventSpoilers();
+  useEffect(() => {
+    if (!on) return undefined;
+    let showing = true;
+    setFailure(null);
+    props.seen.read(props.room).then(
+      (read) => showing && setShown(() => read),
+      (error: unknown) => showing && setFailure(errorMessage(error)),
+    );
+    return () => {
+      showing = false;
+    };
+  }, [on, reads]);
+
+  return {
+    hides: (url) => on && !shown?.(url),
+    header: !on ? null : failure != null ? (
+      <ButtonRow>
+        <Note
+          text={`채팅 기록을 읽지 못해 모든 이미지를 흐리게 표시합니다. ${failure}`}
+          tone="error"
+        />
+        <Button
+          label="다시 읽기"
+          variant="outline"
+          size="small"
+          onPress={() => setReads((count) => count + 1)}
+        />
+      </ButtonRow>
+    ) : shown ? null : (
+      <Note text="채팅에 나온 이미지를 찾는 중입니다." />
+    ),
+  };
+}
+
+/** One image, which says when it failed and loads again on request. */
+function Picture(props: {
+  Image: CrackImage;
+  uri: string;
+  blurred: boolean;
+  onRatio?(ratio: number): void;
+}) {
+  const { Button, Typo, View } = crack();
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
+  if (failed)
+    return (
+      <View flex items="center" justify="center" gap={6} p={4}>
+        <Typo size="xs" fontColor="mutedForeground" leading="none">
+          불러오지 못함
+        </Typo>
+        <Button
+          label="다시 시도"
+          variant="outline"
+          size="small"
+          onPress={() => {
+            setFailed(false);
+            setAttempt((count) => count + 1);
+          }}
+        />
+      </View>
+    );
+  const { Image } = native();
+  return props.blurred ? (
+    <Image
+      key={attempt}
+      source={{ uri: props.uri }}
+      resizeMode="contain"
+      resizeMethod="resize"
+      blurRadius={BLUR}
+      style={{ width: '100%', height: '100%' }}
+      onLoad={({ nativeEvent: { source } }) => {
+        if (source.width > 0 && source.height > 0) props.onRatio?.(source.width / source.height);
+      }}
+      onError={() => setFailed(true)}
+    />
+  ) : (
+    <props.Image
+      key={attempt}
+      source={{ uri: props.uri }}
+      contentFit="contain"
+      recyclingKey={props.uri}
+      style={{ width: '100%', height: '100%' }}
+      onLoad={({ source }) => {
+        if (source.width > 0 && source.height > 0) props.onRatio?.(source.width / source.height);
+      }}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+interface TileItem {
+  uri: string;
+  label: string;
+  blurred: boolean;
+  /** A group cover's image count, shown under its name. */
+  count?: number;
+  onPress(): void;
+}
+
+/** Items in order, two to a row; a banner, wider than BANNER_RATIO, takes a row of its own. */
+function rowsOf(items: TileItem[], ratioOf: (item: TileItem) => number): TileItem[][] {
+  const rows: TileItem[][] = [];
+  let row: TileItem[] = [];
+  for (const item of items) {
+    if (ratioOf(item) > BANNER_RATIO) {
+      if (row.length) rows.push(row);
+      rows.push([item]);
+      row = [];
+      continue;
+    }
+    row.push(item);
+    if (row.length === COLUMNS) {
+      rows.push(row);
+      row = [];
+    }
+  }
+  if (row.length) rows.push(row);
+  return rows;
+}
+
+function Tile(props: {
+  Image: CrackImage;
+  item: TileItem;
+  ratio: number;
+  cover: boolean;
+  onRatio(ratio: number): void;
+}) {
+  const { Pressable, Typo, View } = crack();
+  const { item, cover } = props;
+  return (
+    <View gap={cover ? 6 : 4} style={{ flex: 1 }}>
+      <Pressable
+        bg="secondary"
+        rounded={cover ? 10 : 8}
+        accessibilityRole="button"
+        accessibilityLabel={item.label}
+        style={{ aspectRatio: props.ratio, overflow: 'hidden' }}
+        onPress={() => item.onPress()}
+      >
+        <Picture
+          Image={props.Image}
+          uri={item.uri}
+          blurred={item.blurred}
+          onRatio={(ratio) => props.onRatio(ratio)}
+        />
+      </Pressable>
+      {item.label ? (
+        <Typo size={cover ? 'sm' : 'xs'} weight="medium" leading="none" numberOfLines={1}>
+          {item.label}
+        </Typo>
+      ) : null}
+      {item.count !== undefined ? (
+        <Typo size="xs" fontColor="mutedForeground" leading="none">
+          {`이미지 ${item.count.toLocaleString()}장`}
+        </Typo>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * Tiles in template order, two to a row, each showing its whole image: a row is as tall as the
+ * mean shape of its images, and a banner spans the row alone so it stays legible.
+ */
+function Tiles(props: { header: Node; summary: string; items: TileItem[]; cover?: boolean }) {
+  const { FlatList } = native();
+  const { Typo, View } = crack();
+  const Image = useCrackImage();
+  const [ratios, setRatios] = useState<Record<string, number>>({});
+  if (!Image) return <Message text={UNSUPPORTED} />;
+  const cover = props.cover ?? false;
+  const ratioOf = (item: TileItem) => Math.max(MIN_RATIO, ratios[item.uri] ?? PLACEHOLDER_RATIO);
+  const rows = rowsOf(props.items, ratioOf);
+  return (
+    <FlatList
+      data={rows}
+      extraData={ratios}
+      initialNumToRender={INITIAL_ROWS}
+      windowSize={5}
+      keyExtractor={(row) => row[0].uri}
+      renderItem={({ item: row }) => {
+        const ratio = row.reduce((sum, item) => sum + ratioOf(item), 0) / row.length;
+        const wide = row.length === 1 && ratioOf(row[0]) > BANNER_RATIO;
+        return (
+          <View row items="start" gap={cover ? 10 : 8} style={{ marginBottom: cover ? 16 : 12 }}>
+            {row.map((item) => (
+              <Tile
+                key={item.uri}
+                Image={Image}
+                item={item}
+                ratio={ratio}
+                cover={cover}
+                onRatio={(measured) =>
+                  setRatios((known) =>
+                    known[item.uri] === measured ? known : { ...known, [item.uri]: measured },
+                  )
+                }
+              />
+            ))}
+            {!wide && row.length < COLUMNS ? <View style={{ flex: COLUMNS - row.length }} /> : null}
+          </View>
+        );
+      }}
+      contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 36 }}
+      ListHeaderComponent={
+        <View pt={16} pb={12} gap={16}>
+          {props.header}
+          <Typo size="sm" weight="medium" fontColor="lineGray1" leading="none">
+            {props.summary}
+          </Typo>
+        </View>
+      }
+    />
+  );
+}
+
+function GroupTiles(props: {
+  group: GalleryGroup;
+  spoilers: Spoilers;
+  onOpen(index: number): void;
+}) {
+  return (
+    <Tiles
+      header={props.spoilers.header}
+      summary={`이미지 ${props.group.images.length.toLocaleString()}장`}
+      items={props.group.images.map((image, index) => ({
+        uri: image.url,
+        label: image.label,
+        blurred: props.spoilers.hides(image.url),
+        onPress: () => props.onOpen(index),
+      }))}
+    />
+  );
+}
+
+/**
+ * The room's gallery: its groups' covers, or the images themselves when there is one group, with a
+ * button at the top right that opens the room's editor.
+ */
+export function GalleryScreen(props: {
+  room: ScreenChat;
+  store: Store;
+  seen: Seen;
+  title: string;
+  navigation: Navigation;
+  openGroup(group: number): void;
+  openImage(group: number, index: number): void;
+  openSettings(): void;
+}) {
+  const { Button, IconButton } = crack();
+  // Draws again when the editor above it closes, to show the setup and the switch it saved.
+  useVisits(props.navigation);
+  const gallery = galleryOf(props.store, props.room);
+  const spoilers = useSpoilers(props);
+  const settings = IconButton ? (
+    <IconButton
+      icon={SettingIcon}
+      variant="plain"
+      accessibilityLabel={SETTINGS}
+      onPress={() => props.openSettings()}
+    />
+  ) : (
+    <Button label={SETTINGS} variant="outline" size="small" onPress={() => props.openSettings()} />
+  );
+  return (
+    <Page title={props.title} navigation={props.navigation} right={settings}>
+      {!gallery ? (
+        <Message text="저장된 템플릿이 없습니다." />
+      ) : gallery.groups.length === 1 ? (
+        <GroupTiles
+          group={gallery.groups[0]}
+          spoilers={spoilers}
+          onOpen={(index) => props.openImage(0, index)}
+        />
+      ) : (
+        <Tiles
+          header={spoilers.header}
+          summary={`그룹 ${gallery.groups.length.toLocaleString()}개 · 이미지 ${gallery.count.toLocaleString()}장`}
+          cover
+          items={gallery.groups.map((group, at) => {
+            // A group's cover is its first image the gallery does not blur, or else its first; a
+            // group of one image opens that image.
+            const cover =
+              group.images.find((image) => !spoilers.hides(image.url)) ?? group.images[0];
+            return {
+              uri: cover.url,
+              label: titleOf(group, props.title),
+              count: group.images.length,
+              blurred: spoilers.hides(cover.url),
+              onPress: () =>
+                group.images.length === 1 ? props.openImage(at, 0) : props.openGroup(at),
+            };
+          })}
+        />
+      )}
+    </Page>
+  );
+}
+
+export function GroupScreen(props: {
+  room: ScreenChat;
+  group: number;
+  store: Store;
+  seen: Seen;
+  title: string;
+  navigation: Navigation;
+  openImage(index: number): void;
+}) {
+  const group = galleryOf(props.store, props.room)?.groups[props.group];
+  const spoilers = useSpoilers(props);
+  return (
+    <Page title={group ? titleOf(group, props.title) : props.title} navigation={props.navigation}>
+      {group ? (
+        <GroupTiles group={group} spoilers={spoilers} onOpen={(index) => props.openImage(index)} />
+      ) : (
+        <Message text="저장된 템플릿이 없습니다." />
+      )}
+    </Page>
+  );
+}
+
+interface Size {
+  width: number;
+  height: number;
+}
+
+/**
+ * A group's images side by side, one to a page, swiped as Crack's own image viewer is: a list that
+ * pages by its width, starts at the image opened, and mounts that image and the ones next to it.
+ */
+function Pager(props: {
+  Image: CrackImage;
+  images: readonly GalleryImage[];
+  index: number;
+  hides(url: string): boolean;
+  onSettle(index: number): void;
+}) {
+  const { FlatList } = native();
+  const { View } = crack();
+  const [size, setSize] = useState<Size | null>(null);
+  return (
+    <View
+      flex
+      onLayout={({ nativeEvent: { layout } }) =>
+        setSize((was) =>
+          was && was.width === layout.width && was.height === layout.height
+            ? was
+            : { width: layout.width, height: layout.height },
+        )
+      }
+    >
+      {size ? (
+        <FlatList
+          data={props.images}
+          horizontal
+          pagingEnabled
+          disableIntervalMomentum
+          showsHorizontalScrollIndicator={false}
+          removeClippedSubviews={false}
+          initialScrollIndex={props.index}
+          initialNumToRender={1}
+          windowSize={3}
+          getItemLayout={(_data, index) => ({
+            length: size.width,
+            offset: size.width * index,
+            index,
+          })}
+          onMomentumScrollEnd={({ nativeEvent }) =>
+            props.onSettle(Math.round(nativeEvent.contentOffset.x / size.width))
+          }
+          keyExtractor={(image) => image.url}
+          renderItem={({ item }) => (
+            <View p={12} style={{ width: size.width, height: size.height }}>
+              <Picture Image={props.Image} uri={item.url} blurred={props.hides(item.url)} />
+            </View>
+          )}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/** One image at full size, swiped to the ones before and after it in its group, and its address to copy. */
+export function ViewerScreen(props: {
+  room: ScreenChat;
+  group: number;
+  index: number;
+  store: Store;
+  seen: Seen;
+  title: string;
+  navigation: Navigation;
+}) {
+  const { Button, Typo, View } = crack();
+  const Image = useCrackImage();
+  const [index, setIndex] = useState(props.index);
+  const spoilers = useSpoilers(props);
+  const group = galleryOf(props.store, props.room)?.groups[props.group];
+  const image = group?.images[index];
+  if (!group || !image || !Image)
+    return (
+      <Page title={props.title} navigation={props.navigation}>
+        <Message text={Image ? '저장된 템플릿이 없습니다.' : UNSUPPORTED} />
+      </Page>
+    );
+  const name = [group.label, image.label].filter(Boolean).join(' · ');
+  return (
+    <Page
+      title={`${name ? `${name} · ` : ''}${index + 1} / ${group.images.length}`}
+      navigation={props.navigation}
+    >
+      <Pager
+        Image={Image}
+        images={group.images}
+        index={props.index}
+        hides={(url) => spoilers.hides(url)}
+        onSettle={(at) => {
+          if (group.images[at]) setIndex(at);
+        }}
+      />
+      <View ph={20} pb={20} gap={12}>
+        <Typo size="xs" fontColor="mutedForeground">
+          {spoilers.hides(image.url) ? '채팅에 아직 나오지 않은 이미지입니다.' : image.url}
+        </Typo>
+        <Button
+          label="주소 복사"
+          variant="outline"
+          size="default"
+          onPress={() => {
+            const copy = findCopy();
+            if (copy) copy(image.url);
+            showToast(
+              copy ? '주소를 복사했습니다' : '주소를 복사할 수 없습니다',
+              copy ? 'ok' : 'error',
+            );
+          }}
+        />
+      </View>
+    </Page>
+  );
+}

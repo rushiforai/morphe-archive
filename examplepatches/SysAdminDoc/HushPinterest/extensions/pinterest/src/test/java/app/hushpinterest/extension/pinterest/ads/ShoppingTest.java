@@ -23,7 +23,7 @@ import app.hushpinterest.extension.shared.settings.PauseForTests;
 public class ShoppingTest {
     @Rule public final SettingsContextRule context = new SettingsContextRule();
     @Retention(RetentionPolicy.RUNTIME) @Target(ElementType.FIELD)
-    @interface Json { String value(); }
+    @interface Json { String value(); String[] alternate() default {}; }
     enum Kind { SHOPPING_SPOTLIGHT, BOARD_SHOP_THE_LOOK, RELATED_RECIPES_COLLAGE }
     static final class Model {
         @Json("is_shoppable") Boolean shoppable;

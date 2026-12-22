@@ -1031,4 +1031,72 @@ public class ChatJumpTest {
         source.scrollTo(new ChatJump.Row(250, 1));
         assertEquals(150, list.moved);
     }
+
+    /** #381: non-clickable 590 text message rows and accessibility-clickable rows must never open the date picker. */
+    @Test public void nonClickableMessageRowAndLongPressNeverOpenDatePicker() {
+        on(true);
+        openChat();
+        long sent = ChatJump.midnight(2025, 2, 14) + 9 * 3_600_000L;
+
+        // 1. Non-clickable Litho text bubble with ordinary message text ("bug on tap").
+        Bubble textMsg = new Bubble(activity, sent);
+        android.widget.TextView body = new android.widget.TextView(activity);
+        body.setText("bug on tap");
+        textMsg.addView(body);
+        list.addView(textMsg, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 48));
+        idle(0);
+        textMsg.layout(0, 80, list.getWidth(), 128);
+        assertEquals(0, ChatJump.dateAt(chat, screenX(textMsg), screenY(textMsg)));
+        tap(textMsg);
+
+        // 2. Non-clickable row exposing ACTION_LONG_CLICK via AccessibilityNodeInfo (even with a numeric message like "12:30").
+        Bubble a11yMsg = new Bubble(activity, sent);
+        a11yMsg.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK);
+            }
+        });
+        list.addView(a11yMsg, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 48));
+        idle(0);
+        a11yMsg.layout(0, 140, list.getWidth(), 188);
+        assertEquals(0, ChatJump.dateAt(chat, screenX(a11yMsg), screenY(a11yMsg)));
+        tap(a11yMsg);
+
+        // 3. Real date separator with an expanded TalkBack description still matches, while long-pressing never triggers it.
+        View date = dateRow(sent, 200, 40);
+        android.widget.TextView header = new android.widget.TextView(activity);
+        header.setText("DEC 14 AT 2:15 PM");
+        header.setContentDescription("December 14 at 2:15 PM");
+        ((ViewGroup) date).addView(header);
+        assertEquals(sent, ChatJump.dateAt(chat, screenX(date), screenY(date)));
+        hold(date);
+        assertTrue("Non-clickable messages and long-presses must never open the picker", opened.isEmpty());
+
+        // 4. Short messages with numbers must never match as date headers, while localized date/relative headers do.
+        for (String msg : new String[] {"bug on tap", "be there in 5", "$20", "100%", "room 402", "at 7?", "2"}) {
+            assertFalse("Message text must not match date header: " + msg, ChatJump.looksLikeDateHeader(msg));
+        }
+        for (String hdr : new String[] {"DEC 14 AT 2:15 PM", "10:32 AM", "14/12/2026", "Today", "Aujourd'hui", "Heute", "Hoje", "今日", "오늘"}) {
+            assertTrue("Date header must match: " + hdr, ChatJump.looksLikeDateHeader(hdr));
+        }
+        // Textless flattened LithoView row is rejected rather than blindly treated as a date separator.
+        com.facebook.litho.LithoView textlessLitho = new com.facebook.litho.LithoView(activity);
+        assertFalse(ChatJump.looksLikeDateRow(textlessLitho));
+
+        // 5. Tapping while Messenger's native message menu (REACTIONS_BAR_VIEW_TAG) is open must not open the picker even with MenuBlur off.
+        View nativeMenu = new View(activity);
+        nativeMenu.setTag(FloatingMenu.ROW_TAG);
+        content().addView(nativeMenu);
+        try {
+            tap(date);
+            assertTrue("Taps while native message menu is up must not open the picker", opened.isEmpty());
+        } finally {
+            content().removeView(nativeMenu);
+        }
+
+        // 6. A normal quick tap on a real date header still opens the day picker on that day.
+        tap(date);
+        assertEquals(List.of(sent), opened);
+    }
 }

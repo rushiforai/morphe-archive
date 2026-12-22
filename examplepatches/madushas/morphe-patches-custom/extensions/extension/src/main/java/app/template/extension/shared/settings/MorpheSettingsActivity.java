@@ -6,12 +6,17 @@ import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -26,12 +31,19 @@ import java.nio.charset.StandardCharsets;
  * Shared native settings surface. App adapters only describe their own controls
  * and their own palette — the surface renders in the target app's colours so it
  * looks like a screen of that app, not a generic Morphe page.
+ *
+ * <p>Chrome follows the same host-style design as the Phase AI settings page: a
+ * fixed host-coloured toolbar, grouped rounded cards with inset row dividers,
+ * whole-row toggles, host text/accent colours with a contrast floor, native
+ * single-choice dialogs and full-width content inset below the system bars.</p>
  */
 public abstract class MorpheSettingsActivity extends Activity {
     private static final int CREATE_BACKUP = 7101;
     private static final int OPEN_BACKUP = 7102;
 
     private LinearLayout content;
+    private LinearLayout currentCard;
+    private int currentCardRows;
     private MorpheTheme palette;
 
     protected abstract void buildContent(LinearLayout root);
@@ -59,48 +71,42 @@ public abstract class MorpheSettingsActivity extends Activity {
         } catch (Throwable ignored) {
         }
         setTitle(appTitle());
-        palette = theme();
+        palette = resolvePalette();
         // The app's own theme carries its splash artwork as the window background.
         // An opaque window of the app's page colour dismisses the splash instead
         // of leaving the launch logo painted over the settings rows.
         getWindow().setBackgroundDrawable(new ColorDrawable(palette.background));
         getWindow().setStatusBarColor(palette.background);
         getWindow().setNavigationBarColor(palette.background);
+        applySystemBarIconAppearance();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        palette = theme();
+        palette = resolvePalette();
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setBackgroundColor(palette.background);
         // The host app is edge-to-edge on modern target SDKs. Inset the whole page
         // below the status bar and above the navigation bar so the app bar and the
         // last row are never tucked under the system bars.
-        page.setOnApplyWindowInsetsListener((view, insets) -> {
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                android.graphics.Insets bars = insets.getInsets(
-                        android.view.WindowInsets.Type.systemBars()
-                                | android.view.WindowInsets.Type.displayCutout());
-                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-            } else {
-                view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
-                        insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
-            }
-            return insets;
-        });
+        applySystemWindowInsets(page);
 
         page.addView(buildAppBar(), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+        View toolbarRule = new View(this);
+        toolbarRule.setBackgroundColor(barDividerColor());
+        page.addView(toolbarRule, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1))));
 
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(palette.background);
         scroll.setClipToPadding(false);
+        scroll.setFillViewport(true);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        int padding = dp(16);
-        content.setPadding(padding, dp(10), padding, dp(28));
+        content.setPadding(dp(12), dp(8), dp(12), dp(32));
         scroll.addView(content);
         page.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -108,83 +114,158 @@ public abstract class MorpheSettingsActivity extends Activity {
         buildContent(content);
     }
 
-    /** Native-style top app bar: host palette, back affordance and bold title. */
+    private MorpheTheme resolvePalette() {
+        MorpheTheme selected = theme();
+        return selected != null ? selected : MorpheTheme.neutral();
+    }
+
+    private void applySystemWindowInsets(View page) {
+        try {
+            page.setOnApplyWindowInsetsListener((view, insets) -> {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                    android.graphics.Insets bars = insets.getInsets(
+                            WindowInsets.Type.systemBars()
+                                    | WindowInsets.Type.displayCutout());
+                    view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                } else {
+                    view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                            insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+                }
+                return insets;
+            });
+        } catch (Throwable ignored) {
+            // Older platforms simply keep the base padding.
+        }
+    }
+
+    private void applySystemBarIconAppearance() {
+        try {
+            View decor = getWindow().getDecorView();
+            int barIcons = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (android.os.Build.VERSION.SDK_INT >= 27) {
+                barIcons |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            }
+            int current = decor.getSystemUiVisibility();
+            int updated = MorpheTheme.luminance(palette.background) > 0.55f
+                    ? current | barIcons
+                    : current & ~barIcons;
+            decor.setSystemUiVisibility(updated);
+        } catch (Throwable ignored) {
+            // Keep the host's system bar icon colours.
+        }
+    }
+
+    /** Fixed host-style top bar: host background, back affordance and bold title. */
     private View buildAppBar() {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(palette.surface);
-        bar.setElevation(dp(3));
-        bar.setPadding(dp(4), 0, dp(12), 0);
+        bar.setBackgroundColor(palette.background);
+        bar.setMinimumHeight(dp(56));
+        bar.setPadding(dp(4), 0, dp(16), 0);
 
+        int textColor = toolbarTextColor();
         TextView back = new TextView(this);
         back.setText("\u2190");
-        back.setTextColor(palette.accent);
-        back.setTextSize(24);
+        back.setTextColor(textColor);
+        back.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
         back.setGravity(Gravity.CENTER);
         back.setContentDescription("Back");
         back.setOnClickListener(v -> finish());
-        bar.addView(back, new LinearLayout.LayoutParams(dp(44), ViewGroup.LayoutParams.MATCH_PARENT));
+        bar.addView(back, new LinearLayout.LayoutParams(dp(48), ViewGroup.LayoutParams.MATCH_PARENT));
 
         TextView title = new TextView(this);
         title.setText(appTitle());
-        title.setTextColor(palette.textPrimary);
-        title.setTextSize(19);
+        title.setTextColor(textColor);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setSingleLine(true);
-        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        title.setEllipsize(TextUtils.TruncateAt.END);
         bar.addView(title, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         return bar;
     }
 
-    /** Title row with a back affordance, styled like the app's own header. */
-    private void addHeader() {
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(0, dp(4), 0, dp(4));
-
-        TextView back = new TextView(this);
-        back.setText("‹");
-        back.setTextColor(palette.accent);
-        back.setTextSize(30);
-        back.setGravity(Gravity.CENTER);
-        back.setContentDescription("Back");
-        back.setPadding(0, 0, dp(10), 0);
-        back.setOnClickListener(v -> finish());
-        header.addView(back, new LinearLayout.LayoutParams(dp(28), dp(36)));
-
-        TextView title = new TextView(this);
-        title.setText(appTitle());
-        title.setTextColor(palette.textPrimary);
-        title.setTextSize(21);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        header.addView(title, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        content.addView(header, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-    }
-
     protected void section(String title) {
+        currentCard = null;
         TextView view = new TextView(this);
-        view.setText(title.toUpperCase());
-        view.setTextSize(12);
-        view.setLetterSpacing(0.12f);
+        view.setText(title);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         view.setTypeface(Typeface.DEFAULT_BOLD);
-        view.setTextColor(palette.textSecondary);
-        view.setPadding(dp(4), dp(20), dp(4), dp(8));
+        view.setTextColor(sectionTextColor());
+        view.setPadding(dp(8), dp(18), dp(8), dp(8));
         content.addView(view);
     }
 
     protected void note(String text) {
+        currentCard = null;
         TextView view = new TextView(this);
         view.setText(text);
-        view.setTextSize(13);
-        view.setTextColor(palette.textSecondary);
-        view.setPadding(dp(4), dp(4), dp(4), dp(8));
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        view.setTextColor(sectionTextColor());
+        view.setLineSpacing(dp(2), 1f);
+        view.setPadding(dp(8), dp(4), dp(8), dp(10));
         content.addView(view);
+    }
+
+    /** Starts a grouped rounded card on demand; rows then share it with inset dividers. */
+    private void ensureCard() {
+        if (currentCard != null) return;
+        currentCard = new LinearLayout(this);
+        currentCard.setOrientation(LinearLayout.VERTICAL);
+        currentCard.setBackground(card(palette.surface, 16));
+        try {
+            currentCard.setClipToOutline(true);
+        } catch (Throwable ignored) {
+            // Older platforms skip outline clipping.
+        }
+        currentCardRows = 0;
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.bottomMargin = dp(12);
+        content.addView(currentCard, params);
+    }
+
+    private void addRow(View row) {
+        ensureCard();
+        if (currentCardRows > 0) {
+            View divider = new View(this);
+            divider.setBackgroundColor(rowDividerColor());
+            LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1)));
+            dividerParams.leftMargin = dp(16);
+            dividerParams.rightMargin = dp(16);
+            currentCard.addView(divider, dividerParams);
+        }
+        currentCard.addView(row, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        currentCardRows++;
+    }
+
+    private LinearLayout newRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(56));
+        row.setPadding(dp(16), dp(10), dp(14), dp(10));
+        row.setBackground(selectableBackground());
+        return row;
+    }
+
+    /**
+     * A row ripple tinted with the host accent.
+     *
+     * The host theme's own selectableItemBackground is NOT reused: some hosts
+     * resolve it to a solid brand-colored drawable, which turns every row into a
+     * brand-filled block. A locally built RippleDrawable keeps native press feedback.
+     */
+    private Drawable selectableBackground() {
+        try {
+            int rippleColor = (accentColor() & 0x00FFFFFF) | 0x33000000;
+            return new RippleDrawable(ColorStateList.valueOf(rippleColor), null, null);
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     protected void toggle(String key, String title, String summary, boolean installed, boolean fallback) {
@@ -198,41 +279,39 @@ public abstract class MorpheSettingsActivity extends Activity {
     }
 
     /**
-     * A card row carrying a title, a summary and a switch — the same shape the
-     * target app uses for its own settings rows.
+     * A whole-row toggle: title and summary on the left, switch on the right,
+     * tappable anywhere along the row. The same shape the target app uses for
+     * its own settings rows.
      */
     protected void addSwitchRow(String title, String summary, boolean checked, boolean installed,
                                 java.util.function.Consumer<Boolean> onChange) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(14), dp(12), dp(10), dp(12));
-        row.setBackground(card(palette.surface, 16));
+        LinearLayout row = newRow();
         row.setAlpha(installed ? 1.0f : 0.45f);
+        if (!installed) row.setBackground(null);
 
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
 
         TextView titleView = new TextView(this);
         titleView.setText(title);
-        titleView.setTextSize(15);
-        titleView.setTypeface(Typeface.DEFAULT_BOLD);
-        titleView.setTextColor(palette.textPrimary);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        titleView.setTextColor(cardTextColor());
         texts.addView(titleView);
 
         if (summary != null && !summary.isEmpty()) {
             TextView summaryView = new TextView(this);
             summaryView.setText(summary);
-            summaryView.setTextSize(13);
-            summaryView.setTextColor(palette.textSecondary);
-            summaryView.setPadding(0, dp(3), 0, 0);
+            summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            summaryView.setTextColor(cardSecondaryTextColor());
+            summaryView.setPadding(0, dp(2), 0, 0);
+            summaryView.setLineSpacing(dp(1), 1f);
             texts.addView(summaryView);
         }
 
         Switch toggle = new Switch(this);
         toggle.setChecked(checked);
         toggle.setEnabled(installed);
-        toggle.setShowText(false);
+        toggle.setContentDescription(title);
         tintSwitch(toggle);
 
         row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -243,15 +322,13 @@ public abstract class MorpheSettingsActivity extends Activity {
             if (!installed) return;
             onChange.accept(isChecked);
         });
-        row.setOnClickListener(v -> {
-            if (!installed) return;
-            toggle.setChecked(!toggle.isChecked());
-        });
+        if (installed) {
+            row.setClickable(true);
+            row.setFocusable(true);
+            row.setOnClickListener(v -> toggle.setChecked(!toggle.isChecked()));
+        }
 
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.bottomMargin = dp(8);
-        content.addView(row, params);
+        addRow(row);
     }
 
     /**
@@ -259,66 +336,158 @@ public abstract class MorpheSettingsActivity extends Activity {
      * presets and other choice settings. Shows the current choice as its summary.
      */
     protected void optionRow(String title, String summary, boolean enabled, Runnable onClick) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(dp(14), dp(12), dp(14), dp(12));
-        row.setBackground(card(palette.surface, 16));
+        LinearLayout row = newRow();
         row.setAlpha(enabled ? 1.0f : 0.45f);
+        if (!enabled) row.setBackground(null);
+
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
 
         TextView titleView = new TextView(this);
         titleView.setText(title);
-        titleView.setTextSize(15);
-        titleView.setTypeface(Typeface.DEFAULT_BOLD);
-        titleView.setTextColor(palette.textPrimary);
-        row.addView(titleView);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        titleView.setTextColor(cardTextColor());
+        texts.addView(titleView);
 
         if (summary != null && !summary.isEmpty()) {
             TextView summaryView = new TextView(this);
             summaryView.setText(summary);
-            summaryView.setTextSize(13);
-            summaryView.setTextColor(palette.textSecondary);
-            summaryView.setPadding(0, dp(3), 0, 0);
-            row.addView(summaryView);
+            summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            summaryView.setTextColor(cardSecondaryTextColor());
+            summaryView.setPadding(0, dp(2), 0, 0);
+            summaryView.setLineSpacing(dp(1), 1f);
+            texts.addView(summaryView);
         }
 
-        row.setOnClickListener(v -> {
-            if (enabled) onClick.run();
-        });
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.bottomMargin = dp(8);
-        content.addView(row, params);
+        row.addView(texts, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView chevron = new TextView(this);
+        chevron.setText("\u203A");
+        chevron.setTextColor(cardSecondaryTextColor());
+        chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        chevron.setPadding(dp(8), 0, 0, 0);
+        row.addView(chevron, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        if (enabled) {
+            row.setClickable(true);
+            row.setFocusable(true);
+            row.setOnClickListener(v -> onClick.run());
+        }
+        addRow(row);
+    }
+
+    /**
+     * One-line choice row: title on the left, current value and chevron on the
+     * right. Tapping opens the platform single-choice dialog (never a bare spinner).
+     */
+    protected void choiceRow(String title, String[] options, String current, boolean enabled,
+                             java.util.function.Consumer<String> onSelected) {
+        if (options == null || options.length == 0) return;
+        final String[] selected = { current == null ? options[0] : current };
+        LinearLayout row = newRow();
+        row.setAlpha(enabled ? 1.0f : 0.45f);
+        if (!enabled) row.setBackground(null);
+
+        TextView label = new TextView(this);
+        label.setText(title);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        label.setTextColor(cardTextColor());
+        label.setSingleLine(true);
+        label.setEllipsize(TextUtils.TruncateAt.END);
+        row.addView(label, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView value = new TextView(this);
+        value.setText(selected[0]);
+        value.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        value.setTextColor(cardSecondaryTextColor());
+        value.setSingleLine(true);
+        row.addView(value, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView chevron = new TextView(this);
+        chevron.setText("\u203A");
+        chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        chevron.setTextColor(cardSecondaryTextColor());
+        chevron.setPadding(dp(8), 0, 0, 0);
+        row.addView(chevron);
+
+        if (enabled) {
+            row.setClickable(true);
+            row.setFocusable(true);
+            row.setOnClickListener(v -> showSingleChoiceDialog(title, options, selected[0], chosen -> {
+                selected[0] = chosen;
+                value.setText(chosen);
+                if (onSelected != null) onSelected.accept(chosen);
+            }));
+        }
+        addRow(row);
+    }
+
+    /** Native single-choice dialog shared by choice rows. */
+    protected void showSingleChoiceDialog(String title, String[] options, String current,
+                                          java.util.function.Consumer<String> onSelected) {
+        if (options == null || options.length == 0) return;
+        int selected = 0;
+        for (int index = 0; index < options.length; index++) {
+            if (options[index] != null && options[index].equals(current)) {
+                selected = index;
+                break;
+            }
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setSingleChoiceItems(options, selected, (dialog, which) -> {
+                    dialog.dismiss();
+                    if (onSelected != null) onSelected.accept(options[which]);
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     protected void button(String title, Runnable action) {
-        Button view = new Button(this);
-        view.setText(title);
-        view.setTextColor(palette.accent);
-        view.setTextSize(14);
-        view.setTypeface(Typeface.DEFAULT_BOLD);
-        view.setAllCaps(false);
-        view.setBackground(card(palette.surface, 14));
-        view.setOnClickListener(v -> action.run());
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.bottomMargin = dp(8);
-        content.addView(view, params);
+        LinearLayout row = newRow();
+        TextView label = new TextView(this);
+        label.setText(title);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        label.setTextColor(cardTextColor());
+        label.setSingleLine(true);
+        label.setEllipsize(TextUtils.TruncateAt.END);
+        row.addView(label, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView chevron = new TextView(this);
+        chevron.setText("\u203A");
+        chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        chevron.setTextColor(cardSecondaryTextColor());
+        row.addView(chevron);
+
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setOnClickListener(v -> action.run());
+        addRow(row);
     }
 
     /** Accent-filled call to action (used for the community link). */
     protected void primaryButton(String title, Runnable action) {
+        currentCard = null;
+        int accent = accentColor();
+        int onAccent = MorpheTheme.ensureContrast(palette.onAccent, accent, 4.5f);
         Button view = new Button(this);
         view.setText(title);
-        view.setTextColor(palette.onAccent);
-        view.setTextSize(14);
+        view.setTextColor(onAccent);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         view.setTypeface(Typeface.DEFAULT_BOLD);
         view.setAllCaps(false);
-        view.setBackground(card(palette.accent, 14));
+        view.setBackground(card(accent, 16));
         view.setOnClickListener(v -> action.run());
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.bottomMargin = dp(8);
+        params.bottomMargin = dp(12);
         content.addView(view, params);
+        currentCard = null;
     }
 
     protected void quickSetup(String name) {
@@ -458,15 +627,49 @@ public abstract class MorpheSettingsActivity extends Activity {
         return shape;
     }
 
-    /** Switch in the app's accent colour, muted when off. */
+    /** Switch in the host accent colour, muted when off. */
     private void tintSwitch(Switch toggle) {
+        int accent = accentColor();
+        int offThumb = MorpheTheme.ensureContrast(
+                MorpheTheme.blend(palette.surface, palette.textSecondary, 0.55f),
+                palette.surface, 3.0f);
+        int offTrack = MorpheTheme.blend(palette.surface, palette.textSecondary, 0.28f);
         int[][] states = new int[][] {
                 new int[] { android.R.attr.state_checked },
                 new int[] { -android.R.attr.state_checked }
         };
-        toggle.setThumbTintList(new ColorStateList(states, new int[] { palette.accent, 0xFF6E747D }));
+        toggle.setThumbTintList(new ColorStateList(states, new int[] { accent, offThumb }));
         toggle.setTrackTintList(new ColorStateList(states, new int[] {
-                withAlpha(palette.accent, 0x66), 0xFF3E4856 }));
+                withAlpha(accent, 0x66), offTrack }));
+    }
+
+    /** Host accent kept readable against the page/card background. */
+    private int accentColor() {
+        return MorpheTheme.ensureContrast(palette.accent, palette.background, 3.0f);
+    }
+
+    private int toolbarTextColor() {
+        return MorpheTheme.ensureContrast(palette.textPrimary, palette.background, 4.5f);
+    }
+
+    private int cardTextColor() {
+        return MorpheTheme.ensureContrast(palette.textPrimary, palette.surface, 4.5f);
+    }
+
+    private int cardSecondaryTextColor() {
+        return MorpheTheme.ensureContrast(palette.textSecondary, palette.surface, 4.5f);
+    }
+
+    private int sectionTextColor() {
+        return MorpheTheme.ensureContrast(palette.textSecondary, palette.background, 4.5f);
+    }
+
+    private int barDividerColor() {
+        return MorpheTheme.blend(palette.background, palette.textSecondary, 0.18f);
+    }
+
+    private int rowDividerColor() {
+        return MorpheTheme.blend(palette.surface, palette.textSecondary, 0.18f);
     }
 
     private int withAlpha(int color, int alpha) {

@@ -18,12 +18,13 @@ import kotlin.test.assertTrue
 
 class AllowScreenshotsPatchTest {
     @Test
-    fun `patch metadata targets Azota Student 9_7_2`() {
+    fun `patch metadata targets Azota Student 9_7_3 and 9_7_2`() {
         assertEquals("Allow screenshots", allowScreenshotsPatch.name)
         assertFalse(allowScreenshotsPatch.default)
 
         val compat = assertNotNull(allowScreenshotsPatch.compatibility)
             .single { it.packageName == AzotaConstants.PACKAGE_NAME }
+        assertTrue(compat.targets.any { it.version == "9.7.3" })
         assertTrue(compat.targets.any { it.version == "9.7.2" })
         assertTrue(azotaSettingsInitPatch in allowScreenshotsPatch.dependencies)
         assertTrue(azotaPairIpBypassPatch in allowScreenshotsPatch.dependencies)

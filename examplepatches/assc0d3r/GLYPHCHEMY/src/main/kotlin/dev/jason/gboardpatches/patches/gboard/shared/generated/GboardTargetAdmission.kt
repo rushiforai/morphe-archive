@@ -29,6 +29,7 @@ internal object GboardTargetAdmission {
         "enable_accessibility_layout" to setOf("enable_accessibility_layout.flag"),
         "emoji_kitchen_browse" to setOf("emoji_kitchen_browse.flag"),
         "emoji_size" to setOf("emoji_size.flag"),
+        "emoji_fast_access_row_stability" to setOf("emoji_fast_access_row_stability.bytecode"),
         "disable_gifs_stickers" to setOf("disable_gifs_stickers.flag"),
         "enable_cursor_trackpad_mode" to setOf("enable_cursor_trackpad_mode.flag", "enable_cursor_trackpad_mode.preferences"),
         "enable_inline_autofill_suggestions" to setOf("enable_inline_autofill_suggestions.flag"),

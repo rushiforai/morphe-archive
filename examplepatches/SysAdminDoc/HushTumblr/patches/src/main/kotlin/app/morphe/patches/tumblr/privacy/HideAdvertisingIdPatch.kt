@@ -9,10 +9,10 @@
  */
 package app.morphe.patches.tumblr.privacy
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.tumblr.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.tumblr.misc.extension.enableCapability
@@ -21,6 +21,7 @@ import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
 import app.morphe.patches.tumblr.misc.extension.requireStatusMethod
 import app.morphe.patches.tumblr.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -69,20 +70,28 @@ private fun BytecodePatchContext.answerFilter(getter: String, hook: String): Pri
     if (AccessFlags.STATIC.isSet(original.accessFlags) || original.implementation == null) {
         throw PatchException("$PATCH: $getter isn't an instance method with a body")
     }
-    val answer = if (original.returnType == "Z") Opcode.RETURN else Opcode.RETURN_OBJECT
-    val returns = original.implementation!!.instructions.withIndex().filter { (_, it) ->
+    val method = ImmutableMethod.of(original).toMutable()
+    method.filterAnswers(getter, hook)
+    return PrivacyMethodEdit(getter, ImmutableMethod.of(method))
+}
+
+/**
+ * Puts [hook] in front of every return of the getter, each at the return's own label, so a branch
+ * that jumps straight to a return hands its answer through the hook too.
+ */
+internal fun MutableMethod.filterAnswers(getter: String, hook: String) {
+    val answer = if (returnType == "Z") Opcode.RETURN else Opcode.RETURN_OBJECT
+    val returns = implementation!!.instructions.withIndex().filter { (_, it) ->
         it.opcode in setOf(Opcode.RETURN, Opcode.RETURN_OBJECT, Opcode.RETURN_WIDE, Opcode.RETURN_VOID)
     }
     if (returns.isEmpty() || returns.any { (_, it) -> it.opcode != answer || (it as OneRegisterInstruction).registerA > 15 }) {
         throw PatchException("$PATCH: $getter doesn't return its answer from a register the hook can take")
     }
     val move = if (answer == Opcode.RETURN) "move-result" else "move-result-object"
-    val method = ImmutableMethod.of(original).toMutable()
     for ((index, instruction) in returns.asReversed()) {
         val register = (instruction as OneRegisterInstruction).registerA
-        method.addInstructions(index, "invoke-static { v$register }, $hook\n$move v$register")
+        addInstructionsAtControlFlowLabel(index, "invoke-static { v$register }, $hook\n$move v$register")
     }
-    return PrivacyMethodEdit(getter, ImmutableMethod.of(method))
 }
 
 /** Throws unless the extension has [hook] as a public static method the app's code can call. */

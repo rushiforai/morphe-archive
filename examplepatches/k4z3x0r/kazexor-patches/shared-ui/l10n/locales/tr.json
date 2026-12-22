@@ -116,7 +116,7 @@
   "about_installed": "Yüklü",
   "about_changelog_heading": "Değişiklik Günlüğü",
   "about_oss_heading": "Açık Kaynak ve Lisans",
-  "about_oss_body": "Morphe Patcher (GPL-3.0) üzerinde geliştirildi. Aurora X0R Tasarım Sistemi %100 Root gerektirmeyen özgün arayüz motorudur. Depo: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe ile uyumlu. Kaynak: %1$s",
   "lang_title": "Dil ve Bölge",
   "lang_subtitle": "%1$d doğrulanmış dil • RTL destekli",
   "lang_search_hint": "Dil, yazı veya kod ara...",

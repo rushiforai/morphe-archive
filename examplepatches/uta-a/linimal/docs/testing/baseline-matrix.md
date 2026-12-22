@@ -682,3 +682,37 @@ Linimal の設定画面、再起動の確認、既読なし閲覧の案内とメ
 | 全 15 DEX の `dexdump -f`、`d8 --min-api 32` | Pass |
 | CPH2797 への上書き・ART verify・cold start | Pass。同一署名でデータ保持上書き、`cmd package compile -m verify -f` 成功、cold start 後の `FATAL EXCEPTION` / `VerifyError` は 0 件 |
 | 実機の表示 | 利用者が CPH2797 で表示 OK を確認 |
+
+## カスタムフォントの入口・プレビュー・再起動（LINE 26.19.2、2026-12-15）
+
+| 確認 | 結果 |
+| --- | --- |
+| Java 17 `test buildAndroid`、preflight | extension 461 件・patches 487 件、Python 7 件成功。対象 APKM の照合も成功 |
+| Morphe Desktop 1.14.0、署名 | 64 パッチ適用。`apksigner verify --print-certs` 成功、SHA-256 `f893bbf4…` |
+| APK 内の適用結果 | 全 93 件 OK、期待数と実数が一致。`linimal.patch.font-settings-entry` は 1/1。`FontSettingFragment.onCreateView` の `setContent` 直後に `wrap(v3)` → `move-result-object v3` → `return-object v3` を確認 |
+| DEX、Android 17 arm64 エミュレータ | 全 15 DEX の `dexdump -f` 成功。`classes3.dex` の `com.vkey.android.eb` の警告は変更前にもあり。最終 APK を新規インストールし、ART verify 成功、コールドスタートで登録画面に到達 |
+| 同エミュレータ上の検証用アプリ | 実際の拡張 DEX と APK の status を使い、公式画面の代わりにテスト用 View を配置。入口 → 外観、未選択時の見本非表示、DocumentsUI で DancingScript を取り込んで英字見本を表示。「あとで」→「再起動して反映」と通常の再起動で PID が変化し、設定とファイルを保持。画面再生成後の戻り先、入口 OFF で元の View だけを返すことも確認 |
+| CPH2797 | 同一署名で上書きし、公式の一覧スクロール時も下部に入口が残ること、タップで外観へ移動し取り込み済みの見本が出ること、戻る操作で公式の画面に戻ることを確認 |
+
+## フォントの Premium 案内と再起動の実機修正（LINE 26.19.2、2026-12-16）
+
+| 確認 | 結果 |
+| --- | --- |
+| Java 17 `test buildAndroid` | extension 468 件、patches 493 件成功。失敗・スキップなし |
+| APK | Morphe Desktop 1.14.0 で 66 パッチ適用、全 95 件 OK。`font-premium-promotion` と `font-premium-dialog` は各 1/1。署名 SHA-256 `f893bbf4…` を新旧で照合して上書き。インストール後の APK とビルド出力の SHA-256 が一致 |
+| CPH2797：広告 → フォントの Premium 案内を非表示 | OFF でバナーと「適用」時の LYP 加入案内が表示され、ON ではバナーの余白がなくなり、加入案内の代わりに利用条件の短い通知が出る。限定フォントの見本は選択可能。新着フォントの紹介は次の追加検証を参照。契約者による限定フォントの適用は未確認 |
+| CPH2797：再起動 | 変更途中の版では背景のタスクを再利用すると起動画面が閉じ、別タスク起動だけでは空の履歴が残った。最終版は「あとで」→「再起動して反映」と通常の再起動でそれぞれメインプロセスが切り替わり、2 回とも MainActivity が前面に戻った。履歴は各回 1 件。ART verify 成功、LINE のクラッシュ・VerifyError なし |
+| CPH2797：書体 | カスタムフォント OFF / ON で設定の「LINEについて」の英字が変わることを確認。取り込み済みのファイルと設定は更新後も保持。ホーム・トーク一覧の全ての字形については未確認 |
+
+### フォント設定を開いたときの配信案内（追加検証）
+
+- `font-premium-cms` の追加後に extension 469 件・patches 495 件・Python 7 件とリファレンス照合が成功。67 パッチを適用し、全 96 項目で OK・対象数一致。`FontSettingViewModel` で配信可否を得た後、元の分岐の直前に `allowCmsPopup(Z)Z` が 1 か所だけ入ることを確認。
+- CPH2797 で署名照合、上書き、ART verify、インストール後の APK ハッシュ一致を確認。非表示設定を ON → OFF → ON と切り替え、フォント設定を開き直した。OFF で「新登場のかわいいフォントで…」と閉じた後のバナーを確認。ON ではどちらも出ず直接一覧が開く。取り込み済みの見本と公式画面への戻りも確認。
+
+### カスタムフォント変更後のアプリアイコン維持（#40、2026-12-21）
+
+CPH2797（SDK 37、ログイン済み、LINE 26.19.2）。更新前から黒いベーシックアイコン（`basic_1`）を使用。新旧 APK の署名を照合して上書きし、端末の `base.apk` と修正版の SHA-256 が一致。patch-status は 96 項目すべて OK、`bootstrap` は 2/2。
+
+- 取り込み済みのカスタムフォントを OFF → ON にし、「あとで」→「再起動して反映」を実行。ON → OFF では確認ダイアログから直接再起動した。設定の「LINEについて」の英字で書体の違いを確認し、元の OFF に戻した。
+- 2 回ともメイン PID が変わり、`MainActivity` が前面に戻った。LINE の履歴は各回 1 件。再起動時の起動先と再起動後の `MAIN/LAUNCHER` の問い合わせ結果はどちらも `jp.naver.line.android/.basic_1`。公式の「アプリアイコン」画面でも黒いアイコンの選択枠を確認した。LINE のクラッシュ・`VerifyError` なし。
+- 取り込み済みファイルの交換、他のアイコン、修正前の同一端末での再現比較は未実施。

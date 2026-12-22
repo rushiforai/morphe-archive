@@ -3,6 +3,7 @@ package app.hushtumblr.extension.shared.settings.preference;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -79,7 +80,6 @@ public class ClearLogBufferPreferenceTest {
         HookStatus.bound("comments", "like_button");
         HookStatus.missingViewId("comments", "missing_button");
         LogBufferManager.persistCrashReport(context, "old java crash");
-        LogBufferManager.persistNpthCrashReport(context, "old native crash");
 
         ClearLogBufferPreference first = row();
         assertTrue(first.getOnPreferenceClickListener().onPreferenceClick(first));
@@ -90,11 +90,9 @@ public class ClearLogBufferPreferenceTest {
         String cleared = LogBufferManager.buildExportText();
         assertFalse(cleared, cleared.contains("old buffered event"));
         assertFalse(cleared, cleared.contains("[LATEST JAVA CRASH]"));
-        assertFalse(cleared, cleared.contains("[LATEST NATIVE CRASH SIGNAL]"));
         assertFalse(cleared, cleared.contains("[HOOK STATUS]"));
         assertFalse(HookStatus.anyMissing());
         assertEquals("", LogBufferManager.readCrashReport(context));
-        assertEquals("", LogBufferManager.readNpthCrashReport(context));
         assertEquals("Diagnostic data cleared. Tap again to put it back.",
                 ShadowToast.getTextOfLatestToast());
 
@@ -111,7 +109,6 @@ public class ClearLogBufferPreferenceTest {
         assertFalse(LogBufferManager.canUndoClear());
         assertEquals("Clear summary", rebuilt.getSummary());
         assertEquals("old java crash", LogBufferManager.readCrashReport(context));
-        assertEquals("old native crash", LogBufferManager.readNpthCrashReport(context));
         String report = LogBufferManager.buildExportText();
         assertTrue(report, report.contains("old buffered event"));
         assertTrue(report, report.contains("new buffered event"));
@@ -230,18 +227,19 @@ public class ClearLogBufferPreferenceTest {
     }
 
     @Test @Config(sdk = {26, 30}) public void aNormalReturnWithoutReplacementKeepsTheRecoverySnapshot() throws Exception {
-        for (String name : new String[]{"morphe_java_crash_report_v1.txt", "morphe_npth_crash_report_v1.txt"}) {
-            LogBufferManager.persistCrashReport(context, "saved java crash");
-            LogBufferManager.persistNpthCrashReport(context, "saved native crash");
-            LogBufferManager.clearLogBuffer();
-            ShadowReplacingAtomicFile.refuseCommitFor = new File(context.getFilesDir(), name);
-            assertEquals(LogBufferManager.UndoResult.FAILED, LogBufferManager.undoClear());
-            assertTrue(LogBufferManager.canUndoClear());
-            ShadowReplacingAtomicFile.refuseCommitFor = null;
-            assertEquals(LogBufferManager.UndoResult.RESTORED, LogBufferManager.undoClear());
-            assertEquals("saved java crash", LogBufferManager.readCrashReport(context));
-            assertEquals("saved native crash", LogBufferManager.readNpthCrashReport(context));
-        }
+        LogBufferManager.appendEvent(DiagnosticCategory.OTHER, "BeforeClear", "INFO", "cleared event");
+        LogBufferManager.persistCrashReport(context, "saved java crash");
+        LogBufferManager.clearLogBuffer();
+        ShadowReplacingAtomicFile.refuseCommitFor = new File(context.getFilesDir(), "morphe_java_crash_report_v1.txt");
+        assertEquals(LogBufferManager.UndoResult.FAILED, LogBufferManager.undoClear());
+        assertTrue(LogBufferManager.canUndoClear());
+        // A failed file write puts nothing back, so the retry doesn't put the events in twice.
+        assertFalse(LogBufferManager.buildExportText().contains("cleared event"));
+        ShadowReplacingAtomicFile.refuseCommitFor = null;
+        assertEquals(LogBufferManager.UndoResult.RESTORED, LogBufferManager.undoClear());
+        assertEquals("saved java crash", LogBufferManager.readCrashReport(context));
+        String restored = LogBufferManager.buildExportText();
+        assertEquals(restored, 1, count(restored, "cleared event"));
     }
 
     @Test @Config(sdk = {26, 30}) public void anUnsynchronizableDescriptorKeepsUndoForARetry() throws Exception {
@@ -328,8 +326,8 @@ public class ClearLogBufferPreferenceTest {
         producer.start();
         // In the broken implementation the producer reaches the file while Undo is paused
         // between its check and write. Wait for that path before releasing the boundary so the
-        // final value proves which write won. In the fixed implementation it waits on the
-        // diagnostic generation lock and reaches the file only after Undo.
+        // final value proves which write won. In the fixed implementation it waits on the crash
+        // file's lock and reaches the file only after Undo.
         if (blocked.laterCall.await(300, TimeUnit.MILLISECONDS)) join(producer);
         blocked.release.countDown();
         join(undo);
@@ -340,9 +338,82 @@ public class ClearLogBufferPreferenceTest {
     }
 
     /**
-     * Clear and Undo read, delete and rewrite the crash files while holding the lock every logged
-     * line waits on. With debug logging on each says once how long it held it, so the cost can be
-     * read off a phone. With it off neither says anything.
+     * Clear and Undo wait on storage, which can be slow on a phone. Every hook logs into the same
+     * buffer, so a line logged meanwhile goes straight in instead of waiting with them.
+     */
+    @Test public void aLineLoggedWhileClearWaitsOnStorageIsNotHeldUp() throws Exception {
+        LogBufferManager.appendEvent(DiagnosticCategory.OTHER, "BeforeClear", "INFO", "old event");
+        BlockingFilesContext blocked = new BlockingFilesContext(context, 1);
+        Utils.setContext(blocked);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Thread clear = thread("clear diagnostics", failure, LogBufferManager::clearLogBuffer);
+        clear.start();
+        try {
+            assertTrue("clear never reached storage", blocked.blocked.await(2, TimeUnit.SECONDS));
+            assertLogsWithoutWaiting(failure);
+        } finally {
+            blocked.release.countDown();
+        }
+        join(clear);
+        if (failure.get() != null) throw new AssertionError(failure.get());
+        assertTrue(LogBufferManager.canUndoClear());
+    }
+
+    @Test public void aLineLoggedWhileUndoWritesTheCrashIsNotHeldUp() throws Exception {
+        LogBufferManager.persistCrashReport(context, "cleared crash");
+        LogBufferManager.clearLogBuffer();
+        BlockingFilesContext blocked = new BlockingFilesContext(context, 2);
+        Utils.setContext(blocked);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Thread undo = thread("restore diagnostics", failure, LogBufferManager::undoClear);
+        undo.start();
+        try {
+            assertTrue("undo never reached its crash write", blocked.blocked.await(2, TimeUnit.SECONDS));
+            assertLogsWithoutWaiting(failure);
+        } finally {
+            blocked.release.countDown();
+        }
+        join(undo);
+        if (failure.get() != null) throw new AssertionError(failure.get());
+        assertFalse(LogBufferManager.canUndoClear());
+        assertEquals("cleared crash", LogBufferManager.readCrashReport(context));
+        assertTrue(LogBufferManager.buildExportText().contains("logged meanwhile"));
+    }
+
+    /** Memory is cleared before storage now, so storage refusing has to give memory back. */
+    @Test public void aClearThatStorageRefusesLeavesEverythingInPlace() throws Exception {
+        LogBufferManager.appendEvent(DiagnosticCategory.OTHER, "BeforeClear", "INFO", "kept event");
+        HookStatus.missingViewId("comments", "missing_button");
+        Utils.setContext(new ContextWrapper(context) {
+            @Override public File getFilesDir() {
+                throw new IllegalStateException("storage temporarily unavailable");
+            }
+        });
+        try {
+            LogBufferManager.clearLogBuffer();
+            fail("the storage failure didn't reach the row");
+        } catch (IllegalStateException expected) {
+            // The row says it couldn't clear.
+        }
+        Utils.setContext(context);
+        assertFalse(LogBufferManager.canUndoClear());
+        assertTrue(HookStatus.anyMissing());
+        String report = LogBufferManager.buildExportText();
+        assertEquals(report, 1, count(report, "kept event"));
+    }
+
+    private static void assertLogsWithoutWaiting(AtomicReference<Throwable> failure) throws Exception {
+        Thread producer = thread("log meanwhile", failure, () -> LogBufferManager.appendEvent(
+                DiagnosticCategory.OTHER, "Meanwhile", "INFO", "logged meanwhile"));
+        producer.start();
+        producer.join(TimeUnit.SECONDS.toMillis(2));
+        assertFalse("a logged line waited for storage", producer.isAlive());
+    }
+
+    /**
+     * Clear and Undo hold the lock every logged line waits on while they move the events. With
+     * debug logging on each says once how long it held it, so the cost can be read off a phone.
+     * With it off neither says anything.
      */
     @Test public void aClearAndItsUndoSayHowLongTheyHeldTheLockOnlyWithDebugLoggingOn() throws Exception {
         LogBufferManager.appendEvent(DiagnosticCategory.OTHER, "BeforeClear", "INFO", "quiet event");

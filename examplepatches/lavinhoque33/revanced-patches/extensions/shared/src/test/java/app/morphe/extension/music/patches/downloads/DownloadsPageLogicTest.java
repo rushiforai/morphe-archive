@@ -232,6 +232,34 @@ public class DownloadsPageLogicTest {
         assertEquals("", DownloadsPageLogic.playlistCardSourceId(cards.get(0)));
     }
 
+    @Test public void theMixesRowOpensTheDownloadsChipAndNoOtherChipListsIt() {
+        SourceRow mixes = new SourceRow("rvx:mixes", "Offline mixes", 0, 0, "x", null);
+        DownloadsPageLogic.Taps browse = row -> OfflineLibraryLogic.browseCommand("VL" + row.sourceId());
+
+        List<byte[]> cards = rows(DownloadsPageLogic.sections(Layout.ALL, true, List.of(PLAYLIST, ALBUM),
+                NO_PLAYLIST, mixes, LABELS, browse, COVERS, id -> true).items().get(0));
+        assertEquals(List.of("Offline mixes", "Mix", "Album", "No Playlist"), rowTitles(
+                DownloadsPageLogic.sections(Layout.ALL, false, List.of(PLAYLIST, ALBUM), NO_PLAYLIST, mixes,
+                        LABELS, TAPS, COVERS, id -> true).items().get(0)));
+        // It is no playlist of the user: it gets no check and no way to manage it.
+        assertEquals("", DownloadsPageLogic.playlistCardSourceId(cards.get(0)));
+
+        for (Layout layout : List.of(Layout.PLAYLISTS, Layout.ALBUMS)) {
+            byte[] shelf = DownloadsPageLogic.sections(layout, true, List.of(PLAYLIST, ALBUM), NO_PLAYLIST, mixes,
+                    LABELS, TAPS, COVERS, id -> true).items().get(0);
+            assertFalse(layout.name(), rowTitles(shelf).contains("Offline mixes"));
+        }
+    }
+
+    @Test public void theMixesRowIsLeftOutWhileNoDownloadCanPlay() {
+        SourceRow mixes = new SourceRow("rvx:mixes", "Offline mixes", 0, 0, "x", null);
+
+        byte[] shelf = DownloadsPageLogic.sections(Layout.ALL, true, List.of(ALBUM), null, mixes, LABELS, TAPS,
+                COVERS, id -> false).items().get(0);
+
+        assertEquals(List.of("Album"), rowTitles(shelf));
+    }
+
     @Test public void aRowWithoutACommandIsLeftOut() {
         DownloadsPageLogic.Taps none = row -> row.sourceId().equals("songs") ? TAPS.source(row) : null;
         List<byte[]> items = DownloadsPageLogic.sections(Layout.ALL, true, List.of(PLAYLIST), NO_PLAYLIST,

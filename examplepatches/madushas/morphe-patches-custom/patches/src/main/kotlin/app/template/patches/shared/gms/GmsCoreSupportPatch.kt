@@ -12,10 +12,12 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.cert.autoSha1
 import app.template.patches.shared.cert.extractApkCertificatePatch
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.Document
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -81,8 +83,43 @@ internal fun gmsC2dmReplacement(vendor: String): String? =
         null
     }
 
+/** Action the Play Services location client uses to bind the fused-location manager. */
+private const val GOOGLE_LOCATION_MANAGER_ACTION =
+    "com.google.android.location.internal.GoogleLocationManagerService.START"
+
+/**
+ * Fused-location action rewrite for GmsCore forks that namespace GmsService actions.
+ *
+ * MicroG-RE declares its location manager under the vendor package
+ * (`app.revanced.android.location.internal.GoogleLocationManagerService.START`), while
+ * official MicroG keeps Google's literal. The Play Services client bundled in a patched
+ * app always builds the intent with the Google literal, so only the package rewrite would
+ * leave the action unresolvable: `ActivityManager: Unable to start service Intent { ... }
+ * not found`, `GmsClient: unable to connect`, and finally `API_UNAVAILABLE` from
+ * `LocationServices.API`. Returns the DEX string replacement for fork vendors, or null for
+ * stock GMS and official MicroG, whose manifests keep the Google action.
+ */
+internal fun gmsLocationManagerActionReplacement(vendor: String): Pair<String, String>? {
+    if (vendor == "com.google.android.gms" || vendor.startsWith("org.microg.gms")) return null
+    return GOOGLE_LOCATION_MANAGER_ACTION to
+        GOOGLE_LOCATION_MANAGER_ACTION.replace("com.google", gmsVendorGroup(vendor))
+}
+
 private const val EXTENSION_CLASS =
     "Lapp/template/extension/extension/GmsCoreSupportPatch;"
+
+/** Injects the MicroG availability check and the one-time account-permission prompt. */
+internal fun MutableMethod.instrumentGmsCoreActivity() {
+    addInstruction(
+        0,
+        "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->checkGmsCore(Landroid/content/Context;)V",
+    )
+    addInstruction(
+        0,
+        "invoke-static/range { p0 .. p0 }, " +
+            "Lapp/template/extension/phaseai/PhaseAiMicrogPermissions;->onCreate(Landroid/app/Activity;)V",
+    )
+}
 
 // Patches getGmsCoreVendorGroupId() in the extension to return the user's chosen vendor group.
 private val GmsCoreSupportFingerprint = Fingerprint(
@@ -104,6 +141,74 @@ private val OriginalPackageNameFingerprint = Fingerprint(
 // so it works even if the package is obfuscated. Falls back to any Activity.onCreate if not set.
 internal var activityClassSuffix: String? = null
 
+/**
+ * Exact class type whose onCreate receives checkGmsCore. Normally the launcher Activity itself,
+ * but some launchers inherit onCreate from a base class (e.g. MiniMax's MainSplashActivity ->
+ * BaseActivity); walking up avoids a zero-match anchor failure.
+ */
+private var activityOnCreateType: String? = null
+
+private fun BytecodePatchContext.resolveActivityOnCreateType(suffix: String?): String? {
+    if (suffix == null || !suffix.startsWith("/") || !suffix.endsWith(";")) return null
+    var def = classDefByOrNull { it.type.endsWith(suffix) } ?: return null
+    repeat(16) {
+        val hasOnCreate = def.methods.any { method ->
+            method.name == "onCreate" && method.returnType == "V" &&
+                method.parameterTypes.joinToString("") { it.toString() } == "Landroid/os/Bundle;"
+        }
+        if (hasOnCreate) return def.type
+        val superType = def.superclass ?: return null
+        def = classDefByOrNull { it.type == superType } ?: return null
+    }
+    return null
+}
+
+/**
+ * Per-package launcher override for hosts whose stock manifest has no MAIN/LAUNCHER
+ * activity. VPN by Google ships only a MAIN/INFO settings activity, and the launcher
+ * alias added by the Morphe settings patch may not exist yet when the shared GmsCore
+ * resource half runs; pin the screen the user actually launches so the MicroG init
+ * hook always lands in the active Activity.
+ */
+private val GMS_MAIN_ACTIVITY_OVERRIDES = mapOf(
+    "com.google.android.apps.privacy.wildlife" to "/MainSettingsComposeActivity;",
+)
+
+/** Finds the launcher Activity/alias target instead of guessing from every Activity in the APK. */
+internal fun detectMainActivitySuffix(document: org.w3c.dom.Document): String? {
+    val application = document.getElementsByTagName("application").item(0) as? Element ?: return null
+    val manifest = document.getElementsByTagName("manifest").item(0) as? Element
+    manifest?.getAttribute("package")?.let { packageName ->
+        GMS_MAIN_ACTIVITY_OVERRIDES[packageName]?.let { return it }
+    }
+    val children = application.childNodes
+    for (i in 0 until children.length) {
+        val element = children.item(i) as? Element ?: continue
+        if (element.tagName != "activity" && element.tagName != "activity-alias") continue
+        val filters = element.getElementsByTagName("intent-filter")
+        val launcher = (0 until filters.length).any { index ->
+            val filter = filters.item(index) as Element
+            val main = (0 until filter.getElementsByTagName("action").length).any { actionIndex ->
+                (filter.getElementsByTagName("action").item(actionIndex) as Element)
+                    .getAttribute("android:name") == "android.intent.action.MAIN"
+            }
+            val launcherCategory = (0 until filter.getElementsByTagName("category").length).any { categoryIndex ->
+                (filter.getElementsByTagName("category").item(categoryIndex) as Element)
+                    .getAttribute("android:name") == "android.intent.category.LAUNCHER"
+            }
+            main && launcherCategory
+        }
+        if (!launcher) continue
+        val className = if (element.tagName == "activity-alias") {
+            element.getAttribute("android:targetActivity")
+        } else {
+            element.getAttribute("android:name")
+        }
+        if (className.isNotBlank()) return "/${className.substringAfterLast('.')};"
+    }
+    return null
+}
+
 private val ActivityOnCreateFingerprint = Fingerprint(
     returnType = "V",
     parameters = listOf("Landroid/os/Bundle;"),
@@ -112,8 +217,9 @@ private val ActivityOnCreateFingerprint = Fingerprint(
         // blank-suffix fallback match them instead of the host app's launch Activity.
         method.name == "onCreate" &&
             !classDef.type.startsWith("Lapp/template/extension/") &&
-            (activityClassSuffix?.let { classDef.type.endsWith(it) }
-                ?: classDef.superclass?.endsWith("Activity;") == true)
+            (activityOnCreateType?.let { classDef.type == it }
+                ?: activityClassSuffix?.let { classDef.type.endsWith(it) }
+                ?: (classDef.superclass?.endsWith("Activity;") == true))
     },
 )
 
@@ -238,9 +344,85 @@ internal val APP_AUTHORITIES = mutableSetOf<String>()
 /** Reset every mutable GmsCore global to its declaration-time value. */
 internal fun resetGmsCoreRunState() {
     activityClassSuffix = null
+    activityOnCreateType = null
     APP_PERMISSIONS.clear()
     APP_PERMISSIONS.addAll(INITIAL_APP_PERMISSIONS)
     APP_AUTHORITIES.clear()
+}
+
+/** Adds GET_ACCOUNTS + the vendor's MicroG permissions, package visibility and identity metadata. */
+internal fun applyGmsCoreIdentityMetadata(
+    document: org.w3c.dom.Document,
+    originalPackageName: String,
+    spoofedPackageSignature: String?,
+    gmsCoreVendor: String,
+) {
+    // Callers pass either a vendor group ("app.revanced") or a full package
+    // ("app.revanced.android.gms"); normalise to the full package for metadata.
+    val fullVendor = if (gmsCoreVendor.endsWith(".android.gms") ||
+        gmsCoreVendor.endsWith(".manager") || gmsCoreVendor.endsWith(".gms")
+    ) gmsCoreVendor else "$gmsCoreVendor.android.gms"
+    val manifestNode = document.getElementsByTagName("manifest").item(0)
+    val applicationNode = document.getElementsByTagName("application").item(0)
+    val vendorGroup = gmsVendorGroup(fullVendor)
+
+    val requiredPermissions = listOf("android.permission.GET_ACCOUNTS") + gmsMicroGPermissions(fullVendor)
+    val declaredPermissions = (0 until document.getElementsByTagName("uses-permission").length)
+        .mapNotNull {
+            document.getElementsByTagName("uses-permission").item(it)
+                .attributes?.getNamedItem("android:name")?.nodeValue
+        }
+        .toSet()
+    requiredPermissions.filter { it !in declaredPermissions }.forEach { name ->
+        val permission = document.createElement("uses-permission")
+        permission.setAttribute("android:name", name)
+        manifestNode.appendChild(permission)
+    }
+    // Some apps cap GET_ACCOUNTS at old SDK levels (maxSdkVersion), which stops the
+    // runtime request on modern Android; drop the cap so the permission hook can ask.
+    (0 until document.getElementsByTagName("uses-permission").length)
+        .map { document.getElementsByTagName("uses-permission").item(it) as Element }
+        .filter { it.getAttribute("android:name") == "android.permission.GET_ACCOUNTS" }
+        .forEach { it.removeAttribute("android:maxSdkVersion") }
+
+    val queries = (0 until document.getElementsByTagName("queries").length)
+        .map { document.getElementsByTagName("queries").item(it) as Element }
+        .firstOrNull()
+        ?: document.createElement("queries").also {
+            manifestNode.insertBefore(it, applicationNode)
+        }
+    val visiblePackages = (0 until queries.getElementsByTagName("package").length)
+        .map { queries.getElementsByTagName("package").item(it) as Element }
+    if (visiblePackages.none { it.getAttribute("android:name") == fullVendor }) {
+        val packageElement = document.createElement("package")
+        packageElement.setAttribute("android:name", fullVendor)
+        queries.appendChild(packageElement)
+    }
+
+    fun Node.upsertMeta(name: String, value: String) {
+        val existing = (0 until childNodes.length)
+            .map { childNodes.item(it) }
+            .firstOrNull { node ->
+                node.nodeName == "meta-data" &&
+                    node.attributes?.getNamedItem("android:name")?.nodeValue == name
+            } as? Element
+        if (existing != null) {
+            existing.setAttribute("android:value", value)
+            return
+        }
+        val meta = (ownerDocument ?: document).createElement("meta-data") as Element
+        meta.setAttribute("android:name", name)
+        meta.setAttribute("android:value", value)
+        appendChild(meta)
+    }
+
+    applicationNode.upsertMeta("$fullVendor.SPOOFED_PACKAGE_NAME", originalPackageName)
+    if (spoofedPackageSignature != null) {
+        applicationNode.upsertMeta("$fullVendor.SPOOFED_PACKAGE_SIGNATURE", spoofedPackageSignature)
+    }
+    // MicroG reads the MICROG_PACKAGE_NAME key from the vendor GROUP, not the
+    // full package: app.revanced.MICROG_PACKAGE_NAME.
+    applicationNode.upsertMeta("$vendorGroup.MICROG_PACKAGE_NAME", fullVendor)
 }
 
 /**
@@ -263,51 +445,7 @@ private fun ResourcePatchContext.applyGmsCoreManifest(
 
     // Phase 1: DOM edits. Document.close() serializes the DOM to the file.
     document("AndroidManifest.xml").use { doc ->
-        val manifestNode = doc.getElementsByTagName("manifest").item(0)
-        val applicationNode = doc.getElementsByTagName("application").item(0)
-
-        // Permissions the app must request for MicroG RE (see the notes in the shared
-        // helper above). EXTENDED_ACCESS now follows the selected vendor.
-        val microGPermissions = gmsMicroGPermissions(vendor)
-        val declaredPerms = (0 until doc.getElementsByTagName("uses-permission").length)
-            .mapNotNull {
-                doc.getElementsByTagName("uses-permission").item(it)
-                    .attributes?.getNamedItem("android:name")?.nodeValue
-            }
-            .toSet()
-        microGPermissions.filter { it !in declaredPerms }.forEach { name ->
-            val permNode = doc.createElement("uses-permission")
-            permNode.setAttribute("android:name", name)
-            manifestNode.appendChild(permNode)
-        }
-
-        fun Node.upsertMeta(name: String, value: String) {
-            val existing = (0 until childNodes.length)
-                .map { childNodes.item(it) }
-                .firstOrNull { node ->
-                    node.nodeName == "meta-data" &&
-                        node.attributes?.getNamedItem("android:name")?.nodeValue == name
-                } as? Element
-            if (existing != null) {
-                existing.setAttribute("android:value", value)
-                return
-            }
-            val meta = (ownerDocument ?: doc).createElement("meta-data") as Element
-            meta.setAttribute("android:name", name)
-            meta.setAttribute("android:value", value)
-            appendChild(meta)
-        }
-
-        applicationNode.upsertMeta("$vendor.SPOOFED_PACKAGE_NAME", originalPackageName)
-        if (spoofedPackageSignature != null) {
-            applicationNode.upsertMeta("$vendor.SPOOFED_PACKAGE_SIGNATURE", spoofedPackageSignature)
-        }
-        // MicroG reads the MICROG_PACKAGE_NAME key from the vendor GROUP, not the
-        // full package: app.revanced.MICROG_PACKAGE_NAME.
-        applicationNode.upsertMeta(
-            "$vendorGroup.MICROG_PACKAGE_NAME",
-            vendor,
-        )
+        applyGmsCoreIdentityMetadata(doc, originalPackageName, spoofedPackageSignature, vendor)
 
         fun String.prefixOrReplace(from: String, to: String): String =
             if (startsWith(from)) replace(from, to) else "$to.$this"
@@ -491,6 +629,7 @@ val gmsCoreVendorOption by stringOption(
                 document("AndroidManifest.xml").use { doc ->
                     originalPackageName = (doc.getElementsByTagName("manifest").item(0) as Element)
                         .getAttribute("package")
+                    activityClassSuffix = mainActivityName ?: detectMainActivitySuffix(doc)
 
                     // Collect app-declared permissions and provider authorities so the bytecode
                     // phase rewrites DEX references consistently (ReVanced-style APP_* sets).
@@ -510,7 +649,9 @@ val gmsCoreVendorOption by stringOption(
                 // (Google-signed) certificate. Confirmed against the official bundle: YouTube
                 // uses "24bb24c05e47e0aefa68a58a766179d9b613a600" and YT Music
                 // "afb0fed5eeaebdd86f56a97742f4b6b33ef59875" — both 40-char SHA-1.
-                val sig = autoSha1
+                val sig = PHASE_AI_ORIGINAL_CERT_SHA1[originalPackageName]?.also {
+                    patchLog("GmsCore identity: using current Phase AI certificate SHA-1")
+                } ?: autoSha1
                 // Resolve package name: user custom > <original>.revanced
                 resolvedPackageName = customPackageName?.takeIf { it.isNotBlank() }
                     ?: originalPackageName
@@ -542,6 +683,9 @@ val gmsCoreVendorOption by stringOption(
             (GMS_PERMISSIONS + GMS_ACTIONS + GMS_AUTHORITIES).forEach { s ->
                 if (s != "subscribedfeeds") put(s, s.replace("com.google", vendorGroup))
             }
+            // The location client's service action is only namespaced by some forks; see
+            // gmsLocationManagerActionReplacement for why stock GMS / official MicroG keep it.
+            gmsLocationManagerActionReplacement(vendor)?.let { (from, to) -> put(from, to) }
         }
 
         fun String.prefixOrReplace(from: String, to: String): String =
@@ -602,7 +746,12 @@ val gmsCoreVendorOption by stringOption(
 
         // Set activity class suffix for fingerprint (must be before fingerprint matching runs,
         // but fingerprints are evaluated lazily on first access so we set this in execute).
-        activityClassSuffix = mainActivityName
+        val preferredSuffix = mainActivityName ?: activityClassSuffix
+        activityClassSuffix = preferredSuffix
+        activityOnCreateType = resolveActivityOnCreateType(preferredSuffix)
+        activityOnCreateType?.let { type ->
+            patchLog("GmsCore extension: checkGmsCore target onCreate owner $type")
+        }
 
         // Optional app-shape anchors: some apps do not embed these GMS helper classes.
         ServiceCheckFingerprint.optionalMethod("ServiceCheckFingerprint")
@@ -635,13 +784,10 @@ val gmsCoreVendorOption by stringOption(
         originalPackageMethod.addInstruction(0, "const-string v0, \"$originalPackageName\"")
         patchLog("GmsCore extension: getOriginalPackageName() patched → \"$originalPackageName\"")
 
-        // Required: inject checkGmsCore(context) into the app's launch Activity.onCreate().
-        // Without this the app boots with no MicroG check at all, so fail loudly instead.
+        // Required: inject checkGmsCore(context) and the account-permission prompt into the
+        // app's launch Activity.onCreate(). Without this the app boots with no MicroG check.
         val onCreate = ActivityOnCreateFingerprint.requireMethod("ActivityOnCreateFingerprint")
-        onCreate.addInstruction(
-            0,
-            "invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->checkGmsCore(Landroid/content/Context;)V",
-        )
-        patchLog("GmsCore extension: checkGmsCore() injected into Activity.onCreate().")
+        onCreate.instrumentGmsCoreActivity()
+        patchLog("GmsCore extension: checkGmsCore() and PhaseAiMicrogPermissions injected into Activity.onCreate().")
     }
 }

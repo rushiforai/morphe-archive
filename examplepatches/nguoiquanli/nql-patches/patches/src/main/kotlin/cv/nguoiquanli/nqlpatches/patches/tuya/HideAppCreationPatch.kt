@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
@@ -23,8 +24,26 @@ private object AppSection : Fingerprint(
     parameters = emptyList(),
     custom = { method, _ ->
         val calls = method.implementation?.instructions?.mapNotNull { it.ref as? MethodReference }.orEmpty()
-        calls.count { it.name == "submitList" } == 2 && calls.any { it.name == "emptyList" }
+        calls.count { it.name == "submitList" } >= 2 &&
+            calls.any { it.name == "emptyList" } && calls.any { it.name == "listOf" }
     },
+)
+
+// The guide layout introduced in 7.14.3 installs additional adapters before
+// the app list is submitted. Use the fragment's own scenes-only layout.
+private object LoadTemplates : Fingerprint(
+    definingClass = SMART_HOME,
+    returnType = "Z",
+    parameters = emptyList(),
+    strings = listOf("arg_load_templates"),
+)
+
+// The pager builds this list from local and remote tab configuration.
+// Filter before it derives both the title positions and fragment factories.
+private object SmartTabOrder : Fingerprint(
+    returnType = "Ljava/util/ArrayList;",
+    parameters = emptyList(),
+    strings = listOf("SceneViewPagerFragment_ScenePagerAdapter", "tab compose: ngBase="),
 )
 
 private object SmartEntries : Fingerprint(
@@ -53,6 +72,32 @@ val hideAppCreationPatch = patch(
 
     execute {
         AppSection.methodOrNull?.whenSwitchOn(HIDE_APP_CREATION.id, "return-void")
+        LoadTemplates.methodOrNull?.let { templates ->
+            val methods = mutableClassDefByOrNull(SMART_HOME)?.methods.orEmpty()
+            val view = methods.singleOrNull { it.name == "onViewCreated" }
+            val flags = view?.implementation?.instructions?.toList().orEmpty().mapNotNull {
+                it.ref as? MethodReference
+            }.filter { it.definingClass == SMART_HOME && it.returnType == "Z" && it.parameterTypes.isEmpty() }
+            // The first flag controls the entire app area. The second selects
+            // the template grid versus My apps. Never change the global AI service.
+            if (flags.size == 2 && flags.last().name == templates.name) {
+                methods.singleOrNull { method ->
+                    method.name == flags.first().name && method.returnType == "Z" &&
+                        method.parameterTypes.isEmpty() && method.implementation?.instructions?.any {
+                            (it.ref as? MethodReference)?.definingClass == "Lkotlin/Lazy;"
+                        } == true
+                }?.whenSwitchOn(HIDE_APP_CREATION.id, "const/4 v0, 0x0\nreturn v0")
+            }
+            templates.whenSwitchOn(HIDE_APP_CREATION.id, "const/4 v0, 0x0\nreturn v0")
+        }
+        SmartTabOrder.methodOrNull?.apply {
+            val code = implementation!!.instructions.toList()
+            code.indices.reversed().filter { code[it].opcode == Opcode.RETURN_OBJECT }.forEach { index ->
+                val reg = (code[index] as OneRegisterInstruction).registerA
+                addInstructions(index, "invoke-static/range {v$reg .. v$reg}, " +
+                    "Lcv/nguoiquanli/nqlpatches/extension/tuya/Switches;->filterSmartTabs(Ljava/util/ArrayList;)V")
+            }
+        }
         SmartEntries.methodOrNull?.apply {
             val code = implementation!!.instructions.toList()
             // The entry is an enum on older builds and a wrapper on newer builds.

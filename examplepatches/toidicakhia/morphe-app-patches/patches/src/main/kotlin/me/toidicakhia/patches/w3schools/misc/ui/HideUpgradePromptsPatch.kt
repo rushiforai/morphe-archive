@@ -1,7 +1,8 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/ui/HideUpgradePromptsPatch.kt
 package me.toidicakhia.patches.w3schools.misc.ui
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
@@ -74,7 +75,7 @@ internal fun hideUpgradePromptsRules(): List<ChunkRule> {
 }
 
 @Suppress("unused")
-val hideUpgradePromptsPatch = rawResourcePatch(
+val hideUpgradePromptsPatch = patch(
     name = "Hide upgrade prompts",
     description = "Hides the Explore plans upsell card on Streak, Go unlimited in Code Duel, Unlock quests in Daily Quests, and the Billing row in Settings. Can be toggled on/off in Settings -> W3Schools patches.",
     default = true,

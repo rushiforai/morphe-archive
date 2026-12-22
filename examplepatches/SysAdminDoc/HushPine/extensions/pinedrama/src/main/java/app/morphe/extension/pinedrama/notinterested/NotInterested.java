@@ -3,6 +3,7 @@
  * https://github.com/SysAdminDoc/hushfeed
  *
  * Built on icysymmetra/tiktok-patches-for-morphe (GPL-3.0).
+ * Modified for HushPine (PineDrama), 2026.
  */
 package app.morphe.extension.pinedrama.notinterested;
 
@@ -10,26 +11,57 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.pinedrama.blockauthor.CurrentVideoAuthor;
 import app.morphe.extension.pinedrama.blockauthor.Reflect;
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import app.morphe.extension.pinedrama.settings.L10n;
 
+/**
+ * The Not interested button. It sends what PineDrama's share sheet sends for its own Not
+ * interested row, through the same call:
+ *
+ * <pre>
+ * ServiceManager.get().getService(IProfileService.class)
+ *         .disLikeAweme(aweme, channel, commitType, 0, 0);
+ * </pre>
+ *
+ * The share row's item dislike model makes that call on a worker (through ShareDependService and
+ * its IProfileService wrapper on 48.3.3), and the service's implementation builds the request
+ * (ad ids, commit type, channel, common params) and sends it to {@code /aweme/v1/commit/dislike/item/}.
+ * Every name used here is a real one, kept through obfuscation, and the patch checks each of them
+ * on the build it patches.
+ */
 public final class NotInterested {
+    private static final String SERVICE_MANAGER = "com.ss.android.ugc.aweme.framework.services.ServiceManager";
+    private static final String PROFILE_SERVICE = "com.ss.android.ugc.aweme.profile.IProfileService";
+    private static final String AWEME = "com.ss.android.ugc.aweme.feed.model.Aweme";
+
+    /**
+     * The channel the share row sends from the feed. It maps the page's enter_from to a number
+     * (LX/0GTb.LIZ on 48.3.3), and the feed's {@code homepage_hot} is 0.
+     */
+    static final int FEED_CHANNEL = 0;
+
+    /** The share row sends "1" only when the sheet shows secondary actions, which the feed's doesn't. */
+    static final String COMMIT_TYPE = "";
+
     private static final AtomicBoolean IN_FLIGHT = new AtomicBoolean();
     private static volatile String lastSubmittedId;
-    private NotInterested() {}
 
-    /** Replaced at patch time with PineDrama's own service call. */
-    public static Object createCall(String id, String requestId, Map<String, String> fields) {
-        return null;
+    /** Stands in for PineDrama's service in tests, which have no host running. */
+    interface Sender {
+        Object send(Object video, int channel, String commitType, int third, int fourth) throws Exception;
     }
 
+    static volatile Sender senderForTests;
+
+    private NotInterested() {}
+
+    /** The button's tap, for the video playing now. */
     public static void submit() {
-        Object video = CurrentVideoAuthor.getAweme();
+        submit(CurrentVideoAuthor.getAweme());
+    }
+
+    static void submit(Object video) {
         String id = Reflect.string(video, "getAid", "aid");
         if (id == null) {
             Utils.showToastShort(L10n.t("No video selected. Open a video first."));
@@ -47,19 +79,10 @@ public final class NotInterested {
         boolean accepted = Utils.runOnBackgroundThread(() -> {
             boolean success = false;
             try {
-                String requestId = Reflect.string(video, "getRequestId", "requestId");
-                Map<String, String> fields = new HashMap<>();
-                String authorId = Reflect.string(video, "getAuthorUid", "authorUid");
-                if (authorId != null) fields.put("author_id", authorId);
-                Object music = Reflect.invoke(video, "getMusic");
-                String musicId = Reflect.string(music, "getMid", "mid");
-                if (musicId != null) fields.put("music_id", musicId);
-                Object call = createCall(id, requestId == null ? "" : requestId, fields);
-                if (call == null) throw new IllegalStateException("Dislike service is unavailable");
-                Method execute = call.getClass().getMethod("execute");
-                execute.setAccessible(true);
-                success = succeeded(execute.invoke(call));
-                if (success) lastSubmittedId = id;
+                // PineDrama's own row counts a call that returns as sent, and a failed one throws.
+                send(video);
+                success = true;
+                lastSubmittedId = id;
             } catch (Throwable e) {
                 Logger.printException(() -> "Not interested request failed", e);
             } finally {
@@ -81,21 +104,22 @@ public final class NotInterested {
         }
     }
 
-    static boolean succeeded(Object response) throws IllegalAccessException {
-        if (response == null) return false;
-        Object body = Reflect.invoke(response, "body");
-        if (body == null) {
-            for (Field field : response.getClass().getDeclaredFields()) {
-                if (Modifier.isStatic(field.getModifiers())) continue;
-                field.setAccessible(true);
-                Object value = field.get(response);
-                if (value != null && Reflect.readField(value, "status_code") instanceof Number) {
-                    body = value;
-                    break;
-                }
-            }
-        }
-        Object status = Reflect.property(body, "getStatusCode", "status_code");
-        return status instanceof Number && ((Number) status).intValue() == 0;
+    static Object send(Object video) throws Exception {
+        Sender stand = senderForTests;
+        if (stand != null) return stand.send(video, FEED_CHANNEL, COMMIT_TYPE, 0, 0);
+        Class<?> managerClass = Class.forName(SERVICE_MANAGER);
+        Object manager = managerClass.getMethod("get").invoke(null);
+        Class<?> serviceClass = Class.forName(PROFILE_SERVICE);
+        Object service = managerClass.getMethod("getService", Class.class).invoke(manager, serviceClass);
+        if (service == null) throw new IllegalStateException("PineDrama's profile service is unavailable");
+        Method dislike = serviceClass.getMethod("disLikeAweme",
+                Class.forName(AWEME), int.class, String.class, int.class, int.class);
+        return dislike.invoke(service, video, FEED_CHANNEL, COMMIT_TYPE, 0, 0);
+    }
+
+    static void resetForTests() {
+        IN_FLIGHT.set(false);
+        lastSubmittedId = null;
+        senderForTests = null;
     }
 }

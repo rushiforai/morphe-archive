@@ -1121,7 +1121,6 @@ Sound position,Posisi dalam suara
 %1$s of %2$s,%1$s dari %2$s
 Show the progress bar thumbnail,Tampilkan miniatur bilah progres
 Show the whole Activity and New followers lists instead of stopping at a View all button.,"Tampilkan seluruh daftar Aktivitas dan Pengikut baru, bukan berhenti di tombol Lihat semua."
-"Show the whole video instead of cropping it to the window. Nothing changes on a tall phone, where it already fits. On a folding phone opened up, a squarer screen or a split view the sides or the ends stop being cut off. Photo slideshows get the same treatment on a squarer screen.","Tampilkan video secara utuh, bukan dipotong mengikuti jendela. Di ponsel yang tinggi tidak ada yang berubah karena videonya memang sudah pas. Di ponsel lipat yang dibuka, layar yang lebih persegi, atau mode layar terbagi, sisi atau ujung videonya tidak lagi terpotong. Tayangan slide foto diperlakukan sama di layar yang lebih persegi."
 Show what is left of the budget,Tampilkan sisa batas harian
 Show when the camera or microphone is in use,Tampilkan saat kamera atau mikrofon dipakai
 Show where a video was posted,Tampilkan asal unggahan video
@@ -2318,12 +2317,10 @@ How tall the main feed's floating pill is inside the bar. Compact leaves more of
 Pill corners,Sudut kapsul
 Rounder,Lebih bulat
 Fully round,Bulat penuh
-How round the main feed's floating pill and its glass lens are. Fully round gives them half circle ends.,Seberapa bulat kapsul mengambang di feed utama dan lensa kacanya. Bulat penuh membuat ujungnya setengah lingkaran.
 Glass opacity,Kepekatan kaca
 Most see-through,Paling tembus pandang
 More see-through,Lebih tembus pandang
 Frosted,Buram
-Choose how much shows through glass sheets and the bottom bar.,Pilih tingkat transparansi panel kaca dan bilah bawah.
 "On the main feed, a raised bubble of glass sits behind the tab you're on and slides to the next tab you pick. Works on any bottom bar, with or without Liquid glass look.","Di feed utama, gelembung kaca yang menonjol ada di belakang tab yang sedang kamu buka dan bergeser ke tab berikutnya yang kamu pilih. Berfungsi di bilah bawah mana pun, dengan atau tanpa Tampilan kaca cair."
 Slide across the tabs,Geser di sepanjang tab
 "On the main feed, slide a finger along the tabs and the lens follows it. Let go and that tab opens. Taps and long presses work as before. Needs Glass lens on the current tab.","Di feed utama, geser jari di sepanjang tab dan lensanya ikut. Lepas jari dan tab itu terbuka. Ketuk dan tekan lama tetap seperti biasa. Perlu Lensa kaca di tab saat ini."
@@ -3721,7 +3718,6 @@ Open TikTok's share panel instead of the usual menu. Turn this off to use Block 
 Hide LIVE battles,Sembunyikan pertandingan LIVE
 Skip LIVEs with a battle in progress. Other co-hosted LIVEs stay in the feed.,Lewati LIVE dengan pertandingan yang sedang berlangsung. LIVE bersama lainnya tetap muncul di feed.
 Fade out the eye,Pudarkan ikon mata
-"When the controls are invisible, the eye fades away after two seconds. Tap the same spot to bring everything back.","Saat kontrol disembunyikan, ikon mata menghilang setelah dua detik. Ketuk tempat yang sama untuk menampilkan semuanya lagi."
 Same as feed,Sama seperti beranda
 Double tap on profile videos,Ketuk dua kali pada video profil
 When to use double tap,Kapan ketuk dua kali berlaku
@@ -3934,3 +3930,99 @@ Schedule,Jadwalkan
 Couldn't schedule this LIVE. You can record up to two different streams.,Gagal menjadwalkan rekaman LIVE ini. Kamu bisa merekam hingga dua siaran berbeda.
 Story Highlights,Sorotan Story
 Show the Highlights row on your profile when TikTok offers it. TikTok decides which stories you can add and whether it saves your changes.,Tampilkan baris sorotan di profilmu jika TikTok menyediakannya. TikTok menentukan Story mana yang bisa kamu tambahkan dan apakah perubahanmu akan disimpan.
+LIVE %1$d scheduled,LIVE %1$d dijadwalkan
+Gallery video preview,Pratinjau video dari galeri
+Show a Preview video button on the camera and LIVE preview screens. The video plays only on your device. It won't be recorded or broadcast.,Tampilkan tombol Pratinjau video di layar kamera dan layar pratinjau LIVE. Video hanya diputar di perangkatmu. Video tidak akan direkam atau disiarkan.
+Preview video,Pratinjau video
+Local preview,Pratinjau lokal
+Close preview,Tutup pratinjau
+Couldn't open your videos. Try again.,Tidak dapat membuka videomu. Coba lagi.
+Couldn't play this video. Try another one.,Tidak dapat memutar video ini. Coba video lain.
+Settings and privacy / Content preferences,Preferensi konten
+Settings and privacy / LIVE,LIVE
+Settings and privacy / Family Pairing,Pelibatan Keluarga
+Settings and privacy / Sign up,Mendaftar
+Settings and privacy / Inbox & Messaging,Kotak Masuk & Perpesanan
+Settings and privacy / Playback,Pemutaran
+Settings and privacy / Display,Tampilkan
+Settings and privacy / Free up space,Kosongkan ruang
+Settings and privacy / Data Saver,Penghemat Data
+Settings and privacy / Help Center,Pusat Bantuan
+Settings and privacy / Privacy Center,Pusat Privasi
+Settings and privacy / Terms and Policies,Ketentuan dan Kebijakan
+Settings and privacy / Policy updates,Pembaruan kebijakan
+Settings and privacy / Manage posts,Kelola postingan
+Settings and privacy / Time and well-being,Waktu dan kesejahteraan
+Settings and privacy / Security & permissions,Keamanan & izin
+Settings and privacy / Share profile,Bagikan profil
+Settings and privacy / Private account,Akun privat
+Close Friends,Teman Dekat
+Settings and privacy / Blocked accounts,Akun yang diblokir
+Settings and privacy / Comments,Komentar
+Settings and privacy / Reuse of content,Penggunaan ulang konten
+Settings and privacy / Display profile when sharing links,Tampilkan profil saat berbagi tautan
+Settings and privacy / Downloads,Unduhan
+Settings and privacy / Following list,Daftar mengikuti
+Settings and privacy / Liked videos,Video yang disukai
+Settings and privacy / Viewers,Penonton
+Settings and privacy / Music,Musik
+Settings and privacy / Activity center,Pusat aktivitas
+Settings and privacy / Ads,Iklan
+Settings and privacy / Accessibility,Aksesibilitas
+Settings and privacy / Contacts and location,Kontak dan lokasi
+Settings and privacy / Offline videos,Video offline
+Settings and privacy / Safety Center,Pusat Keamanan
+Settings and privacy / Switch account,Beralih akun
+Settings and privacy / Log out,Keluar
+Choose how much shows through glass sheets and the bottom bar. LIVE panels stay as they are.,Pilih tingkat transparansi panel kaca dan bilah bawah. Panel LIVE tidak berubah.
+"Round the corners of glass sheets, the floating bar and its lens. LIVE panels stay as they are.","Bulatkan sudut panel kaca, bilah mengambang dan lensanya. Panel LIVE tidak berubah."
+"On the main feed, the eye fades after two seconds. Tap the same spot to bring the controls back.","Di feed utama, ikon mata memudar setelah dua detik. Ketuk tempat yang sama untuk menampilkan kembali kontrol."
+Hide the story count on Following,Sembunyikan jumlah Story di Mengikuti
+Hide just the story count at the top of the Following feed. The circles stay visible.,Hanya sembunyikan jumlah Story di bagian atas feed Mengikuti. Lingkarannya tetap terlihat.
+Show captions on silent or vibrate,Tampilkan subtitle dalam mode senyap atau getar
+"Show available captions when your phone is on silent or vibrate, even in Clear display.","Tampilkan subtitle yang tersedia saat ponsel dalam mode senyap atau getar, termasuk di Tampilan bersih."
+Show captions at low volume,Tampilkan subtitle saat volume rendah
+"Show available captions at or below your chosen media volume, even in Clear display.","Tampilkan subtitle yang tersedia saat volume media sama dengan atau di bawah batas pilihanmu, termasuk di Tampilan bersih."
+Caption volume threshold,Batas volume untuk subtitle
+Use 0 for mute only. This won't change your volume.,Pilih 0 agar subtitle hanya muncul saat suara dimatikan. Volume tidak akan berubah.
+Remove Activity and system notifications,Hapus notifikasi aktivitas dan sistem
+Deleting Activity and system notifications in %1$d,Notifikasi aktivitas dan sistem akan dihapus dalam %1$d detik
+Open Inbox first to load System notifications,Buka Kotak Masuk dulu untuk memuat notifikasi sistem
+A notification list is unavailable. Removed %1$d.,Daftar tak tersedia. %1$d dihapus.
+Delete notifications from both lists in this account. This also removes them on your other devices.,Hapus notifikasi dari kedua daftar di akun ini. Notifikasi tersebut juga akan dihapus dari perangkatmu yang lain.
+Hide my profile photo on this phone,Sembunyikan foto profil saya di ponsel ini
+Show a placeholder for your picture here. Other people still see your photo.,Tampilkan ikon bawaan sebagai pengganti fotomu di sini. Orang lain tetap bisa melihat fotomu.
+Clear profile views on this phone,Hapus riwayat kunjungan profil di ponsel ini
+Hide past visits for this account. New visits still appear.,Sembunyikan kunjungan sebelumnya ke profil akun ini. Kunjungan baru tetap muncul.
+Restore profile views,Pulihkan riwayat kunjungan profil
+Show past visits that TikTok still has for this account.,Tampilkan kunjungan sebelumnya yang masih disimpan TikTok untuk akun ini.
+Reopen Profile views to see the change,Buka kembali Kunjungan profil untuk melihat perubahannya
+Sign in to change profile views,Masuk untuk mengubah riwayat kunjungan profil
+Hide the progress bar,Sembunyikan bilah progres
+"Hide the line on videos, even in Clear display. You can still drag to seek. This overrides Keep the progress bar.","Sembunyikan garis pada video, bahkan di Tampilan bersih. Kamu masih bisa menggeser jari untuk maju atau mundur. Opsi ini mengesampingkan “Pertahankan bilah progres”."
+Hide the status bar in Clear display,Sembunyikan bilah status di Tampilan bersih
+Hide the clock and status icons until you leave Clear display.,Sembunyikan jam dan ikon status sampai kamu keluar dari Tampilan bersih.
+Full screen,Layar penuh
+Couldn't open full screen. Try again.,Tidak bisa membuka mode layar penuh. Coba lagi.
+Move Full screen to the hold menu,Pindahkan Layar penuh ke menu tekan lama
+"Hide the floating button. Press and hold a video to open it in landscape, even if it's vertical or square.","Sembunyikan tombol mengambang. Tekan lama video untuk membukanya dalam mode lanskap, meski videonya vertikal atau persegi."
+For You tab name,Nama tab Untuk Kamu
+Following tab name,Nama tab Mengikuti
+Leave this blank to keep TikTok's name.,Kosongkan untuk tetap memakai nama tab dari TikTok.
+Hide the line under the selected feed tab,Sembunyikan garis di bawah tab feed yang dipilih
+The tab names stay visible.,Nama tab tetap terlihat.
+Right column colors,Warna kolom kanan
+Native,Bawaan TikTok
+Black icons,Ikon hitam
+Black icons and counts,Ikon dan angka hitam
+Black LIVE button,Tombol LIVE hitam
+Use black for the LIVE icon above the feed.,Tampilkan ikon LIVE di atas feed dalam warna hitam.
+Black feed tab names,Nama tab feed berwarna hitam
+Show For You and Following in black.,Tampilkan Untuk Anda dan Mengikuti dalam warna hitam.
+TikTok can crop the sides even on a tall phone. Turn this on to see the whole video. It also fits photo slideshows on squarer screens.,"TikTok bisa memotong sisi video bahkan di ponsel dengan layar tinggi. Aktifkan opsi ini untuk melihat video secara utuh. Di layar yang lebih persegi, tampilan slide foto juga akan disesuaikan."
+Fade the top tabs,Pudarkan tab atas
+"Draws the top tabs over the video at this level, and they still take taps. At 100 they follow Fade the video controls.","Menampilkan tab atas di atas video pada tingkat ini, dan tetap bisa diketuk. Pada 100 mengikuti Pudarkan kontrol video."
+Fade the bottom bar,Pudarkan bilah bawah
+"Draws the bottom tab bar over the video at this level, and it still takes taps. At 100 it follows Fade the video controls.","Menampilkan bilah tab bawah di atas video pada tingkat ini, dan tetap bisa diketuk. Pada 100 mengikuti Pudarkan kontrol video."
+Hide the Auto scroll icon on videos,Sembunyikan ikon gulir otomatis di video
+Hides TikTok's floating Auto scroll icon on videos while leaving Auto scroll in the hold menu alone.,Menyembunyikan ikon gulir otomatis mengambang milik TikTok di video tanpa menghapusnya dari menu tekan lama.

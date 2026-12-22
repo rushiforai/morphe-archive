@@ -1,3 +1,9 @@
+## [1.18.0](https://github.com/Prisoner-24601/custom-morphe-patches/compare/v1.17.0...v1.18.0) (2026-12-22)
+
+### ✨ New Features
+
+* Fix downloads: skip the visionOS streams of Morphe Patches 2.6, which can get stuck at 0% ([d1685c3](https://github.com/Prisoner-24601/custom-morphe-patches/commit/d1685c3a44663b0e31f329eadc537d9da1c473af))
+
 ## [1.17.0](https://github.com/Prisoner-24601/custom-morphe-patches/compare/v1.16.1...v1.17.0) (2026-12-19)
 
 ### ✨ New Features

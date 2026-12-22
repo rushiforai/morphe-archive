@@ -36,6 +36,7 @@ import java.lang.reflect.Field;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.camera.LocketCompactPreviewScale;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.privacy.LocketGhostMode;
@@ -444,7 +445,8 @@ public final class LocketQuickActionPill {
                     float podProgress = LocketComposeBridge.animateFloat(podActive ? 1f : 0f, POD_ANIM_DURATION_MS,
                             "vf_bm_pod", composer);
                     boolean bmFilled = shouldFillBookmarkIcon(bmMode, false);
-                    emitIconButton(composer, null, bmDx, btnTopDp, VIEWFINDER_ICON_DP, "Bookmark", true,
+                    emitIconButton(composer, null, bmDx, btnTopDp, VIEWFINDER_ICON_DP,
+                            LocketStrings.t("locket.bookmark"), true,
                             () -> onBookmarkLongPress(false), () -> onBookmarkTap(false, null), ICON_BOOKMARK, false,
                             bmFilled, bmFilled, false, podProgress, null);
                 }
@@ -455,7 +457,8 @@ public final class LocketQuickActionPill {
                     boolean podActive = shouldShowActivePod(ICON_SEARCH, bmMode, searchActive);
                     float podProgress = LocketComposeBridge.animateFloat(podActive ? 1f : 0f, POD_ANIM_DURATION_MS,
                             "vf_search_pod", composer);
-                    emitIconButton(composer, null, searchDx, btnTopDp, VIEWFINDER_ICON_DP, "Search History", true,
+                    emitIconButton(composer, null, searchDx, btnTopDp, VIEWFINDER_ICON_DP,
+                            LocketStrings.t("locket.search_history"), true,
                             LocketQuickActionPill::onSearchLongPress, LocketQuickActionPill::onSearchTap, ICON_SEARCH,
                             false, searchActive, false, false, podProgress, null);
                 }
@@ -566,7 +569,7 @@ public final class LocketQuickActionPill {
                             bmDx,
                             btnTopDp,
                             HISTORY_BUTTON_TOUCH_DP,
-                            "Bookmark",
+                            LocketStrings.t("locket.bookmark"),
                             allowClicks,
                             () -> {
                                 if (!isZooming && !resolveIsZooming(ao7Instance)) {
@@ -599,7 +602,7 @@ public final class LocketQuickActionPill {
                             searchDx,
                             btnTopDp,
                             HISTORY_BUTTON_TOUCH_DP,
-                            "Search History",
+                            LocketStrings.t("locket.search_history"),
                             allowClicks,
                             () -> {
                                 if (!isZooming && !resolveIsZooming(ao7Instance)) {
@@ -629,7 +632,7 @@ public final class LocketQuickActionPill {
                             vipDx,
                             btnTopDp,
                             HISTORY_BUTTON_TOUCH_DP,
-                            "Add to VIP Auto-Save",
+                            LocketStrings.t("locket.add_to_vip_auto_save"),
                             allowClicks,
                             null,
                             () -> {
@@ -655,7 +658,9 @@ public final class LocketQuickActionPill {
                             ghostDx,
                             btnTopDp,
                             HISTORY_BUTTON_TOUCH_DP,
-                            momentViewed ? "Marked as viewed" : "Mark as viewed",
+                            momentViewed
+                                    ? LocketStrings.t("locket.marked_as_viewed")
+                                    : LocketStrings.t("locket.mark_as_viewed"),
                             allowClicks && !momentViewed,
                             null,
                             () -> {
@@ -850,13 +855,17 @@ public final class LocketQuickActionPill {
             LocketBookmarksStore.toggleBookmarkAsync(a, moment, added -> {
                 Activity cur = LocketComposeBridge.getTrackedActivity();
                 if (isAlive(cur)) {
-                    toast(cur, added ? "Bookmarked" : "Removed bookmark");
+                    toast(cur, added
+                            ? LocketStrings.t("locket.bookmarked")
+                            : LocketStrings.t("locket.removed_bookmark"));
                 }
                 refresh();
             });
         } else {
             boolean next = LocketHistoryFilterDialog.toggleBookmarksFeedMode();
-            toast(a, next ? "Bookmarks feed active" : "Bookmarks feed off");
+            toast(a, next
+                    ? LocketStrings.t("locket.bookmarks_feed_active")
+                    : LocketStrings.t("locket.bookmarks_feed_off"));
             refresh();
         }
     }
@@ -871,7 +880,9 @@ public final class LocketQuickActionPill {
         }
         if (isHistory) {
             boolean next = LocketHistoryFilterDialog.toggleBookmarksFeedMode();
-            toast(a, next ? "Bookmarks feed active" : "Bookmarks feed off");
+            toast(a, next
+                    ? LocketStrings.t("locket.bookmarks_feed_active")
+                    : LocketStrings.t("locket.bookmarks_feed_off"));
             refresh();
         } else {
             LocketBookmarksDialog.show(a, LocketQuickActionPill::refresh);
@@ -900,7 +911,7 @@ public final class LocketQuickActionPill {
         LocketHistoryBridge.FilterState filter = LocketHistoryBridge.getFilter();
         if (filter != null && filter.isSearchActive()) {
             LocketHistoryFilterDialog.clearSearchMode();
-            toast(a, "Search cleared");
+            toast(a, LocketStrings.t("locket.search_cleared"));
             refresh();
         } else {
             LocketHistoryFilterDialog.show(a, LocketQuickActionPill::refresh);
@@ -931,7 +942,9 @@ public final class LocketQuickActionPill {
             return;
         }
         boolean ok = LocketGhostMode.markMomentAsViewedNow(moment.uid);
-        toast(a, ok ? "Marked as viewed" : "Couldn't mark as viewed");
+        toast(a, ok
+                ? LocketStrings.t("locket.marked_as_viewed")
+                : LocketStrings.t("locket.couldn_t_mark_as_viewed"));
         refresh();
     }
 

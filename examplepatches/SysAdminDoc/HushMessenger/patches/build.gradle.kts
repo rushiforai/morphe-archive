@@ -31,7 +31,7 @@ patches {
 
 dependencies {
     testImplementation(kotlin("test-junit5"))
-    testImplementation("org.junit.jupiter:junit-jupiter:5.13.4")
+    testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
     // JSON for local tooling and tests only. Patcher 2.7.0 stopped shipping kotlinx-serialization, so this is the one
     // copy; 1.13.0 is the newest release and the one patcher 2.6.0 brought, which the tests ran on until then.
     testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
@@ -39,6 +39,21 @@ dependencies {
     // kotlin-reflect. Patcher 2.7.0 stopped bringing it, so the tools get it here and the bundle stays without it.
     // 2.4.21 is the Kotlin the software.morphe.patches settings plugin brings; move it with the plugin's kotlin-gradle-plugin.
     testRuntimeOnly("org.jetbrains.kotlin:kotlin-reflect:2.4.21")
+}
+
+// Shipped patch bytecode stays on the Morphe plugin's JVM 11 target, while test classpaths run on JDK 21 and use JUnit 6 (JVM 17+).
+configurations.named("testCompileClasspath") {
+    attributes.attribute(org.gradle.api.attributes.java.TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 17)
+}
+configurations.named("testRuntimeClasspath") {
+    attributes.attribute(org.gradle.api.attributes.java.TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 17)
+}
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin") {
+    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+}
+tasks.named<JavaCompile>("compileTestJava") {
+    sourceCompatibility = JavaVersion.VERSION_17.toString()
+    targetCompatibility = JavaVersion.VERSION_17.toString()
 }
 
 val nativeFixtureRoot = providers.environmentVariable("HUSH_NATIVE_FIXTURES").getOrElse("")

@@ -20,8 +20,9 @@
 
 package me.toidicakhia.patches.locket.privacy
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.locket.LocketCategories
@@ -36,7 +37,7 @@ private const val SCREENSHOT_PRIVACY =
     "Lme/toidicakhia/extension/locket/privacy/LocketScreenshotPrivacy;"
 
 @Suppress("unused")
-val locketScreenshotPrivacyPatch = bytecodePatch(
+val locketScreenshotPrivacyPatch = patch(
     name = "Screenshot privacy",
     description = "Lets you screenshot and screen-record Locket. Clears FLAG_SECURE " +
         "and disables Sentry screenshot capture. Live switch.",

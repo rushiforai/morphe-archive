@@ -53,6 +53,11 @@ public class MessageMenuTimedSaveTest {
             saved.add(Arrays.asList(file.getName(), name, document));
             return SaveDownloads.SAVED;
         }
+
+        @Implementation protected static String saveKeptByHand(File file, String name, String document) {
+            saved.add(Arrays.asList(file.getName(), name, document));
+            return SaveDownloads.SAVED;
+        }
     }
 
     @Before public void setUp() {
@@ -194,6 +199,37 @@ public class MessageMenuTimedSaveTest {
         choose();
         assertTrue("nor is it saved through Keep", Hand.saved.isEmpty());
         assertEquals("Couldn't save that. Try again.", ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test public void keptMediaNotDownloadedYetStillOffersSaveAndAsksToOpenFirst() {
+        Settings.MESSAGE_MENU_SAVE_PROTECTED.save(false);
+        Settings.KEEP_TIMED_MEDIA.save(true);
+        MessageMenuSaveTest.Native.photo = new File(folder.getRoot(), "2_82.jpg");
+        assertTrue("kept view-once media offers Save even before opening", offered());
+        choose();
+        assertTrue(Hand.saved.isEmpty());
+        assertEquals("Open it first to download it", ShadowToast.getTextOfLatestToast());
+    }
+
+    @Test public void keptMediaWorksViaKeepTimedMediaEvenWithoutSaveDownloadsPatch() throws IOException {
+        Settings.MESSAGE_MENU_SAVE_PROTECTED.save(false);
+        Settings.KEEP_TIMED_MEDIA.save(true);
+        Hand.timed = false;
+        KeepTimedMedia.Telegram original = KeepTimedMedia.telegram;
+        KeepTimedMedia.telegram = new KeepTimedMedia.Telegram() {
+            @Override public boolean receivedTimedMedia(Object message) { return true; }
+            @Override public boolean secretChat(Object message) { return false; }
+            @Override public boolean secretDialog(long dialogId) { return false; }
+        };
+        try {
+            sealed("2_83.jpg");
+            assertTrue("KeepTimedMedia alone should enable Save to Downloads", offered());
+            choose();
+            assertEquals(List.of(Arrays.asList("2_83.jpg.enc", "2_83.jpg", "2_83.jpg")), Hand.saved);
+            assertEquals("Saved to Downloads", ShadowToast.getTextOfLatestToast());
+        } finally {
+            KeepTimedMedia.telegram = original;
+        }
     }
 
     @Test public void aFileReallyNamedEncKeepsItsNameSoItIsNotDecrypted() throws IOException {

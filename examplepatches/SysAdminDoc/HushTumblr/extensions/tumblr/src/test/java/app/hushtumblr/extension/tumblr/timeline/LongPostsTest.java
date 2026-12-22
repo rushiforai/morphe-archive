@@ -336,6 +336,44 @@ public class LongPostsTest {
                 9, tumblrKeeps(rows, blocks, cut));
     }
 
+    /** A block equal to another with the same name, counting how often it's compared. */
+    private static final class CountedBlock {
+        static int comparisons;
+        private final String name;
+
+        CountedBlock(String name) {
+            this.name = name;
+        }
+
+        @Override public boolean equals(Object other) {
+            comparisons++;
+            return other instanceof CountedBlock && ((CountedBlock) other).name.equals(name);
+        }
+
+        @Override public int hashCode() {
+            return name.hashCode();
+        }
+    }
+
+    /**
+     * Each block is looked up once to find a long entry's cut, not searched for again under every
+     * row above it, and a block equal to an earlier one still finds the earlier index, as Tumblr's
+     * own search does.
+     */
+    @Test public void aLongEntrysCutLooksEachBlockUpOnce() {
+        Settings.COLLAPSE_LONG_POSTS.save(true);
+        List<Object> rows = new ArrayList<>();
+        for (int i = 0; i < 400; i++) rows.add(row(new CountedBlock("block " + i)));
+        rows.set(9, row(new CountedBlock("block 3")));
+        List<Object> blocks = blocks(rows);
+        CountedBlock.comparisons = 0;
+        Integer cut = LongPosts.trail(null, null, rows, blocks);
+        int compared = CountedBlock.comparisons;
+        assertEquals("Tumblr would stop at the fourth row for the tenth row's block, so the cut moves up a row",
+                9, tumblrKeeps(rows, blocks, cut));
+        assertTrue(compared + " comparisons", compared < 10);
+    }
+
     @Test public void anEntryNoBlockCanCutStaysWhole() {
         Settings.COLLAPSE_LONG_POSTS.save(true);
         List<Object> rows = new ArrayList<>();

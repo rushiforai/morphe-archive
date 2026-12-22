@@ -25,7 +25,7 @@ public final class FeatureGateLabRuntime {
     private static final Map<String, String> firstCallers = new ConcurrentHashMap<>();
     private static final Map<String, String> originalValues = new ConcurrentHashMap<>();
     private static final Map<String, String> structuredFailures = new ConcurrentHashMap<>();
-    private static final Map<String, Object> observedPlayerValues = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, Object> observedPlayerValues = new ConcurrentHashMap<>();
 
     private FeatureGateLabRuntime() {
     }

@@ -190,6 +190,54 @@ public class SharePreviewProviderTest {
         assertTrue(media.sizes.isEmpty());
     }
 
+    /**
+     * However large a frame is asked for, the thumbnail is made at most 2048 pixels on its longer
+     * side with the shape asked for, and a side left out or given as 0 or less gets the usual size.
+     */
+    @Test public void aFrameIsNeverMadeBiggerThanTheCap() throws Exception {
+        Uri shared = SharePreviewProvider.wrap(app, Uri.parse(VIDEO), "video/mp4");
+        resolver.loadThumbnail(shared, new Size(8000, 4000), null);
+        assertEquals(new Point(2048, 1024), media.sizes.get(0));
+
+        Point[][] asked = {
+                {new Point(-5, 0), new Point(512, 512)},
+                {new Point(100000, 300), new Point(2048, 6)},
+                {new Point(300, 200), new Point(300, 200)},
+                {new Point(2048, 2048), new Point(2048, 2048)},
+                {new Point(1, Integer.MAX_VALUE), new Point(1, 2048)},
+        };
+        for (Point[] pair : asked) {
+            Bundle opts = new Bundle();
+            opts.putParcelable(ContentResolver.EXTRA_SIZE, pair[0]);
+            provider.openTypedAssetFile(shared, "image/jpeg", opts).close();
+            assertEquals(pair[0].toString(), pair[1], media.sizes.get(media.sizes.size() - 1));
+        }
+    }
+
+    /** A frame a crash or a failed delete left in the cache goes at the next request; a newer one stays. */
+    @Test public void aFrameLeftBehindIsSweptAtTheNextRequest() throws Exception {
+        File frames = new File(app.getCacheDir(), SharePreviewProvider.FRAMES);
+        assertTrue(frames.mkdirs() || frames.isDirectory());
+        File old = new File(frames, "frame111.jpg");
+        File recent = new File(frames, "frame222.jpg");
+        Files.write(old.toPath(), new byte[] {1});
+        Files.write(recent.toPath(), new byte[] {2});
+        long now = System.currentTimeMillis();
+        assertTrue(old.setLastModified(now - StaleCacheFiles.AGE_MS - 60_000));
+        assertTrue(recent.setLastModified(now - 60_000));
+        try {
+            Uri shared = SharePreviewProvider.wrap(app, Uri.parse(VIDEO), "video/mp4");
+            resolver.loadThumbnail(shared, new Size(64, 64), null);
+            assertFalse("an hour-old frame is swept", old.exists());
+            assertTrue("a recent frame may still be open somewhere", recent.exists());
+        } finally {
+            // Windows can't unlink a file while it's open, so the frame just served may still be here.
+            File[] left = frames.listFiles();
+            //noinspection ResultOfMethodCallIgnored
+            if (left != null) for (File file : left) file.delete();
+        }
+    }
+
     /** MediaStore as these tests need it: typed and owned rows, the video's bytes and its thumbnail. */
     public static final class FakeMedia extends ContentProvider {
         final Map<String, String> types = new HashMap<>();

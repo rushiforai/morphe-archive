@@ -1,0 +1,116 @@
+app	patch	default	source	line	locketMarker	control	fullBehavior
+zalo	1-Tap Master Ghost Mode & Stealth Receipts	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	119	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	1-Tap Media, Story Saver & Expired Media	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	320	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	44.1kHz Studio Voice Notes, Speed & .m4a Saver	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	382	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	5x2 Contacts Grid, Focus Reader & Profile MP3 Music	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	788	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Ad-Free Inbox, Timeline, Stories & ZVideo Blocker	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	893	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Adaptive Launcher Icon Studio	true	patches/src/main/kotlin/app/zaxor/patches/zalo/CustomAppIconPatch.kt	159	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Anti-Recall Keeper & Recalled Message Vault	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	154	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Biometric Chat & App Lock	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	57	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Bottom Navigation Customizer & Minimal Top Bar	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	712	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	CRM Contact Notes, Bookmarks, Reminders & Drafts	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	452	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Call, Send & Sticker Confirmation Guards	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	186	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Chat Ergonomics, Multi-Select & Pin Jump	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	581	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Chat File Keeper & Bulk Media Purge	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	336	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Clean Search, Private DNS & Block Update/Rating Nags	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	928	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Custom & Per-Contact Notification Ringtones	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	873	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Custom Reactions, Thanos Delete & Disable Chat FX	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	618	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Custom Wallpaper, Typeface, Font Scale & Timestamps	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	674	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Dynamic Accent Colors, Bubble Text & Avatar Comet	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	657	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	EXIF Scrubber, CCCD Mosaic & Local .kxv Vault	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	42	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	External Link Opener, Partial Copy & Exact Time	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	600	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Floating Mini Chat Heads & Foldable Bounds Guard	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	271	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Glass Inbox Filter Chips, Tags & Work Labels	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	470	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Google Photos Picker Redirect	false	patches/src/main/kotlin/app/zaxor/patches/zalo/ChangePhotosPickerPackagePatch.kt	32	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Group Member Nicknames & Quick Header Rename	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	502	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Hidden Zalo Client Features Lab (Undo, HTTP/3, CameraX, PDF)	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	1014	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Inbox Privacy Declutter & Compact Layout	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	728	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Inline 8-Language Chat Translator & Smart Auto-Reply	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	565	-	REVIEW	MANUAL_TEST_REQUIRED
+locket	Locket 120Hz Refresh & Awake Engine	true	patches/src/main/kotlin/app/zaxor/patches/locket/appearance/LocketAppearancePatches.kt	53	REFRESH_AWAKE	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket 3D LUT Photo Grading	true	patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCreativeFxPatches.kt	33	LUT_GRADING	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket AMOLED & Glass Backdrop Studio	true	patches/src/main/kotlin/app/zaxor/patches/locket/appearance/LocketAppearancePatches.kt	25	AMOLED_THEME	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Account Export & ZIP Media Saver	true	patches/src/main/kotlin/app/zaxor/patches/locket/feed/LocketFeedAndGoldPatches.kt	106	CLEAN_SAVE	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Ad-Free History & Nimbus Shield	true	patches/src/main/kotlin/app/zaxor/patches/locket/feed/LocketFeedAndGoldPatches.kt	35	AD_SHIELD	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Aurora Control Hub	true	patches/src/main/kotlin/app/zaxor/patches/locket/settings/LocketHubPatch.kt	73	AURORA_HUB	ACTION_OR_STATIC	MANUAL_TEST_REQUIRED
+locket	Locket Biometric & PIN Vault Lock	true	patches/src/main/kotlin/app/zaxor/patches/locket/privacy/LocketPrivacyPatches.kt	67	APP_LOCK	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Custom Launcher Label	false	patches/src/main/kotlin/app/zaxor/patches/locket/appearance/LocketAppearancePatches.kt	82	-	ACTION_OR_STATIC	MANUAL_TEST_REQUIRED
+locket	Locket Custom Quick Emoji Reactions	true	patches/src/main/kotlin/app/zaxor/patches/locket/feed/LocketFeedAndGoldPatches.kt	92	QUICK_REACTIONS	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket EXIF & GPS Metadata Scrubber	true	patches/src/main/kotlin/app/zaxor/patches/locket/privacy/LocketPrivacyPatches.kt	96	EXIF_SCRUBBER	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Email Sign-In Unlocker	true	patches/src/main/kotlin/app/zaxor/patches/locket/setup/LocketSetupPatches.kt	36	EMAIL_LOGIN	HIDDEN	MANUAL_TEST_REQUIRED
+locket	Locket Exact Timestamps & Text Copy	true	patches/src/main/kotlin/app/zaxor/patches/locket/feed/LocketFeedAndGoldPatches.kt	78	TIMESTAMPS_COPY	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Film Tones	true	patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCreativeFxPatches.kt	19	FILM_FILTERS	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Forced-Update Bypass	true	patches/src/main/kotlin/app/zaxor/patches/locket/setup/LocketSetupPatches.kt	22	UPDATE_BYPASS	HIDDEN	MANUAL_TEST_REQUIRED
+locket	Locket Friend Mute, Lookup & Quiet DND	true	patches/src/main/kotlin/app/zaxor/patches/locket/privacy/LocketPrivacyPatches.kt	125	FRIEND_DND	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Gallery Photo Studio	true	patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt	180	GALLERY_IMPORT	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Global Custom Font Studio	true	patches/src/main/kotlin/app/zaxor/patches/locket/appearance/LocketAppearancePatches.kt	39	CUSTOM_FONT	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket High-Clarity 92% JPEG Pipeline	true	patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt	165	HQ_MEDIA	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket History Catch Up	true	patches/src/main/kotlin/app/zaxor/patches/locket/feed/LocketFeedAndGoldPatches.kt	134	CATCHUP_REWIND	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Horizontal Photo Flip	true	patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt	52	REAR_UNMIRROR	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Live Flag Lab	true	patches/src/main/kotlin/app/zaxor/patches/locket/setup/LocketSetupPatches.kt	50	FLAG_LAB	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Local Date Stamp	true	patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCreativeFxPatches.kt	61	DATE_STAMP	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Local Gold & Upsell Blocker	true	patches/src/main/kotlin/app/zaxor/patches/locket/feed/LocketFeedAndGoldPatches.kt	21	GOLD_SUITE	HIDDEN	MANUAL_TEST_REQUIRED
+locket	Locket Moment Recall & Deleted Vault	true	patches/src/main/kotlin/app/zaxor/patches/locket/feed/LocketFeedAndGoldPatches.kt	120	RECALL_VAULT	HIDDEN	MANUAL_TEST_REQUIRED
+locket	Locket Multi-Window & Foldable Mode	true	patches/src/main/kotlin/app/zaxor/patches/locket/setup/LocketSetupPatches.kt	83	MULTI_WINDOW	ACTION_OR_STATIC	MANUAL_TEST_REQUIRED
+locket	Locket Music Captions	true	patches/src/main/kotlin/app/zaxor/patches/locket/feed/LocketFeedAndGoldPatches.kt	50	CAPTIONS_OVERLAYS	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Photo Brightness	true	patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt	80	EXPOSURE_FOCUS	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Photo Drawing	true	patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCreativeFxPatches.kt	75	DOODLE_STICKER	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Play Store Update Shield	false	patches/src/main/kotlin/app/zaxor/patches/locket/widget/LocketWidgetPatches.kt	94	-	ACTION_OR_STATIC	MANUAL_TEST_REQUIRED
+locket	Locket Private Photo Draft	true	patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCreativeFxPatches.kt	103	DRAFTS_VAULT	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Private Widget Placeholder	true	patches/src/main/kotlin/app/zaxor/patches/locket/widget/LocketWidgetPatches.kt	42	WIDGET_PRIVACY	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Quick Tile & Shortcut Launcher	true	patches/src/main/kotlin/app/zaxor/patches/locket/widget/LocketWidgetPatches.kt	80	QUICK_TILE	ACTION_OR_STATIC	MANUAL_TEST_REQUIRED
+locket	Locket Recents Veil & Push Privacy	true	patches/src/main/kotlin/app/zaxor/patches/locket/privacy/LocketPrivacyPatches.kt	81	RECENTS_PUSH	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Screenshot Unblock & PII Masker	true	patches/src/main/kotlin/app/zaxor/patches/locket/privacy/LocketPrivacyPatches.kt	111	SCREENSHOT_PII	HIDDEN	MANUAL_TEST_REQUIRED
+locket	Locket Seasonal & Viral Caption Packs	true	patches/src/main/kotlin/app/zaxor/patches/locket/feed/LocketFeedAndGoldPatches.kt	64	CAPTION_PACKS	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Selfie Screen Fill Light	true	patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt	122	SELFIE_FLASH	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Shorter Shutter Delay	true	patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt	23	FAST_SHUTTER	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Silent Capture & Shutter Sounds	true	patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt	37	SILENT_SHUTTER	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Silent Video Copy	true	patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCreativeFxPatches.kt	89	VIDEO_FX	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Stealth Moment & Chat Ghost	true	patches/src/main/kotlin/app/zaxor/patches/locket/privacy/LocketPrivacyPatches.kt	53	GHOST_MODE	HIDDEN	MANUAL_TEST_REQUIRED
+locket	Locket TLS Pinning & Integrity Guard	true	patches/src/main/kotlin/app/zaxor/patches/locket/privacy/LocketPrivacyPatches.kt	38	TLS_INTEGRITY	HIDDEN	MANUAL_TEST_REQUIRED
+locket	Locket Torch Hold & Viewfinder Mic Mute	true	patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt	108	TORCH_MIC	HIDDEN	MANUAL_TEST_REQUIRED
+locket	Locket Two-Photo Collage	true	patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCreativeFxPatches.kt	47	DUAL_PHOTOBOOTH	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Ultra-Wide Lens	true	patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt	66	ZOOM_BAR	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Viewfinder Grid & Horizon Level	true	patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt	94	GRID_HORIZON	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Viewfinder Rotation	true	patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt	151	LANDSCAPE_POCKET	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Volume Shutter & Self-Timer	true	patches/src/main/kotlin/app/zaxor/patches/locket/camera/LocketCameraPatches.kt	136	VOLUME_TIMER	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Wi-Fi Autoplay & Storage Guard	true	patches/src/main/kotlin/app/zaxor/patches/locket/appearance/LocketAppearancePatches.kt	68	AUTOPLAY_STORAGE	ACTION_OR_STATIC	MANUAL_TEST_REQUIRED
+locket	Locket Widget Refresh & Battery Guard	true	patches/src/main/kotlin/app/zaxor/patches/locket/widget/LocketWidgetPatches.kt	28	WIDGET_BATTERY	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+locket	Locket Zero-Telemetry & Sentry Blocker	true	patches/src/main/kotlin/app/zaxor/patches/locket/privacy/LocketPrivacyPatches.kt	23	TELEMETRY_SHIELD	LIVE_CONTROL	MANUAL_TEST_REQUIRED
+zalo	Lossless Original Photos & Wall Picker	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	304	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	MicroG Dynamite Google Maps Location Bridge	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	969	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	MicroG-RE Drive Backup, OAuth, Intervals & Media Age	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	950	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	My Cloud PIN Lock, 10-Chat & Share Pinning	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	486	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Non-Root Fast Push Accelerator & Keep-Alive	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	809	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Notification Burst Cooldown & History Log	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	840	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Notification Quick Mark-Read, Promo & Stranger Filter	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	856	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	OLED Night Comfort Dimmer & 120Hz Refresh Lock	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	692	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Official Accounts & zStyle Blocker	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	746	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Offline HTML/TXT Chat History Exporter	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	533	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Offline VietQR Invoice, Bill Splitter & Entity Studio	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	437	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	On-Device Image OCR, QR Scanner & Media Inspector	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	421	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Passcode Relock Grace Timer	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	72	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Per-Contact Call Auto-Record & Auto-Mute	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	352	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	PrismGlass AGSL Nav Dock, Chat & Context Menu	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	640	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Pro Camera & 1080p Video Capture	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	288	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Protected Chat Screenshot & Copy Freedom	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	104	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Punycode Anti-Phishing & Link Redirect Sandbox	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	27	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Pure-Java 1:1 & Group Voice/Video Call Recorder	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	238	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Read-Only Composer Lock, Custom TTL & E2EE	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	169	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Recents Shield, Message Blur & Lockscreen Redactor	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	87	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Rich Text Toolbar, Inline VN Calculator & Quick Replies	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	548	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Scheduled Message Queue & Birthday Auto-Sender	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	518	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Side-by-side app clone	false	patches/src/main/kotlin/app/zaxor/patches/zalo/ClonePackagePatch.kt	145	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Smart Media & Cache Auto-Purge	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	995	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Stealth Hidden Chat Search & Biometric Shield	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	219	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Stealth Story Viewer, Online Status & Peek	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	137	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Sticker/GIF Saver, Hidden Packs & Compact Tray	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	398	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Timeline, Stories, zCloud & UI Clutter Blocker	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	762	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	True-Black OLED Static Theme	false	patches/src/main/kotlin/app/zaxor/patches/zalo/AmoledThemePatch.kt	204	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Unfriend & Group Leave Protection	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	204	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	VN Notification Keyword Rules & @All Mute	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	824	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Video Call Beauty, Rotation, Volume Boost & HUD	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	253	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Video Call Speaker Volume Fix	false	patches/src/main/kotlin/app/zaxor/patches/zalo/FixVideoCallVolumePatch.kt	83	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Voice Note Mic Gain & Noise Gate DSP	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	367	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Zalo Core & Aurora Hub	true	patches/src/main/kotlin/app/zaxor/patches/zalo/BugLogPatch.kt	18	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Zalo custom app name	false	patches/src/main/kotlin/app/zaxor/patches/zalo/ChangeAppNamePatch.kt	15	-	REVIEW	MANUAL_TEST_REQUIRED
+zalo	Zero-Telemetry, Background Trackers & QoS Blocker	true	patches/src/main/kotlin/app/zaxor/patches/zalo/ZaloFlagshipSuites.kt	911	-	REVIEW	MANUAL_TEST_REQUIRED

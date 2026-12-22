@@ -184,6 +184,10 @@ public class NyandexSettingsActivity extends Activity {
             addLyricsSection();
             anySection = true;
         }
+        if (NyandexSettings.glowAvailable()) {
+            addPlayerSection();
+            anySection = true;
+        }
         if (NyandexSettings.bottomTabsAvailable()) {
             addBottomTabsSection();
             anySection = true;
@@ -407,6 +411,27 @@ public class NyandexSettingsActivity extends Activity {
                         "Предложения подписки и баннеры"),
                 NyandexSettings.hideOffers(),
                 NyandexSettings::setHideOffers);
+    }
+
+    private void addPlayerSection() {
+        addSectionHeader(NyandexSettings.text("Player", "Плеер"));
+        // The glow is an animation, so it stays off while the system has animations removed.
+        boolean animations = true;
+        try {
+            animations = android.provider.Settings.Global.getFloat(getContentResolver(),
+                    android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f;
+        } catch (Throwable ignored) {
+        }
+        View row = addSwitchRow(
+                NyandexSettings.text("Pulse to the beat", "Пульсация под бит"),
+                animations
+                        ? NyandexSettings.text("The cover pulses to the beat of the track",
+                                "Обложка пульсирует под такт трека")
+                        : NyandexSettings.text("Does not work while animations are turned off in the system settings",
+                                "Не работает, пока в настройках системы отключены анимации"),
+                NyandexSettings.preference(NyandexSettings.COVER_GLOW_KEY, true),
+                checked -> NyandexSettings.setPreference(NyandexSettings.COVER_GLOW_KEY, checked));
+        setRowEnabled(row, animations);
     }
 
     private void addHapticsSection() {

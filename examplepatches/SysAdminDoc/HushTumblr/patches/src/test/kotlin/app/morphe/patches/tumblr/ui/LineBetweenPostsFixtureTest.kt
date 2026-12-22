@@ -19,6 +19,8 @@ import app.morphe.patches.tumblr.lookup.strings
 import app.morphe.patches.tumblr.misc.extension.SETTINGS_STATUS
 import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -151,6 +153,34 @@ class LineBetweenPostsFixtureTest {
             val offsets = plan.offsets.instructionList().map { it.opcode }
             val draw = plan.draw.instructionList().map { it.opcode }
             assertThrows(PatchException::class.java) { lineBetweenPostsPatch.execute(context) }
+            assertEquals(offsets, plan.offsets.instructionList().map { it.opcode })
+            assertEquals(draw, plan.draw.instructionList().map { it.opcode })
+            assertFlags(context, 0)
+        }
+    }
+
+    @Test fun `items read past v15 refuse before any edit`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val context = PatchContexts.of(ExtensionDex.classes() + hosts(build))
+            val plan = context.resolvePostGaps()
+            val steps = plan.offsets.instructionList()
+            val picker = steps.indexOfFirst { it.namedRegisters().drop(1) == listOf(plan.above, plan.here) && it.methodRef() != null }
+            val ref = steps[picker].methodRef()!!
+            val card = ref.parameterTypes[0].toString()
+            val reads = steps.indices.filter { at ->
+                at < picker && steps[at].opcode == Opcode.INVOKE_VIRTUAL && steps.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT &&
+                    steps[at].methodRef()?.let { it.returnType == card && it.parameterTypes.map(CharSequence::toString) == listOf("I") } == true
+            }
+            assertEquals(build.name, 2, reads.size)
+            // The two items read into v17 and v18, and handed on from there by a range call.
+            val code = plan.offsets.implementation!!
+            code.replaceInstruction(reads[0] + 1, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, 17))
+            code.replaceInstruction(reads[1] + 1, BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, 18))
+            code.replaceInstruction(picker, BuilderInstruction3rc(Opcode.INVOKE_VIRTUAL_RANGE, 16, 3, ref))
+            val offsets = plan.offsets.instructionList().map { it.opcode }
+            val draw = plan.draw.instructionList().map { it.opcode }
+            val refused = assertThrows(PatchException::class.java) { lineBetweenPostsPatch.execute(context) }
+            assertTrue("${build.name}: ${refused.message}", refused.message!!.contains("past what the added calls can name"))
             assertEquals(offsets, plan.offsets.instructionList().map { it.opcode })
             assertEquals(draw, plan.draw.instructionList().map { it.opcode })
             assertFlags(context, 0)

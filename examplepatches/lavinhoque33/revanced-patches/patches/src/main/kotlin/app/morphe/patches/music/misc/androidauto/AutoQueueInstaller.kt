@@ -10,6 +10,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patches.music.interaction.downloads.installNativeQueueBatch
 import app.morphe.patches.music.interaction.downloads.resolveNativeQueueBatch
 import app.morphe.patches.music.interaction.jam.*
 import app.morphe.util.getReference
@@ -100,7 +101,7 @@ internal fun BytecodePatchContext.installAutoQueue() {
             "$QUEUE->onSession(${SESSION}Ljava/lang/Object;Ljava/lang/Object;Landroid/os/Bundle;)V")
 
     val manager = mutableClassDefBy(queue.managerType)
-    mutableClassDefBy(batch.definingClass).methods.add(batch)
+    installNativeQueueBatch(batch)
     manager.interfaces.add(OWNER)
     manager.addReferenceGetter("rvxAutoExecutor", queue.executor)
     manager.addBridge("rvxAutoStorage", emptyList(), "Ljava/lang/Object;", 2, body = """

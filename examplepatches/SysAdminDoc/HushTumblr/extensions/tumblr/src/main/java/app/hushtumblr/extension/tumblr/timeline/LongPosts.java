@@ -11,7 +11,9 @@ import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -234,26 +236,44 @@ public final class LongPosts {
      */
     @Nullable
     static Integer cutAfter(List<?> rows, List<?> blocks, int keep) {
-        for (int row = copiedAsTheyAre(rows, keep) - 1; row >= 0; row--) {
+        int last = copiedAsTheyAre(rows, keep);
+        if (last == 0) return null;
+        Map<Object, Integer> index = firstIndexes(blocks);
+        int[] stops = stops(rows, index, blocks.size(), last);
+        for (int row = last - 1; row >= 0; row--) {
             for (Object block : blocksOf(rows.get(row))) {
-                int at = blocks.indexOf(block);
-                if (at >= 0 && stopsAt(rows, blocks, at) == row) return at;
+                Integer at = index.get(block);
+                if (at != null && stops[at] == row) return at;
             }
         }
         return null;
     }
 
     /**
-     * The row Tumblr stops at for cut [at]: the first one holding a block whose index in [blocks]
-     * is [at], the way Tumblr compares them, or -1 when none does.
+     * Each block's index in [blocks] as Tumblr's {@code indexOf} finds it, the first equal one,
+     * looked up once rather than searched for each block of each row.
      */
-    static int stopsAt(List<?> rows, List<?> blocks, int at) {
-        for (int row = 0; row < rows.size(); row++) {
+    private static Map<Object, Integer> firstIndexes(List<?> blocks) {
+        Map<Object, Integer> index = new HashMap<>();
+        for (int at = 0; at < blocks.size(); at++) index.putIfAbsent(blocks.get(at), at);
+        return index;
+    }
+
+    /**
+     * For each index into the blocks, the row Tumblr stops at for that cut: the first of the first
+     * [top] of [rows] holding a block found there, or -1 when none of them does. Rows below those
+     * can't be the cut's, so they aren't read.
+     */
+    private static int[] stops(List<?> rows, Map<Object, Integer> index, int size, int top) {
+        int[] stops = new int[size];
+        Arrays.fill(stops, -1);
+        for (int row = 0; row < top; row++) {
             for (Object block : blocksOf(rows.get(row))) {
-                if (blocks.indexOf(block) == at) return row;
+                Integer at = index.get(block);
+                if (at != null && stops[at] < 0) stops[at] = row;
             }
         }
-        return -1;
+        return stops;
     }
 
     /**

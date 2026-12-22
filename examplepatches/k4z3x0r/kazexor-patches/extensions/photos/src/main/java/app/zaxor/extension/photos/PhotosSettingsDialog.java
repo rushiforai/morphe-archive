@@ -972,7 +972,7 @@ public final class PhotosSettingsDialog extends Dialog {
         addChip(row, "\u2605 " + app.zaxor.aurora.AuroraI18n.s(uiLang, app.zaxor.aurora.AuroraGlobalStrings.K_FILTER_FAVORITES), "FAVORITES", 0xFFF59E0B);
         addChip(row, "\u25f7 " + app.zaxor.aurora.AuroraI18n.s(uiLang, app.zaxor.aurora.AuroraGlobalStrings.K_FILTER_RECENT), "RECENTS", aurora.accentTertiary);
         for (PhotosPatchFeature.Section sec : PhotosPatchFeature.Section.values()) {
-            addChip(row, PhotosI18n.t(sec.titleEn, sec.titleVi), sec.name(), aurora.accent);
+            addChip(row, app.zaxor.aurora.AuroraI18n.localize(PhotosSettings.getLanguage(), sec.titleEn, sec.titleVi), sec.name(), aurora.accent);
         }
 
         hsv.addView(row);
@@ -1021,11 +1021,14 @@ public final class PhotosSettingsDialog extends Dialog {
                     String hay = PhotosI18n.normalizeSearch(
                             f.titleEn + " " + f.titleVi + " " + f.descEn + " " + f.descVi
                                     + " " + f.offDescEn + " " + f.offDescVi + " " + f.id);
-                    if (!hay.contains(folded)) continue;
+                    if (!hay.contains(folded)
+                            && !app.zaxor.aurora.AuroraI18n.matchesCrossLanguage(folded, f.getTitle(), f.titleEn, f.titleVi, f.id)
+                            && !app.zaxor.aurora.AuroraI18n.matchesCrossLanguage(folded, f.getDescription(), f.descEn, f.descVi, f.id)
+                            && !app.zaxor.aurora.AuroraI18n.matchesCrossLanguage(folded, f.getWhenOffDescription(), f.offDescEn, f.offDescVi, f.id)) continue;
                 }
 
                 if (!headerAdded) {
-                    featureListContainer.addView(buildSectionLabel(PhotosI18n.t(sec.titleEn, sec.titleVi)));
+                    featureListContainer.addView(buildSectionLabel(app.zaxor.aurora.AuroraI18n.localize(PhotosSettings.getLanguage(), sec.titleEn, sec.titleVi)));
                     headerAdded = true;
                 }
                 featureListContainer.addView(buildFeatureRow(f));

@@ -137,6 +137,39 @@ internal object AdMobBannerLoadFingerprint : Fingerprint(
     },
 )
 
+// Covers both standard InterstitialAd and AdManagerInterstitialAd internal load
+internal object AdMobInterstitialInternalLoadFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf(
+        "Internal Error.",
+        "com.google.android.gms.ads",
+    ),
+    custom = { method, _ ->
+        method.parameterTypes.size == 2
+    },
+)
+
+// Covers both standard InterstitialAd and AdManagerInterstitialAd show
+internal object AdMobInterstitialShowFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Landroid/app/Activity;"),
+    strings = listOf(
+        "The activity for show is null, will proceed with show using the context provided when loading the ad.",
+    ),
+)
+
+// Covers AdLoader.loadAd (Native ads)
+internal object AdMobNativeLoadFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf(
+        "Failed to load ad.",
+    ),
+    custom = { method, classDef ->
+        method.parameterTypes.size == 1 &&
+            classDef.fields.any { it.type == "Landroid/content/Context;" }
+    },
+)
+
 @Suppress("unused")
 val adBlockPatch =
     bytecodePatch(
@@ -193,11 +226,14 @@ val adBlockPatch =
                         ?.addInstructions(0, returnVoid)
                 }
 
-            // Google Mobile Ads (AdMob) load calls -> no-op
+            // Google Mobile Ads (AdMob) load / show calls -> no-op
             listOf(
                 AdMobInterstitialLoadFingerprint,
+                AdMobInterstitialInternalLoadFingerprint,
+                AdMobInterstitialShowFingerprint,
                 AdMobAppOpenLoadFingerprint,
                 AdMobBannerLoadFingerprint,
+                AdMobNativeLoadFingerprint,
             ).forEach { fp ->
                 fp.methodOrNull?.addInstructions(0, returnVoid)
             }

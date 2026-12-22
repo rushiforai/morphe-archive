@@ -7,7 +7,8 @@
 package app.morphe.patches.pinterest.ads
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.isAppClass
 import app.morphe.patches.pinterest.misc.extension.patchLog
@@ -73,7 +74,7 @@ internal class BlockedPeopleTargets(
  * `users/blocked/`, called from one place, whose answer is cast to Pinterest's network response
  * right after (14.46.0: `yye0.e` in `ll4.K`).
  */
-internal fun BytecodePatchContext.blockedPeopleOrNull(what: String): BlockedPeopleTargets? {
+internal fun blockedPeopleOrNull(what: String): BlockedPeopleTargets? {
     fun missing(part: String): BlockedPeopleTargets? {
         patchLog.warning("$what: $part wasn't found, so pins from people you've blocked stay")
         return null
@@ -155,7 +156,7 @@ internal fun BytecodePatchContext.blockedPeopleOrNull(what: String): BlockedPeop
  * hand over each page's response; writes the stub that reads the creator's id off the request.
  * Goes in once.
  */
-internal fun BytecodePatchContext.installBlockedPeople(targets: BlockedPeopleTargets) = with(targets) {
+internal fun installBlockedPeople(targets: BlockedPeopleTargets) = with(targets) {
     writeStub(
         BLOCKED_PEOPLE, "creatorOf", 2,
         """

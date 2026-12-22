@@ -1,8 +1,9 @@
 package me.toidicakhia.patches.htnct
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -34,7 +35,7 @@ private const val DOWNLOAD_FILE_NAMES_TYPE =
  * sanitized by NctDownloadFileNames) makes saved files human-readable.
  */
 @Suppress("unused")
-val htNctDownloadWithoutLoginPatch = bytecodePatch(
+val htNctDownloadWithoutLoginPatch = patch(
     name = "Download without login",
     description = "Opens the download quality chooser for login-gated songs while signed out instead of showing the login sheet. Save downloaded files as song title - author - quality instead of a random URL/ID filename.",
     default = true,

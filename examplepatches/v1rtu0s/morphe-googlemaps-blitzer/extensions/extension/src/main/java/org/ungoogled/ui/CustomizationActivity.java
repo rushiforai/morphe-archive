@@ -481,6 +481,36 @@ public final class CustomizationActivity extends Activity {
             });
             body.addView(soundRow);
 
+            Switch mobileAaAlerts = new Switch(this);
+            mobileAaAlerts.setChecked(MobileSpeedCameras.aaAlerts(this));
+            View mobileAaAlertsRow = toggleRow("Android Auto alert cards",
+                    "Send silent car-screen banner alerts on approaching traps during background Watcher mode (keeps chime/voice audio)",
+                    mobileAaAlerts);
+            body.addView(mobileAaAlertsRow);
+
+            View testAaRow = rowBase("Test Android Auto alert",
+                    "Play alert sound and post a sample speed trap card to test on your head unit");
+            testAaRow.setOnClickListener(v -> {
+                if (android.os.Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                        != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 701);
+                    Toast.makeText(this, "Allow notifications so alerts can appear on Android Auto", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (MobileSpeedCameras.mobileSound(this) != Chime.SOUND_SILENT) {
+                    android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+                    if (am != null && am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) == 0) {
+                        Toast.makeText(this, "Media volume is 0 — turn up volume to hear alerts", Toast.LENGTH_SHORT).show();
+                    }
+                }
+                boolean ok = MobileSpeedCameras.triggerTestAaAlert(this);
+                Toast.makeText(this,
+                        ok ? "Sample Android Auto alert sent" : "Could not post alert notification",
+                        Toast.LENGTH_SHORT).show();
+            });
+            body.addView(testAaRow);
+
             Switch mobileBatterySaver = new Switch(this);
             mobileBatterySaver.setChecked(MobileSpeedCameras.batterySaver(this));
             View mobileBatterySaverRow = toggleRow("Battery saver",
@@ -581,6 +611,8 @@ public final class CustomizationActivity extends Activity {
                 setRowEnabled(mobileMapBtnRow, mobileMapBtn, on);
                 setRowEnabled(mobileNavRow, mobileNav, on);
                 setRowEnabled(soundRow, null, on);
+                setRowEnabled(mobileAaAlertsRow, mobileAaAlerts, on);
+                setRowEnabled(testAaRow, null, on);
                 setRowEnabled(mobileBatterySaverRow, mobileBatterySaver, on);
                 setRowEnabled(sourceRow, null, on);
                 setRowEnabled(profileRow, null, on);
@@ -599,6 +631,15 @@ public final class CustomizationActivity extends Activity {
             mobileMap.setOnCheckedChangeListener((CompoundButton b, boolean on) -> MobileSpeedCameras.setOnMap(this, on));
             mobileMapBtn.setOnCheckedChangeListener((CompoundButton b, boolean on) -> MobileSpeedCameras.setMapButton(this, on));
             mobileNav.setOnCheckedChangeListener((CompoundButton b, boolean on) -> MobileSpeedCameras.setOnNav(this, on));
+            mobileAaAlerts.setOnCheckedChangeListener((CompoundButton b, boolean on) -> {
+                MobileSpeedCameras.setAaAlerts(this, on);
+                if (on && android.os.Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                        != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 701);
+                    Toast.makeText(this, "Allow notifications so alerts can appear on Android Auto", Toast.LENGTH_LONG).show();
+                }
+            });
             mobileBatterySaver.setOnCheckedChangeListener((CompoundButton b, boolean on) -> MobileSpeedCameras.setBatterySaver(this, on));
             mobileRedLight.setOnCheckedChangeListener((CompoundButton b, boolean on) -> MobileSpeedCameras.setFilterRedLight(this, on));
             mobilePolice.setOnCheckedChangeListener((CompoundButton b, boolean on) -> MobileSpeedCameras.setIncludePolice(this, on));

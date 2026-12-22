@@ -84,6 +84,7 @@ Pengaturan tampilan yang menyembunyikan elemen layar berlaku setelah aplikasi di
 | Iklan | Sembunyikan iklan OpenChat | ON | Menyembunyikan iklan di chat, thread, dan catatan OpenChat. |
 | Iklan | Sembunyikan info saat batal kirim | OFF | Menyembunyikan ajakan berlangganan LINE Premium di layar konfirmasi pembatalan pengiriman pesan dan di riwayat pembatalan pengiriman pesan. |
 | Iklan | Sembunyikan Premium di pengaturan | OFF | Menyembunyikan baris Premium di layar pengaturan LINE. |
+| Iklan | Sembunyikan ajakan berlangganan Premium di pengaturan font | OFF | Menyembunyikan pop-up yang memperkenalkan font baru saat Anda membuka pengaturan font serta banner ajakan berlangganan Premium di atas daftar font eksklusif. Saat Anda mengetuk Terapkan, pesan singkat tentang paket yang diperlukan menggantikan dialog ajakan berlangganan. Pilihan font, ketentuan penggunaan, dan rincian langganan tidak berubah. Buka kembali pengaturan font untuk menerapkan perubahan. |
 | Fitur AI | Sembunyikan Agent i di Beranda | ON | |
 | Fitur AI | Sembunyikan Agent i di Wallet | ON | |
 | Fitur AI | Sembunyikan Agent i di kolom pencarian | ON | Kolom pencarian melebar mengisi ruang tersebut. |
@@ -114,7 +115,8 @@ Pengaturan tampilan yang menyembunyikan elemen layar berlaku setelah aplikasi di
 | Chat | Buka tautan di browser eksternal | OFF | Membuka tautan http / https di teks chat, pesan kaya, menu kaya, dan kartu di browser perangkat. Tautan login dan pembayaran LINE tetap dibuka seperti biasa. |
 | Tampilan | Mode gelap hitam pekat | OFF | Saat perangkat dalam mode gelap, latar layar, tab bawah, dan bilah navigasi menjadi hitam pekat (`#000000`). Kartu dan gelembung pesan tetap berwarna seperti semula. Bagian yang warnanya ditentukan oleh tema tidak berubah. Berlaku setelah dimulai ulang. |
 | Tampilan | Aktifkan pengaturan font LINE | ON | Memungkinkan Anda memilih dan memakai font di pengaturan LINE meskipun LINE ditandatangani ulang. Pemeriksaan tanda tangan hanya dilewati untuk provider font milik LINE sendiri. Font yang bisa dipakai bergantung pada langganan LINE Anda. Berlaku setelah dimulai ulang. |
-| Tampilan | Gunakan font kustom | OFF | Memakai font TrueType / OpenType (maksimal 64 MB) yang diimpor lewat "Pilih file font" untuk teks di layar LINE. Lebih diutamakan daripada font yang dipilih di pengaturan LINE. File disimpan di penyimpanan khusus aplikasi LINE dan tidak dikirim ke mana pun. Jika LINE berulang kali berhenti saat dibuka, font tersebut tidak lagi dipakai. Berlaku setelah dimulai ulang. |
+| Tampilan | Tampilkan pintasan font kustom | ON | Memungkinkan Anda membuka pengaturan Tampilan Linimal dari pengaturan font LINE. Buka kembali pengaturan font LINE untuk melihat perubahan tanpa memulai ulang aplikasi. |
+| Tampilan | Gunakan font kustom | OFF | Memakai font TrueType / OpenType (maksimal 64 MB) yang diimpor lewat "Pilih file font" untuk teks di layar LINE. Font yang diimpor lebih diutamakan daripada font yang dipilih di pengaturan LINE. Anda bisa melihat pratinjaunya di pengaturan Tampilan Linimal. File disimpan di penyimpanan khusus aplikasi LINE dan tidak dikirim ke mana pun. Jika LINE berulang kali berhenti saat dibuka, font tersebut tidak lagi dipakai. Berlaku setelah dimulai ulang. |
 | Notifikasi & masuk | Terima notifikasi saat ditutup | ON | Lihat di bawah. |
 | Notifikasi & masuk | Masuk Google dengan MicroG-RE | ON | Lihat di bawah. |
 

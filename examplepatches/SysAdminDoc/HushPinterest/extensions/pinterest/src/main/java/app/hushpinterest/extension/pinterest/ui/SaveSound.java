@@ -265,6 +265,20 @@ public final class SaveSound {
         return playNow(context, board, sounding);
     }
 
+    /**
+     * A save went straight into a board tab's board, which Pinterest never sounds: its sound, the
+     * board one when picked, plays now, and anything held or quieted for an earlier save is let go.
+     */
+    static Outcome saved(Context context) {
+        synchronized (SaveSound.class) {
+            disarm();
+            picking = false;
+            quiet = false;
+        }
+        handler().removeCallbacks(FLUSH);
+        return playNow(context, true, false);
+    }
+
     /** The armed sound's wait is over with no Save to sheet and no landing: it plays now. */
     private static void flush() {
         Context context;

@@ -35,4 +35,21 @@ public class SignedOutSearchTest {
         assertNull(scope("subreddit_names=example", "subreddit_names=another"));
         assertNull(scope("subreddit_names=example+another"));
     }
+
+    private static boolean own(Object... filters) {
+        return SignedOutSearch.ownProfile(Arrays.asList(filters), item -> ((Object[]) item)[0],
+                item -> ((Object[]) item)[1], "me"::equalsIgnoreCase);
+    }
+
+    @Test public void onlyResultSearchesGoSignedOutAndTheOwnProfileDoesNot() {
+        assertTrue(SignedOutSearch.isSearch("DynamicSearch"));
+        assertTrue(SignedOutSearch.isSearch("SearchComments"));
+        for (String kept : new String[]{"SearchHistory", "SyncSearchHistory", "DeleteSearchHistory",
+                "SearchDynamicTypeahead", "SearchChatGifs", "SearchPeople", null}) assertFalse(SignedOutSearch.isSearch(kept));
+        assertTrue(own((Object) new Object[]{"author_names", "Me"}));
+        assertTrue(own(new Object[]{"sort", "new"}, new Object[]{"author_names", Arrays.asList("u_me")}));
+        assertFalse(own((Object) new Object[]{"author_names", "other"}));
+        assertFalse(own((Object) new Object[]{"subreddit_names", "me"}));
+        assertFalse(own());
+    }
 }

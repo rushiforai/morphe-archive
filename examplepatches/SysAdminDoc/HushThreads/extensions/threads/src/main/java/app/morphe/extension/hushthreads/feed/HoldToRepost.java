@@ -11,6 +11,8 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.Setting;
 
+import java.util.List;
+
 /**
  * What holding the repost button under a post does (#39).
  *
@@ -20,9 +22,11 @@ import app.morphe.extension.shared.settings.Setting;
  * does: the menu's own model is built for the post, the same way the menu builds it, and its own
  * repost runs, so the count, the button's look and what Meta is sent are Threads' own.
  *
- * <p>Where the menu would do more than repost, the hold opens the menu instead, as a tap does, and
- * leaves the choice there: a post already reposted (the menu offers Remove), a post Threads asks
- * about first, or a post it hasn't loaded. A hold on a post Threads won't quote is left to Threads.
+ * <p>Whether the menu would offer Repost is Threads' own choice of the menu's repost row, made again
+ * for the post: Repost, Remove for a post you've already reposted, or a greyed Repost where Threads
+ * won't let you. Where the menu would do anything but repost, the hold opens the menu instead, as a
+ * tap does, and leaves the choice there: a post already reposted, one Threads won't let you repost
+ * or asks about first, or one it hasn't loaded. A hold on a post Threads won't quote is left to Threads.
  * Off, paused, before the settings are ready, or a failure in here, and the hold quotes as it
  * always has.
  */
@@ -33,6 +37,11 @@ public final class HoldToRepost {
     /** Prefix for a refusal's count label; one label per fixed reason from offBecause(). */
     static final String LEFT_TO_THREADS = "left the hold to Threads: ";
     static final String FAILED = "couldn't repost straight away";
+
+    /** The names Threads gives the repost menu's rows: Repost, Remove, and Repost greyed out. */
+    static final String REPOST_ROW = "REPOST";
+    static final String REMOVE_ROW = "REMOVE";
+    static final String REPOST_OFF_ROW = "REPOST_DISABLED";
 
     private HoldToRepost() { }
 
@@ -88,20 +97,34 @@ public final class HoldToRepost {
         Object post = model == null ? null : post(model);
         String why = whyNot(model, post,
                 model != null && asksFirst(model),
-                post == null ? null : reposted(post));
+                post == null ? null : repostRow(repostRows(post)));
         if (why == null) repostWith(model);
         return why;
     }
 
     /**
-     * Why the repost menu's model can't repost straight away, or null when it can. A post already
-     * reposted is never reposted again: the menu offers to remove it instead.
+     * Why the repost menu's model can't repost straight away, or null when it can: only when the menu
+     * would offer Repost. A post already reposted is never reposted again (the menu offers to remove
+     * it instead), and a row this doesn't know, or none, leaves the choice to the menu.
      */
-    static String whyNot(Object model, Object post, boolean asksFirst, Boolean reposted) {
+    static String whyNot(Object model, Object post, boolean asksFirst, String row) {
         if (model == null) return "no repost menu";
         if (post == null) return "post not loaded";
         if (asksFirst) return "Threads asks first";
-        if (Boolean.TRUE.equals(reposted)) return "already reposted";
+        if (REMOVE_ROW.equals(row)) return "already reposted";
+        if (REPOST_OFF_ROW.equals(row)) return "repost turned off";
+        if (!REPOST_ROW.equals(row)) return "no repost row";
+        return null;
+    }
+
+    /** The name of the first repost row among the menu's [rows], or null when there's none. */
+    static String repostRow(List<?> rows) {
+        if (rows == null) return null;
+        for (Object row : rows) {
+            if (!(row instanceof Enum)) continue;
+            String name = ((Enum<?>) row).name();
+            if (name.equals(REPOST_ROW) || name.equals(REMOVE_ROW) || name.equals(REPOST_OFF_ROW)) return name;
+        }
         return null;
     }
 
@@ -127,10 +150,10 @@ public final class HoldToRepost {
     }
 
     /**
-     * Whether you've already reposted the post, as the menu reads it to choose between Repost and
-     * Remove, or null when the post doesn't say. The patch writes the reads in.
+     * The repost rows the menu's factory picks for the post (Repost, Remove or a greyed Repost), from
+     * the post the way the factory picks them, in a new list. The patch writes the calls in.
      */
-    static Boolean reposted(Object post) {
+    static List<?> repostRows(Object post) {
         return null;
     }
 

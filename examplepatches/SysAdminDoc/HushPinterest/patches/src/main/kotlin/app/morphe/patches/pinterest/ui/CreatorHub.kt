@@ -6,8 +6,8 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patches.pinterest.misc.settings.EXTENSION_ROOT
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -37,7 +37,7 @@ private val LISTS = setOf("Ljava/util/ArrayList;", "Ljava/util/List;", "Ljava/ut
  * label and goes into the row's list by the plain add(Object) right after its constructor, whose
  * answer nothing reads. Throws when the build has no one such add.
  */
-internal fun BytecodePatchContext.creatorHubAdd(what: String): CreatorHubAdd {
+internal fun creatorHubAdd(what: String): CreatorHubAdd {
     val builders = mutableListOf<Method>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -73,7 +73,7 @@ internal fun BytecodePatchContext.creatorHubAdd(what: String): CreatorHubAdd {
  * under it and the row of suggested boards). Every screen that shows the card, your profile's
  * boards and saved tabs among them, builds this one view. Throws when the build has no one such view.
  */
-internal fun BytecodePatchContext.boardSuggestionsCard(what: String): ClassDef {
+internal fun boardSuggestionsCard(what: String): ClassDef {
     val cards = mutableListOf<ClassDef>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach

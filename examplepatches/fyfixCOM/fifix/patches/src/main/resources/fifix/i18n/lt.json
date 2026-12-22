@@ -4119,6 +4119,17 @@
     "Reset dashboard background": "Reset dashboard background",
     "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.": "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.",
     "Fifix storage is unavailable; background changes may not persist.": "Fifix storage is unavailable; background changes may not persist.",
-    "Selected": "Selected"
+    "Selected": "Selected",
+    "Sharp emoji corners": "Aštrieji jaustukų kampai",
+    "Draws custom and animated (Nitro) emojis in chat with sharp corners instead of rounded ones. Thanks to @itserenx for the report (#23).": "Pokalbyje piešia tinkintus ir animuotus (Nitro) jaustukus aštriais, o ne suapvalintais kampais. Dėkojame @itserenx už pranešimą (#23).",
+    "Animated emojis only": "Tik animuoti jaustukai",
+    "Leaves non-animated custom emojis rounded, the way Discord draws them.": "Neanimuotus tinkintus jaustukus palieka suapvalintus, kaip juos piešia Discord.",
+    "Applies to": "Taikoma",
+    "Changes only how this phone draws emojis in chat. Server emoji images are never modified.": "Keičia tik tai, kaip šis telefonas piešia jaustukus pokalbyje. Jaustukų vaizdai niekada nekeičiami.",
+    "Tools": "Įrankiai",
+    "Copy settings snapshot (JSON)": "Kopijuoti nustatymų momentinę kopiją (JSON)",
+    "Copies exactly what this viewer shows: roles, permissions, cached members and the overview. No tokens, no account data.": "Kopijuoja tiksliai tai, ką rodo ši peržiūra: roles, teises, podėlyje esančius narius ir apžvalgą. Jokių atpažinimo ženklų, jokių paskyros duomenų.",
+    "Copying is unavailable here": "Kopijavimo čia nėra",
+    "Snapshot copied: {n} roles": "Momentinė kopija nukopijuota: {n} rolių"
   }
 }

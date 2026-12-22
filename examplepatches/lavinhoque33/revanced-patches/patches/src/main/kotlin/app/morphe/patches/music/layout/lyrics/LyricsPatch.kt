@@ -184,6 +184,31 @@ val lyricsPatch = bytecodePatch(
             "app.morphe.extension.music.settings.preference.LyricsClearCachePreference",
             "morphe_music_lyrics_enabled"
         )
+        // The lyrics of Stream downloads. Without the Downloads patch no song has a copy and these do nothing.
+        addSwitchPreference(
+            CategoryType.LYRICS,
+            "morphe_music_lyrics_auto_fetch_downloads",
+            "false",
+            "morphe_music_lyrics_enabled"
+        )
+        addSwitchPreference(
+            CategoryType.LYRICS,
+            "morphe_music_lyrics_auto_translate_downloads",
+            "false",
+            "morphe_music_lyrics_auto_fetch_downloads"
+        )
+        addListPreference(
+            CategoryType.LYRICS,
+            "morphe_music_lyrics_download_translation_source",
+            "morphe_music_lyrics_auto_translate_downloads",
+            setSummary = false
+        )
+        addCustomPreference(
+            CategoryType.LYRICS,
+            "morphe_music_lyrics_clear_downloaded",
+            "app.morphe.extension.music.settings.preference.LyricsClearDownloadedPreference",
+            "morphe_music_lyrics_enabled"
+        )
         addTextPreference(
             CategoryType.LYRICS,
             "morphe_music_lyrics_custom_regex",
@@ -847,7 +872,9 @@ private fun organizeLyricsPreferences() {
             setAttribute("android:title", "@string/morphe_music_lyrics_source_title")
             listOf(
                 "source", "source_advice", "translation_provider", "translation_language",
-                "romanization_provider", "romanize_language", "allow_transliteration", "clear_cache"
+                "romanization_provider", "romanize_language", "allow_transliteration", "clear_cache",
+                "auto_fetch_downloads", "auto_translate_downloads", "download_translation_source",
+                "clear_downloaded"
             ).forEach { key -> preferences[key]?.let { appendChild(it) } }
         }
         adoptChild("PreferenceCategory") {

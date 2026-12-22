@@ -1,5 +1,6 @@
 package app.morphe.extension.chmate;
 
+import java.math.BigDecimal;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.Editable;
@@ -131,4 +132,32 @@ final class LiveSettings {
             v.setError(null);prefs.edit().putInt(key,value).apply();SettingsProfiles.observeRowValue(key,value);refreshed.run();
         }catch(NumberFormatException e){v.setError(min+"〜"+max);}
     });if(v!=null&&prefs==SettingsProfiles.prefs(v.getContext()))SettingsProfiles.numberKey(key,min,max);}
+    void decimalSeconds(EditText v, String key, int minMillis, int maxMillis) {
+        if (v == null) return;
+        v.setTag(SettingLinkEntry.KEY_TAG, key);
+        try {
+            int shown = secondsToMillis(v.getText().toString());
+            if (shown >= minMillis && shown <= maxMillis)
+                SettingsProfiles.observeRowSetting(key, prefs.getInt(key, shown), shown);
+        } catch (RuntimeException ignored) { }
+        watch(v, () -> {
+            try {
+                int value = secondsToMillis(v.getText().toString());
+                if (value < minMillis || value > maxMillis) throw new NumberFormatException();
+                v.setError(null);
+                prefs.edit().putInt(key, value).apply();
+                SettingsProfiles.observeRowValue(key, value);
+                refreshed.run();
+            } catch (RuntimeException invalid) {
+                v.setError("0.1〜10秒（小数点以下3桁まで）");
+            }
+        });
+        if (prefs == SettingsProfiles.prefs(v.getContext()))
+            SettingsProfiles.numberKey(key, minMillis, maxMillis);
+    }
+
+    private static int secondsToMillis(String text) {
+        String normalized = text == null ? "" : text.trim().replace(',', '.');
+        return new BigDecimal(normalized).movePointRight(3).intValueExact();
+    }
 }

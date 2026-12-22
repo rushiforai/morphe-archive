@@ -950,6 +950,32 @@ public final class Probe extends Instrumentation {
                         Log.i(TAG, "ok feedmute " + out);
                         break;
                     }
+                    case "hasclass": {
+                        // Whether PineDrama's own code carries each class in -e names (comma
+                        // separated), looked up without running its initializer. The APKMirror
+                        // bundle leaves PineDrama's DM code in a Play module it doesn't carry, and
+                        // the patches leave their DM parts out of an APK without it, so a check of
+                        // a DM part reads this first: "<SimpleName>=present" or "=absent" each.
+                        // PineDrama's classes only.
+                        StringBuilder out = new StringBuilder();
+                        for (String name : required(intent, "names").split(",")) {
+                            String className = name.trim();
+                            if (!className.startsWith("com.ss.") && !className.startsWith("com.bytedance.")) {
+                                throw new IllegalArgumentException("hasclass reads PineDrama's classes only: " + className);
+                            }
+                            boolean present;
+                            try {
+                                Class.forName(className, false, loader);
+                                present = true;
+                            } catch (ClassNotFoundException absent) {
+                                present = false;
+                            }
+                            out.append(' ').append(className.substring(className.lastIndexOf('.') + 1))
+                                    .append(present ? "=present" : "=absent");
+                        }
+                        Log.i(TAG, "ok hasclass" + out);
+                        break;
+                    }
                     case "pitaya": {
                         // Whether Pitaya came up: the Pitaya libraries loaded into PineDrama, the
                         // real core provider its plugin hands over (null while every core is
@@ -972,7 +998,15 @@ public final class Probe extends Instrumentation {
                         for (String name : new String[] {
                                 "com.bytedance.pitaya.api.mutilinstance.DelegateCoreProvider",
                                 "com.bytedance.pitaya.api.PitayaBootLoader"}) {
-                            Class<?> type = loader.loadClass(name);
+                            // The APKMirror bundles (48.0.4, 48.3.3) leave Pitaya in df_pitaya, a
+                            // module they don't carry, so an install from one has neither class.
+                            Class<?> type;
+                            try {
+                                type = loader.loadClass(name);
+                            } catch (ClassNotFoundException absent) {
+                                out.append(name.substring(name.lastIndexOf('.') + 1)).append("=absent ");
+                                continue;
+                            }
                             out.append(type.getSimpleName()).append('{');
                             for (Field field : type.getDeclaredFields()) {
                                 if (!java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
@@ -1164,7 +1198,7 @@ public final class Probe extends Instrumentation {
                     }
                     case "layouts": {
                         // Every shown, on-screen view that draws a Layout of its own rather than
-                        // being a TextView (PineDrama's X.0BjZ draws captions and descriptions this
+                        // being a TextView (PineDrama's X.0OKh draws captions and descriptions this
                         // way), with its class, place, size, text size in px and the layout's
                         // lines and width. How the caption size was shown to stay off the other
                         // text; the text itself never leaves the phone.
@@ -1217,15 +1251,17 @@ public final class Probe extends Instrumentation {
                         break;
                     }
                     case "profileviewgates": {
-                        // What PineDrama 47.0.3 checks before it reports a profile view
-                        // (ProfilePlatformViewModel.a73 before ProfileViewerApiService.reportView),
-                        // read in this process: the feature gate X.0fMP.LIZ(), the under-16 flag,
+                        // What PineDrama 48.3.3 checks before it reports a profile view
+                        // (ProfilePlatformViewModel.hR0 before ProfileViewerApiService.reportView),
+                        // read in this process: the feature gate X.0UEi.LIZ(), the under-16 flag
+                        // (X.0Xbb.LIZIZ() hands over the Under16Feature, LIZLLL() reads it),
                         // the viewer's "profile_view_history" privacy value (1 reports), the
-                        // cooldown flag X.0WtW and the follower cap it replaces. Names are this
-                        // build's; each read says what it found or why it could not.
+                        // cooldown flag X.06eX and the follower cap X.0UMW it replaces, with the
+                        // signed-in user from X.0U7I.LIZ(). Names are this build's; each read says
+                        // what it found or why it could not.
                         StringBuilder out = new StringBuilder();
                         String[][] reads = {
-                                {"featureGate", "X.0fMP", "LIZ"},
+                                {"featureGate", "X.0UEi", "LIZ"},
                         };
                         for (String[] read : reads) {
                             try {
@@ -1236,8 +1272,8 @@ public final class Probe extends Instrumentation {
                             }
                         }
                         try {
-                            Object feature = loader.loadClass("X.07pt").getMethod("LIZIZ").invoke(null);
-                            out.append(" under16=").append(feature.getClass().getMethod("LIZIZ").invoke(feature));
+                            Object feature = loader.loadClass("X.0Xbb").getMethod("LIZIZ").invoke(null);
+                            out.append(" under16=").append(feature.getClass().getMethod("LIZLLL").invoke(feature));
                         } catch (Throwable failure) {
                             out.append(" under16=?(").append(failure.getClass().getSimpleName()).append(')');
                         }
@@ -1258,16 +1294,16 @@ public final class Probe extends Instrumentation {
                             out.append(" privacy=?(").append(failure.getClass().getSimpleName()).append(": ").append(failure.getMessage()).append(')');
                         }
                         try {
-                            Object lazy = loader.loadClass("X.0WtW").getField("LIZ").get(null);
+                            Object lazy = loader.loadClass("X.06eX").getField("LIZ").get(null);
                             out.append(" cooldownFlag=").append(lazy.getClass().getMethod("getValue").invoke(lazy));
                         } catch (Throwable failure) {
                             out.append(" cooldownFlag=?(").append(failure.getClass().getSimpleName()).append(')');
                         }
                         try {
-                            Object lazy = loader.loadClass("X.0gSm").getField("LIZIZ").get(null);
+                            Object lazy = loader.loadClass("X.0UMW").getField("LIZIZ").get(null);
                             Object config = lazy.getClass().getMethod("getValue").invoke(lazy);
                             Object cap = config == null ? null : config.getClass().getField("enabledMaxFollowers").get(config);
-                            Object me = loader.loadClass("X.0ZVC").getMethod("LIZ").invoke(null);
+                            Object me = loader.loadClass("X.0U7I").getMethod("LIZ").invoke(null);
                             Object followers = me == null ? null : me.getClass().getField("historyMaxFollowerCount").get(me);
                             out.append(" followerCap=").append(cap == null ? "5000 (default)" : cap).append(" myHistoryMaxFollowers=").append(followers);
                         } catch (Throwable failure) {
@@ -2405,12 +2441,25 @@ public final class Probe extends Instrumentation {
                             Method query = loader.loadClass("app.morphe.extension.pinedrama.privacy.ContactListBlocker")
                                     .getMethod("interceptQuery", android.content.ContentResolver.class, android.net.Uri.class,
                                             String[].class, String.class, String[].class, String.class);
-                            android.database.Cursor cursor = (android.database.Cursor) query.invoke(null,
-                                    app.getContentResolver(), android.provider.ContactsContract.Contacts.CONTENT_URI,
-                                    new String[] {android.provider.ContactsContract.Contacts._ID}, null, null, null);
-                            int rows = cursor == null ? -1 : cursor.getCount();
-                            String kind = cursor == null ? "null" : cursor.getClass().getSimpleName();
-                            if (cursor != null) cursor.close();
+                            // An install without the contacts permission gets the provider's
+                            // SecurityException once the blocker lets the query through, which
+                            // proves the pass just as a cursor does; the blocker itself answers
+                            // with a MatrixCursor and never throws.
+                            String kind;
+                            int rows = -1;
+                            try {
+                                android.database.Cursor cursor = (android.database.Cursor) query.invoke(null,
+                                        app.getContentResolver(), android.provider.ContactsContract.Contacts.CONTENT_URI,
+                                        new String[] {android.provider.ContactsContract.Contacts._ID}, null, null, null);
+                                kind = cursor == null ? "null" : cursor.getClass().getSimpleName();
+                                if (cursor != null) {
+                                    rows = cursor.getCount();
+                                    cursor.close();
+                                }
+                            } catch (java.lang.reflect.InvocationTargetException error) {
+                                if (!(error.getCause() instanceof SecurityException)) throw error;
+                                kind = "SecurityException";
+                            }
                             Log.i(TAG, "ok privacy-call contacts rows=" + rows + " cursor=" + kind);
                         } else if ("media".equals(which)) {
                             // The same entry point with a media store address, which the blocker
@@ -2523,7 +2572,7 @@ public final class Probe extends Instrumentation {
                     }
                     case "countformat": {
                         // One of PineDrama's static count formatters run with a count the check
-                        // picks, and the text it wrote: -e class X.09mI -e method LIZIZ -e count
+                        // picks, and the text it wrote: -e class X.0CZB -e method LIZIZ -e count
                         // 123456. One that takes (long) gets just the count, one that takes
                         // (Aweme, long) the video on screen as well. A check can read what Show
                         // exact counts makes of a big count whatever the feed serves. The class
@@ -2571,12 +2620,12 @@ public final class Probe extends Instrumentation {
                         // Without it set to dark, PineDrama stays light whatever the phone's night
                         // mode is (seen on the S22, 2026-10-16). Read through PineDrama's own store
                         // factory, the static (int, Context, String) -> SharedPreferences method
-                        // PineDrama reads it with (-e store X.02rD -e method LIZJ on 47.5.3), since
+                        // PineDrama reads it with (-e store X.08e6 -e method LIZJ on 48.3.3), since
                         // that one may route the store to Keva rather than a plain file; its
                         // sibling LIZIZ skips that. -e set N writes N, which the next start applies;
                         // -e set unset removes it.
                         String storeClass = intent.getStringExtra("store");
-                        if (storeClass == null) storeClass = "X.0Nd4";
+                        if (storeClass == null) storeClass = "X.08e6";
                         String storeMethod = intent.getStringExtra("method");
                         if (storeMethod == null) storeMethod = "LIZJ";
                         Method factory = loader.loadClass(storeClass)
@@ -4621,9 +4670,23 @@ public final class Probe extends Instrumentation {
                 Class<?> register = loader.loadClass("com.ss.android.deviceregister.DeviceRegisterManager");
                 Log.i(TAG, "ok idreset before" + registeredIds(context, appLog, register));
                 if (readOnly) return;
-                // 47.5.3's reset callback: LIZ() when the timeout runs out, LIZIZ(installInfo)
-                // when new install info arrives.
-                Class<?> callbackType = loader.loadClass("X.0b6d");
+                // The reset callback is the second parameter of AppLog.resetAndReInstall(long, X):
+                // LIZ() when the timeout runs out, LIZIZ(installInfo) when new install info
+                // arrives (47.5.3). 48.3.3's AppLog has no resetAndReInstall at all, so the
+                // type is read off the method instead of named, and a build without it says so.
+                Method reset = null;
+                for (Method candidate : appLog.getMethods()) {
+                    Class<?>[] types = candidate.getParameterTypes();
+                    if ("resetAndReInstall".equals(candidate.getName()) && types.length == 2
+                            && types[0] == long.class && types[1].isInterface()) {
+                        reset = candidate;
+                    }
+                }
+                if (reset == null) {
+                    Log.i(TAG, "ok idreset unavailable: this build's AppLog has no resetAndReInstall(long, callback)");
+                    return;
+                }
+                Class<?> callbackType = reset.getParameterTypes()[1];
                 final java.util.concurrent.CountDownLatch answered = new java.util.concurrent.CountDownLatch(1);
                 final String[] outcome = {"no answer"};
                 Object callback = java.lang.reflect.Proxy.newProxyInstance(loader, new Class<?>[]{callbackType},
@@ -4648,7 +4711,7 @@ public final class Probe extends Instrumentation {
                             }
                         });
                 long start = android.os.SystemClock.elapsedRealtime();
-                appLog.getMethod("resetAndReInstall", long.class, callbackType).invoke(null, timeout, callback);
+                reset.invoke(null, timeout, callback);
                 long returned = android.os.SystemClock.elapsedRealtime() - start;
                 boolean came = answered.await(timeout + 10_000L, java.util.concurrent.TimeUnit.MILLISECONDS);
                 Log.i(TAG, "ok idreset returned after " + returned + " ms, "

@@ -1,8 +1,9 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/theme/AmoledDarkThemePatch.kt
 package me.toidicakhia.patches.w3schools.misc.theme
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.rawResourcePatch
 import java.util.*
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -303,7 +304,7 @@ internal fun amoledStatusBarRules(defaultPalette: String = "amoled"): List<Chunk
 }
 
 @Suppress("unused")
-val amoledDarkThemePatch = rawResourcePatch(
+val amoledDarkThemePatch = patch(
     name = PATCH_NAME,
     description = "Replaces dark-mode charcoal surfaces with true #000000 AMOLED black or curated dark palettes (Midnight Navy, Nord, Catppuccin Mocha, Gruvbox Dark) and live-syncs the native status bar color with zero reload. Off by default; enable in Settings -> W3Schools patches.",
     default = true,
@@ -331,7 +332,7 @@ val amoledDarkThemePatch = rawResourcePatch(
     execute {
         val resolvedPalette = defaultPalette
 
-        val cssByEntry = CssWorkspace.readAllCssChunks(this)
+        val cssByEntry = CssWorkspace.readAllCssChunks()
         val primaryEntry = CssWorkspace.findPrimaryStylesheetEntry(cssByEntry)
 
         val amoledRule = generateAmoledCssOverride(cssByEntry.values)
@@ -345,7 +346,7 @@ val amoledDarkThemePatch = rawResourcePatch(
         val allOverrideRules = generateDarkThemeCssOverrides(cssByEntry.values)
         val primaryCss = cssByEntry.getValue(primaryEntry)
         if (!primaryCss.contains("$AMOLED_SELECTOR{")) {
-            get(primaryEntry).writeText(primaryCss + allOverrideRules)
+            resourceFile(primaryEntry).writeText(primaryCss + allOverrideRules)
         }
 
         JsChunkWorkspace.registerToggle(amoledDarkThemeToggle(resolvedPalette))

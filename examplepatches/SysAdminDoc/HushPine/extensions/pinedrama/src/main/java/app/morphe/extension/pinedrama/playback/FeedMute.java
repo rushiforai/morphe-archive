@@ -13,9 +13,13 @@ import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.preference.LogBufferManager;
 import app.morphe.extension.pinedrama.blockauthor.FeedVisibility;
+import app.morphe.extension.pinedrama.blockauthor.Reflect;
+import app.morphe.extension.pinedrama.feedfilter.LiveFilter;
 import app.morphe.extension.pinedrama.settings.L10n;
 import app.morphe.extension.pinedrama.settings.Settings;
+import app.morphe.extension.pinedrama.settings.SettingsStatus;
 import app.morphe.extension.pinedrama.wellbeing.SessionPlaybackHold;
+import com.ss.android.ugc.aweme.feed.model.Aweme;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -174,7 +178,7 @@ public final class FeedMute {
     }
 
     public static boolean isMuted() {
-        return false;
+        return SettingsStatus.feedMuteEnabled && Settings.FEED_MUTED.get();
     }
 
     /** The feed's button and the settings row. Main thread. */
@@ -256,6 +260,23 @@ public final class FeedMute {
                 && (host.getClass() == feed || FeedVisibility.isDetailPager(host));
     }
 
+    /** PlayerController's play, before it starts anything. Main thread. */
+    public static void onControllerPlay(Object controller, Object aweme) {
+        if (!SettingsStatus.feedMuteEnabled) return;
+        try {
+            boolean feed = isFeedPlay(controller, aweme);
+            lastPlayFeed = feed;
+            String id = aweme instanceof Aweme ? ((Aweme) aweme).getAid() : null;
+            if (id != null && !id.isEmpty()) {
+                record(id, feed, isFeedHost(Reflect.readField(controller, "activity")));
+                settle(id, feed && feedInFront);
+            }
+            HookStatus.bound(HOOK_FAMILY, "controller play");
+        } catch (Throwable failure) {
+            HookStatus.threw(HOOK_FAMILY, "controller play", failure);
+        }
+    }
+
     /**
      * The feed's current video, as the block button's tracking names it on each change. PineDrama
      * starts most feed videos through routes other than the PlayerController play heard above
@@ -277,7 +298,18 @@ public final class FeedMute {
     }
 
     private static void note(Object aweme, boolean current, String what) {
-        return;
+        if (!SettingsStatus.feedMuteEnabled || !(aweme instanceof Aweme)) return;
+        try {
+            String id = ((Aweme) aweme).getAid();
+            if (id == null || id.isEmpty()) return;
+            boolean feed = feedInFront && isFeedItem((Aweme) aweme);
+            if (current) lastPlayFeed = feed;
+            record(id, feed, feedInFront);
+            settle(id, feed);
+            HookStatus.bound(HOOK_FAMILY, what);
+        } catch (Throwable failure) {
+            HookStatus.threw(HOOK_FAMILY, what, failure);
+        }
     }
 
     /**
@@ -327,6 +359,90 @@ public final class FeedMute {
     private static final int STORY_TYPE = 40;
     private static final int STORY_TYPE_SHARED = 45;
 
+    /** A video on the feed or a detail pager, not a story and not LIVE. */
+    static boolean isFeedPlay(Object controller, Object aweme) {
+        if (!(aweme instanceof Aweme)) return false;
+        if (!isFeedHost(Reflect.readField(controller, "activity"))) return false;
+        return isFeedItem((Aweme) aweme);
+    }
+
+    /** Not a story and not LIVE: what the button governs, wherever the item came from. */
+    private static boolean isFeedItem(Aweme item) {
+        if (item.getIsTikTokStory()) return false;
+        int type = item.getAwemeType();
+        if (type == STORY_TYPE || type == STORY_TYPE_SHARED) return false;
+        return !LiveFilter.isLive(item);
+    }
+
+    /**
+     * Engines already prepared for the video a controller just asked for, whose play() came
+     * before the ask, take the answer that play() would have got.
+     */
+    private static void settle(String id, boolean feed) {
+        for (Object engine : keys(ENGINES)) {
+            if (!id.equals(engineSourceId(engine))) continue;
+            synchronized (FEED_ENGINES) {
+                if (feed) FEED_ENGINES.put(engine, id);
+                else FEED_ENGINES.remove(engine);
+            }
+            apply(engine);
+        }
+    }
+
+    /** The top of the feed engine's play(), on its player thread. */
+    public static void onEnginePlay(Object engine) {
+        if (engine == null || !SettingsStatus.feedMuteEnabled) return;
+        try {
+            synchronized (ENGINES) {
+                ENGINES.put(engine, Boolean.TRUE);
+            }
+            String id = engineSourceId(engine);
+            Boolean feed = null;
+            if (id != null) {
+                synchronized (PLAYS) {
+                    feed = PLAYS.get(id);
+                }
+            }
+            boolean isFeed;
+            if (!feedInFront && inBackground()) {
+                // With no PineDrama screen showing, what plays is the video background play carried
+                // on with, and PineDrama's media notification resumes it with a play() on the same
+                // engine. That is still the feed video it was muted for.
+                synchronized (FEED_ENGINES) {
+                    isFeed = id != null && id.equals(FEED_ENGINES.get(engine));
+                }
+            } else if (feed == null && feedInFront) {
+                // No note is no evidence against an engine muted for this same video: a profile
+                // grid or search results in the feed's own activity bind past MAX_PLAYS items and
+                // push the playing and next videos' notes out. An engine reused for another video
+                // still gets its sound back.
+                synchronized (FEED_ENGINES) {
+                    isFeed = id != null && id.equals(FEED_ENGINES.get(engine));
+                }
+            } else {
+                isFeed = feedInFront && Boolean.TRUE.equals(feed);
+            }
+            synchronized (FEED_ENGINES) {
+                if (isFeed) FEED_ENGINES.put(engine, id);
+                else FEED_ENGINES.remove(engine);
+            }
+            apply(engine);
+            if (isFeed && focusOwed && !isMuted()) {
+                focusOwed = false;
+                Utils.runOnMainThread(FeedMute::requestHeldFocus);
+            }
+            HookStatus.bound(HOOK_FAMILY, "engine play");
+        } catch (Throwable failure) {
+            HookStatus.threw(HOOK_FAMILY, "engine play", failure);
+        }
+    }
+
+    private static boolean inBackground() {
+        synchronized (STARTED) {
+            return STARTED.isEmpty();
+        }
+    }
+
     /** Silences the engine, or gives back PineDrama's own state on one this silenced. */
     private static void apply(Object engine) {
         synchronized (FEED_ENGINES) {
@@ -356,6 +472,35 @@ public final class FeedMute {
      */
     public static boolean isHoldingFocus() {
         return (feedInFront && lastPlayFeed && isMuted()) || owedPage.get() != null;
+    }
+
+    /** SimAudioFocusManager's per-session request. True turns it down. Any thread. */
+    public static boolean holdSessionFocus(Object helper) {
+        if (helper == null || !SettingsStatus.feedMuteEnabled) return false;
+        if (!feedInFront || !lastPlayFeed) return false;
+        synchronized (SESSION_HELPERS) {
+            SESSION_HELPERS.put(helper, Boolean.TRUE);
+            lastSessionHelper = new WeakReference<>(helper);
+        }
+        return holdBack("session focus held back");
+    }
+
+    /** The page helper's transient request, made on each resume. True turns it down. Any thread. */
+    public static boolean holdPageFocus(Object helper) {
+        if (helper == null || !SettingsStatus.feedMuteEnabled) return false;
+        if (!feedInFront || !lastPlayFeed) return false;
+        synchronized (PAGE_HELPERS) {
+            PAGE_HELPERS.put(helper, Boolean.TRUE);
+            lastPageHelper = new WeakReference<>(helper);
+        }
+        return holdBack("page focus held back");
+    }
+
+    private static boolean holdBack(String what) {
+        if (!Settings.FEED_MUTED.get()) return false;
+        FOCUS_HELD.incrementAndGet();
+        HookStatus.bound(HOOK_FAMILY, what);
+        return true;
     }
 
     private static List<Object> keys(WeakHashMap<Object, ?> map) {

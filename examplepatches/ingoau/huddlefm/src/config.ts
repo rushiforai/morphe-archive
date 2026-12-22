@@ -1,12 +1,7 @@
 import { parseCanvasSections } from "./canvas.ts";
 import { parseDuckingMode } from "./ducking.ts";
 
-const required = [
-  "SLACK_WORKSPACE_URL",
-  "SLACK_XOXP",
-  "SLACK_XAPP",
-  "SLACK_XOXD",
-] as const;
+const required = ["SLACK_WORKSPACE_URL", "SLACK_XOXD"] as const;
 
 export function parseIds(value = "") {
   return new Set(value.split(/[\s,]+/).filter(Boolean));
@@ -249,15 +244,24 @@ export function loadConfig() {
     optionalText(process.env.SLACK_ENTERPRISE_XOXC) ??
     optionalText(process.env.SLACK_XOXC);
   if (!xoxc) throw new Error("Missing SLACK_XOXC or SLACK_ENTERPRISE_XOXC");
+  // Without these, HuddleFM sets up its own Slack app.
+  const xoxp = optionalText(process.env.SLACK_XOXP);
+  const xapp = optionalText(process.env.SLACK_XAPP);
+  if (Boolean(xoxp) !== Boolean(xapp))
+    throw new Error(
+      "Set both SLACK_XOXP and SLACK_XAPP, or neither to let HuddleFM set up its own Slack app",
+    );
   const { warnings, ...limits } = parseLimits(process.env);
 
   return {
     ...limits,
     warnings,
     workspaceUrl: process.env.SLACK_WORKSPACE_URL!,
-    xoxp: process.env.SLACK_XOXP!,
-    xapp: process.env.SLACK_XAPP!,
+    xoxp,
+    xapp,
     xoxc,
+    // The workspace's own session token, which sets up the Slack app.
+    workspaceXoxc: optionalText(process.env.SLACK_XOXC),
     xoxd: process.env.SLACK_XOXD!,
     teamId: process.env.SLACK_TEAM_ID,
     bindAddress: process.env.BIND_ADDRESS ?? "127.0.0.1",

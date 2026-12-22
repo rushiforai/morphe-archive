@@ -7,6 +7,7 @@ import android.util.Log;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,11 +23,30 @@ final class PersonalLists {
     static boolean isFeedList(String key) {
         return HIDDEN.equals(key) || UPVOTED.equals(key) || DOWNVOTED.equals(key);
     }
+    static final class Stats {
+        final Map<String, Integer> counts;
+        final int total;
+        final long bytes;
+
+        Stats(Map<String, Integer> counts, int total, long bytes) {
+            this.counts = counts;
+            this.total = total;
+            this.bytes = bytes;
+        }
+
+        int count(String list) {
+            final Integer value = counts.get(list);
+            return value == null ? 0 : value;
+        }
+    }
+
+    private static final String DB_NAME = "tweakbox_lists.db";
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static volatile String account;
     private static final Map<String, ListRecord> posts = new LinkedHashMap<>();
     private static final Map<String, Long> opened = new LinkedHashMap<>();
     private static final java.util.Set<String> recent = new java.util.LinkedHashSet<>();
+    private static final List<String> recentOrder = new java.util.ArrayList<>();
     private static SQLiteDatabase database;
     private static long lastStamp;
     private static volatile long historyRevision;
@@ -35,8 +55,13 @@ final class PersonalLists {
         historyRevision++;
         PersonalCards.reset();
         recent.clear();
+        recentOrder.clear();
         posts.clear();
         opened.clear();
+    }
+
+    static synchronized void resetHistoryMemory(String owner) {
+        if (owner != null && owner.equals(account)) resetHistory();
     }
 
     static long historyRevision() { return historyRevision; }
@@ -46,7 +71,10 @@ final class PersonalLists {
         if (owner.equals(account)) {
             resetHistory();
         }
-        execute(() -> db().delete("entries", "owner=? AND list=?", new String[]{owner, HISTORY}));
+        PersonalSessionStore.clear(owner, HISTORY);
+        if (PersonalListOptions.indexed(owner, HISTORY)) {
+            execute(() -> db().delete("entries", "owner=? AND list=?", new String[]{owner, HISTORY}));
+        }
     }
 
     static void unsaved(String owner, String id) {
@@ -55,7 +83,12 @@ final class PersonalLists {
 
     static void removeFrom(String owner, String list, String id) {
         PersonalCards.reset();
-        execute(() -> db().delete("entries", "owner=? AND list=? AND id=?", new String[]{owner, list, id}));
+        if (PersonalListOptions.active(owner, list)) {
+            PersonalSessionStore.remove(owner, list, id);
+        }
+        if (PersonalListOptions.indexed(owner, list)) {
+            execute(() -> db().delete("entries", "owner=? AND list=? AND id=?", new String[]{owner, list, id}));
+        }
     }
 
     static void voteChanged(String owner, String id, String voteState) {
@@ -69,7 +102,7 @@ final class PersonalLists {
         if (!up && !"DOWN".equals(voteState)) return;
         String add = up ? UPVOTED : DOWNVOTED;
         String remove = up ? DOWNVOTED : UPVOTED;
-        JSONObject cached = PersonalListOptions.enabled(owner, add) ? PersonalCards.cached(owner, id) : null;
+        JSONObject cached = PersonalListOptions.active(owner, add) ? PersonalCards.cached(owner, id) : null;
         removeFrom(owner, remove, id);
         storeCachedOrReset(owner, add, cached);
     }
@@ -79,16 +112,23 @@ final class PersonalLists {
         if ("NONE".equals(hideState)) {
             removeFrom(owner, HIDDEN, id);
         } else if ("HIDDEN".equals(hideState)) {
-            JSONObject cached = PersonalListOptions.enabled(owner, HIDDEN) ? PersonalCards.cached(owner, id) : null;
+            JSONObject cached = PersonalListOptions.active(owner, HIDDEN) ? PersonalCards.cached(owner, id) : null;
             storeCachedOrReset(owner, HIDDEN, cached);
         }
     }
 
     private static void storeCachedOrReset(String owner, String list, JSONObject cached) {
-        if (!PersonalListOptions.enabled(owner, list)) return;
+        if (!PersonalListOptions.active(owner, list)) return;
         ListRecord row = cached == null ? null : ListRecord.history(cached);
-        if (row != null) store(owner, list, java.util.Collections.singletonList(row), false);
-        else PersonalListPages.reset(list);
+        if (row != null) {
+            if (PersonalListOptions.indexed(owner, list)) {
+                store(owner, list, Collections.singletonList(row), false);
+            } else {
+                PersonalSessionStore.store(owner, list, Collections.singletonList(row), false);
+            }
+        } else {
+            PersonalListPages.reset(list);
+        }
     }
 
     private PersonalLists() {}
@@ -98,9 +138,11 @@ final class PersonalLists {
         if (java.util.Objects.equals(next, account)) return;
         resetHistory();
         account = next;
+        PersonalSessionStore.bind(next);
         PersonalSearch.reset();
         SavedPages.reset();
         PersonalListPages.reset();
+        HistoryAutoRefresh.reset();
     }
 
     static String owner() { return account; }
@@ -112,9 +154,60 @@ final class PersonalLists {
         });
     }
 
+    private static File dbFile() {
+        final android.content.Context context = AppContext.get();
+        return context == null ? null : new File(context.getNoBackupFilesDir(), DB_NAME);
+    }
+
+    private static long dbBytes(File file) {
+        if (file == null) return 0L;
+        final File dir = file.getParentFile();
+        long total = file.exists() ? file.length() : 0L;
+        if (dir != null) {
+            final File journal = new File(dir, DB_NAME + "-journal");
+            final File wal = new File(dir, DB_NAME + "-wal");
+            if (journal.exists()) total += journal.length();
+            if (wal.exists()) total += wal.length();
+        }
+        return total;
+    }
+
+    static Stats stats(String owner) {
+        if (owner == null) return new Stats(Collections.emptyMap(), 0, 0L);
+        final File file = dbFile();
+        if (file == null || (!file.exists() && database == null)) {
+            return new Stats(Collections.emptyMap(), 0, 0L);
+        }
+        final long bytes = dbBytes(file);
+        final Map<String, Integer> counts = new LinkedHashMap<>();
+        int total = 0;
+        try {
+            final SQLiteDatabase target = database != null ? database
+                    : SQLiteDatabase.openDatabase(file.getPath(), null, SQLiteDatabase.OPEN_READONLY);
+            try {
+                try (Cursor c = target.rawQuery(
+                        "SELECT list, COUNT(*) FROM entries WHERE owner=? GROUP BY list",
+                        new String[]{owner})) {
+                    while (c.moveToNext()) {
+                        final String list = c.getString(0);
+                        final int count = c.getInt(1);
+                        counts.put(list, count);
+                        total += count;
+                    }
+                }
+            } finally {
+                if (target != database) target.close();
+            }
+        } catch (RuntimeException error) {
+            Log.w("Tweakbox", "Local list stats unavailable");
+            return new Stats(Collections.emptyMap(), 0, bytes);
+        }
+        return new Stats(counts, total, bytes);
+    }
+
     private static SQLiteDatabase db() {
         if (database != null) return database;
-        File file = new File(AppContext.get().getNoBackupFilesDir(), "tweakbox_lists.db");
+        File file = new File(AppContext.get().getNoBackupFilesDir(), DB_NAME);
         SQLiteDatabase db = SQLiteDatabase.openOrCreateDatabase(file, null);
         db.execSQL("CREATE TABLE IF NOT EXISTS entries (owner TEXT, list TEXT, id TEXT, post TEXT, title TEXT,"
                 + " author TEXT, sub TEXT, kind TEXT, preview TEXT, created INTEGER, adult INTEGER, stamp INTEGER,"
@@ -127,30 +220,46 @@ final class PersonalLists {
     }
 
     static synchronized void archivedOpen(String owner, ListRecord row, long revision) {
-        if (revision == historyRevision && PersonalListOptions.enabled(owner, HISTORY))
-            store(owner, HISTORY, java.util.Collections.singletonList(row), false);
+        if (revision == historyRevision && PersonalListOptions.indexed(owner, HISTORY))
+            store(owner, HISTORY, Collections.singletonList(row), false);
+    }
+
+    private static void syncRecentSession(String owner) {
+        final List<ListRecord> ordered = new java.util.ArrayList<>(recentOrder.size());
+        for (int i = recentOrder.size() - 1; i >= 0; i--) {
+            final ListRecord post = posts.get(recentOrder.get(i));
+            if (post != null) ordered.add(post);
+        }
+        PersonalSessionStore.replaceAll(owner, HISTORY, ordered);
     }
 
     static synchronized void recent(String owner, java.util.Collection<?> ids) {
-        if (!owner.equals(account) || !PersonalListOptions.enabled(owner, HISTORY)) return;
+        if (owner == null || !owner.equals(account) || !PersonalListOptions.active(owner, HISTORY)) return;
         recent.clear();
+        recentOrder.clear();
         List<ListRecord> known = new java.util.ArrayList<>();
         for (Object value : ids) {
             String id = recentId(String.valueOf(value));
             if (id == null) continue;
+            recentOrder.add(id);
             ListRecord post = posts.get(id);
             if (post == null) recent.add(id);
             else known.add(post);
         }
-        java.util.Collections.reverse(known);
-        store(owner, HISTORY, known, true);
+        if (PersonalListOptions.indexed(owner, HISTORY)) {
+            Collections.reverse(known);
+            store(owner, HISTORY, known, true);
+        } else {
+            Collections.reverse(known);
+            PersonalSessionStore.replaceAll(owner, HISTORY, known);
+        }
     }
 
     static synchronized java.util.Set<String> pending(String owner) {
-        if (!owner.equals(account) || !PersonalListOptions.enabled(owner, HISTORY))
-            return java.util.Collections.emptySet();
+        if (owner == null || !owner.equals(account) || !PersonalListOptions.active(owner, HISTORY))
+            return Collections.emptySet();
         java.util.List<String> newest = new java.util.ArrayList<>(recent);
-        java.util.Collections.reverse(newest);
+        Collections.reverse(newest);
         java.util.Set<String> pending = new java.util.LinkedHashSet<>(newest);
         pending.addAll(opened.keySet());
         return pending;
@@ -180,7 +289,7 @@ final class PersonalLists {
      */
     static synchronized void visited(String owner, String rawId) {
         String id = normalizePostId(rawId);
-        if (owner == null || id == null || !owner.equals(account) || !PersonalListOptions.enabled(owner, HISTORY)) return;
+        if (owner == null || id == null || !owner.equals(account) || !PersonalListOptions.indexed(owner, HISTORY)) return;
         long revision = historyRevision;
         ListRecord info = posts.get(id);
         if (info == null) {
@@ -197,7 +306,7 @@ final class PersonalLists {
             if (posts.size() > 100) posts.remove(posts.keySet().iterator().next());
             opened.remove(id);
             recent.remove(id);
-            store(owner, HISTORY, java.util.Collections.singletonList(info), false);
+            store(owner, HISTORY, Collections.singletonList(info), false);
             return;
         }
         opened.remove(id);
@@ -210,7 +319,7 @@ final class PersonalLists {
     private static void bump(String owner, String id, long revision) {
         execute(() -> {
             if (revision != historyRevision || !owner.equals(account)
-                    || !PersonalListOptions.enabled(owner, HISTORY)) return;
+                    || !PersonalListOptions.indexed(owner, HISTORY)) return;
             boolean allowAdult = PersonalListOptions.enabled(owner, ADULT) && NsfwPolicy.allowed();
             SQLiteDatabase db = db();
             long stamp = nextStamp(1);
@@ -228,7 +337,9 @@ final class PersonalLists {
     }
 
     static synchronized void detail(String owner, String id, ListRecord info, long revision) {
-        if (revision != historyRevision || owner == null || !owner.equals(account) || !PersonalListOptions.enabled(owner, HISTORY) || id == null) return;
+        if (revision != historyRevision || owner == null || !owner.equals(account)
+                || !PersonalListOptions.active(owner, HISTORY) || id == null) return;
+        final boolean indexed = PersonalListOptions.indexed(owner, HISTORY);
         if (info != null) {
             if (info.adult && (!PersonalListOptions.enabled(owner, ADULT) || !NsfwPolicy.allowed())) {
                 opened.remove(id);
@@ -239,21 +350,24 @@ final class PersonalLists {
             if (posts.size() > 100) posts.remove(posts.keySet().iterator().next());
             if (opened.remove(id) != null) {
                 recent.remove(id);
-                store(owner, HISTORY, java.util.Collections.singletonList(info), false);
+                if (indexed) store(owner, HISTORY, Collections.singletonList(info), false);
+                else syncRecentSession(owner);
                 return;
             }
             if (recent.remove(id)) {
-                store(owner, HISTORY, java.util.Collections.singletonList(info), true);
+                if (indexed) store(owner, HISTORY, Collections.singletonList(info), true);
+                else syncRecentSession(owner);
             }
             return;
         }
+        if (!indexed) return;
         opened.remove(id);
         opened.put(id, System.currentTimeMillis());
         if (opened.size() > 50) opened.remove(opened.keySet().iterator().next());
         if (!posts.containsKey(id)) return;
         opened.remove(id);
         recent.remove(id);
-        store(owner, HISTORY, java.util.Collections.singletonList(posts.get(id)), false);
+        store(owner, HISTORY, Collections.singletonList(posts.get(id)), false);
     }
 
     private static long nextStamp(int count) {
@@ -263,9 +377,9 @@ final class PersonalLists {
     }
 
     static void store(String owner, String list, List<ListRecord> rows, boolean older) {
-        if (owner == null || rows.isEmpty()) return;
+        if (owner == null || rows.isEmpty() || !PersonalListOptions.indexed(owner, list)) return;
         execute(() -> {
-            if (!owner.equals(account) || !PersonalListOptions.enabled(owner, list)) return;
+            if (!owner.equals(account) || !PersonalListOptions.indexed(owner, list)) return;
             SQLiteDatabase db = db();
             db.beginTransaction();
             try {
@@ -302,27 +416,47 @@ final class PersonalLists {
         boolean adult = ADULT.equals(key);
         String list = adult ? HISTORY : key;
         if (HISTORY.equals(list)) resetHistory();
+        if (!adult) PersonalSessionStore.clear(owner, list);
         execute(() -> db().delete("entries", "owner=? AND list=?" + (adult ? " AND adult=1" : ""),
                 new String[]{owner, list}));
+    }
+
+    static synchronized void clearAll(String owner) {
+        if (owner == null) return;
+        SavedPages.reset();
+        PersonalListPages.reset();
+        PersonalCards.reset();
+        PersonalSessionStore.clearAll(owner);
+        if (owner.equals(account)) resetHistory();
+        execute(() -> db().delete("entries", "owner=?", new String[]{owner}));
     }
 
     static <T> T read(java.util.concurrent.Callable<T> query) throws Exception {
         return IO.submit(query).get(5, java.util.concurrent.TimeUnit.SECONDS);
     }
 
-    static List<ListRecord> matches(String owner, String list, String[] words, int offset, int limit) {
+    static List<ListRecord> matches(String owner, String list, String[] words, int offset, int limit,
+                                    PersonalFilters.Selection filter, PersonalFilters.Choices names) {
         List<ListRecord> hits = new java.util.ArrayList<>();
-        if (owner == null || !owner.equals(account) || !PersonalListOptions.enabled(owner, list)) return hits;
+        if (owner == null || !owner.equals(account) || !PersonalListOptions.indexed(owner, list)) return hits;
         boolean adult = HISTORY.equals(list) ? PersonalListOptions.enabled(owner, ADULT) && NsfwPolicy.allowed() : !NsfwPolicy.hidden();
         try (Cursor c = db().rawQuery("SELECT id,post,title,author,sub,kind,preview,created,adult,meta FROM entries"
                 + " WHERE owner=? AND list=?" + (adult ? "" : " AND adult=0") + " ORDER BY stamp DESC, id",
                 new String[]{owner,list})) {
             while (c.moveToNext()) {
+                if (hits.size() == limit && names.stopAfterPage()) break;
+                if (hits.size() == limit && words.length == 0) {
+                    names.add(c.getString(4), c.getString(3));
+                    continue;
+                }
                 ListRecord row = new ListRecord(c.getString(0), c.getString(1), c.getString(2),
                         c.getString(3), c.getString(4), c.getString(5), c.getString(6), c.getLong(7),
                         c.getInt(8) != 0);
                 if (!row.matches(words, null, null, null)) continue;
-                if (offset > 0) {
+                if (names != null) names.add(row.community, row.author);
+                if (hits.size() == limit) continue;
+                if (!filter.matches(row)) continue;
+                if (filter.source.isEmpty() && offset > 0) {
                     offset--;
                     continue;
                 }
@@ -330,8 +464,13 @@ final class PersonalLists {
                     try { row = row.withMetadata(new org.json.JSONObject(c.getString(9))); }
                     catch (org.json.JSONException invalid) { Log.w("Tweakbox", "Unreadable list metadata"); }
                 }
+                if (!filter.matchesSource(row.meta())) continue;
+                if (offset > 0) {
+                    offset--;
+                    continue;
+                }
                 hits.add(row);
-                if (hits.size() == limit) break;
+                if (hits.size() == limit && names == null) break;
             }
         }
         return hits;

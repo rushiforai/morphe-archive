@@ -20,8 +20,9 @@
 
 package me.toidicakhia.patches.locket.captions
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction12x
@@ -39,7 +40,7 @@ private const val STOCK_LINE_LIMIT = 4
 private const val RAISED_LINE_LIMIT = 100
 
 @Suppress("unused")
-val locketUnlimitedCaptionsPatch = bytecodePatch(
+val locketUnlimitedCaptionsPatch = patch(
     name = "Unlimited captions",
     description = "Raises the Moment caption character limit from 200 to 1000 and the " +
         "multi-line limit from 4 to 100 lines.",

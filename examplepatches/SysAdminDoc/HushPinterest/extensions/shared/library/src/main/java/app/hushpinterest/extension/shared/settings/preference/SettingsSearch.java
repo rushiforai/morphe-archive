@@ -52,10 +52,15 @@ public final class SettingsSearch {
         }
     }
 
-    /** Text as the search compares it: accents taken off, lower case in no particular language. */
+    /**
+     * Text as the search compares it: accents taken off, lower case in no particular language. The
+     * curly and letter apostrophes read as the straight one, since Ukrainian words carry one and
+     * keyboards differ on which they type. The Polish l with a stroke reads as a plain l.
+     */
     public static String normalized(@Nullable CharSequence value) {
         if (value == null) return "";
-        return Normalizer.normalize(value, Normalizer.Form.NFD).replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
+        return Normalizer.normalize(value, Normalizer.Form.NFD).replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT)
+                .replace((char) 0x2019, '\'').replace((char) 0x02BC, '\'').replace((char) 0x0142, 'l');
     }
 
     /** The words of [query], normalized. None for a blank query. */

@@ -1,0 +1,153 @@
+#!/usr/bin/env bash
+# Prepares a fresh Amp orb to build these patches: JDK 21, Android SDK,
+# the NDK, CMake and Rust for the Crack patches, Changie, npm packages, and a warm Gradle cache. Idempotent and non-interactive.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$repo_root"
+
+android_home="$HOME/android-sdk"
+cmdline_tools_build=16111833
+cmdline_tools_sha1=e025545c62a8e64c7559119566a569fb1dec5f60
+sdk_packages=("platforms;android-36" "build-tools;36.0.0" "platform-tools")
+
+step() {
+  local name="$1"
+  shift
+  local start=$SECONDS
+  echo "==> $name"
+  "$@"
+  echo "<== $name ($((SECONDS - start))s)"
+}
+
+install_jdk() {
+  if dpkg-query -W -f='${Status}' openjdk-21-jdk-headless 2>/dev/null | grep -q 'ok installed'; then
+    echo "openjdk-21-jdk-headless already installed"
+    return
+  fi
+  sudo apt-get update -qq
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq openjdk-21-jdk-headless
+}
+
+install_android_sdk() {
+  local sdkmanager="$android_home/cmdline-tools/latest/bin/sdkmanager"
+  if [[ ! -x "$sdkmanager" ]]; then
+    local tmp
+    tmp="$(mktemp -d)"
+    curl -fsSLo "$tmp/tools.zip" \
+      "https://dl.google.com/android/repository/commandlinetools-linux-${cmdline_tools_build}_latest.zip"
+    echo "$cmdline_tools_sha1  $tmp/tools.zip" | sha1sum -c --quiet
+    unzip -q "$tmp/tools.zip" -d "$tmp"
+    mkdir -p "$android_home/cmdline-tools"
+    rm -rf "$android_home/cmdline-tools/latest"
+    mv "$tmp/cmdline-tools" "$android_home/cmdline-tools/latest"
+    rm -rf "$tmp"
+  fi
+
+  local missing=()
+  local pkg
+  for pkg in "${sdk_packages[@]}"; do
+    [[ -d "$android_home/${pkg//;//}" ]] || missing+=("$pkg")
+  done
+  if ((${#missing[@]})); then
+    # `yes` exits on SIGPIPE once sdkmanager stops reading; ignore that status.
+    (yes || true) | "$sdkmanager" --sdk_root="$android_home" "${missing[@]}" >/dev/null
+  else
+    echo "Android SDK packages already installed"
+  fi
+}
+
+install_rust() {
+  export PATH="$HOME/.cargo/bin:$PATH"
+  if ! command -v rustup >/dev/null; then
+    curl -fsSL --compressed --retry 3 https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none >/dev/null
+  fi
+  rustup toolchain install
+}
+
+persist_environment() {
+  local marker="# morphe-patches orb environment"
+  if grep -Fqx "$marker" "$HOME/.bash_profile" 2>/dev/null; then
+    echo "~/.bash_profile already configured"
+    return
+  fi
+  cat >> "$HOME/.bash_profile" <<'EOF'
+
+# morphe-patches orb environment
+export ANDROID_HOME="$HOME/android-sdk"
+export PATH="$HOME/.cargo/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+EOF
+}
+
+write_agent_notes() {
+  local notes="$HOME/.config/amp/AGENTS.md"
+  local marker="## morphe-patches orb toolchain"
+  mkdir -p "$(dirname "$notes")"
+  if grep -Fqx "$marker" "$notes" 2>/dev/null; then
+    return
+  fi
+  cat >> "$notes" <<'EOF'
+
+## morphe-patches orb toolchain
+
+- JDK 21 (apt), the Android SDK/NDK/CMake at `~/android-sdk`, Rust (`~/.cargo/bin`), and Changie are installed by `.agents/setup`.
+- Setup warms Gradle, npm, and patched Rust crates without compiling the native C++/Rust libraries.
+- `josh-filter` is only needed for `.github/scripts/sync-crack`; install it on demand with `.agents/bin/install-josh`.
+- Build: `./gradlew :patches:buildAndroid` (output: `patches/build/libs/patches-*.mpp`).
+EOF
+}
+
+install_changie() {
+  # Keep in sync with CHANGIE_VERSION in .github/workflows/release.yml.
+  local version=1.27.0
+  local sha256=c913a4147606a1a4e692ae232b99af5b8c539416f5110d7e94cff431d0b3d685
+  if [[ "$(changie --version 2>/dev/null)" == "changie version v$version" ]]; then
+    echo "changie $version already installed"
+    return
+  fi
+  local tmp archive="changie_${version}_linux_amd64.tar.gz"
+  tmp="$(mktemp -d)"
+  curl -fsSLo "$tmp/$archive" "https://github.com/miniscruff/changie/releases/download/v$version/$archive"
+  echo "$sha256  $tmp/$archive" | sha256sum -c --quiet
+  tar -xzf "$tmp/$archive" -C "$tmp" changie
+  sudo install -m 755 "$tmp/changie" /usr/local/bin/changie
+  rm -rf "$tmp"
+}
+
+warm_gradle() {
+  local tasks=(
+    :patches:compileKotlin
+    :extensions:newx:compileReleaseJavaWithJavac
+  )
+  if [[ -d "$repo_root/crack/plugins" ]]; then
+    tasks+=(
+      :patches:installPluginDependencies
+      :patches:buildPalace
+      :patches:buildPlugins
+      :patches:packLastKnownGood
+    )
+  fi
+  if [[ -d "$repo_root/extensions/inject" ]]; then
+    tasks+=(
+      :extensions:inject:compileReleaseJavaWithJavac
+      :extensions:inject:installNitroModules
+      :extensions:inject:patchRustCrates
+    )
+  fi
+  ANDROID_HOME="$android_home" PATH="$HOME/.cargo/bin:$PATH" \
+    ./gradlew "${tasks[@]}" --no-daemon --console=plain
+
+  local rust_crate="$repo_root/extensions/inject/src/main/rust/embed"
+  if [[ -f "$rust_crate/Cargo.toml" && -x "$HOME/.cargo/bin/cargo" ]]; then
+    "$HOME/.cargo/bin/cargo" fetch --locked --manifest-path "$rust_crate/Cargo.toml" --target aarch64-linux-android
+  fi
+}
+
+step "Install JDK 21" install_jdk
+step "Install Android SDK" install_android_sdk
+step "Install the Crack native toolchain" env ANDROID_HOME="$android_home" .agents/bin/install-crack-toolchain
+step "Install Rust" install_rust
+step "Persist shell environment" persist_environment
+step "Write orb agent notes" write_agent_notes
+step "Install Changie" install_changie
+step "Warm Gradle, npm, and Cargo caches" warm_gradle

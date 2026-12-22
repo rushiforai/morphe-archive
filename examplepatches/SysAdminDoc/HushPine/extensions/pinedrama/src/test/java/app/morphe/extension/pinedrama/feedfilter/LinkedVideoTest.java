@@ -15,6 +15,7 @@ import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.pinedrama.SettingsContextRule;
 import app.morphe.extension.pinedrama.seen.SeenVideoHistory;
 import app.morphe.extension.pinedrama.settings.Settings;
+import app.morphe.extension.pinedrama.settings.SettingsStatus;
 
 import com.ss.android.ugc.aweme.feed.model.Aweme;
 import com.ss.android.ugc.aweme.feed.model.FeedItemList;
@@ -46,8 +47,13 @@ public class LinkedVideoTest {
 
     private final long[] now = {1_000_000L};
 
+    /** Hide already seen videos is what turns the seen filter on; these cases run with it. */
+    private boolean seenPatch;
+
     @Before
     public void setUp() {
+        seenPatch = SettingsStatus.seenVideoFilterEnabled;
+        SettingsStatus.seenVideoFilterEnabled = true;
         BaseSettings.DEBUG.save(false);
         Settings.HIDE_SEEN_VIDEOS.save(true);
         SeenVideoHistory.clear();
@@ -58,6 +64,7 @@ public class LinkedVideoTest {
 
     @After
     public void tearDown() {
+        SettingsStatus.seenVideoFilterEnabled = seenPatch;
         LinkedVideo.forgetForTests();
         SeenVideoHistory.clear();
         Settings.HIDE_SEEN_VIDEOS.resetToDefault();

@@ -58,6 +58,7 @@ import app.morphe.extension.youtube.patches.AddToQueuePatch;
 import app.morphe.extension.youtube.patches.LocalQueuePatch;
 import app.morphe.extension.youtube.patches.MarkAsWatchedFlyoutButton;
 import app.morphe.extension.youtube.patches.SaveToWatchLaterPatch;
+import app.morphe.extension.youtube.patches.transcript.TranscriptToolsPatch;
 import app.morphe.extension.youtube.patches.FeedVideoActionsPatch;
 import app.morphe.extension.youtube.patches.PictureinPictureButtonPatch;
 import app.morphe.extension.youtube.patches.PostImageDownloadPatch;
@@ -386,6 +387,16 @@ public final class FlyoutUtils {
                     flyoutPanel,
                     nextButtonIndex,
                     PlayerFlyoutMenuFilter.getTopFlyoutMenuVisible()
+            );
+        }
+
+        if (TranscriptToolsPatch.isPatchIncluded()) {
+            boolean isShortsMenu = videoMarkedAsShorts || isShortsActive();
+            nextButtonIndex = TranscriptToolsPatch.addFlyoutButtons(
+                    flyoutPanel,
+                    nextButtonIndex,
+                    PlayerFlyoutMenuFilter.getTopFlyoutMenuVisible(),
+                    isShortsMenu ? getSubmittableVideoId() : ""
             );
         }
 

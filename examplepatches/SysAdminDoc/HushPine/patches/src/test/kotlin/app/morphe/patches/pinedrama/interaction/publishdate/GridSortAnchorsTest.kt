@@ -7,7 +7,7 @@ package app.morphe.patches.pinedrama.interaction.publishdate
 import app.morphe.Fixtures
 import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.takes
 import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -74,7 +74,7 @@ class GridSortAnchorsTest {
         Fixtures.forEachDeclared { apk ->
             val version = Fixtures.versionOf(apk)
             var checked = false
-            val probe = bytecodePatch(name = "grid sort probe") {
+            val probe = patch(name = "grid sort probe") {
                 execute {
                     fun ops(m: Method) = m.implementation!!.instructions.filter { it.opcode != Opcode.NOP }.toList()
                     val setBefore = ops(GridAdapterSetDataFingerprint.method).map { it.opcode }
@@ -146,7 +146,7 @@ class GridSortAnchorsTest {
             }
 
             var checked = false
-            val probe = bytecodePatch(name = "grid tab probe") {
+            val probe = patch(name = "grid tab probe") {
                 execute {
                     fun ops(m: Method) = m.implementation!!.instructions.filter { it.opcode != Opcode.NOP }.toList()
                     val before = ops(GridAdapterInitFingerprint.method)
@@ -182,7 +182,7 @@ class GridSortAnchorsTest {
 
     @Test
     fun `each declared build has one cell click per profile grid fragment and hands each the fragment first`() {
-        // hookGridOpen found nothing on 48.2.4 while it looked for TikTok's (Aweme, View, String):
+        // hookGridOpen found nothing on 48.3.3 while it looked for TikTok's (Aweme, View, String):
         // PineDrama's click takes the cell first, on both grid fragments.
         val clicks = listOf(GridCellOpenFingerprint, ProfileTabCellOpenFingerprint)
         Fixtures.forEachDeclared { apk ->
@@ -204,7 +204,7 @@ class GridSortAnchorsTest {
             }
 
             var checked = false
-            val probe = bytecodePatch(name = "grid open probe") {
+            val probe = patch(name = "grid open probe") {
                 execute {
                     fun ops(m: Method) = m.implementation!!.instructions.filter { it.opcode != Opcode.NOP }.toList()
                     val before = clicks.map { click -> ops(click.method).map { it.opcode } }

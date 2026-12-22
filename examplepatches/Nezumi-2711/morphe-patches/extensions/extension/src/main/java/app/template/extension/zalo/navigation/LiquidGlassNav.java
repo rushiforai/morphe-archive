@@ -18,10 +18,13 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 import app.template.extension.zalo.buglog.NezumiLog;
@@ -54,6 +57,13 @@ public final class LiquidGlassNav {
     private static final String TAG = "LiquidGlassNav";
     private static final int SIDE_MARGIN_DP = 16;
     private static final int BOTTOM_GAP_DP = 12;
+    /**
+     * Extra space between a lifted snackbar and the pill. Zalo already offsets the snackbar 12dp
+     * above its parent's bottom (translationY), which is gap enough on its own.
+     */
+    private static final int SNACKBAR_GAP_DP = 0;
+    private static final String SNACKBAR_LAYOUT = "com.zing.zalo.zdesign.component.Snackbar$SnackbarLayout";
+    private static final String SNACKBAR_LAYOUT_LEGACY = "com.zing.zalo.uicontrol.Snackbar$SnackbarLayout";
     /** Below maintab_tip_container's 8dp, so tips and showcases still draw over the pill. */
     private static final int LIGHT_ELEVATION_DP = 4;
     /**
@@ -302,6 +312,22 @@ public final class LiquidGlassNav {
 
     // ==================== screen state ====================
 
+    /**
+     * Bottom margin for a snackbar. {@code originalBottomOnScreen} is where its bottom edge sits with
+     * Zalo's own margin; it is only lifted (by the pill overlap plus a gap) while the pill is visible
+     * and that edge falls inside the pill's area. Otherwise the original margin is kept/restored.
+     */
+    static int snackbarBottomMargin(int originalMargin, boolean pillVisible, int originalBottomOnScreen,
+            int pillTop, int overlap, int gap) {
+        if (!pillVisible || originalBottomOnScreen <= pillTop) return originalMargin;
+        return originalMargin + overlap + gap;
+    }
+
+    private static boolean isSnackbar(View view) {
+        String name = view.getClass().getName();
+        return name.equals(SNACKBAR_LAYOUT) || name.equals(SNACKBAR_LAYOUT_LEGACY);
+    }
+
     private static final class Screen implements ViewTreeObserver.OnGlobalLayoutListener {
         private final ViewGroup frame;
         private final View tab;
@@ -322,6 +348,31 @@ public final class LiquidGlassNav {
         private final Map<View, int[]> liftedViews = new WeakHashMap<>();
         private final int[] location = new int[2];
         private final Runnable walk = this::walkPages;
+
+        /**
+         * FrameLayouts seen while walking the pages: the parents zdesign snackbars get added to.
+         * Weak, so closed pages are not kept alive.
+         */
+        private final Set<ViewGroup> snackbarHosts = Collections.newSetFromMap(new WeakHashMap<>());
+        private final Map<View, int[]> snackbarMargins = new WeakHashMap<>();
+        private final int[] snackbarLocation = new int[2];
+        private final int[] pillLocation = new int[2];
+        private WeakReference<ViewGroup> contentRef;
+
+        /**
+         * A pre-draw listener instead of OnHierarchyChangeListener: that one has a single slot per
+         * ViewGroup (setting it would replace Zalo's own) and its current value is only reachable
+         * through a hidden field. Pre-draw runs after the snackbar's first layout and before its
+         * first frame; returning false after a margin change skips that frame, so there is no jump.
+         */
+        private final ViewTreeObserver.OnPreDrawListener snackbarGuard = () -> {
+            try {
+                return !liftSnackbars();
+            } catch (RuntimeException | LinkageError failure) {
+                NezumiLog.swallowedOnce(Patch.LIQUID_GLASS_NAVIGATION_BAR, TAG, "snackbar lift failed", failure);
+                return true;
+            }
+        };
 
         Screen(ViewGroup frame, View tab, View pager) {
             this.frame = frame;
@@ -395,6 +446,7 @@ public final class LiquidGlassNav {
                     ViewTreeObserver current = frame.getViewTreeObserver();
                     if (observer != current && current.isAlive()) {
                         current.addOnGlobalLayoutListener(Screen.this);
+                        current.addOnPreDrawListener(snackbarGuard);
                         observer = current;
                     }
                     scheduleWalk();
@@ -402,7 +454,10 @@ public final class LiquidGlassNav {
 
                 @Override
                 public void onViewDetachedFromWindow(View detached) {
-                    if (observer != null && observer.isAlive()) observer.removeOnGlobalLayoutListener(Screen.this);
+                    if (observer != null && observer.isAlive()) {
+                        observer.removeOnGlobalLayoutListener(Screen.this);
+                        observer.removeOnPreDrawListener(snackbarGuard);
+                    }
                     observer = null;
                 }
             });
@@ -496,6 +551,7 @@ public final class LiquidGlassNav {
                 return;
             }
             if (view instanceof ViewStub || view.getVisibility() == View.GONE) return;
+            if (view instanceof FrameLayout) snackbarHosts.add((FrameLayout) view);
             if (view != pager && isScroller(view)) {
                 if (reachesBottom(view, pagerBottom)) {
                     // ScrollView.onInterceptTouchEvent bails out while canScrollVertically(1) is
@@ -513,6 +569,57 @@ public final class LiquidGlassNav {
             for (int index = 0; index < group.getChildCount(); index++) {
                 visit(group.getChildAt(index), pagerBottom, overlap, depth + 1);
             }
+        }
+
+        /** Returns true when a snackbar margin changed (the frame is then redrawn after relayout). */
+        private boolean liftSnackbars() {
+            if (glass == null || glass.getHeight() <= 0) return false;
+            boolean pillVisible = glass.getVisibility() == View.VISIBLE && glass.isAttachedToWindow();
+            if (!pillVisible && snackbarMargins.isEmpty()) return false;
+            glass.getLocationOnScreen(pillLocation);
+            int pillTop = pillLocation[1];
+            boolean changed = false;
+            for (ViewGroup host : new ArrayList<>(snackbarHosts)) {
+                changed |= liftSnackbarsIn(host, pillVisible, pillTop);
+            }
+            ViewGroup content = contentRef != null ? contentRef.get() : null;
+            if (content == null) {
+                Activity activity = ZaloEnv.activityOf(frame.getContext());
+                View found = activity != null ? activity.findViewById(android.R.id.content) : null;
+                if (found instanceof ViewGroup) {
+                    content = (ViewGroup) found;
+                    contentRef = new WeakReference<>(content);
+                }
+            }
+            if (content != null && !snackbarHosts.contains(content)) {
+                changed |= liftSnackbarsIn(content, pillVisible, pillTop);
+            }
+            return changed;
+        }
+
+        private boolean liftSnackbarsIn(ViewGroup host, boolean pillVisible, int pillTop) {
+            boolean changed = false;
+            for (int index = 0; index < host.getChildCount(); index++) {
+                View child = host.getChildAt(index);
+                if (!isSnackbar(child)) continue;
+                ViewGroup.LayoutParams params = child.getLayoutParams();
+                if (!(params instanceof ViewGroup.MarginLayoutParams)) continue;
+                ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
+                int[] state = snackbarMargins.get(child);
+                int original = state != null && margins.bottomMargin == state[1] ? state[0] : margins.bottomMargin;
+                // Where the bottom edge sits with Zalo's own margin (translationY is left alone).
+                host.getLocationOnScreen(snackbarLocation);
+                int originalBottom = snackbarLocation[1] + host.getHeight() - original;
+                int wanted = snackbarBottomMargin(original, pillVisible, originalBottom, pillTop,
+                    overlap(), dp(child, SNACKBAR_GAP_DP));
+                if (margins.bottomMargin == wanted) continue;
+                if (wanted == original) snackbarMargins.remove(child);
+                else snackbarMargins.put(child, new int[] { original, wanted });
+                margins.bottomMargin = wanted;
+                child.setLayoutParams(margins);
+                changed = true;
+            }
+            return changed;
         }
 
         private boolean isOverlay(int viewId) {

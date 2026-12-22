@@ -11,6 +11,7 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.pinterest.actions.PIN_CLOSEUP_PRESENTER
@@ -51,7 +52,7 @@ class PinchZoomFixtureTest {
     fun `each declared APK checks for a pinch and asks the extension before the pin page loads anything`() {
         for (build in Fixtures.declaredBuilds()) {
             val classes = read(build)
-            val handler = PatchContexts.of(classes).pinchHandler()
+            val handler = PatchContexts.of(classes).asCurrent { pinchHandler() }
             val self = handler.method.implementation!!.registerCount - 2
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
             pinchToZoomOnlyPatch.execute(context)
@@ -114,7 +115,7 @@ class PinchZoomFixtureTest {
     @Test
     fun `a missing stub, handler or pinch source refuses with Pinterest's code untouched`() {
         val classes = read(Fixtures.declaredBuilds().last())
-        val source = PatchContexts.of(classes).pinchHandler().source.type
+        val source = PatchContexts.of(classes).asCurrent { pinchHandler() }.source.type
         val cases = linkedMapOf(
             "no pinchToZoomOnly stub" to (PinPageKit.extensionWithout("pinchToZoomOnly") + classes to "pinchToZoomOnly"),
             "no pinchZoomViewer stub" to (PinPageKit.extensionWithout("pinchZoomViewer") + classes to "pinchZoomViewer"),

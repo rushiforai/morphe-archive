@@ -17,6 +17,7 @@ import android.view.View;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.TextView;
+import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.pinedrama.blockauthor.FeedVisibility;
 import app.morphe.extension.pinedrama.blockauthor.Reflect;
@@ -282,4 +283,24 @@ public final class CaptionTools {
         return null;
     }
 
+    /**
+     * Restyles the caption PineDrama just drew: its size, height and background come from
+     * CaptionStyle. Subtitle tools calls this at each return of the caption render with the
+     * renderer, the video id, the caption state and the line. The id, state and line aren't read
+     * yet: keeping the line in Clear display needs the playing video's id, and nothing reports
+     * that on PineDrama.
+     */
+    public static void onCaption(Object renderer, String id, Object state, String text) {
+        try {
+            FrameLayout root = rootOf(renderer);
+            if (root != null) CaptionStyle.apply(root);
+        } catch (RuntimeException error) {
+            Logger.printException(() -> "Could not restyle the caption", error);
+        }
+    }
+
+    // Subtitle tools replaces this body with a read of the renderer's caption frame.
+    private static FrameLayout rootOf(Object renderer) {
+        return renderer instanceof FrameLayout ? (FrameLayout) renderer : null;
+    }
 }

@@ -6,7 +6,7 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
@@ -20,7 +20,7 @@ private const val AUTHOR_PATCH = "Hide pin author"
 internal const val PIN_AUTHOR_HOOK = "$EXTENSION_PACKAGE/ui/PinPageSections;->author(Landroid/view/View;I)I"
 
 @Suppress("unused")
-val hidePinAuthorPatch = bytecodePatch(
+val hidePinAuthorPatch = patch(
     name = AUTHOR_PATCH,
     description = "Removes the creator's whole row, picture and name included, from under a pin you open. " +
         "Starts off. Turn it on in HushPinterest settings > Interface.",

@@ -16,6 +16,8 @@ final class ChatJump {
     final String room, event;
     /** How many later messages the chat has, as far as search knows. */
     private final int newer;
+    private final long started = System.currentTimeMillis();
+    private static final long LOAD_LIMIT_MS = 10000;
     private int below = -1;
     private int placed = -1;
     private long found;
@@ -36,7 +38,14 @@ final class ChatJump {
     }
 
     /** The chat shows these messages now. True when the jump has to be sent again. */
-    boolean offer(List<?> messages) { return count(below(messages), System.currentTimeMillis()); }
+    boolean offer(List<?> messages) {
+        if (over()) return false;
+        return count(below(messages), System.currentTimeMillis());
+    }
+
+    boolean centers(String id, long time) {
+        return event.equals(id) && time - started <= LOAD_LIMIT_MS && (found == 0 || time - found <= LIMIT_MS);
+    }
 
     boolean count(int now, long time) {
         if (now < 0) return false;
@@ -75,5 +84,5 @@ final class ChatJump {
 
     boolean settled(long time) { return loaded() && (below >= newer || time - found > LIMIT_MS / 2); }
 
-    boolean over() { return found != 0 && (placed >= BELOW || System.currentTimeMillis() - found > LIMIT_MS); }
+    boolean over() { return placed >= BELOW || !centers(event, System.currentTimeMillis()); }
 }

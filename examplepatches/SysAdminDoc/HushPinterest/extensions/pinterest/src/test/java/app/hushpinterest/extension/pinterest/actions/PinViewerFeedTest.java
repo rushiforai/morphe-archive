@@ -98,6 +98,7 @@ public class PinViewerFeedTest {
         settle();
         CopyImage.connection = previousConnection;
         Settings.VIEWER_ARROWS.resetToDefault();
+        Settings.PLAIN_ARROWS.resetToDefault();
         Settings.VOLUME_KEYS_CHANGE_PINS.resetToDefault();
         PatchFamilyForTests.capabilities(null);
         PauseForTests.resume();
@@ -390,6 +391,26 @@ public class PinViewerFeedTest {
         grid.removeAllViews();
         assertTrue("a pin with no grid around it still opens", PinViewer.open(picture("1"), activity));
         assertNull("with nothing to move to, no arrows", screen().next);
+    }
+
+    /** #67: `Plain arrows` draws View's arrows without their circle too, the way it draws a pin page's. */
+    @Test public void arrowsFollowPlainArrows() throws Exception {
+        PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.LONG_PRESS_MENU, PatchFamily.Capability.LONG_PRESS_VIEW));
+        Settings.VIEWER_ARROWS.save(true);
+        fourCells();
+        assertTrue(PinViewer.open(picture("1"), activity));
+        PinViewer.Screen circled = screen();
+        assertFalse("Plain arrows off, the arrows keep their circle", ((ArrowMark) circled.next).plain());
+        assertFalse(((ArrowMark) circled.previous).plain());
+        circled.dismiss();
+        settle();
+        restack();
+
+        Settings.PLAIN_ARROWS.save(true);
+        assertTrue(PinViewer.open(picture("1"), activity));
+        PinViewer.Screen plain = screen();
+        assertTrue("Plain arrows on, View draws them plain", ((ArrowMark) plain.next).plain());
+        assertTrue(((ArrowMark) plain.previous).plain());
     }
 
     private static boolean key(PinViewer.Screen screen, int code, int repeat) {

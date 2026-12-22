@@ -12,6 +12,8 @@ object Constants {
         appIconColor = 0x4F46E5,
         targets = listOf(
             // Added automatically when a new release appeared (not hand-tested).
+            AppTarget(version = "1.42.2"),
+            // Added automatically when a new release appeared (not hand-tested).
             AppTarget(version = "1.42.1"),
             // Added automatically when a new release appeared (not hand-tested).
             AppTarget(version = "1.42.0"),
@@ -45,6 +47,8 @@ object Constants {
         apkFileType = ApkFileType.APKM,
         appIconColor = 0x1DB954,
         targets = listOf(
+            // Added automatically when a new release appeared (not hand-tested).
+            AppTarget(version = "9.2.10.3040"),
             // Added automatically when a new release appeared (not hand-tested).
             AppTarget(version = "9.2.8.2987"),
             // Added automatically when a new release appeared (not hand-tested).

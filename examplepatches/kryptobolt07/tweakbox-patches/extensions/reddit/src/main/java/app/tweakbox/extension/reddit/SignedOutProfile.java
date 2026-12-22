@@ -21,7 +21,7 @@ public final class SignedOutProfile {
         try {
             if (arguments == null || !SignedOutSession.isEnabled()) return;
             String name = arguments.getString("args_username");
-            if (name == null || !name.matches("[a-zA-Z0-9_-]{2,30}")) return;
+            if (name == null || !name.matches("[a-zA-Z0-9_-]{2,30}") || SignedOutEntry.isOwnUsername(name)) return;
             select(screen, name, null, null);
         } catch (RuntimeException | LinkageError failure) {
             Log.w("TweakboxSignedOut", "Profile scope unavailable");

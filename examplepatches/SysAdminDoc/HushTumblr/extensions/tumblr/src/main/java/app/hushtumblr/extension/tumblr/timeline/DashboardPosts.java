@@ -127,6 +127,8 @@ public final class DashboardPosts {
                     Settings.HIDE_LIKED_POSTS);
             boolean own = PostRules.on(PatchFamily.Capability.OWN_REBLOG_POSTS, FamilyNames.HIDE_OWN_REBLOGS,
                     Settings.HIDE_OWN_REBLOGS);
+            boolean ownPosts = PostRules.on(PatchFamily.Capability.OWN_REBLOG_POSTS, FamilyNames.HIDE_OWN_REBLOGS,
+                    Settings.HIDE_OWN_POSTS);
             boolean yours = PostRules.on(PatchFamily.Capability.REBLOGS_OF_YOURS, FamilyNames.HIDE_REBLOGS_OF_YOURS,
                     Settings.HIDE_REBLOGS_OF_YOURS);
             boolean followed = PostRules.on(PatchFamily.Capability.FOLLOWED_IN_FOR_YOU, FamilyNames.HIDE_FOLLOWED_IN_FOR_YOU,
@@ -140,26 +142,26 @@ public final class DashboardPosts {
             boolean communityText = PostRules.on(PatchFamily.Capability.TEXT_POSTS, FamilyNames.HIDE_TEXT_POSTS,
                     Settings.HIDE_COMMUNITY_TEXT_POSTS);
             boolean community = communities || unjoined, text = onlyFollowed || communityText;
-            if (!liked) family = own ? FamilyNames.HIDE_OWN_REBLOGS : yours ? FamilyNames.HIDE_REBLOGS_OF_YOURS
+            if (!liked) family = (own || ownPosts) ? FamilyNames.HIDE_OWN_REBLOGS : yours ? FamilyNames.HIDE_REBLOGS_OF_YOURS
                     : followed ? FamilyNames.HIDE_FOLLOWED_IN_FOR_YOU : community ? FamilyNames.HIDE_SUGGESTED_COMMUNITIES
                     : FamilyNames.HIDE_TEXT_POSTS;
-            if (!liked && !own && !yours && !followed && !community && !text || items == null || items.isEmpty()) return items;
+            if (!liked && !own && !ownPosts && !yours && !followed && !community && !text || items == null || items.isEmpty()) return items;
             if (!RootPostMutes.onDashboard(fragment)) {
                 // Explore, a tag's page and a search's results lose community posts, and keep everything else.
                 if (!community || !onFeed(fragment)) return items;
-                liked = own = yours = followed = text = false;
+                liked = own = ownPosts = yours = followed = text = false;
                 family = FamilyNames.HIDE_SUGGESTED_COMMUNITIES;
             }
             // Asked once the screen is known to be the dashboard, and only of the switch that needs it.
             followed = followed && onForYou(fragment);
             Set<String> blogs = yours ? accountBlogs() : Collections.emptySet();
-            if (!liked && !own && !followed && blogs.isEmpty() && !community && !text) return items;
+            if (!liked && !own && !ownPosts && !followed && blogs.isEmpty() && !community && !text) return items;
             List<Object> kept = new ArrayList<>(items.size());
             int likedOut = 0, ownOut = 0, yoursOut = 0, followedOut = 0, communityOut = 0, textOut = 0;
             for (Object item : items) {
                 int facts = factsOf(item);
                 if (liked && (facts & LIKED) != 0) likedOut++;
-                else if (own && (facts & OWN_REBLOG) != 0) ownOut++;
+                else if (ownPosts && (facts & OWN) != 0 || own && (facts & OWN_REBLOG) != 0) ownOut++;
                 else if (!blogs.isEmpty() && reblogOfYours(item, blogs)) yoursOut++;
                 else if (followed && (facts & FOLLOWED) != 0) followedOut++;
                 else if (community && dropsCommunityPost(facts, communities)) communityOut++;

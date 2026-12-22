@@ -2,8 +2,9 @@
 
 dependencies {
     compileOnly(project(":shared:behaviour-redgifs-api"))
-    compileOnly(project(":shared:redgifs"))
+    compileOnly(project(":shared:runtime-redgifs-api"))
     testImplementation(project(":shared:behaviour-redgifs-api"))
-    testImplementation(project(":shared:redgifs"))
-    testImplementation("org.json:json:20260814")
+    testImplementation(project(":shared:runtime-redgifs-api"))
+    testImplementation(project(":shared:runtime-net-http"))
+    testImplementation(libs.org.json)
 }

@@ -1,3 +1,102 @@
+## [1.8.0](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.7.0...v1.8.0) (2026-12-21)
+
+### ✨ New Features
+
+* add Reddit search filters, post body copying and chat media layout options ([0970502](https://github.com/kryptobolt07/tweakbox-patches/commit/09705028aa96706bc711ba7e9ef2e9810b1651b5))
+
+### 🐛 Bug Fixes
+
+* isolate tooling Git fixtures from linked worktree hooks ([f59a305](https://github.com/kryptobolt07/tweakbox-patches/commit/f59a305e25f52773fd7a82a3bf7ad3977a39f37d))
+
+## [1.7.0](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.6.1...v1.7.0) (2026-12-21)
+
+### ✨ New Features
+
+* open Saved and pinned personal feeds from the Reddit dock with native navigation ([455c97f](https://github.com/kryptobolt07/tweakbox-patches/commit/455c97ffec1dcb210c02451e11d82f49e9c9f242))
+
+### 🐛 Bug Fixes
+
+* restore the verified navigation merge after tooling fixture leaked into the linked worktree ([d697c0a](https://github.com/kryptobolt07/tweakbox-patches/commit/d697c0abf71f1a79c7680f0af104c7bcab1bbd47))
+
+## [1.6.1](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.6.0...v1.6.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **reddit:** hide Saved's filter buttons while scrolling like the other tabs ([17446a0](https://github.com/kryptobolt07/tweakbox-patches/commit/17446a05292da9dbb1d2ea656bdceaa57ca3dbe4))
+* **reddit:** make the added History tab look native and refresh after every opened post ([99de8eb](https://github.com/kryptobolt07/tweakbox-patches/commit/99de8ebb14fd62fcd63bbd4875a3dfac454f3636))
+* **reddit:** speed up settings search, close the keyboard behind sheets and clarify setting names ([00ea38f](https://github.com/kryptobolt07/tweakbox-patches/commit/00ea38fe28f49aa26a6406ed0a3f95f1008e50d2))
+
+## [1.6.1-dev.1](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.6.0...v1.6.1-dev.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **reddit:** hide Saved's filter buttons while scrolling like the other tabs ([17446a0](https://github.com/kryptobolt07/tweakbox-patches/commit/17446a05292da9dbb1d2ea656bdceaa57ca3dbe4))
+* **reddit:** make the added History tab look native and refresh after every opened post ([99de8eb](https://github.com/kryptobolt07/tweakbox-patches/commit/99de8ebb14fd62fcd63bbd4875a3dfac454f3636))
+* **reddit:** speed up settings search, close the keyboard behind sheets and clarify setting names ([00ea38f](https://github.com/kryptobolt07/tweakbox-patches/commit/00ea38fe28f49aa26a6406ed0a3f95f1008e50d2))
+
+## [1.6.0](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.5.0...v1.6.0) (2026-12-21)
+
+### ✨ New Features
+
+* show Saved comments as comment cards ([5b37cc9](https://github.com/kryptobolt07/tweakbox-patches/commit/5b37cc962d9dabc6bc0204bbd2b4615c3e3d00ec))
+
+### 🐛 Bug Fixes
+
+* fill in About every time, add a missing History tab and stop filter buttons being cut off ([13920c0](https://github.com/kryptobolt07/tweakbox-patches/commit/13920c077f14a98da954c6ec594501b77e2b0954))
+* resolve own-profile loading hang, filter pill layout and chat media identity ([8c7dfa3](https://github.com/kryptobolt07/tweakbox-patches/commit/8c7dfa3089d25dfd2d51006f68248fdb51c20658))
+
+## [1.6.0-dev.1](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.5.1-dev.1...v1.6.0-dev.1) (2026-12-21)
+
+### ✨ New Features
+
+* show Saved comments as comment cards ([5b37cc9](https://github.com/kryptobolt07/tweakbox-patches/commit/5b37cc962d9dabc6bc0204bbd2b4615c3e3d00ec))
+
+### 🐛 Bug Fixes
+
+* fill in About every time, add a missing History tab and stop filter buttons being cut off ([13920c0](https://github.com/kryptobolt07/tweakbox-patches/commit/13920c077f14a98da954c6ec594501b77e2b0954))
+
+## [1.5.1-dev.1](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.5.0...v1.5.1-dev.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* resolve own-profile loading hang, filter pill layout and chat media identity ([8c7dfa3](https://github.com/kryptobolt07/tweakbox-patches/commit/8c7dfa3089d25dfd2d51006f68248fdb51c20658))
+
+## [1.5.0](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.4.0...v1.5.0) (2026-12-21)
+
+### ✨ New Features
+
+* add profile and list filters, comment cards and individual controls for Reddit patches ([3bf3618](https://github.com/kryptobolt07/tweakbox-patches/commit/3bf36187aa131140f8b9021ac9883bf65b854910))
+* customize chat media previews, match Reddit avatars and filter personal search lists ([bae9860](https://github.com/kryptobolt07/tweakbox-patches/commit/bae9860f60b1f32d88d4b621c3dfa39acbaf8203))
+* rework chat read receipts, add chat privacy and polish settings ([89c2734](https://github.com/kryptobolt07/tweakbox-patches/commit/89c2734b7690379e44ce915d90ee14c10783b6c4))
+
+### 🐛 Bug Fixes
+
+* remove impossible chat read receipts, fix invite sync wakes and polish media grid ([be8de59](https://github.com/kryptobolt07/tweakbox-patches/commit/be8de591b58ef929f4389113dd9e5b2f2f1f4b15))
+
+## [1.5.0-dev.4](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.5.0-dev.3...v1.5.0-dev.4) (2026-12-21)
+
+### ✨ New Features
+
+* add profile and list filters, comment cards and individual controls for Reddit patches ([3bf3618](https://github.com/kryptobolt07/tweakbox-patches/commit/3bf36187aa131140f8b9021ac9883bf65b854910))
+
+## [1.5.0-dev.3](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.5.0-dev.2...v1.5.0-dev.3) (2026-12-20)
+
+### ✨ New Features
+
+* customize chat media previews, match Reddit avatars and filter personal search lists ([bae9860](https://github.com/kryptobolt07/tweakbox-patches/commit/bae9860f60b1f32d88d4b621c3dfa39acbaf8203))
+
+## [1.5.0-dev.2](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.5.0-dev.1...v1.5.0-dev.2) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* remove impossible chat read receipts, fix invite sync wakes and polish media grid ([be8de59](https://github.com/kryptobolt07/tweakbox-patches/commit/be8de591b58ef929f4389113dd9e5b2f2f1f4b15))
+
+## [1.5.0-dev.1](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.4.0...v1.5.0-dev.1) (2026-12-20)
+
+### ✨ New Features
+
+* rework chat read receipts, add chat privacy and polish settings ([89c2734](https://github.com/kryptobolt07/tweakbox-patches/commit/89c2734b7690379e44ce915d90ee14c10783b6c4))
+
 ## [1.4.0](https://github.com/kryptobolt07/tweakbox-patches/compare/v1.3.0...v1.4.0) (2026-12-20)
 
 ### ✨ New Features

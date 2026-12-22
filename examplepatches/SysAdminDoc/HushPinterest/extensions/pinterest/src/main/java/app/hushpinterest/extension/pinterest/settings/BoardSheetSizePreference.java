@@ -10,16 +10,16 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.preference.Preference;
 import android.view.View;
-import android.widget.Button;
 
 import java.util.Arrays;
 
 import app.hushpinterest.extension.pinterest.ui.BoardSheet;
 import app.hushpinterest.extension.shared.L10n;
+import app.hushpinterest.extension.shared.settings.StringSetting;
 
 /** Board list height (#33, #48): how far Expand board list opens the Save to sheet. */
 @SuppressWarnings("deprecation") // Framework preferences are what the shared settings page builds on.
-public final class BoardSheetSizePreference extends Preference {
+public final class BoardSheetSizePreference extends Preference implements HushPinterestPreferenceFragment.Pick {
     BoardSheetSizePreference(Context context) {
         super(HushPinterestPreferenceFragment.themed(context));
         setKey("action_board_sheet_size");
@@ -39,12 +39,12 @@ public final class BoardSheetSizePreference extends Preference {
 
     @Override protected void onBindView(View view) {
         super.onBindView(view);
-        HushPinterestPreferenceFragment.showAllText(view);
+        SettingsRows.showAllText(view);
         ScreenColors.row(view, this);
-        view.setAccessibilityDelegate(new HushPinterestPreferenceFragment.RowSemantics(this, Button.class));
+        SettingsRows.bindChoice(view, this);
     }
 
-    private static String label(String size) {
+    static String label(String size) {
         if (BoardSheet.OWN.equals(size)) return L10n.t("Pinterest's own height");
         return BoardSheet.FIT.equals(size) ? L10n.t("Fit your boards") : L10n.t("Full screen");
     }
@@ -67,7 +67,13 @@ public final class BoardSheetSizePreference extends Preference {
         HushDialogs.paint(dialog);
     }
 
-    void choose(String size) {
+    @Override
+    public StringSetting picks() {
+        return BoardSheet.SIZE;
+    }
+
+    @Override
+    public void choose(String size) {
         BoardSheet.SIZE.save(size);
         notifyChanged();
     }

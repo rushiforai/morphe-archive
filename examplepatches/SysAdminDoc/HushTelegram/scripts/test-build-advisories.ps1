@@ -38,7 +38,7 @@ function Assert-Fails([scriptblock]$Action, [string]$Pattern) {
 function New-Report {
     # A Gradle outside every recorded advisory, so the library cases below are about the libraries.
     return [ordered]@{
-        schemaVersion = 1; gradleVersion = '9.9.3'
+        schemaVersion = 1; gradleVersion = '9.9.4'
         configurations = @('settings:classpath', ':patches:patcherProvidedClasspath', ':patches:testRuntimeClasspath')
         components = @([ordered]@{
             group = 'com.example'; name = 'build-only-tool'; version = '1.2.3'; purl = $purl
@@ -107,7 +107,7 @@ function New-ReviewedBuildReport {
     }
     # The Gradle this repo builds with, outside every recorded advisory, so these cases are about the libraries.
     return [ordered]@{
-        schemaVersion = 1; gradleVersion = '9.9.3'; configurations = @('settings:classpath')
+        schemaVersion = 1; gradleVersion = '9.9.4'; configurations = @('settings:classpath')
         components = @(foreach ($package in $modules.Keys) {
             $parts = $package.Split(':')
             [ordered]@{
@@ -243,6 +243,8 @@ try {
         'GHSA-99wf-vhq9-wm2x' = 'HIGH <8.14.8,9.0.0..9.9.1 8.14.8,9.9.2'
         'GHSA-4mf6-7pm2-6wm8' = 'HIGH <8.14.8,9.0.0..9.9.1 8.14.8,9.9.2'
         'GHSA-57jm-8cq8-3rhh' = 'MODERATE <6.7 6.7'
+        'GHSA-586q-8676-p43g' = 'CRITICAL 5.3..8.14.8,9.0.0..9.9.3 8.14.9,9.9.4'
+        'GHSA-882j-w269-vr32' = 'HIGH 8.1..8.14.8,9.0.0..9.9.3 8.14.9,9.9.4'
     }
     foreach ($advisoryId in $later.Keys) {
         $held = @($recorded | Where-Object { $_.Advisory -ceq $advisoryId -and $_.Tool -ceq 'gradle' })
@@ -268,30 +270,50 @@ try {
         Assert-ToolRefuses { Invoke-Gate } ("*ran on gradle $affected,*GHSA-mvvg-497x-hmj8 (HIGH)*GHSA-xwqc-3h47-hg64 (HIGH)*" +
             'GHSA-j5m7-59rp-24f5 (HIGH) covers gradle <8.14.6, 9.0.0..9.8.0 and is fixed in 8.14.6 and 9.8.1*not a library it resolves*')
     }
-    # The October fix alone is not enough any more: 9.8.1 and 8.14.6 sit inside the November records,
-    # and the October ones are left out of what refuses them.
+    # The October fix alone is not enough any more: 9.8.1 and 8.14.6 sit inside the November and
+    # December records, and the October ones are left out of what refuses them.
+    $december = ('GHSA-586q-8676-p43g (CRITICAL) covers gradle 5.3..8.14.8, 9.0.0..9.9.3 and is fixed in 8.14.9 and 9.9.4; ' +
+        'GHSA-882j-w269-vr32 (HIGH) covers gradle 8.1..8.14.8, 9.0.0..9.9.3 and is fixed in 8.14.9 and 9.9.4. ')
     $november = ('GHSA-3cfg-jpcr-gfp3 (CRITICAL) covers gradle 7.0..8.14.6, 9.0.0..9.9.0 and is fixed in 8.14.7 and 9.9.1; ' +
         'GHSA-gqrr-4j89-5267 (HIGH)*GHSA-pcp8-98xm-c6pr (HIGH)*GHSA-7f7r-77ff-fr6f (HIGH)*GHSA-35pj-rg5r-8rpv (HIGH)*' +
-        'GHSA-99wf-vhq9-wm2x (HIGH)*GHSA-4mf6-7pm2-6wm8 (HIGH) covers gradle <8.14.8, 9.0.0..9.9.1 and is fixed in 8.14.8 and 9.9.2. ')
+        'GHSA-99wf-vhq9-wm2x (HIGH)*GHSA-4mf6-7pm2-6wm8 (HIGH) covers gradle <8.14.8, 9.0.0..9.9.1 and is fixed in 8.14.8 and 9.9.2; ' +
+        $december)
     foreach ($affected in @('9.8.1', '9.8.2', '9.9.0', '9.9', '8.14.6')) {
         Set-Gradle $affected
         Assert-ToolRefuses { Invoke-Gate } ("*ran on gradle $affected, which its maintainer's high or critical advisories cover: " +
             $november + '*not a library it resolves*')
     }
-    # 9.9.1 and 8.14.7 have the November 10 fixes and only the four November 19 records refuse them.
+    # 9.9.1 and 8.14.7 have the November 10 fixes; the four November 19 records and two December 10 records refuse them.
     foreach ($affected in @('9.9.1', '8.14.7')) {
         Set-Gradle $affected
         Assert-ToolRefuses { Invoke-Gate } ("*ran on gradle $affected, which its maintainer's high or critical advisories cover: " +
-            'GHSA-7f7r-77ff-fr6f (HIGH)*GHSA-4mf6-7pm2-6wm8 (HIGH) covers gradle <8.14.8, 9.0.0..9.9.1 and is fixed in 8.14.8 and 9.9.2. *')
+            'GHSA-7f7r-77ff-fr6f (HIGH)*GHSA-4mf6-7pm2-6wm8 (HIGH) covers gradle <8.14.8, 9.0.0..9.9.1 and is fixed in 8.14.8 and 9.9.2; ' +
+            $december + '*')
     }
-    # The critical record's older line starts at 7.0, so a 6.x Gradle is refused by the rest only.
+    # 9.9.2, 9.9.3 and 8.14.8 have the November 19 fixes and only the two December 10 records refuse them.
+    foreach ($affected in @('9.9.2', '9.9.3', '8.14.8')) {
+        Set-Gradle $affected
+        Assert-ToolRefuses { Invoke-Gate } ("*ran on gradle $affected, which its maintainer's high or critical advisories cover: " +
+            $december + '*not a library it resolves*')
+    }
+    # The critical November record starts at 7.0 and the high December record starts at 8.1, so a 6.x Gradle is refused by the rest only.
     Set-Gradle '6.9.4'
     Assert-ToolRefuses { Invoke-Gate } ('*GHSA-j5m7-59rp-24f5 (HIGH) covers gradle <8.14.6, 9.0.0..9.8.0 and is fixed in 8.14.6 and 9.8.1; ' +
-        'GHSA-gqrr-4j89-5267 (HIGH)*')
+        'GHSA-gqrr-4j89-5267 (HIGH)*GHSA-586q-8676-p43g (CRITICAL) covers gradle 5.3..8.14.8, 9.0.0..9.9.3 and is fixed in 8.14.9 and 9.9.4. Move*')
+    # Lower bounds of the December records: 5.3 for GHSA-586q-8676-p43g and 8.1 for GHSA-882j-w269-vr32.
+    $v52 = Test-BuildToolAdvisories -Tool 'gradle' -Version '5.2.1' -Records $recorded
+    $v53 = Test-BuildToolAdvisories -Tool 'gradle' -Version '5.3' -Records $recorded
+    $v80 = Test-BuildToolAdvisories -Tool 'gradle' -Version '8.0.2' -Records $recorded
+    $v81 = Test-BuildToolAdvisories -Tool 'gradle' -Version '8.1' -Records $recorded
+    Assert-True (-not $v52.Valid -and $v52.Reason -notlike '*GHSA-586q-8676-p43g*' -and $v52.Reason -notlike '*GHSA-882j-w269-vr32*') "Gradle 5.2.1 should not match December advisories: $($v52.Reason)"
+    Assert-True (-not $v53.Valid -and $v53.Reason -like '*GHSA-586q-8676-p43g*' -and $v53.Reason -notlike '*GHSA-882j-w269-vr32*') "Gradle 5.3 should match GHSA-586q-8676-p43g only: $($v53.Reason)"
+    Assert-True (-not $v80.Valid -and $v80.Reason -like '*GHSA-586q-8676-p43g*' -and $v80.Reason -notlike '*GHSA-882j-w269-vr32*') "Gradle 8.0.2 should match GHSA-586q-8676-p43g only: $($v80.Reason)"
+    Assert-True (-not $v81.Valid -and $v81.Reason -like '*GHSA-586q-8676-p43g*' -and $v81.Reason -like '*GHSA-882j-w269-vr32*') "Gradle 8.1 should match both December advisories: $($v81.Reason)"
+    $cases += 4
     # The recorded fixed releases and what follows them pass, on a line of their own that says how
     # much was looked at. The line about the libraries is still only about the libraries, and OSV is
     # asked about the one resolved module and nothing made up for Gradle.
-    foreach ($fixed in @('9.9.2', '9.9.3', '8.14.8', '8.15', '9.10', '10.0.0')) {
+    foreach ($fixed in @('9.9.4', '8.14.9', '8.15', '9.10', '10.0.0')) {
         Set-Gradle $fixed
         $asked.Clear()
         $output = @(& { Invoke-Gate } 6>&1 | ForEach-Object { "$_" })
@@ -364,20 +386,23 @@ try {
     Assert-ToolRefuses { Invoke-ToolGate @('GHSA-5555-6666-7777 gradle CRITICAL 9.8.1..9.8.1 9.8.2 2026-10-02') } `
         '*ran on gradle 9.8.1,*GHSA-5555-6666-7777 (CRITICAL)*fixed in 9.8.2*'
 
-    # The script the push gate starts, on its own default list: refused on 9.7.1 and 9.8.1, and
-    # passed on 9.9.3, the wrapper's Gradle.
+    # The script the push gate starts, on its own default list: refused on 9.7.1, 9.8.1 and 9.9.3,
+    # and passed on 9.9.4, the wrapper's Gradle.
     $answers = @{ $purl = '{}' }
     Set-Gradle '9.7.1'
     Assert-ToolRefuses { & (Join-Path $Root 'scripts/build-advisories.ps1') -Root $Root -ReportPath $reportPath -ExceptionsPath $exceptionPath } `
         '*ran on gradle 9.7.1,*GHSA-mvvg-497x-hmj8*GHSA-xwqc-3h47-hg64*GHSA-j5m7-59rp-24f5*GHSA-3cfg-jpcr-gfp3*'
     Set-Gradle '9.8.1'
     Assert-ToolRefuses { & (Join-Path $Root 'scripts/build-advisories.ps1') -Root $Root -ReportPath $reportPath -ExceptionsPath $exceptionPath } `
-        '*ran on gradle 9.8.1,*GHSA-3cfg-jpcr-gfp3 (CRITICAL)*GHSA-4mf6-7pm2-6wm8*'
+        '*ran on gradle 9.8.1,*GHSA-3cfg-jpcr-gfp3 (CRITICAL)*GHSA-4mf6-7pm2-6wm8*GHSA-586q-8676-p43g*'
     Set-Gradle '9.9.3'
+    Assert-ToolRefuses { & (Join-Path $Root 'scripts/build-advisories.ps1') -Root $Root -ReportPath $reportPath -ExceptionsPath $exceptionPath } `
+        '*ran on gradle 9.9.3,*GHSA-586q-8676-p43g (CRITICAL)*GHSA-882j-w269-vr32 (HIGH)*'
+    Set-Gradle '9.9.4'
     $output = @(& (Join-Path $Root 'scripts/build-advisories.ps1') -Root $Root -ReportPath $reportPath -ExceptionsPath $exceptionPath 6>&1 |
         ForEach-Object { "$_" }) -join "`n"
-    Assert-True ($output -like '*OSV has no advisory for 1 resolved libraries*build tool gradle 9.9.3 is outside the high and critical ranges*') `
-        "The build advisory script did not pass Gradle 9.9.3: $output"
+    Assert-True ($output -like '*OSV has no advisory for 1 resolved libraries*build tool gradle 9.9.4 is outside the high and critical ranges*') `
+        "The build advisory script did not pass Gradle 9.9.4: $output"
     $cases++
     Remove-Item -LiteralPath $exceptionPath
     Assert-Fails { Invoke-Gate } '*exception list is missing*'

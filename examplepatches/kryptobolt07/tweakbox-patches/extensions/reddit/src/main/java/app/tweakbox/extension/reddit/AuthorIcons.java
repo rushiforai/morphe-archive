@@ -42,17 +42,61 @@ final class AuthorIcons implements ArchiveModel.Icons {
             });
     private static final ThreadLocal<ArchiveModel.Icons> CURRENT = new ThreadLocal<>();
 
-    private final Interceptor.Chain chain;
+    /** Sends one lookup: with the reply being filled, or on its own for a picker. */
+    private interface Sender {
+        Response proceed(Request request) throws java.io.IOException;
+    }
+
+    private final Sender chain;
     private final Request template;
 
-    private AuthorIcons(Interceptor.Chain chain, Request template) {
+    private AuthorIcons(Sender chain, Request template) {
         this.chain = chain;
         this.template = template;
     }
 
+    /** The last signed-in request to Reddit, whose headers a picker's lookups reuse. Kept in memory only. */
+    private static volatile Request signedIn;
+
+    private static final class Own {
+        static final okhttp3.OkHttpClient HTTP = SignedOutToken.plainClient(10);
+        static final java.util.concurrent.ExecutorService POOL = java.util.concurrent.Executors.newSingleThreadExecutor(
+                work -> {
+                    Thread thread = new Thread(work, "tweakbox-name-icons");
+                    thread.setDaemon(true);
+                    return thread;
+                });
+    }
+
+    static void learn(Request request) {
+        String auth = request.header("Authorization");
+        if (auth == null || auth.isEmpty() || request.header(SignedOutInterceptor.ROUTE_HEADER) != null) return;
+        signedIn = request;
+    }
+
+    /** True once Reddit was asked for this author, whether or not they have an avatar. */
+    static boolean asked(String author) { return KNOWN.containsKey(author.toLowerCase(Locale.ROOT)); }
+
+    /** Looks up these authors, and the communities seen without an icon, then runs {@code done} if any were new. */
+    static void load(Collection<String> authors, Runnable done) {
+        Request source = signedIn;
+        if (source == null || authors.isEmpty() && WANTED.isEmpty()) return;
+        List<String> names = new ArrayList<>(authors);
+        Own.POOL.execute(() -> {
+            if (signedIn == null) return;
+            int before = KNOWN.size() + COMMUNITIES.size();
+            Request.Builder clean = source.newBuilder();
+            for (String header : new String[]{"Content-Length", "Content-Encoding", "Host"}) clean.removeHeader(header);
+            AuthorIcons lookups = new AuthorIcons(request -> Own.HTTP.newCall(request).execute(), clean.build());
+            lookups.prefetch(names);
+            lookups.prefetchCommunityIds(null);
+            if (done != null && KNOWN.size() + COMMUNITIES.size() != before) done.run();
+        });
+    }
+
     /** Lookups for one intercepted reply, reusing its request's headers and account. */
     static AuthorIcons forRequest(Interceptor.Chain chain, Request template) {
-        return new AuthorIcons(chain, template);
+        return new AuthorIcons(chain::proceed, template);
     }
 
     /** The lookups of the reply being built on this thread, or cached icons only. */
@@ -78,9 +122,11 @@ final class AuthorIcons implements ArchiveModel.Icons {
     }
 
     static void clear() {
+        signedIn = null;
         KNOWN.clear();
         COMMUNITIES.clear();
         CLOSED_COMMUNITIES.clear();
+        WANTED.clear();
     }
 
     private static final Map<String, JSONObject> COMMUNITIES = Collections.synchronizedMap(
@@ -97,6 +143,44 @@ final class AuthorIcons implements ArchiveModel.Icons {
                 }
             });
     private static final int COMMUNITY_BATCH = 50;
+    /** Communities a profile's index has seen (t5_ id to name) whose icons Reddit has not been asked for yet. */
+    private static final Map<String, String> WANTED = Collections.synchronizedMap(
+            new LinkedHashMap<String, String>(64, 0.75f, true) {
+                @Override protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+                    return size() > 400;
+                }
+            });
+    /** Most communities added to one reply's lookups from {@link #WANTED}. */
+    static final int WANTED_PER_REPLY = 100;
+
+    /** Remembers a community seen in a profile's rows so a later reply can fetch its icon with the others. */
+    static void wantCommunity(String id, String name) {
+        if (id == null || name == null || name.isEmpty() || !id.matches("t5_[a-z0-9]{1,13}")) return;
+        String lowerId = id.toLowerCase(Locale.ROOT);
+        if (known(lowerId, name)) return;
+        WANTED.put(lowerId, name);
+    }
+
+    private static boolean known(String lowerId, String name) {
+        String lowerName = name.toLowerCase(Locale.ROOT);
+        return community(lowerId) != null || community(lowerName) != null
+                || CLOSED_COMMUNITIES.containsKey(lowerId) || CLOSED_COMMUNITIES.containsKey(lowerName)
+                || COMMUNITIES.containsKey(lowerId);
+    }
+
+    /** Takes up to {@code max} wanted communities that are still unresolved, oldest first. */
+    static Map<String, String> takeWanted(int max) {
+        Map<String, String> out = new LinkedHashMap<>();
+        synchronized (WANTED) {
+            java.util.Iterator<Map.Entry<String, String>> it = WANTED.entrySet().iterator();
+            while (it.hasNext() && out.size() < max) {
+                Map.Entry<String, String> entry = it.next();
+                it.remove();
+                if (!known(entry.getKey(), entry.getValue())) out.put(entry.getKey(), entry.getValue());
+            }
+        }
+        return out;
+    }
 
     static void rememberIcon(String name, String raw) {
         if (name.isEmpty()) return;
@@ -123,8 +207,11 @@ final class AuthorIcons implements ArchiveModel.Icons {
         if (icons instanceof AuthorIcons) ((AuthorIcons) icons).prefetchCommunityIds(idToName);
     }
 
-    void prefetchCommunityIds(Map<String, String> idToName) {
-        if (idToName == null || idToName.isEmpty()) return;
+    void prefetchCommunityIds(Map<String, String> requested) {
+        Map<String, String> idToName = new LinkedHashMap<>();
+        if (requested != null) idToName.putAll(requested);
+        idToName.putAll(takeWanted(WANTED_PER_REPLY));
+        if (idToName.isEmpty()) return;
         List<String> wanted = new ArrayList<>();
         for (Map.Entry<String, String> entry : idToName.entrySet()) {
             String id = entry.getKey();

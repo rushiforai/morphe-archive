@@ -7,8 +7,8 @@
 package app.morphe.patches.pinterest.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -24,7 +24,7 @@ internal const val CLOSEUP_SHOULD_SHOW = "shouldShowForPin"
  * right after, so this is the one place all of a pin page's sections pass through, and a no there
  * takes Pinterest's own path for a section with nothing to show.
  */
-internal fun BytecodePatchContext.addCloseupGate(patch: String, hook: String) {
+internal fun addCloseupGate(patch: String, hook: String) {
     val owner = classDefByOrNull(CLOSEUP_MODULE) ?: throw PatchException("$patch: $CLOSEUP_MODULE is missing")
     val update = owner.methods.filter {
         it.name == "updatePin" && it.returnType == "V" && it.parameterTypes.size == 1 && it.implementation != null &&

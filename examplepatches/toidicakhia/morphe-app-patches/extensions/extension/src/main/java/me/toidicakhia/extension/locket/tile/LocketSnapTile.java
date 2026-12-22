@@ -31,6 +31,7 @@ import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 public final class LocketSnapTile extends TileService {
@@ -42,12 +43,12 @@ public final class LocketSnapTile extends TileService {
         super.onStartListening();
         Tile tile = getQsTile();
         if (tile != null) {
-            tile.setLabel("Locket Snap");
+            tile.setLabel(LocketStrings.t("locket.locket_snap"));
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                tile.setSubtitle("Open camera");
+                tile.setSubtitle(LocketStrings.t("locket.open_camera"));
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                tile.setContentDescription("Open Locket camera");
+                tile.setContentDescription(LocketStrings.t("locket.open_locket_camera"));
             }
             tile.setIcon(resolveTileIcon());
             tile.setState(Tile.STATE_INACTIVE);

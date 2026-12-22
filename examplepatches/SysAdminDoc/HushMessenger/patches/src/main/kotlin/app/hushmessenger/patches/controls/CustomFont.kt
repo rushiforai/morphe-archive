@@ -62,11 +62,6 @@ private fun Method.holds(anchor: String) = fontCode().any { it.fontString() == a
 /** Whether anything in the method writes [register], so it no longer holds its parameter at the return. */
 private fun Method.writes(register: Int) = fontCode().any { it.writesRegister(register) }
 
-private fun Instruction.writesRegister(register: Int): Boolean {
-    val written = (this as? OneRegisterInstruction)?.registerA
-    return opcode.setsRegister() && written != null && (written == register || (opcode.setsWideRegister() && written + 1 == register))
-}
-
 private val FONT_GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 private val FONT_EXITS = setOf(Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_OBJECT, Opcode.RETURN_VOID, Opcode.THROW)
 

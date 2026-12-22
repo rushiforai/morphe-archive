@@ -730,6 +730,14 @@ public final class OsmMapBridge {
         float downX,downY;
         PassiveWebView(FrameLayout frame, Session session) { super(frame.getContext()); this.session = session; }
         @Override public boolean dispatchTouchEvent(MotionEvent event) {
+            if(session.tracking && session.visible){
+                int action=event.getActionMasked();
+                if(action==MotionEvent.ACTION_DOWN&&getParent()!=null)getParent().requestDisallowInterceptTouchEvent(true);
+                boolean handled=super.dispatchTouchEvent(event);
+                if((!handled||action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL)&&getParent()!=null)
+                    getParent().requestDisallowInterceptTouchEvent(false);
+                return handled;
+            }
             if(session.directPreview && session.visible){
                 // Browsing is independent of the delivery pin. Forward the
                 // original gesture stream, including multi-touch, to MapLibre.
@@ -787,7 +795,7 @@ public final class OsmMapBridge {
         double pinX = Double.NaN, pinY = Double.NaN;
         boolean nativePinVisible;
 
-        boolean closed, loaded, pending, warned, visible;
+        boolean closed, loaded, pending, warned, visible, tracking;
         int reloads, evaluation;
         boolean recoveryBlocked;
         long pendingSince, lastHealthy=android.os.SystemClock.uptimeMillis(), lastModeCheck, nextReload, healthySince;
@@ -1033,13 +1041,6 @@ public final class OsmMapBridge {
             }
             JSONObject camera=routeCamera.fit(features,frame.getWidth(),frame.getHeight(),frame.getResources().getDisplayMetrics().density);
             if(camera==null)return null;
-            JSONArray riders=features.optJSONArray("riders");
-            boolean tracking=riders!=null&&riders.length()>0;
-            if(tracking){
-                ModelBinding binding=kind==0?MODELS.get(owner):null;
-                Object model=kind==0?(binding==null?optionalField(owner,"X0"):binding.data):null;
-                camera.put("tracking",true).put("follow",!Boolean.TRUE.equals(optionalField(model,"disableMapRecentering")));
-            }
             return camera;
         }
 
@@ -1355,6 +1356,12 @@ public final class OsmMapBridge {
                         if(!json.equals(cachedJson))lastChange=now;
                         cachedJson=json;
                     }
+                    JSONArray riders=cachedFeatures.optJSONArray("riders");
+                    boolean nextTracking=kind<2&&!addressScreen(frame)&&(DeliveryTrackingUi.isTracking(frame)||(riders!=null&&riders.length()>0));
+                    if(nextTracking!=tracking){
+                        tracking=nextTracking;web.setClickable(tracking);
+                        web.setImportantForAccessibility(tracking?View.IMPORTANT_FOR_ACCESSIBILITY_AUTO:View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+                    }
                     JSONObject c=modelCamera(cachedFeatures);
                     if(c==null && !(kind==0 && MODELS.containsKey(owner))){try{c=camera();}catch(Exception|LinkageError ignored){}}
                     if (c == null) {
@@ -1364,6 +1371,11 @@ public final class OsmMapBridge {
                         web.setAlpha(0f);
                         lastCamera = "";
                     } else {
+                        if(tracking){
+                            ModelBinding binding=kind==0?MODELS.get(owner):null;
+                            Object model=kind==0?(binding==null?optionalField(owner,"X0"):binding.data):null;
+                            c.put("tracking",true).put("interactive",true).put("follow",!Boolean.TRUE.equals(optionalField(model,"disableMapRecentering")));
+                        }
                         String cameraJson = c.toString();
                         String featureJson = "";
                         String next=cachedJson;
@@ -1431,7 +1443,6 @@ public final class OsmMapBridge {
             }
             status.setVisibility(showFailure ? View.VISIBLE : View.GONE);
             boolean active=legacyState!=null&&(legacyState.touching||(!directPreview&&legacyState.pending)||legacyState.selectionGate.pending());
-            boolean tracking=cachedFeatures!=null&&cachedFeatures.has("riders");
             frame.postDelayed(this,OsmGeometry.pollDelay(legacyState!=null,visible,active,tracking,nowTick-lastChange));
         }
         @Override public void onViewAttachedToWindow(View v) {}

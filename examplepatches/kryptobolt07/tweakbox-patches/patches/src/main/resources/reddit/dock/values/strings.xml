@@ -9,15 +9,19 @@
     <string name="tweakbox_reddit_dock_latest_label">Latest</string>
     <string name="tweakbox_reddit_dock_news_label">News</string>
     <string name="tweakbox_reddit_dock_explore_label">Explore</string>
+    <string name="tweakbox_reddit_dock_saved_label">Saved</string>
     <string name="tweakbox_reddit_dock_history_label">History</string>
+    <string name="tweakbox_reddit_dock_hidden_label">Hidden</string>
+    <string name="tweakbox_reddit_dock_upvoted_label">Upvoted</string>
+    <string name="tweakbox_reddit_dock_downvoted_label">Downvoted</string>
     <string name="tweakbox_reddit_dock_feeds_label">Feeds</string>
     <string name="tweakbox_reddit_dock_drafts_label">Drafts</string>
     <string name="tweakbox_reddit_settings_dock">Customize navigation bar</string>
     <string name="tweakbox_reddit_settings_dock_summary">Choose and order the tabs at the bottom of Reddit</string>
     <string name="tweakbox_reddit_settings_dock_tabs">Tabs</string>
     <string name="tweakbox_reddit_settings_dock_move">Move</string>
-    <string name="tweakbox_reddit_settings_dock_note">Up to 6 tabs. Drag tabs to reorder them. Changes apply the next time Reddit starts.</string>
-    <string name="tweakbox_reddit_settings_dock_reset">Reset to Reddit’s bar</string>
-    <string name="tweakbox_reddit_settings_dock_full">Up to 6 tabs fit. Turn one off first.</string>
-    <string name="tweakbox_reddit_settings_dock_keep_route">Keep You or Settings on so you can change the navigation bar.</string>
+    <string name="tweakbox_reddit_settings_dock_note">Up to 6 tabs. Drag to reorder. Applies on next restart.</string>
+    <string name="tweakbox_reddit_settings_dock_reset">Reset to default</string>
+    <string name="tweakbox_reddit_settings_dock_full">Up to 6 tabs allowed. Turn one off first.</string>
+    <string name="tweakbox_reddit_settings_dock_keep_route">Keep You or Settings enabled so you can reopen settings.</string>
 </resources>

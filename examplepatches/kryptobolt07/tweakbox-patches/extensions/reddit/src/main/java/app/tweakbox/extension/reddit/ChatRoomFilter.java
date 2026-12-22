@@ -7,9 +7,12 @@ import android.content.Context;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 /** Room type and status: one filter and one set of labels. Choices of the same sort widen, both sorts narrow. */
 final class ChatRoomFilter {
+    static final String UNREAD = "status.UNREAD";
+
     /** Token, string suffix and icon. Types come first. */
     static final String[][] OPTIONS = {
             {"type.DIRECT", "kind_direct", "icon_user_fill"},
@@ -17,6 +20,7 @@ final class ChatRoomFilter {
             {"type.MODMAIL", "kind_modmail", "icon_chat_fill"},
             {"type.COMMUNITY", "kind_community", "icon_chat_group"},
             {"type.UNKNOWN", "kind_unknown", "icon_chat_fill"},
+            {UNREAD, "status_unread", "icon_message"},
             {"status.JOINED", "status_joined", "icon_chat_fill"},
             {"status.HIDDEN", "status_hidden", "icon_incognito"},
             {"status.REQUEST", "status_request", "icon_clock"},
@@ -29,9 +33,15 @@ final class ChatRoomFilter {
     private ChatRoomFilter() {}
 
     static boolean matches(ChatPeople.Member room, ChatSelections kinds) {
+        return matches(room, kinds, Collections.emptySet());
+    }
+
+    static boolean matches(ChatPeople.Member room, ChatSelections kinds, Set<String> unread) {
         boolean types = false, type = false, statuses = false, status = false;
         for (String token : kinds.ids()) {
-            if (token.startsWith("type.")) {
+            if (UNREAD.equals(token)) {
+                if (!unread.contains(room.id)) return false;
+            } else if (token.startsWith("type.")) {
                 types = true;
                 type |= room.type != null && token.equals("type." + room.type);
             } else {
@@ -46,18 +56,26 @@ final class ChatRoomFilter {
     }
 
     static List<ChatPeople.Member> filter(List<ChatPeople.Member> rooms, ChatSelections kinds) {
+        return filter(rooms, kinds, Collections.emptySet());
+    }
+
+    static List<ChatPeople.Member> filter(List<ChatPeople.Member> rooms, ChatSelections kinds, Set<String> unread) {
         if (kinds.ids().isEmpty()) return rooms;
         List<ChatPeople.Member> result = new ArrayList<>();
-        for (ChatPeople.Member room : rooms) if (matches(room, kinds)) result.add(room);
+        for (ChatPeople.Member room : rooms) if (matches(room, kinds, unread)) result.add(room);
         return result;
     }
 
     /** The exact rooms a search may touch. An impossible combination must not fall back to every chat. */
     static ChatSelections scope(List<ChatPeople.Member> rooms, ChatQuery.FilterSpec spec) {
+        return scope(rooms, spec, Collections.emptySet());
+    }
+
+    static ChatSelections scope(List<ChatPeople.Member> rooms, ChatQuery.FilterSpec spec, Set<String> unread) {
         if (spec.kinds.ids().isEmpty()) return spec.rooms;
         List<String> ids = new ArrayList<>();
         for (ChatPeople.Member room : rooms) {
-            if (matches(room, spec.kinds) && (spec.inRoomId == null || spec.rooms.contains(room.id))) ids.add(room.id);
+            if (matches(room, spec.kinds, unread) && (spec.inRoomId == null || spec.rooms.contains(room.id))) ids.add(room.id);
         }
         return ChatSelections.of(ids.isEmpty() ? Collections.singleton("\0") : ids);
     }

@@ -17,4 +17,4 @@ contact_links:
     about: "Báo cáo riêng tư lỗi bảo mật, rò rỉ dữ liệu PII hoặc lỗ hổng Intent/WebView (SLA ≤48h) · Privately report security vulnerabilities."
   - name: "🧭 Hướng Dẫn Đóng Góp & Quy Trình CI / Contributing & CI Playbook"
     url: https://github.com/k4z3x0r/kazexor-patches/blob/main/.github/CONTRIBUTING.md
-    about: "Quy trình nhánh dev, tiêu chuẩn 100% Clean-Room, API 26+ và các cửa ải kiểm định tự động · Dev-first workflow & CI gates."
+    about: "Quy trình nhánh dev, tiêu chuẩn 100% Non-Root, API 26+ và các cửa ải kiểm định tự động · Dev-first workflow & CI gates."

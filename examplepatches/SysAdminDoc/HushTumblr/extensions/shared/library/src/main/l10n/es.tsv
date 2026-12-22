@@ -332,6 +332,8 @@ TumblrMart buttons	los botones de TumblrMart
 # context: the footer under a post, with its like, reblog, comment, share and Save buttons and their counts. Use the words Tumblr shows in your language for notes and for each button.
 Hide note counts	Ocultar el número de notas
 Takes the like, reblog and comment counts off the footer under posts and off a post's notes, and keeps the buttons.	Quita los números de Me gusta, reblogueos y comentarios del pie de las publicaciones y de sus notas, y deja los botones.
+One notes count	Un solo número de notas
+Shows a post's notes as one count beside the comment button, in place of the separate reply, reblog and like counts.	Muestra las notas de una publicación como un solo número junto al botón de comentarios, en lugar de los números separados de respuestas, reblogueos y Me gusta.
 Hide the like button	Ocultar el botón Me gusta
 Takes the like button out of the footer under posts, and the reactions off community posts.	Quita el botón Me gusta del pie de las publicaciones y las reacciones de las publicaciones de comunidades.
 Hide the reblog button	Ocultar el botón de reblogueo
@@ -426,6 +428,8 @@ Keep reblogs in communities	Conservar reblogs en comunidades
 When reblogs are hidden, keep ones shared to a community. Other post filters still apply.	Al ocultar reblogs, conserva los compartidos en una comunidad. Los demás filtros siguen aplicándose.
 Hide your own reblogs	Ocultar tus propios reblogs
 Takes the reblogs you made out of your dashboard. Your blog and the rest of Tumblr still show them.	Quita los reblogs que hiciste de tu panel. Tu blog y el resto de Tumblr los siguen mostrando.
+Hide your own posts	Ocultar tus propias publicaciones
+Takes all of your own posts, originals and reblogs, out of your dashboard. Your blog, Drafts, Queue and single-post views still show them.	Quita todas tus propias publicaciones, originales y reblogs, de tu panel. Tu blog, Borradores, la cola y las vistas individuales las siguen mostrando.
 # context: a switch on the Feed page, next to Hide your own reblogs. It hides posts where someone else reblogged a post you made, or reblogged it from you.
 Hide reblogs of your posts	Ocultar reblogs de tus publicaciones
 Takes other people's reblogs of your posts out of your dashboard. Your blog and the rest of Tumblr still show them.	Quita de tu panel los reblogs que otras personas hacen de tus publicaciones. Tu blog y el resto de Tumblr los siguen mostrando.
@@ -461,6 +465,17 @@ Stored only on this device for this Tumblr account. Tap a row to remove it. Up t
 This device keeps muted post lists for eight accounts. When a ninth account mutes a post, the list that's gone longest without a change is deleted.	Este dispositivo guarda listas de publicaciones silenciadas para ocho cuentas. Cuando una novena cuenta silencia una publicación, se elimina la lista que lleva más tiempo sin cambios.
 Post	Publicación
 Clear muted posts	Vaciar publicaciones silenciadas
+Export JSON	Exportar JSON
+Import JSON	Importar JSON
+Import muted posts	Importar publicaciones silenciadas
+Paste JSON exported from Manage muted posts. Entries merge into this account's list.	Pega el JSON exportado desde Administrar publicaciones silenciadas. Las entradas se combinarán con la lista de esta cuenta.
+Paste exported JSON	Pega el JSON exportado
+That doesn't look like a valid muted posts backup.	No parece una copia de seguridad válida de publicaciones silenciadas.
+Copied %1$d muted entries as JSON for this account.	Se copiaron %1$d entradas silenciadas como JSON para esta cuenta.
+Couldn't copy muted posts. Try again.	No se pudieron copiar las publicaciones silenciadas. Inténtalo de nuevo.
+Imported %1$d muted entries for this account.	Se importaron %1$d entradas silenciadas para esta cuenta.
+All entries in that backup are already on this account's list.	Todas las entradas de esa copia ya están en la lista de esta cuenta.
+Import would exceed the 500-entry limit for this account. Nothing was changed.	La importación superaría el límite de 500 entradas para esta cuenta. No se cambió nada.
 Post unmuted	Publicación sin silenciar
 Muted posts cleared	Publicaciones silenciadas borradas
 Reveal allowed mature content	Revelar contenido adulto permitido
@@ -649,3 +664,6 @@ Hide the HushTumblr shortcut	Ocultar el acceso directo de HushTumblr
 Takes HushTumblr settings out of the menu that opens when you long-press Tumblr's icon. The Tumblr logo, the Home tab and Tumblr's settings still open this screen.	Quita la configuración de HushTumblr del menú que se abre al mantener pulsado el icono de Tumblr. El logotipo de Tumblr, la pestaña Inicio y la configuración de Tumblr siguen abriendo esta pantalla.
 Hide people shortcuts	Ocultar los accesos directos de personas
 Takes the people Tumblr adds out of the menu that opens when you long-press Tumblr's icon. They leave the share sheet's suggestions too.	Quita las personas que añade Tumblr del menú que se abre al mantener pulsado el icono de Tumblr. También dejan de aparecer en las sugerencias del menú de compartir.
+# context: switch under Sharper images on the Posts page that loads a still frame for animated GIFs in feeds
+Pause feed GIFs	Pausar GIF en los feeds
+Loads a still frame for animated GIFs in feeds when Tumblr has one. Full-screen view still animates.	Carga una imagen fija para los GIF animados en los feeds cuando Tumblr ofrece una. En pantalla completa siguen animándose.

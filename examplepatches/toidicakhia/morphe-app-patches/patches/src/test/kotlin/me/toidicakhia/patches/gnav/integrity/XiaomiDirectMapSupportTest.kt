@@ -1,5 +1,7 @@
 package me.toidicakhia.patches.gnav.integrity
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -712,5 +714,23 @@ class XiaomiDirectMapSupportTest {
             ),
         )
         assertFailsWith<PatchException> { resolveProfileDeviceIdField(missingLabelClass) }
+    }
+
+    @Test
+    fun `findConnectedStateField skips earlier non-singleton sget-object and returns self-typed singleton`() {
+        val insns: List<Instruction> = listOf(
+            ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, ImmutableFieldReference("Lx/Repo;", "w", "Lx/Companion;")),
+            ImmutableInstruction22c(Opcode.IGET_OBJECT, 1, 2, ImmutableFieldReference("Lx/Vela;", "d", "Lx/Flow;")),
+            ImmutableInstruction21c(Opcode.SGET_OBJECT, 3, ImmutableFieldReference("Lx/Other;", "b", "Lx/Companion;")),
+            ImmutableInstruction21c(Opcode.SGET_OBJECT, 4, ImmutableFieldReference("Lx/Connected;", "a", "Lx/Connected;")),
+        )
+        val found = findConnectedStateField(insns, stateFlowReadIdx = 1)
+        assertNotNull(found)
+        assertEquals("Lx/Connected;", found.definingClass)
+        assertEquals("a", found.name)
+        assertEquals("Lx/Connected;", found.type)
+
+        val missing = findConnectedStateField(insns.subList(0, 3), stateFlowReadIdx = 1)
+        assertEquals(null, missing)
     }
 }

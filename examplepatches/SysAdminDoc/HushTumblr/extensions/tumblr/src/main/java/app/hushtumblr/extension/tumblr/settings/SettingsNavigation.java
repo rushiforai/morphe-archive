@@ -186,6 +186,7 @@ final class SettingsNavigation extends BaseAdapter {
      * until the next page.
      */
     private int restartHeight;
+    private boolean closed;
     private String route = "";
     private String query = "";
     /** The page a search was started from, which Back and an emptied search go back to. */
@@ -283,16 +284,20 @@ final class SettingsNavigation extends BaseAdapter {
         // A tap changes the page at once, so the row goes without a chevron.
         viewToggle.actsAtOnce = true;
         viewToggle.setOnPreferenceClickListener(row -> {
-            CATEGORY_PAGES.save(!CATEGORY_PAGES.get());
-            showHome();
+            boolean next = !CATEGORY_PAGES.get();
+            HushTumblrPreferenceFragment.submitEdit(() -> CATEGORY_PAGES.save(next), () -> {
+                if (!closed && page.isAdded() && route.isEmpty() && query.isEmpty()) showHome();
+            });
             return true;
         });
         gridToggle = (HushTumblrPreferenceFragment.Row) link(context, "", null, null);
         gridToggle.setKey(GRID_TOGGLE);
         gridToggle.actsAtOnce = true;
         gridToggle.setOnPreferenceClickListener(row -> {
-            CATEGORY_GRID.save(!CATEGORY_GRID.get());
-            showHome();
+            boolean next = !CATEGORY_GRID.get();
+            HushTumblrPreferenceFragment.submitEdit(() -> CATEGORY_GRID.save(next), () -> {
+                if (!closed && page.isAdded() && route.isEmpty() && query.isEmpty()) showHome();
+            });
             return true;
         });
         suspended = (HushTumblrPreferenceFragment.Row) link(context, L10n.t("If your account gets suspended"), null,
@@ -825,6 +830,7 @@ final class SettingsNavigation extends BaseAdapter {
     }
 
     void close() {
+        closed = true;
         source.unregisterDataSetObserver(changes);
         list.setOnScrollListener(null);
         AbstractPreferenceFragment.clearRestartFeedbackPresenter(restartFeedback);

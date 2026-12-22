@@ -10,6 +10,7 @@ package app.czyeru.patches.tiktok.misc.inbox
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -130,7 +131,7 @@ internal fun MutableMethod.skipChatGestures(gesture: Int) {
  * type is what identifies them. The chat details button next to them is never stored in a
  * field, which is what keeps it out of this.
  */
-internal fun MutableMethod.callButtonStores(): List<Int> {
+internal fun Method.callButtonStores(): List<Int> {
     val code = implementation ?: return emptyList()
     return code.instructions.withIndex().filter { (_, instruction) ->
         instruction.opcode == Opcode.IPUT_OBJECT &&
@@ -164,3 +165,23 @@ internal fun MutableMethod.hideCallButtonsAtBind() {
 }
 
 internal const val EXPECTED_CALL_BUTTONS = 2
+
+/**
+ * Where the call buttons are stored. Up to 48.1.3 that is the title bar's bind; 48.3.2 keeps
+ * them in a holder of their own (`LX/17ss;`), built from the bar's view and kept in a field of
+ * the assem, whose constructor stores them, while the bind stores only the starred icon. The
+ * holder is the one field type whose constructor stores exactly two icon views in its own fields.
+ */
+internal fun BytecodePatchContext.callButtonOwner(bind: MutableMethod): MutableMethod {
+    if (bind.callButtonStores().size == EXPECTED_CALL_BUTTONS) return bind
+    val holders = classDefBy(bind.definingClass).fields.map { it.type }.distinct()
+        .filter { it.startsWith("L") && it != TUX_ICON_VIEW }
+        .mapNotNull { classDefByOrNull(it) }
+        .filter { holder ->
+            holder.methods.any { it.name == "<init>" && it.callButtonStores().size == EXPECTED_CALL_BUTTONS }
+        }
+    val holder = holders.singleOrNull() ?: return bind
+    return mutableClassDefBy(holder.type).methods.single {
+        it.name == "<init>" && it.callButtonStores().size == EXPECTED_CALL_BUTTONS
+    }
+}

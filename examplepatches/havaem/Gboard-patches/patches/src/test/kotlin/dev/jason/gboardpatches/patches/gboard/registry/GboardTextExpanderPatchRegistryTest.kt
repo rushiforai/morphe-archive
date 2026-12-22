@@ -12,8 +12,7 @@ class GboardTextExpanderPatchRegistryTest {
         assertTrue(gboardTextExpanderPatch.default)
         assertTrue(
             gboardTextExpanderPatch.description.orEmpty().contains(
-                "Type a shortcut and press Space to replace it with longer text you set up, " +
-                    "or with its word from Gboard's personal dictionary.",
+                "Type a shortcut and press Space to insert longer text.",
             ),
         )
         assertEquals(

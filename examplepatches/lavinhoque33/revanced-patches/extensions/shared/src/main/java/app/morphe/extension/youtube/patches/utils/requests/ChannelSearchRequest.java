@@ -5,6 +5,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to Morphe contributions.
  * Modified by lavinhoque33, 2026-10-24: adapted to the RVX extension classes.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches.utils.requests;
@@ -553,7 +554,7 @@ public final class ChannelSearchRequest {
     /**
      * Text is either a plain string or a list of runs, depending on the field.
      */
-    private static String parseText(@Nullable JSONObject text) {
+    static String parseText(@Nullable JSONObject text) {
         if (text == null) {
             return "";
         }

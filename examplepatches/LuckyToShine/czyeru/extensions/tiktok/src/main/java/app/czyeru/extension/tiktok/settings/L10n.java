@@ -72,6 +72,6 @@ public final class L10n {
      */
     public static String isolate(CharSequence text) {
         if (text == null || text.length() == 0) return "";
-        return "⁨" + text + "⁩";
+        return "\u2068" + text + "\u2069";
     }
 }

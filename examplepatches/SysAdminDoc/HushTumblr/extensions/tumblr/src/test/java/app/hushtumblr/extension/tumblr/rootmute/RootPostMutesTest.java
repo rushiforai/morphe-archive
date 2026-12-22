@@ -626,6 +626,27 @@ public class RootPostMutesTest {
         assertTrue(text.contains("12345")); assertFalse(text.contains("account-a-unique-uuid"));
     }
 
+    /**
+     * Past 32 requests waiting at once, only the oldest are forgotten: one made in the middle of the
+     * burst still proves its response, and the first one no longer can.
+     */
+    @Test public void aBurstOfRequestsForgetsOnlyTheOldest() {
+        List<Object> made = new ArrayList<>();
+        for (int i = 0; i < 40; i++) {
+            Object request = new Object();
+            made.add(request);
+            RootPostMutes.requestCreated(request);
+        }
+        RootPostMutes.requestEntered(made.get(0));
+        RootPostMutes.beginAccountChange((HushAccountIdentity) () -> "forgotten-request");
+        RootPostMutes.commitAccount(); RootPostMutes.requestExited();
+        assertNull(RootPostMutes.capture());
+        RootPostMutes.requestEntered(made.get(20));
+        RootPostMutes.beginAccountChange((HushAccountIdentity) () -> "remembered-request");
+        RootPostMutes.commitAccount(); RootPostMutes.requestExited();
+        assertNotNull(RootPostMutes.capture());
+    }
+
     @Test public void responsesCreatedBeforeLogoutOrDuringCredentialReplacementCannotAuthenticate() {
         Object old = new Object(); RootPostMutes.requestCreated(old);
         RootPostMutes.logout();
@@ -649,5 +670,52 @@ public class RootPostMutesTest {
         RootPostMutes.requestExited();
         RootPostMutes.beginAccountChange((HushAccountIdentity) () -> "unrelated"); RootPostMutes.commitAccount();
         assertNull(RootPostMutes.capture());
+    }
+
+    @Test public void mergeImportMergesWithUndoRefusesLimitOverflowAndRefusesAcrossAccountSwitch() {
+        account("account-a");
+        mute("11");
+        RootPostMutes.Session sessionA = RootPostMutes.capture();
+
+        // Merge adds new entries, skips duplicates, and one-step Undo restores exact prior set.
+        AtomicReference<RootPostMutes.ImportResult> res = new AtomicReference<>();
+        RootPostMutes.mergeImport(sessionA, new java.util.LinkedHashSet<>(java.util.List.of("11", "22", "reblogs:art-blog")), res::set);
+        assertNotNull(res.get());
+        assertFalse(res.get().failed);
+        assertFalse(res.get().limitExceeded);
+        assertEquals(2, res.get().added);
+        assertEquals(1, res.get().alreadyPresent);
+        assertNotNull(res.get().undo);
+        assertEquals(java.util.Set.of("11", "22", "reblogs:art-blog"), RootPostMutes.capture().roots);
+
+        AtomicBoolean undone = new AtomicBoolean();
+        RootPostMutes.undo(res.get().undo, undone::set);
+        assertTrue(undone.get());
+        assertEquals(java.util.Set.of("11"), RootPostMutes.capture().roots);
+
+        // Overflow past MAX_ROOTS refuses cleanly with zero partial writes.
+        java.util.LinkedHashSet<String> fiveHundred = new java.util.LinkedHashSet<>();
+        for (int i = 100; i < 100 + RootPostMuteStore.MAX_ROOTS; i++) fiveHundred.add(String.valueOf(i));
+        AtomicReference<RootPostMutes.ImportResult> overflow = new AtomicReference<>();
+        RootPostMutes.mergeImport(RootPostMutes.capture(), fiveHundred, overflow::set);
+        assertTrue(overflow.get().limitExceeded);
+        assertNull(overflow.get().undo);
+        assertEquals(java.util.Set.of("11"), RootPostMutes.capture().roots);
+
+        // Queued import started on account-a refuses to write once account-b becomes active.
+        RootPostMutes.Session staleA = RootPostMutes.capture();
+        List<Runnable> queued = new ArrayList<>();
+        RootPostMutes.workerForTests = queued::add;
+        AtomicReference<RootPostMutes.ImportResult> staleRes = new AtomicReference<>();
+        RootPostMutes.mergeImport(staleA, java.util.Set.of("999"), staleRes::set);
+        assertEquals(1, queued.size());
+        RootPostMutes.workerForTests = Runnable::run;
+        account("account-b");
+        mute("777");
+        queued.get(0).run();
+        assertTrue(staleRes.get().failed);
+        assertEquals(java.util.Set.of("777"), RootPostMutes.capture().roots);
+        account("account-a");
+        assertEquals(java.util.Set.of("11"), RootPostMutes.capture().roots);
     }
 }

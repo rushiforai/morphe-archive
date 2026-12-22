@@ -60,7 +60,7 @@ public final class ExifStripper {
     };
 
     public static boolean isEnabled(Context context) {
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.STRIP_PHOTO_EXIF, true);
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.STRIP_PHOTO_EXIF, false);
     }
 
     /** Pure JPEG extension check for unit tests and fast-path filtering. */

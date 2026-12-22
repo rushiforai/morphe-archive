@@ -26,7 +26,7 @@ public final class FeedCapture {
         Field[] result=schemas.get(type);
         if(result!=null)return result;
         result=type.getDeclaredFields();
-        Arrays.sort(result,Comparator.comparing(Field::getName));
+        Arrays.sort(result,(a,b)->a.getName().compareTo(b.getName()));
         if(result.length<=MAX_FIELDS){
             if(schemas.size()>=128)schemas.remove(schemas.keySet().iterator().next());
             schemas.put(type,result);
@@ -45,8 +45,8 @@ public final class FeedCapture {
             }
             if(collected.size()>MAX_FIELDS)break;
         }
-        collected.sort(Comparator.comparingInt(FeedCapture::fieldRank)
-            .thenComparing(f->f.getDeclaringClass().getName()).thenComparing(Field::getName));
+        Collections.sort(collected,(a,b)->{int c=Integer.compare(fieldRank(a),fieldRank(b));if(c!=0)return c;
+            c=a.getDeclaringClass().getName().compareTo(b.getDeclaringClass().getName());return c!=0?c:a.getName().compareTo(b.getName());});
         result=collected.toArray(new Field[0]);
         if(objectSchemas.size()>=128)objectSchemas.remove(objectSchemas.keySet().iterator().next());
         objectSchemas.put(type,result);
@@ -257,8 +257,8 @@ public final class FeedCapture {
         final long start=System.nanoTime();
         final ByteArrayOutputStream bytes=new ByteArrayOutputStream(8192);
         final IdentityHashMap<Object,Node> seen=new IdentityHashMap<>();
-        final PriorityQueue<Node> pending=new PriorityQueue<>(Comparator.comparingInt(Node::lane)
-            .thenComparingInt(n->n.turns).thenComparingInt(n->n.depth).thenComparingInt(n->n.id));
+        final PriorityQueue<Node> pending=new PriorityQueue<>(11,(a,b)->{int c=Integer.compare(a.lane(),b.lane());if(c==0)c=Integer.compare(a.turns,b.turns);
+            if(c==0)c=Integer.compare(a.depth,b.depth);return c!=0?c:Integer.compare(a.id,b.id);});
         final LinkedHashMap<String,Integer> fieldIds=new LinkedHashMap<>();
         final LinkedHashMap<Class<?>,Integer> classIds=new LinkedHashMap<>();
         String partial;

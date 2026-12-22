@@ -17,6 +17,11 @@ final class SettingsStyle {
     // Read the verified Blinkit preference helpers without changing the user's theme.
     // For System Default use system configuration; explicit choices use the app preference.
     static boolean dark(Context c){
+        if(c instanceof PatchSettingsActivity){
+            Boolean night=AmoledTheme.currentNight();
+            if(night!=null)return night;
+            return (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
+        }
         try {
             Class<?> appearance=Class.forName("org.chromium.support_lib_boundary.util.b");
             boolean follow=Boolean.TRUE.equals(appearance.getMethod("b0").invoke(null));
@@ -26,11 +31,12 @@ final class SettingsStyle {
             return (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
         }
     }
+    static boolean amoled(Context c){return AmoledTheme.active()&&dark(c);}
     static int ink(Context c){return dark(c)?0xfff2f2f2:0xff202020;}
     static int secondary(Context c){return dark(c)?0xffb0b0b0:0xff686868;}
-    static int line(Context c){return dark(c)?0xff363636:0xffe9e9e9;}
-    static int surface(Context c){return dark(c)?0xff242424:0xffffffff;}
-    static int background(Context c){return dark(c)?0xff121212:0xfff6f6f6;}
+    static int line(Context c){return amoled(c)?0xff292929:dark(c)?0xff363636:0xffe9e9e9;}
+    static int surface(Context c){return amoled(c)?AmoledPalette.SURFACE:dark(c)?0xff242424:0xffffffff;}
+    static int background(Context c){return amoled(c)?AmoledPalette.BLACK:dark(c)?0xff121212:0xfff6f6f6;}
     static int green(Context c){return dark(c)?0xff72d28b:0xff16853e;}
     static int selected(Context c){return dark(c)?0xff203c2b:0xfff0faf2;}
     static int inactive(Context c){return dark(c)?0xff777777:0xffbdbdbd;}

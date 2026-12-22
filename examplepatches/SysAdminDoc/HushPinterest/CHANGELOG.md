@@ -4,6 +4,46 @@ Every HushPinterest release, newest first.
 
 ## Unreleased
 
+* Hide pins you've already seen no longer loses pins when its sorted file can't be swapped in (storage that can't rename in one step falls back to a plain replace, and any other failure keeps every pin for the next save), and its count on the settings page reads no files.
+* Settings created on a background thread no longer race the settings screen or a backup reading the list, and exporting settings no longer reorders them.
+* Sharing a video caps generated preview frames at 2048 pixels on the longer side, and leftover share preview frames and stream download parts from a crash are swept automatically after an hour instead of accumulating.
+* Pin filters only read JSON names from Gson's own annotation shape so unrelated annotations on a model field cannot hide a field, and network-type checks no longer crash when no connectivity service is available.
+* The bundle is built with Morphe patcher 2.9.1, so it needs Morphe Manager 2.12.0 or newer (morphe-desktop 2.8.0 for desktop patching).
+* Fix opened-pin downloads saving a low-resolution `235x`/`236x` copy when the pin's closeup model carries only a small size or query-parameterized media links: `Download pins` now preserves the highest known resolution across feed and closeup for the same pin image, strips query parameters when checking `/originals/`, falls back to `736x` when `/originals/` is absent, and counts fallback outcomes in diagnostics. (#71)
+* `Board list height`'s `Fit your boards` now shrinks back to the measured rows when every board fits and the search box is empty, closing the gap above `Create board`. (#67)
+* `Show image size` now marks the original upload as `Original` and adds an `Original` choice under `Image size shows` that checks the original file Download pin would save. (#67)
+* New `Opening board` choice under `Opening tab` (Interface) lets a start on Home tap a named board tab automatically instead of staying on All. (#67)
+* New `Board cover dimming` choice under `Choose board tab covers` (Interface) lets you lighten or remove the dark shade over Home board tab covers. (#67)
+* `Transparent gesture bar` clears the dark gradient scrim behind the floating bottom bar so no shadow band stays behind the gesture handle. (#70)
+* `Transparent status bar` re-lays out moved pin pages in place instead of skipping a frame, stopping the brief status-bar band flash on pin pages and transitions. (#56)
+* `Black Save to sheet` now paints the `Create board` row pinned at the bottom of the list Save to sheet pure black. (#67)
+* `Plain arrows` under Interface now styles the arrow buttons in full-screen View mode too, not only on pin pages. (#67)
+* New `Load pins ahead` switch and `Pins loaded ahead` choice (2, 3 or 5 pins on each side) under Interface keep more neighboring pins ready while swiping through open pins. (#67)
+* New `Hide See more and See less in the long-press menu` switch under Pin actions takes the heart and the crossed-out eye out of a grid pin's long-press menu. Pinterest started adding them on 14.47.0 for some accounts. (#69)
+* New `Long-press menu as a list` switch under Pin actions opens Pinterest's list of named buttons when you long-press a grid pin, instead of the round menu. Download, View and the hide switches work there too. (#69)
+* New `Long-press copy` switch under Pin actions adds a Copy button to the menu you get when you hold a pin in a grid, the round one and the list. Let go on it and the full-size picture is on your clipboard, ready to paste into another app. It works with `Download pins` off, and videos don't get it. (#72)
+* New `Swipe between pins` switch under Interface brings back the sideways swipe to the next and previous pin. Pinterest takes it away from accounts that are new or just came back after a break, and from a few test groups, so pins opened one at a time there. `Arrows on pin pages` and `Volume buttons change pins` had nothing to move to on those accounts, and now turn it on themselves. (#67)
+* New `Full screen button on pin pages` switch under Interface adds a button just under the next arrow that shows the pin's picture full screen. Swipe sideways there for the pins before and after it, and when you close it you're on the last one you saw. Videos are skipped. (#48)
+* The names under the bottom buttons aren't cut off anymore. Pinterest 14.47.0 gives every button the same narrow width, so longer names in other languages ended in dots (`Căut...` in Romanian) even with half the bar empty. The buttons share the free room now, and the text only gets a little smaller when that isn't enough. (#67)
+* `Hide ads` (under Feed) now takes Pinterest's holiday and season promos out of Search too. They aren't marked as ads, so they used to get past it. The idea to tell them by their source comes from [browzomje-patches v1.22.0](https://github.com/browzomje/browzomje-patches/releases/tag/v1.22.0). (#67)
+* `Export settings` (under Pause, backup and diagnostics) saves your list choices now too, like `AI label`, `Opening tab`, `Save sound volume`, the hidden pin menu rows and where you dragged the pin page arrows. `Import settings` shows each one with what it was and what it becomes, and `Undo import` puts them back. A file saved by an older version leaves them as they are.
+* New `No tap sound when saving` switch under `Custom save sound` turns off the soft tap you hear when you tap Save on a pin or pick a board to save it to. The sound you picked still plays. (#67)
+* `Custom save sound` now plays when you save a pin on one of your board tabs on Home. Those saves only made the soft tap before. (#48, #67)
+* A board name long enough to wrap is now lined up line by line when you move it with `Board name position`. Its second line used to hang to the left. (#48)
+* `Pin from this board`, in the menu you get when you hold a board tab's picture, now opens the board itself with every pin in it. It used to go where `See board` goes, and Pinterest sometimes sends that to a page with only a few of them. (#48)
+* Open a pin from `Your likes and comments` or `Download history` and Back takes you to that list again, on the same filter and row. It used to leave you wherever Pinterest was before. (#48)
+* `Like and comment history` now picks up pins you liked before you turned it on. Open one and it joins the list as `Liked earlier`. Pinterest has no list of its own to copy them from, so they come in one at a time. (#48)
+* HushPinterest's settings, menus and messages come in Ukrainian, Polish and Arabic now. In Arabic the whole screen reads from right to left. If a line sounds off in your language, open an issue and I'll fix it.
+* `Seen pins to remember` takes Arabic digits, and the storage size in it follows the language you picked for HushPinterest.
+* Settings search finds a word whichever apostrophe your keyboard types.
+* In Russian, the button that goes back to the Download folder says so. It read as if it would use a button called Download.
+* `HushPinterest language` (under Pause, backup and diagnostics) lists every language HushPinterest is translated into now, each by its own name. It used to offer only Pinterest's language and English.
+* **Tooling:** Building from source needs no GitHub token anymore. Morphe's patcher and Gradle plugin come from Maven Central and the Gradle Plugin Portal, so GitHub Packages is out of the build.
+* **Tooling:** The translation tables turn into code on every build instead of a script somebody has to remember, and the translated text takes about 110 KB less room inside Pinterest.
+* **Tooling:** The code that stamps and signs the bundle and lists its libraries moved out of the patches build script into `buildSrc/`. The release check that refuses a bundle older than its sources, and the push gate, both count that folder now.
+* **Tooling:** Building from source on Linux or macOS no longer stops at Android's resource compiler. The build checks every download against a reviewed hash, and only the Windows copy had one.
+* **Tooling:** Every push and pull request runs the unit tests and Android lint on GitHub. It never builds a release.
+* **Tooling:** Each settings page has its own source file now (`FeedPage`, `InterfacePage` and six more), and the rows they share sit in `SettingsRows`. One 2,300-line file held all of it before. The pages themselves are the same.
 * **Tooling:** The build runs on Morphe's 2.3.1 Gradle plugin. It keeps 2.3.0's Android Gradle Plugin 9.5.3 and Kotlin 2.4.21 and only lets its tasks run under Gradle's configuration cache. The new jar, module and marker pom checksums match the Gradle Plugin Portal's published ones.
 * **Tooling:** The release walk no longer waits for a quiet phone before it taps. It used to hold every tap, swipe and key while a call was live or the phone was ringing, so a phone with a work line couldn't take the walk.
 * **Tooling:** Each unit test run empties its temporary folder first. The test JVMs left unpacked class files there on every run (7,889 had piled up here), and Morphe's settings plugin walks that folder before every build, so builds took longer to start the more piled up.

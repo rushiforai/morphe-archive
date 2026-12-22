@@ -7,8 +7,9 @@
 package app.morphe.patches.pinterest.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.freeLocalsAt
@@ -83,7 +84,7 @@ internal data class DirectShare(
  * answer. Pinterest copies or shares that same link right after the call. Throws naming what is
  * missing, before any change, when the shape isn't there exactly once.
  */
-internal fun BytecodePatchContext.findPinInvite(): PinInvite {
+internal fun findPinInvite(): PinInvite {
     val loggers = classDefByStrings("invite_url").flatMap { owner ->
         val own = owner.methods.filter { it.isInviteLogger() }
         owner.methods.filter { caller -> "invite_url" in caller.strings() }.flatMap { caller ->
@@ -137,7 +138,7 @@ internal fun BytecodePatchContext.findPinInvite(): PinInvite {
  * start writes the intent, so the registers hold at the start what the logger gets afterwards.
  * Throws naming what is missing, before any change, unless that shape is there exactly once.
  */
-internal fun BytecodePatchContext.findDirectShare(): DirectShare {
+internal fun findDirectShare(): DirectShare {
     val found = classDefByStrings("invite_url").distinctBy { it.type }.flatMap { owner ->
         owner.methods.filter { "invite_url" in it.strings() }.flatMap { it.directShares() }
     }
@@ -193,7 +194,7 @@ private fun Method.directShares(): List<DirectShare> {
  * object's kind and id through two stubs that call the same getters as the log event. Checks both
  * places before it changes either.
  */
-internal fun BytecodePatchContext.insertPlainPinLinks(invite: PinInvite, share: DirectShare) {
+internal fun insertPlainPinLinks(invite: PinInvite, share: DirectShare) {
     if (invite.logger.sameAs(share.method)) {
         throw PatchException("$WHAT: the invite logger and the direct share are the same method")
     }
@@ -332,7 +333,7 @@ private fun Method.requireGetter(flow: ControlFlow, at: Int, register: Int, type
     return reference
 }
 
-private fun BytecodePatchContext.mutable(method: Method) = mutableClassDefBy(method.definingClass).methods.single {
+private fun mutable(method: Method) = mutableClassDefBy(method.definingClass).methods.single {
     it.name == method.name && it.returnType == method.returnType &&
         it.parameterTypes.map { type -> type.toString() } == method.parameterTypes.map { type -> type.toString() }
 }

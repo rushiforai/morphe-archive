@@ -1,3 +1,28 @@
+## [1.14.0](https://github.com/nibih/morphe-patches/compare/v1.13.0...v1.14.0) (2026-12-21)
+
+### ✨ New Features
+
+* add ReadEra patches and upgrade MovingLife companion ([c73eb3b](https://github.com/nibih/morphe-patches/commit/c73eb3be4d4ac1dc21c90fef56052034fe02b33b))
+
+## [Unreleased]
+
+### Clue
+- Added `283.0` (`3203`) compatibility target and verified Unlock Plus, Hide Promos, and tracker hook targets on the `283.0` APK.
+- Expanded tracker blocking with Firebase Analytics/AppMeasurement hooks (`setCurrentScreen`, `logEventInternal`, `setConditionalUserProperty`), verified on `282.0` and `283.0`.
+
+### MovingLife
+- Exact age calculation from full birth date instead of year only.
+- Health Connect batch sync now deduplicates each record type at the same timestamp independently; permission action uses Health Connect's permission contract with settings fallback.
+- Database bootstrap moved off the main thread with coalesced requests; widgets, companion UI, exporter, configurator, and coach dialog use the async path.
+- Widgets refresh after measurement, plan, profile, settings, and data changes.
+- Added **Body composition** widget with Body Fat, Lean Mass, Muscle, and BMR.
+- Trends period and metric are persisted; goal editor supports weight or body-fat focus with fat-based progress, weekly rate, calories, and ETA.
+
+### ReadEra
+- Added `26.12.04+2380` (latest Play release) and `26.11.06+2360` targets.
+- Ported **Full book descriptions**, **Page counter in long chapters**, and **Import log-named text files**.
+- Added experimental **Library series dividers**; adapter hooks verified on `2380`. Grouping reads stored EPUB series metadata (`calibre:series` and EPUB3 `belongs-to-collection`) from each book URI, with title markers only as fallback.
+
 ## [1.13.0](https://github.com/nibih/morphe-patches/compare/v1.12.0...v1.13.0) (2026-12-17)
 
 ### ✨ New Features

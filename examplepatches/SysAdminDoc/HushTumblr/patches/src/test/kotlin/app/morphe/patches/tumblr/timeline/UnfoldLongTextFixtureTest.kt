@@ -39,12 +39,12 @@ class UnfoldLongTextFixtureTest {
     /** The description's height runnable, which the patch reads to find the expanded flag. */
     private val heightRunnable = EXPANDABLE_TEXT.removeSuffix(";") + "\$c;"
 
-    private fun context(build: java.io.File) = PatchContexts.of(
-        ExtensionDex.classes() + FixtureDex.classes(
-            build,
-            setOf(POST_COMPOSER, POST_CARD_BINDER, EXPANDABLE_TEXT, heightRunnable, TV_CAPTION, NOTE_PREVIEW),
-        ).values,
-    )
+    private fun context(build: java.io.File) = PatchContexts.of(classes(build))
+
+    private fun classes(build: java.io.File) = ExtensionDex.classes() + FixtureDex.classes(
+        build,
+        setOf(POST_COMPOSER, POST_CARD_BINDER, EXPANDABLE_TEXT, heightRunnable, TV_CAPTION, NOTE_PREVIEW),
+    ).values
 
     /** The method's own steps, leaving out the ones at [added]. */
     private fun opcodes(method: Method, added: Set<Int> = emptySet()): List<Opcode> =
@@ -121,6 +121,19 @@ class UnfoldLongTextFixtureTest {
             assertEquals("${build.name}: the post row composer was edited before the refusal", cutSteps, opcodes(plan.authorCut.method))
             assertEquals("${build.name}: the blog description was edited before the refusal", descriptionSteps, opcodes(plan.description))
             assertFlags(context, 0)
+        }
+    }
+
+    @Test fun `a Tumblr TV card or reply preview that keeps itself past v15 refuses`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = classes(build)
+            val plan = PatchContexts.of(classes).resolveUnfoldLongText()
+            for (method in listOf(plan.caption, plan.note)) {
+                val refused = assertThrows(PatchException::class.java) {
+                    PatchContexts.of(PatchContexts.withMoreLocals(classes, method)).resolveUnfoldLongText()
+                }
+                assertTrue("${build.name}: ${refused.message}", refused.message!!.contains("past what the added call can name"))
+            }
         }
     }
 

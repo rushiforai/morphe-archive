@@ -296,6 +296,7 @@ internal fun renamedPathCollisions(
 internal val DARK_BACKGROUND_COLORS: Map<String, Set<String>> = linkedMapOf(
     "48.0.2" to setOf("a2a", "a2c", "a2d", "a2f", "a2n"),
     "48.1.3" to setOf("a2_", "a2b", "a2c", "a2e", "a2m"),
+    "48.3.2" to setOf("a2d", "a2f", "a2g", "a2i", "a2q"),
 )
 
 /** This build's background grays, or a refusal: a name carried over from another build is a guess. */
@@ -354,6 +355,7 @@ internal fun declaredVersions(): Set<String> =
 internal val SURFACE_STYLE_ITEMS: Map<String, Set<String>> = linkedMapOf(
     "48.0.2" to setOf("agv", "c7", "ail", "air", "ait", "c1", "agy", "agq", "agr", "ags", "agw", "agx", "aip", "ain"),
     "48.1.3" to setOf("agx", "c7", "ain", "ait", "aiv", "c1", "ah0", "ags", "agt", "agu", "agy", "agz", "air", "aip"),
+    "48.3.2" to setOf("aha", "ci", "aj1", "aj7", "aj9", "cc", "ahd", "ah6", "ah7", "ah8", "ahb", "ahc", "aj5", "aj3"),
 )
 
 /**
@@ -365,6 +367,7 @@ internal val SURFACE_STYLE_ITEMS: Map<String, Set<String>> = linkedMapOf(
 internal val RAISED_STYLE_ITEMS: Map<String, Set<String>> = linkedMapOf(
     "48.0.2" to setOf("aip"),
     "48.1.3" to setOf("air"),
+    "48.3.2" to setOf("aj5"),
 )
 
 internal const val RAISED_SURFACE_CEILING = 0x50

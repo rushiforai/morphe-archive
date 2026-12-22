@@ -186,6 +186,7 @@ private val mobileSpeedCamerasManifestPatch = resourcePatch {
                 "android.permission.WAKE_LOCK",
                 "android.permission.FOREGROUND_SERVICE",
                 "android.permission.FOREGROUND_SERVICE_LOCATION",
+                "android.permission.POST_NOTIFICATIONS",
             )) {
                 if (neededPerm !in existingPerms) {
                     val permEl = dom.createElement("uses-permission")
@@ -210,6 +211,56 @@ private val mobileSpeedCamerasManifestPatch = resourcePatch {
                 svcEl.setAttribute("android:exported", "false")
                 svcEl.setAttribute("android:foregroundServiceType", "location")
                 appEl.appendChild(svcEl)
+            }
+
+            // Ensure Android Auto notification capability is declared so MessagingStyle trap cards surface on head units.
+            var carDescRes: String? = null
+            val metaNodes = appEl.getElementsByTagName("meta-data")
+            for (i in 0 until metaNodes.length) {
+                val el = metaNodes.item(i) as? Element ?: continue
+                if (el.getAttribute("android:name") == "com.google.android.gms.car.application") {
+                    carDescRes = el.getAttribute("android:resource")
+                    break
+                }
+            }
+            if (carDescRes == null) {
+                val descFile = get("res/xml/ua_automotive_app_desc.xml")
+                descFile.parentFile?.mkdirs()
+                descFile.writeText(
+                    """<?xml version="1.0" encoding="utf-8"?>
+<automotiveApp>
+    <uses name="notification" />
+</automotiveApp>
+"""
+                )
+                val metaEl = dom.createElement("meta-data")
+                metaEl.setAttribute("android:name", "com.google.android.gms.car.application")
+                metaEl.setAttribute("android:resource", "@xml/ua_automotive_app_desc")
+                appEl.appendChild(metaEl)
+            } else if (carDescRes.startsWith("@xml/")) {
+                val xmlPath = "res/xml/${carDescRes.removePrefix("@xml/")}.xml"
+                val xmlFile = get(xmlPath)
+                if (xmlFile.isFile) {
+                    runCatching {
+                        document(xmlPath).use { carDom ->
+                            val root = carDom.documentElement ?: return@use
+                            val usesNodes = root.getElementsByTagName("uses")
+                            var hasNotif = false
+                            for (i in 0 until usesNodes.length) {
+                                val u = usesNodes.item(i) as? Element ?: continue
+                                if (u.getAttribute("name") == "notification") {
+                                    hasNotif = true
+                                    break
+                                }
+                            }
+                            if (!hasNotif) {
+                                val uEl = carDom.createElement("uses")
+                                uEl.setAttribute("name", "notification")
+                                root.appendChild(uEl)
+                            }
+                        }
+                    }
+                }
             }
         }
     }

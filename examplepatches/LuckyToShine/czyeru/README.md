@@ -35,17 +35,23 @@ Releases from `main` are stable. Releases from `dev` are pre-releases, with name
 
 <!-- The release workflow rewrites everything between PATCHES_SUMMARY_START and PATCHES_SUMMARY_END from patches-list.json. The full list is in PATCHES.md. -->
 <!-- PATCHES_SUMMARY_START -->
-> **[v1.15.0](https://github.com/LuckyToShine/czyeru/releases/tag/v1.15.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;206 patches total
+> **[v1.16.0](https://github.com/LuckyToShine/czyeru/releases/tag/v1.16.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;215 patches total
 
 | App | Patches | Supported versions |
 |-----|:-------:|--------------------|
 | 📦 Simple Time Tracker | 14 | 1.62, 1.60 |
-| 📦 TikTok | 172 | 48.1.3, 48.0.2 |
+| 📦 TikTok | 172 | 48.3.2, 48.1.3, 48.0.2 |
 | 📦 Conexión Lince UVM | 7 | 1.0.63 |
 | 📦 Sticker.ly | 1 | 3.43.0 |
 | 📦 The Battle Cats | 8 | 🧪&nbsp;15.7.0 |
+| 📦 Mercado Libre | 1 | 🧪&nbsp;10.391.1 |
+| 📦 Threads | 2 | 🧪&nbsp;382.0.0.51.85 |
+| 📦 Wattpad | 1 | 🧪&nbsp;11.28.1 |
+| 📦 Etar | 2 | 🧪&nbsp;1.0.59 |
 | 📦 Cinevi | 3 | 4.0.0 |
+| 📦 Loop Habit Tracker | 2 | 🧪&nbsp;2.3.2 |
 | 📦 Iris Gallery | 1 | 0.8.0 |
+| 🌐 Universal | 1 | Any |
 
 **[See every patch with its description and options](PATCHES.md)**
 <!-- PATCHES_SUMMARY_END -->

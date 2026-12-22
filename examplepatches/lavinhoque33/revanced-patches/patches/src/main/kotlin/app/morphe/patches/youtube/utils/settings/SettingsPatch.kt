@@ -67,7 +67,9 @@ import app.morphe.patches.shared.BOLD_ICONS_FEATURE_FLAG
 import app.morphe.patches.shared.boldIconsFeatureFlagMethodFingerprint
 import app.morphe.patches.shared.extension.Constants.EXTENSION_THEME_UTILS_CLASS_DESCRIPTOR
 import app.morphe.patches.shared.extension.Constants.EXTENSION_UTILS_CLASS_DESCRIPTOR
+import app.morphe.patches.shared.mainactivity.getMainActivityMethod
 import app.morphe.patches.shared.mainactivity.injectConstructorMethodCall
+import app.morphe.patches.shared.mainactivity.mainActivityMutableClass
 import app.morphe.patches.shared.misc.settings.YOUTUBE_SETTINGS_ENTRY_KEY
 import app.morphe.patches.shared.misc.settings.YOUTUBE_SETTINGS_SECTION_KEY
 import app.morphe.patches.shared.misc.settings.copyRuntimeStatusResources
@@ -317,9 +319,15 @@ internal val settingsBytecodePatch = bytecodePatch(
             GlobalConfigGroupFingerprint.instructionMatches.last().index,
             "invoke-static { }, $EXTENSION_INITIALIZATION_CLASS_DESCRIPTOR->onGlobalConfigUpdated()V"
         )
-        injectConstructorMethodCall(
-            EXTENSION_UTILS_CLASS_DESCRIPTOR,
-            "setActivity"
+        injectConstructorMethodCall(EXTENSION_UTILS_CLASS_DESCRIPTOR, "setActivity")
+
+        // Search can launch a second main activity. Returning to the first does not run its constructor again.
+        val foreground = mainActivityMutableClass.methods.firstOrNull {
+            it.name == "onResume" && it.parameterTypes.isEmpty()
+        } ?: getMainActivityMethod("onStart")
+        foreground.addInstruction(
+            0,
+            "invoke-static/range { p0 .. p0 }, $EXTENSION_UTILS_CLASS_DESCRIPTOR->setActivity(Landroid/app/Activity;)V"
         )
 
         // Modify the license activity and remove all existing layout code.

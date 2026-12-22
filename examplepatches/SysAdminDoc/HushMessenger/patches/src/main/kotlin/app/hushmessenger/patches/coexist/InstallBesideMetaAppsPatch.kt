@@ -11,6 +11,7 @@ import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -198,7 +199,8 @@ internal fun Document.renameSharedPermissions() {
 private val validatePermissionBytecode = patch(description = "Validate Messenger shared-permission bytecode") {
     execute {
         validateVersionCode(packageMetadata.versionCode)
-        checkedPermissionMethods()
+        // Only read here, so no class is copied for editing before the rename needs it.
+        checkedPermissionMethods { classDefBy(it).methods }
     }
 }
 
@@ -251,11 +253,12 @@ private fun MutableMethod.renameSharedNames(): Int {
     return sites.size
 }
 
-private fun checkedPermissionMethods(): List<MutableMethod> {
+/** The methods that load a shared name, checked against the tested build. [methodsOf] reads a class's methods. */
+private fun <M : Method> checkedPermissionMethods(methodsOf: (String) -> Iterable<M>): List<M> {
     val classes = dexNames.flatMap { classDefByStrings(it, StringComparisonType.EQUALS) }
         .filterNot { it.isExtension() }.map { it.type }.distinct()
     val methods = classes.flatMap { type ->
-        mutableClassDefBy(type).methods.filter { it.hasSharedName() }
+        methodsOf(type).filter { it.hasSharedName() }
     }
     val registers = mutableMapOf<String, Int>()
     val sites = methods.flatMap { method ->
@@ -271,7 +274,7 @@ private fun checkedPermissionMethods(): List<MutableMethod> {
 }
 
 private fun renameDexNames(): Int {
-    val methods = checkedPermissionMethods()
+    val methods = checkedPermissionMethods { mutableClassDefBy(it).methods }
     val renamed = methods.sumOf { it.renameSharedNames() }
     if (renamed != expectedDexSitesFor(packageMetadata.versionCode).size || methods.any { it.hasSharedName() }) {
         throw PatchException("$PATCH_NAME: not all permission loads were renamed")

@@ -6,6 +6,7 @@
  */
 package app.czyeru.extension.tiktok.download;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.content.ActivityNotFoundException;
@@ -177,6 +178,8 @@ final class SaveNotice {
                 Object global = getInstance.invoke(null);
                 Object value;
                 try {
+                    // Hidden API: when it is blocked, mViews below or the outer catch takes over.
+                    @SuppressLint("BlockedPrivateApi")
                     java.lang.reflect.Method getWindowViews = globalClass.getDeclaredMethod("getWindowViews");
                     getWindowViews.setAccessible(true);
                     value = getWindowViews.invoke(global);

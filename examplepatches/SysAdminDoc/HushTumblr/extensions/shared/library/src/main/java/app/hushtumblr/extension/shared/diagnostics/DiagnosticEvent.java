@@ -16,24 +16,24 @@
  */
 package app.hushtumblr.extension.shared.diagnostics;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.Locale;
-import java.util.TimeZone;
 
 public final class DiagnosticEvent {
     /**
-     * One formatter per thread, kept for the life of the thread.
-     *
-     * <p>{@link SimpleDateFormat} is not thread safe, so it cannot simply be a static, and
-     * building one per call was costing a formatter, a time zone lookup and a pattern parse on
-     * every logged line.
+     * The stamp every diagnostic line and report carries, in UTC. A java.time formatter is
+     * immutable, so one serves every thread: the SimpleDateFormat this replaced isn't thread safe,
+     * and needed a copy per thread kept for the life of the thread.
      */
-    private static final ThreadLocal<SimpleDateFormat> TIMESTAMP = ThreadLocal.withInitial(() -> {
-        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
-        format.setTimeZone(TimeZone.getTimeZone("UTC"));
-        return format;
-    });
+    private static final DateTimeFormatter TIMESTAMP =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).withZone(ZoneOffset.UTC);
+
+    /** [epochMillis] as the stamp a diagnostic line carries. */
+    public static String utc(long epochMillis) {
+        return TIMESTAMP.format(Instant.ofEpochMilli(epochMillis));
+    }
 
     public final DiagnosticCategory category;
     public final long timestamp;
@@ -45,8 +45,8 @@ public final class DiagnosticEvent {
     /**
      * The line this event reads as, built once.
      *
-     * <p>It was built on demand, and every build was a fresh {@link SimpleDateFormat}, a time
-     * zone lookup and a pattern parse. Demand is more than one: appending an event asks for its
+     * <p>It was built on demand, and every build was a fresh SimpleDateFormat, a time zone
+     * lookup and a pattern parse. Demand is more than one: appending an event asks for its
      * length, and evicting one asks again, which every event pays once the buffer is full. The
      * export, the crash snapshot and the clear and undo paths each ask again on top of that.
      * The eviction is the one that runs inside the buffer's lock, so it is paid by whichever
@@ -70,7 +70,7 @@ public final class DiagnosticEvent {
         this.source = source;
         this.level = level;
         this.message = message;
-        this.formatted = category.value + " | " + TIMESTAMP.get().format(new Date(timestamp))
+        this.formatted = category.value + " | " + utc(timestamp)
                 + " | " + thread + " | " + source + " | " + level + " | " + message;
     }
 

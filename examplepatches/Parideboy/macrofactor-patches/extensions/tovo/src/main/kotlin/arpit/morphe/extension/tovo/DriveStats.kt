@@ -114,7 +114,7 @@ object DriveStats {
     private fun appClass(name: String): Class<*> = Class.forName(name)
 
     private fun mergeStats(existing: Any, incoming: Any): Any {
-        val json = readField00("fi6", "h") ?: return incoming
+        val json = readField00("j17", "h") ?: return incoming
         val companion = appClass("com.worldexia.convoy.main.ServerStats")
             .getField("Companion").get(null) ?: return incoming
         val serializer = companion.javaClass.getMethod("serializer").invoke(companion) ?: return incoming

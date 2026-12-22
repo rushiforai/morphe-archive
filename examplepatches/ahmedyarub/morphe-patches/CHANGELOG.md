@@ -1,3 +1,29 @@
+## [1.39.0](https://github.com/ahmedyarub/morphe-patches/compare/v1.38.0...v1.39.0) (2026-12-21)
+
+### ✨ New Features
+
+* **Instagram:** Add Story replies with floating keyboard patch ([678ca23](https://github.com/ahmedyarub/morphe-patches/commit/678ca2313e058d2ef8f49d397feca522d2d9dbca))
+* **Instagram:** Support 460.0.0.45.74 ([b0cdb2d](https://github.com/ahmedyarub/morphe-patches/commit/b0cdb2d6de4461f559a0f4127a777c46ff7aeccc))
+
+## [1.39.0-dev.1](https://github.com/ahmedyarub/morphe-patches/compare/v1.38.0...v1.39.0-dev.1) (2026-12-21)
+
+### ✨ New Features
+
+* **Instagram:** Add Story replies with floating keyboard patch ([678ca23](https://github.com/ahmedyarub/morphe-patches/commit/678ca2313e058d2ef8f49d397feca522d2d9dbca))
+* **Instagram:** Support 460.0.0.45.74 ([b0cdb2d](https://github.com/ahmedyarub/morphe-patches/commit/b0cdb2d6de4461f559a0f4127a777c46ff7aeccc))
+
+## [1.38.0](https://github.com/ahmedyarub/morphe-patches/compare/v1.37.0...v1.38.0) (2026-12-21)
+
+### ✨ New Features
+
+* **X:** Support 12.53.0 ([5f8c6f2](https://github.com/ahmedyarub/morphe-patches/commit/5f8c6f27512382417f273a5ae8b3937c8818fcb5))
+
+## [1.38.0-dev.1](https://github.com/ahmedyarub/morphe-patches/compare/v1.37.0...v1.38.0-dev.1) (2026-12-21)
+
+### ✨ New Features
+
+* **X:** Support 12.53.0 ([5f8c6f2](https://github.com/ahmedyarub/morphe-patches/commit/5f8c6f27512382417f273a5ae8b3937c8818fcb5))
+
 ## [1.37.0](https://github.com/ahmedyarub/morphe-patches/compare/v1.36.0...v1.37.0) (2026-12-20)
 
 ### ✨ New Features

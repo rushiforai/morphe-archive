@@ -1,7 +1,7 @@
 {
   "created_at": "2026-12-20T11:29:00",
-  "description": "redditpatch 1.3.2 — RIF-style companion Morphe patch bundle for Reddit 2026.49.0, 2026.50.0 and 2026.51.0 (designed to stack alongside MorpheApp/morphe-patches).",
-  "download_url": "https://github.com/nullfieldloop/redditpatch/releases/download/v1.3.2/patches-1.3.2.mpp",
+  "description": "redditpatch 1.4.1 — RIF-style companion Morphe patch bundle for Reddit 2026.49.0, 2026.50.0 and 2026.51.0 (designed to stack alongside MorpheApp/morphe-patches).",
+  "download_url": "https://github.com/nullfieldloop/redditpatch/releases/download/v1.4.1/patches-1.4.1.mpp",
   "signature_download_url": "",
-  "version": "1.3.2"
+  "version": "1.4.1"
 }

@@ -11,6 +11,7 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -62,7 +63,7 @@ class FoldRelatedPinsFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val classes = read(build)
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
-            val stock = stockGate(classes, context.relatedPinsFoldTargets().gate)
+            val stock = stockGate(classes, context.asCurrent { relatedPinsFoldTargets() }.gate)
             assertTrue("${build.name}: both pin page presenters", presenters(classes).size >= 2)
             foldRelatedPinsPatch.execute(context)
             for (flag in listOf("foldRelatedPins", "relatedPinsFold")) assertEquals("${build.name}: $flag", 1, PinPageKit.flag(context, flag))
@@ -98,7 +99,7 @@ class FoldRelatedPinsFixtureTest {
     @Test
     fun `a missing presenter, module or status stub refuses with nothing changed`() {
         val classes = read(Fixtures.declaredBuilds().last())
-        val stock = stockGate(classes, PatchContexts.of(ExtensionDex.classes() + classes).relatedPinsFoldTargets().gate)
+        val stock = stockGate(classes, PatchContexts.of(ExtensionDex.classes() + classes).asCurrent { relatedPinsFoldTargets() }.gate)
         val presenterTypes = presenters(classes).map { it.type }.toSet()
         val inputs = linkedMapOf(
             "no presenter" to (ExtensionDex.classes() + classes.filter { it.type !in presenterTypes }),

@@ -165,6 +165,31 @@ public class ReadableTextTest {
     }
 
     @Test
+    public void aCountDrawnWhileTheSwitchIsOffDropsTheOnesFromBefore() throws Exception {
+        String before = count();
+        ReadableText.engagementCount(before);
+        Settings.FIX_HARD_TO_READ_TEXT.save(false);
+        ReadableText.engagementCount(count());
+        Settings.FIX_HARD_TO_READ_TEXT.save(true);
+        assertNull("the switch went off since it was drawn", ReadableText.countAutoSize(before, new Sizes(), FOURTEEN_SP));
+        String later = count();
+        ReadableText.engagementCount(later);
+        assertNotNull("a count drawn with the switch back on", ReadableText.countAutoSize(later, new Sizes(), FOURTEEN_SP));
+    }
+
+    @Test
+    public void countsDrawnOnAnotherThreadAreSeenByTheThreadThatDrawsTheText() throws Exception {
+        String[] drawn = new String[1];
+        Thread footer = new Thread(() -> {
+            drawn[0] = count();
+            ReadableText.engagementCount(drawn[0]);
+        });
+        footer.start();
+        footer.join(10_000);
+        assertNotNull(ReadableText.countAutoSize(drawn[0], new Sizes(), FOURTEEN_SP));
+    }
+
+    @Test
     public void withTheSwitchOffACountKeepsTumblrsWrapping() {
         String count = count();
         ReadableText.engagementCount(count);

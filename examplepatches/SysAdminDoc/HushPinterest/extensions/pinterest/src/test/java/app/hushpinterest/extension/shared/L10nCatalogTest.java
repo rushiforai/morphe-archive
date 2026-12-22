@@ -67,7 +67,7 @@ public class L10nCatalogTest {
             + "|makeText|show|setPositiveButton|setNegativeButton|setNeutralButton|setItems|setMessage|setDescription"
             + "|NotificationChannel|Builder|setClearAndUndoSummaries|say)\\s*\\(");
 
-    /** The settings fragment's row helpers, which put their text on the screen. Elsewhere info() is a log line. */
+    /** The row helpers in SettingsRows, which put their text on the screen. Elsewhere info() is a log line. */
     private static final Pattern ROW_HELPERS = Pattern.compile("\\b(?:toggle|info|category)\\s*\\(");
 
     private static final Pattern L10N_CALL = Pattern.compile("\\bL10n\\s*\\.\\s*(?:t|f|quantity)\\s*\\(");
@@ -77,16 +77,15 @@ public class L10nCatalogTest {
 
     @Test
     public void theGeneratedClassIsTheTables() throws IOException {
-        // Every other check reads L10nTranslations, which is generated. A table edited without
-        // running scripts/gen-l10n.py was invisible to all of them, and so was a generated file
-        // edited by hand.
+        // Every other check reads L10nTranslations, which the build writes from the tables. This one
+        // reads the tables itself, so a row lost on the way into the class shows here.
         List<String> problems = new ArrayList<>();
         for (String language : L10nTranslations.LANGUAGES) {
             Map<String, String> table = readTable(language);
             assertFalse(language + " has no rows", table.isEmpty());
             problems.addAll(differences(language, table, L10nTranslations.of(language)));
         }
-        assertEquals("run scripts/gen-l10n.py: " + problems, 0, problems.size());
+        assertEquals("the class isn't the tables: " + problems, 0, problems.size());
         assertEquals("a table on disk has no generated language",
                 tableFiles().stream().map(L10nCatalogTest::language).collect(Collectors.toCollection(TreeSet::new)),
                 new TreeSet<>(Arrays.asList(L10nTranslations.LANGUAGES)));
@@ -255,7 +254,7 @@ public class L10nCatalogTest {
             for (int index = l10n.start(); index <= close && index >= 0; index++) outside[index] = WRAPPED;
         }
         int calls = 0;
-        Matcher shows = (name.equals("HushPinterestPreferenceFragment.java")
+        Matcher shows = (text.contains("SettingsRows.")
                 ? Pattern.compile(SHOWS.pattern() + "|" + ROW_HELPERS.pattern()) : SHOWS).matcher(text);
         while (shows.find()) {
             if (kind[shows.start()] != CODE) continue;
@@ -292,7 +291,7 @@ public class L10nCatalogTest {
         return problems;
     }
 
-    /** One table, read the way scripts/gen-l10n.py reads it. */
+    /** One table, read the way the build reads it. */
     static Map<String, String> readTable(String language) throws IOException {
         for (File file : tableFiles()) {
             if (!language(file).equals(language)) continue;
@@ -335,7 +334,7 @@ public class L10nCatalogTest {
     /**
      * Characters that draw nothing without being control or format characters: Unicode's
      * Default_Ignorable fillers, joiners and selectors, and the blank braille cell. The same list
-     * scripts/gen-l10n.py refuses.
+     * the build refuses.
      */
     private static final int[][] INVISIBLE_RANGES = {
             {0x034F, 0x034F}, {0x115F, 0x1160}, {0x17B4, 0x17B5}, {0x180B, 0x180F}, {0x2800, 0x2800},
@@ -373,7 +372,6 @@ public class L10nCatalogTest {
             assertTrue("no sources at " + folder, folder.isDirectory());
             try (Stream<Path> walk = Files.walk(folder.toPath())) {
                 walk.filter(path -> path.toString().endsWith(".java"))
-                        .filter(path -> !path.getFileName().toString().equals("L10nTranslations.java"))
                         .sorted()
                         .forEach(files::add);
             }

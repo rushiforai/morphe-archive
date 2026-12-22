@@ -6,7 +6,11 @@ import { join } from "node:path";
 import { Analytics } from "./analytics.ts";
 import { AuditLog } from "./audit-log.ts";
 import { RejoinCancelled, RejoinGiveUp } from "./auto-rejoin.ts";
-import { Coordinator, pickOpening } from "./coordinator.ts";
+import {
+  Coordinator,
+  PendingPlayerRemovals,
+  pickOpening,
+} from "./coordinator.ts";
 import type { LyricsCatalog } from "./lyrics.ts";
 import type { SlackAppAdapter } from "./slack-app.ts";
 import {
@@ -291,6 +295,87 @@ function setup(
     unlikes,
   };
 }
+
+test("posting during a join creates one player and no session until start", async () => {
+  const { coordinator, posted, created, deleted, sessionChanges } = setup();
+  coordinator.autoJoined = true;
+  coordinator.postInitialPlayer();
+  await coordinator.postInitialPlayer();
+  expect(created).toHaveLength(0);
+  expect(sessionChanges).toHaveLength(0);
+  expect(JSON.stringify(posted[0])).toContain("auto_joined_");
+  await coordinator.start();
+  expect(created).toHaveLength(1);
+  expect(posted).toHaveLength(1);
+  await coordinator.discardInitialPlayer();
+  expect(deleted).toHaveLength(0);
+  await coordinator.endFromSlack();
+});
+
+test("a failed join removes even a player that arrives after the failure", async () => {
+  const { coordinator, created, deleted, ephemeralCalls } = setup();
+  const late = Promise.withResolvers<string>();
+  Reflect.get(coordinator, "slack").post = () => late.promise;
+  coordinator.postInitialPlayer();
+  const discard = coordinator.discardInitialPlayer("host");
+  expect(deleted).toHaveLength(0);
+  late.resolve("late");
+  await discard;
+  expect(deleted).toEqual([["channel", "late"]]);
+  expect(ephemeralCalls).toEqual([
+    ["channel", "host", expect.stringContaining("invite me again"), "1.0"],
+  ]);
+  expect(created).toHaveLength(0);
+});
+
+test("shutdown waits for a failed join's late post and deletion even if another deletion fails", async () => {
+  const removals = new PendingPlayerRemovals();
+  const { coordinator } = setup();
+  const posted = Promise.withResolvers<string>();
+  const deleting = Promise.withResolvers<void>();
+  const deleted = Promise.withResolvers<void>();
+  Reflect.get(coordinator, "slack").post = () => posted.promise;
+  Reflect.get(coordinator, "slack").delete = () => {
+    deleting.resolve();
+    return deleted.promise;
+  };
+  coordinator.postInitialPlayer();
+  const removal = removals.discard(coordinator);
+
+  const other = setup().coordinator;
+  await other.postInitialPlayer();
+  Reflect.get(other, "slack").delete = async () => {
+    throw new Error("delete failed");
+  };
+  const failed = removals.discard(other);
+  let drained = false;
+  const shutdown = removals.drain().then(() => (drained = true));
+  await expect(failed).rejects.toThrow("delete failed");
+  expect(drained).toBe(false);
+  posted.resolve("late");
+  await deleting.promise;
+  expect(drained).toBe(false);
+  deleted.resolve();
+  await shutdown;
+  expect(drained).toBe(true);
+  await removal;
+});
+
+test("an early Slack failure reaches startup without posting a second player", async () => {
+  const { coordinator, deleted, ephemeralCalls } = setup();
+  let attempts = 0;
+  Reflect.get(coordinator, "slack").post = async () => {
+    attempts++;
+    throw new Error("post failed");
+  };
+  coordinator.postInitialPlayer();
+  await Bun.sleep(0);
+  await expect(coordinator.start()).rejects.toThrow("post failed");
+  await coordinator.discardInitialPlayer("host");
+  expect(attempts).toBe(1);
+  expect(deleted).toHaveLength(0);
+  expect(ephemeralCalls).toHaveLength(0);
+});
 
 test("announces session lifecycle changes without waiting", async () => {
   const result = setup();
@@ -4420,6 +4505,37 @@ test("Last.fm login uses the desktop authorization dialog and saves the user con
   );
   await test.coordinator.endFromSlack();
   userStore.close();
+});
+
+test("player startup does not wait for an optional scrobbling prompt", async () => {
+  const store = new Store(":memory:");
+  store.setListenBrainzToken("host", "lb-token", "lb-user");
+  store.setListenBrainzEnabled("host", true);
+  store.setScrobblingMode("host", "ask");
+  const scrobbling = new ScrobbleDispatcher(store, {});
+  const { coordinator, sessionChanges } = setup(
+    undefined,
+    undefined,
+    undefined,
+    scrobbling,
+    store,
+  );
+  const sent = Promise.withResolvers<void>();
+  const delivered = Promise.withResolvers<void>();
+  Reflect.get(coordinator, "slack").ephemeral = async () => {
+    sent.resolve();
+    await delivered.promise;
+  };
+  const start = coordinator.start();
+  try {
+    await sent.promise;
+    expect(sessionChanges).toHaveLength(1);
+  } finally {
+    delivered.resolve();
+    await start;
+    await coordinator.endFromSlack();
+    store.close();
+  }
 });
 
 test("ask mode prompts configured users and the shared session toggle overrides it", async () => {

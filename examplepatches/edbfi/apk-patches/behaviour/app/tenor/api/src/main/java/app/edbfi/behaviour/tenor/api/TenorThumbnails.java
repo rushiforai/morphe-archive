@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.behaviour.tenor.api;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.UnsupportedEncodingException;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -16,7 +14,7 @@ import org.json.JSONObject;
 
 /**
  * The still to show for a Tenor link, which Sync loaded from its developer's image server. Tenor's oEmbed answers a
- * GIF page's link with a small still of it. Each edition supplies the HTTP transport.
+ * GIF page's link with a small still of it. The caller supplies the HTTP transport.
  */
 public final class TenorThumbnails {
     public static final String OEMBED = "https://tenor.com/oembed?url=";
@@ -55,7 +53,7 @@ public final class TenorThumbnails {
         /**
          * The reply, whatever its status; a redirect not followed is the reply. Throws IOException only when there is
          * none, such as a lost connection. A body over {@link #MAX_BODY_BYTES} is Tenor's answer, not a lost
-         * connection: {@link #read} throws another exception for it.
+         * connection, so it throws another exception for it, such as IllegalStateException.
          */
         Reply send(String method, String url, boolean followRedirects) throws IOException;
     }
@@ -77,7 +75,8 @@ public final class TenorThumbnails {
             page = TenorLinks.page(redirect(share, transport));
             if (page == null) throw new IllegalStateException("No Tenor GIF behind " + link);
         }
-        Reply reply = transport.send("GET", OEMBED + encode(page), true);
+        // Not followed: a redirect is Tenor's answer, and the transport checks only the host it is given.
+        Reply reply = transport.send("GET", OEMBED + encode(page), false);
         if (reply.status != 200) throw new IllegalStateException("Tenor answered " + reply.status + " for " + page);
         String image;
         try {
@@ -108,25 +107,6 @@ public final class TenorThumbnails {
             return URLEncoder.encode(page, "UTF-8");
         } catch (UnsupportedEncodingException error) {
             throw new AssertionError(error);
-        }
-    }
-
-    /**
-     * The whole body, for a transport. One over {@link #MAX_BODY_BYTES} is a refusal, not a lost connection, so it
-     * throws IllegalStateException, not IOException.
-     */
-    public static byte[] read(InputStream input) throws IOException {
-        try (InputStream stream = input) {
-            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-            byte[] chunk = new byte[8192];
-            int count;
-            while ((count = stream.read(chunk)) >= 0) {
-                if (buffer.size() + count > MAX_BODY_BYTES) {
-                    throw new IllegalStateException("Tenor's answer exceeded the size limit");
-                }
-                buffer.write(chunk, 0, count);
-            }
-            return buffer.toByteArray();
         }
     }
 }

@@ -17,20 +17,20 @@ final class PersonalListCapture {
     static boolean enabled(String op) {
         if ("SavedPostsFeedSdui".equals(op) || "SavedComments".equals(op)
                 || "UpdatePostSaveState".equals(op) || "UpdateCommentSaveState".equals(op)) {
-            return PersonalListOptions.enabled(PersonalLists.SAVED);
+            return PersonalListOptions.active(PersonalLists.SAVED);
         }
         String feedList = PersonalListPages.listForOperation(op);
-        if (feedList != null) return PersonalListOptions.enabled(feedList);
+        if (feedList != null) return PersonalListOptions.active(feedList);
         if ("UpdatePostVoteState".equals(op)) {
-            return PersonalListOptions.enabled(PersonalLists.UPVOTED)
-                    || PersonalListOptions.enabled(PersonalLists.DOWNVOTED);
+            return PersonalListOptions.active(PersonalLists.UPVOTED)
+                    || PersonalListOptions.active(PersonalLists.DOWNVOTED);
         }
-        if ("UpdatePostHideState".equals(op)) return PersonalListOptions.enabled(PersonalLists.HIDDEN);
-        if ("PostsByIds".equals(op)) return PersonalListOptions.enabled(PersonalLists.HISTORY);
+        if ("UpdatePostHideState".equals(op)) return PersonalListOptions.active(PersonalLists.HIDDEN);
+        if ("PostsByIds".equals(op)) return PersonalListOptions.active(PersonalLists.HISTORY);
         return ("AdaptivePDP".equals(op) || "AdaptivePDPFull".equals(op)
-                || "AdaptivePDPTruncated".equals(op)) && (PersonalListOptions.enabled(PersonalLists.HISTORY)
+                || "AdaptivePDPTruncated".equals(op)) && (PersonalListOptions.indexed(PersonalLists.HISTORY)
                 || PersonalListOptions.enabled(PersonalLists.ARCHIVED) && PersonalListOptions.enabled(PersonalLists.AUTO_SAVE)
-                && PersonalListOptions.enabled(PersonalLists.SAVED));
+                && PersonalListOptions.indexed(PersonalLists.SAVED));
     }
 
     private static boolean noErrors(JSONObject result) {
@@ -98,7 +98,11 @@ final class PersonalListCapture {
                 JSONObject connection = PersonalListPages.connectionOf(data, feedList);
                 List<ListRecord> rows = PersonalListPages.parseEdges(connection);
                 String after = vars.isNull("after") ? "" : vars.optString("after", "");
-                PersonalLists.store(owner, feedList, rows, !after.isEmpty());
+                if (PersonalListOptions.indexed(owner, feedList)) {
+                    PersonalLists.store(owner, feedList, rows, !after.isEmpty());
+                } else if (PersonalListOptions.active(owner, feedList)) {
+                    PersonalSessionStore.store(owner, feedList, rows, !after.isEmpty());
+                }
                 if (connection != null && connection.optJSONArray("edges") != null) {
                     PersonalListPages.current(feedList).observe(owner, after, connection, rows.size());
                 }
@@ -125,10 +129,14 @@ final class PersonalListCapture {
                         if (raw == null || !ThreadRecovery.allowed(raw) || !NsfwPolicy.visible(raw)) return;
                         ListRecord row = ListRecord.archived(raw);
                         if (row == null || !id.equals(row.id) || row.adult && !NsfwPolicy.allowed()) return;
-                        PersonalLists.archivedOpen(owner, row, revision);
-                        if (PersonalListOptions.enabled(PersonalLists.AUTO_SAVE) && PersonalListOptions.enabled(PersonalLists.SAVED))
+                        if (PersonalListOptions.indexed(owner, PersonalLists.HISTORY)) {
+                            PersonalLists.archivedOpen(owner, row, revision);
+                        }
+                        if (PersonalListOptions.enabled(PersonalLists.AUTO_SAVE)
+                                && PersonalListOptions.indexed(owner, PersonalLists.SAVED)) {
                             PersonalLists.store(owner, PersonalLists.SAVED, java.util.Collections.singletonList(row), false);
-                    } else {
+                        }
+                    } else if (PersonalListOptions.indexed(owner, PersonalLists.HISTORY)) {
                         ListRecord detail = ListRecord.history(post);
                         if (detail != null) PersonalLists.detail(owner, id, detail, revision);
                         PersonalLists.detail(owner, id, null, revision);
@@ -146,7 +154,11 @@ final class PersonalListCapture {
                     if (row != null) rows.add(row);
                 }
                 String after = vars.isNull("after") ? "" : vars.optString("after", "");
-                PersonalLists.store(owner, PersonalLists.SAVED, rows, !after.isEmpty());
+                if (PersonalListOptions.indexed(owner, PersonalLists.SAVED)) {
+                    PersonalLists.store(owner, PersonalLists.SAVED, rows, !after.isEmpty());
+                } else if (PersonalListOptions.active(owner, PersonalLists.SAVED)) {
+                    PersonalSessionStore.store(owner, PersonalLists.SAVED, rows, !after.isEmpty());
+                }
                 if (edges != null) {
                     SavedPages.current().observe(owner, comments, after, connection, rows.size());
                 }

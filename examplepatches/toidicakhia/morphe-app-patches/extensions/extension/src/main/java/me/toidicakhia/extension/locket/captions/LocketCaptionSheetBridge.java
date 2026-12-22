@@ -43,6 +43,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.extra.LocketExtraEntry;
 import me.toidicakhia.extension.locket.spoof.LocketSpoofDialogs;
@@ -189,7 +190,7 @@ public final class LocketCaptionSheetBridge {
                         buildNativeShortcutItem(
                                 captionFactory,
                                 ID_CUSTOM_CAPTIONS,
-                                "Custom Captions",
+                                LocketStrings.t("locket.custom_captions"),
                                 "\u2728",
                                 bgColors,
                                 SHORTCUT_TEXT_GOLD));
@@ -200,7 +201,7 @@ public final class LocketCaptionSheetBridge {
                         buildNativeShortcutItem(
                                 captionFactory,
                                 ID_SPOOF_LOCATION,
-                                "Location Spoofer",
+                                LocketStrings.t("locket.location_spoofer"),
                                 "\uD83D\uDCCD",
                                 bgColors,
                                 SHORTCUT_TEXT_WHITE));
@@ -211,7 +212,7 @@ public final class LocketCaptionSheetBridge {
                         buildNativeShortcutItem(
                                 captionFactory,
                                 ID_SPOOF_STREAK,
-                                "Streak Spoofer",
+                                LocketStrings.t("locket.streak_spoofer"),
                                 "\uD83D\uDD25",
                                 bgColors,
                                 SHORTCUT_TEXT_WHITE));
@@ -222,7 +223,7 @@ public final class LocketCaptionSheetBridge {
                         buildNativeShortcutItem(
                                 captionFactory,
                                 ID_SPOOF_TIME,
-                                "Time Spoofer",
+                                LocketStrings.t("locket.time_spoofer"),
                                 "\u23F0",
                                 bgColors,
                                 SHORTCUT_TEXT_WHITE));

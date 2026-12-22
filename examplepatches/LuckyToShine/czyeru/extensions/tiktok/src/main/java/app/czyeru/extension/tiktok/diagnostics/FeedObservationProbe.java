@@ -131,7 +131,7 @@ public final class FeedObservationProbe {
         synchronized boolean enter(){if(!active)return false;operations++;return true;}
         synchronized void leave(){if(--operations==0 && !active)worker.shutdown();}
         long stopped;
-        void count(String key){health.computeIfAbsent(key,k->new AtomicLong()).incrementAndGet();}
+        void count(String key){AtomicLong c=health.get(key);if(c==null){AtomicLong n=new AtomicLong();c=health.putIfAbsent(key,n);if(c==null)c=n;}c.incrementAndGet();}
         void record(String hook,String stage,Object owner,Object list) {
             if(!enter())return;
             try {
@@ -168,7 +168,7 @@ public final class FeedObservationProbe {
                 long elapsed=System.nanoTime()-begin;nanos.addAndGet(elapsed);
                 String bucket=elapsed<=1_000_000L?"LE_1MS":elapsed<=4_000_000L?"LE_4MS":elapsed<=8_000_000L?"LE_8MS":elapsed<=12_000_000L?"LE_12MS":"GT_12MS";
                 count("inspectionTime."+hook+"."+(Looper.myLooper()==Looper.getMainLooper()?"MAIN.":"BACKGROUND.")+bucket);
-                maxNs.accumulateAndGet(elapsed,Math::max);reading.set(false);
+                for(long m=maxNs.get();elapsed>m && !maxNs.compareAndSet(m,elapsed);m=maxNs.get());reading.set(false);
             }
             return null;
         }
@@ -202,7 +202,7 @@ public final class FeedObservationProbe {
                 .append("\nconsistency=BEST_EFFORT partialCapturesRetainCompletedFields=true gapsAreCountersNoItemDataCaptured")
                 .append("\ncaptureAttempts=").append(observed).append(" gapCount=").append(dropped)
                 .append(" captureTotalNs=").append(nanos).append(" captureMaxNs=").append(maxNs).append('\n');
-            new TreeMap<>(health).forEach((k,v)->h.append(k).append('=').append(v).append('\n'));
+            for(Map.Entry<String,AtomicLong> e:new TreeMap<>(health).entrySet())h.append(e.getKey()).append('=').append(e.getValue()).append('\n');
             out.write(h.toString().getBytes(StandardCharsets.UTF_8));ring.export(out);
         }
     }

@@ -10,18 +10,23 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatch
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.tumblr.lookup.instructionList
 import app.morphe.patches.tumblr.lookup.methodRef
+import app.morphe.patches.tumblr.lookup.stringRef
 import app.morphe.patches.tumblr.lookup.strings
 import app.morphe.patches.tumblr.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.tumblr.misc.extension.SETTINGS_STATUS
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.experimental.categories.Category
@@ -109,6 +114,22 @@ class TimelineCardsFixtureTest {
             assertEquals("${build.name}: the adapters that read a Timeline",
                 TIMELINE_FEEDS + SEARCH_ADAPTER + OTHER_TIMELINE_READERS,
                 found.filter { it.readsATimeline() }.map { it.definingClass }.toSet())
+        }
+    }
+
+    @Test
+    fun `a carousel call past the next key isn't taken for the items getter`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val context = PatchContexts.of(ExtensionDex.classes() + FixtureDex.classes(build, setOf(CAROUSEL, CAROUSEL_ADAPTER)).values)
+            val toJson = context.mutableClassDefBy(CAROUSEL_ADAPTER).methods.single { it.name == "toJson" && it.parameterTypes.size == 2 }
+            val steps = toJson.instructionList()
+            val key = steps.indexOfFirst { it.stringRef() == CAROUSEL_ITEMS_KEY }
+            val call = (key + 1 until steps.size).first {
+                steps[it].opcode == Opcode.INVOKE_VIRTUAL && steps[it].methodRef()?.definingClass == CAROUSEL
+            }
+            // Another key written between the items key and the getter's call: that call is the other key's value.
+            toJson.addInstructions(call, "const-string v${(steps[key] as OneRegisterInstruction).registerA}, \"next\"")
+            assertThrows(build.name, PatchException::class.java) { context.resolveCarouselItems() }
         }
     }
 

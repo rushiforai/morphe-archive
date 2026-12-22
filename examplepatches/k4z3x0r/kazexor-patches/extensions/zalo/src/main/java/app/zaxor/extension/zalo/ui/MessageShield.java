@@ -83,19 +83,19 @@ public final class MessageShield {
     }
 
     public static boolean isInboxShieldEnabled(Context context) {
-        return isEnabled(context) && ZaxorPrefs.bool(context, ZaxorPrefs.MESSAGE_SHIELD_INBOX, true);
+        return isEnabled(context) && ZaxorPrefs.bool(context, ZaxorPrefs.MESSAGE_SHIELD_INBOX, false);
     }
 
     public static boolean isChatShieldEnabled(Context context) {
-        return isEnabled(context) && ZaxorPrefs.bool(context, ZaxorPrefs.MESSAGE_SHIELD_CHAT, true);
+        return isEnabled(context) && ZaxorPrefs.bool(context, ZaxorPrefs.MESSAGE_SHIELD_CHAT, false);
     }
 
     public static boolean isFabEnabled(Context context) {
-        return isEnabled(context) && ZaxorPrefs.bool(context, ZaxorPrefs.MESSAGE_SHIELD_FAB, true);
+        return isEnabled(context) && ZaxorPrefs.bool(context, ZaxorPrefs.MESSAGE_SHIELD_FAB, false);
     }
 
     public static boolean isChatHeaderToggleEnabled(Context context) {
-        return isEnabled(context) && ZaxorPrefs.bool(context, ZaxorPrefs.MESSAGE_SHIELD_CHAT_HEADER, true);
+        return isEnabled(context) && ZaxorPrefs.bool(context, ZaxorPrefs.MESSAGE_SHIELD_CHAT_HEADER, false);
     }
 
     public static int normalizeBlurDp(int dp) {
@@ -324,17 +324,17 @@ public final class MessageShield {
             ensureResumeTracker(context);
             boolean master = isEnabled(context);
             boolean scopeEnabled = host.scope == SCOPE_INBOX
-                ? ZaxorPrefs.bool(context, ZaxorPrefs.MESSAGE_SHIELD_INBOX, true)
-                : ZaxorPrefs.bool(context, ZaxorPrefs.MESSAGE_SHIELD_CHAT, true);
+                ? ZaxorPrefs.bool(context, ZaxorPrefs.MESSAGE_SHIELD_INBOX, false)
+                : ZaxorPrefs.bool(context, ZaxorPrefs.MESSAGE_SHIELD_CHAT, false);
             boolean blur = shouldBlurScope(master, scopeEnabled, shieldActive);
             boolean chatHeaderMounted = false;
             if (host.scope == SCOPE_CHAT) {
                 boolean wantHeader = shouldShowChatHeaderToggle(master, scopeEnabled,
-                    ZaxorPrefs.bool(context, ZaxorPrefs.MESSAGE_SHIELD_CHAT_HEADER, true));
+                    ZaxorPrefs.bool(context, ZaxorPrefs.MESSAGE_SHIELD_CHAT_HEADER, false));
                 chatHeaderMounted = syncChatHeaderToggle(host, root, context, wantHeader);
             }
             boolean showFab = shouldShowFloatingFab(master, scopeEnabled,
-                ZaxorPrefs.bool(context, ZaxorPrefs.MESSAGE_SHIELD_FAB, true), host.scope, chatHeaderMounted);
+                ZaxorPrefs.bool(context, ZaxorPrefs.MESSAGE_SHIELD_FAB, false), host.scope, chatHeaderMounted);
 
             // Lazily allocate overlay views only once Message Shield is actually enabled, avoiding
             // unnecessary view hierarchy overhead while opt-in Message Shield stays OFF.
@@ -577,9 +577,9 @@ public final class MessageShield {
             Context context = container.getContext();
             if (context == null) return;
             boolean master = isEnabled(context);
-            boolean chatScope = ZaxorPrefs.bool(context, ZaxorPrefs.MESSAGE_SHIELD_CHAT, true);
+            boolean chatScope = ZaxorPrefs.bool(context, ZaxorPrefs.MESSAGE_SHIELD_CHAT, false);
             boolean wantHeader = shouldShowChatHeaderToggle(master, chatScope,
-                ZaxorPrefs.bool(context, ZaxorPrefs.MESSAGE_SHIELD_CHAT_HEADER, true));
+                ZaxorPrefs.bool(context, ZaxorPrefs.MESSAGE_SHIELD_CHAT_HEADER, false));
             View existing = findDirectChildByTag(container, CHAT_HEADER_TAG);
             if (!wantHeader) {
                 if (existing != null) {

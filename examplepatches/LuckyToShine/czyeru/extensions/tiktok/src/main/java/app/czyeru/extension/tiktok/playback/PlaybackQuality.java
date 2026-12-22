@@ -8,6 +8,7 @@
  */
 package app.czyeru.extension.tiktok.playback;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.net.ConnectivityManager;
 import android.os.SystemClock;
@@ -187,6 +188,7 @@ public final class PlaybackQuality {
         return offered;
     }
 
+    @SuppressLint("MissingPermission") // TikTok declares ACCESS_NETWORK_STATE.
     private static boolean isMetered() {
         long now = SystemClock.elapsedRealtime();
         MeteredState cached = meteredState;

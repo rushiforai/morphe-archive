@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="section_home">Ana sayfa</string>
+    <string name="section_ads">Reklamlar</string>
+    <string name="section_menus">Menüler</string>
+    <string name="section_other">Diğer</string>
+    <string name="section_widget">Widget</string>
+    <string name="section_privacy">Gizlilik</string>
+    <string name="section_appearance">Görünüm</string>
+
+    <string name="wheel_on_home">Hediye Çarkı</string>
+    <string name="wheel_on_home_summary">Faturanın yanında Hediye Çarkı kartını gösterir.</string>
+    <string name="wheel_ready">Çevirmeye hazır</string>
+    <string name="wheel_claimed">Hediye alındı</string>
+    <string name="block_trackers">Takipçileri engelle</string>
+    <string name="block_trackers_summary">Analiz, reklam takibi ve oturum kaydını durdurur. Bildirimler çalışmaya devam eder.</string>
+    <string name="widget_internet">İnternet</string>
+    <string name="widget_internet_summary">İnternetinden kalanı gösterir.</string>
+    <string name="widget_minutes">Dakika</string>
+    <string name="widget_minutes_summary">Dakikalarından kalanı gösterir.</string>
+    <string name="widget_sms">SMS</string>
+    <string name="widget_sms_summary">SMS hakkından kalanı gösterir.</string>
+    <string name="widget_add_ons">Ek paketler</string>
+    <string name="widget_add_ons_summary">Yukarıdaki türlerin ek paketlerini de gösterir.</string>
+    <string name="usage_on_home">Kalan kullanımlar</string>
+    <string name="usage_on_home_summary">Tarifeni ve ek paketlerini ana sayfada gösterir.</string>
+    <string name="used_amounts">Kullanılan miktarlar</string>
+    <string name="used_amounts_summary">Ne kadar internet, dakika ve SMS kullandığını gösterir.</string>
+    <string name="usage_colors">Kullanım renkleri</string>
+    <string name="usage_colors_summary">Kullanım çubuklarını kullandıkça yeşilden kırmızıya boyar.</string>
+    <string name="hide_home_promotions">Kampanyaları gizle</string>
+    <string name="hide_home_promotions_summary">Teklifleri, hikayeleri, ürünleri ve kampanyaları gizler.</string>
+    <string name="hide_categories">Kategorileri gizle</string>
+    <string name="hide_categories_summary">Pay, Happy, Premium gibi kutucukları gizler.</string>
+
+    <string name="disable_popups">Açılır pencereleri engelle</string>
+    <string name="disable_popups_summary">Kampanya pencerelerini ve puan verme isteğini engeller.</string>
+    <string name="hide_account_promotions">Hesabım reklamlarını gizle</string>
+    <string name="hide_account_promotions_summary">Yanımda Premium ve Puanlar Yanımda kutucuklarını gizler.</string>
+    <string name="hide_tariff_banners">Tarife reklamlarını gizle</string>
+    <string name="hide_tariff_banners_summary">Tarifem ve Taahhüt sayfalarındaki reklamları gizler.</string>
+    <string name="hide_usage_banner">Kullanım reklamını gizle</string>
+    <string name="hide_usage_banner_summary">Kalan Kullanımlarım sayfasındaki reklamı gizler.</string>
+
+    <string name="hide_advantages">Avantajlar sekmesini gizle</string>
+    <string name="hide_advantages_summary">Alt menüdeki Avantajlar sekmesini gizler.</string>
+    <string name="hide_digital_services">Dijital servisleri gizle</string>
+    <string name="hide_digital_services_summary">Tarife menüsündeki Dijital servisler girişini gizler.</string>
+    <string name="clean_shortcuts">Kısayolları sadeleştir</string>
+    <string name="clean_shortcuts_summary">Uygulama simgesine basılı tutunca çıkan Eğlence ve Bana ne var? kısayollarını kaldırır.</string>
+
+    <string name="hide_tobi">TOBi\'yi gizle</string>
+    <string name="hide_tobi_summary">TOBi düğmesini, simgesini ve konuşma balonunu gizler.</string>
+    <string name="tariff_notifications">Sadece tarife bildirimleri</string>
+    <string name="tariff_notifications_summary">Tarife ve paketler dışındaki bildirimleri gizler.</string>
+    <string name="skip_happy_animation">Happy animasyonunu atla</string>
+    <string name="skip_happy_animation_summary">Vodafone Happy ve Hediye Çarkı açılış animasyonunu atlar.</string>
+
+    <string name="dark_mode">Koyu mod</string>
+    <string name="dark_mode_system">Telefonla aynı</string>
+    <string name="dark_mode_light">Her zaman açık renk</string>
+    <string name="dark_mode_dark">Her zaman koyu renk</string>
+</resources>

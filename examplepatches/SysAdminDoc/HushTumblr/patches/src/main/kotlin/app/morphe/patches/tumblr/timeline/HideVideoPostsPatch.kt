@@ -27,7 +27,7 @@ val hideVideoPostsPatch = bytecodePatch(
     default = true,
 ) {
     category("Feed")
-    dependsOn(settingsPatch, tumblrExtensionPatch, timelineListHookPatch, postBridgePatch)
+    dependsOn(settingsPatch, tumblrExtensionPatch, timelineListHookPatch, postBridgePatch, postStateBridgePatch)
     compatibleWith(*AppCompatibilities.tumblr())
 
     execute {

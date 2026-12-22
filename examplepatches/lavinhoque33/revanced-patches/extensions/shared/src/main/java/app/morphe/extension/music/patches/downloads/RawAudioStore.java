@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import app.morphe.extension.music.patches.lyrics.DownloadLyricsSync;
 import app.morphe.extension.shared.innertube.PlayerResponseOuterClass.Format;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.Utils;
@@ -71,6 +72,7 @@ final class RawAudioStore {
             long copyIdsReadAt = System.currentTimeMillis();
             OfflineCopyStore.retainOnly(copyIds, copyIdsReadAt);
             VideoCopyStore.retainOnly(copyIds, copyIdsReadAt);
+            DownloadLyricsSync.retainOnly(copyIds, copyIdsReadAt);
             StreamSwapSources.invalidateMissing();
             DownloadedMarkers.rescanStreamCopies();
         } catch (Exception ex) {
@@ -143,6 +145,7 @@ final class RawAudioStore {
         OfflineCopyStore.delete(videoId);
         VideoCopyStore.deleteForSong(videoId);
         DownloadedMarkers.onStreamCopyRemoved(videoId);
+        DownloadLyricsSync.onCopyRemoved(videoId);
     }
 
     /**
@@ -156,6 +159,7 @@ final class RawAudioStore {
             OfflineCopyStore.delete(videoId);
             VideoCopyStore.deleteForSong(videoId);
             DownloadedMarkers.onStreamCopyRemoved(videoId);
+            DownloadLyricsSync.onCopyRemoved(videoId);
         }
     }
 
@@ -182,6 +186,7 @@ final class RawAudioStore {
         OfflineCopyStore.clearAll();
         VideoCopyStore.clearAll();
         DownloadedMarkers.onStreamCopiesCleared();
+        DownloadLyricsSync.clearDownloaded();
         return count;
     }
 }

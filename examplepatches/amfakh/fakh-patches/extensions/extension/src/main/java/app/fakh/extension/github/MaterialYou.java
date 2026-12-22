@@ -425,7 +425,6 @@ public final class MaterialYou {
      */
     public static Context wrap(Context base) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return base;
-        if (startedDark == null) startedDark = app.fakh.extension.shared.MaterialYou.night(base);
         watchActivities(base);
         int layout = base.getResources().getConfiguration().screenLayout;
         Configuration override = new Configuration();
@@ -436,7 +435,7 @@ public final class MaterialYou {
                 | (isMaterialYou(app.fakh.extension.shared.MaterialYou.night(base))
                         ? Configuration.SCREENLAYOUT_ROUND_YES : Configuration.SCREENLAYOUT_ROUND_NO);
         Context wrapped = base.createConfigurationContext(override);
-        AppTheme.install(wrapped);
+        AppTheme.install(wrapped, isAmoled(base));
         return wrapped;
     }
 
@@ -505,7 +504,7 @@ public final class MaterialYou {
     /** The Black setting each activity was created with. */
     private static final Map<Activity, Boolean> CREATED_BLACK = new WeakHashMap<>();
     private static boolean watching;
-    /** Whether the system was in dark mode when the process started, or null before the first activity. */
+    /** Whether the first screen of the process showed in dark mode, or null before it resumed. */
     private static Boolean startedDark;
     /** Whether a change waits for a restart, which ends this process and with it the flag. */
     private static boolean restartPending;
@@ -529,7 +528,9 @@ public final class MaterialYou {
                 // A recreated screen gets the system's white scrim behind the three-button navigation bar, which a
                 // cold start does not have; the page's own background shows there instead.
                 activity.getWindow().setNavigationBarContrastEnforced(false);
-                // The palettes were built for the mode the process started in; the other mode needs a restart.
+                // The palettes were built for the mode the process started in; the other mode needs a restart. The
+                // screen's mode counts, since the app's Theme setting can differ from the phone's mode.
+                if (startedDark == null) startedDark = app.fakh.extension.shared.MaterialYou.night(activity);
                 if (startedDark != null && startedDark != app.fakh.extension.shared.MaterialYou.night(activity)
                         && !CodeThemes.choice(false).equals(CodeThemes.choice(true))) {
                     restartPending = true;

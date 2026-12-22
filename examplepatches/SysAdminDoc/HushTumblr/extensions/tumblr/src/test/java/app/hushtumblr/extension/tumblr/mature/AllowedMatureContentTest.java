@@ -410,6 +410,37 @@ public class AllowedMatureContentTest {
         assertTrue(AllowedMatureContent.cover(true));
     }
 
+    @Test public void theSignedInAccountStaysEligibleThroughALongSessionOfParsedGates() {
+        enabledAdult();
+        List<Object> parsed = new ArrayList<>();
+        for (int i = 0; i < 300; i++) { parsed.add(gate(i % 2 == 0, 0)); parsed.add(permission(true, true)); }
+        assertTrue(AllowedMatureContent.cover(true));
+        assertEquals(1, tickets.size());
+        HushMaturePermission value = permission(true, true);
+        for (int i = 0; i < 300; i++) parsed.add(permission(true, true));
+        AllowedMatureContent.received(last(), response(200, value));
+        assertFalse(AllowedMatureContent.cover(true));
+        assertEquals(600 + 300, parsed.size());
+    }
+
+    @Test public void anAccountSwitchDropsTheAnswerAtOnceAndTheServiceAsksAgainForTheNewAccount() {
+        HushMatureService service = tickets::add;
+        AllowedMatureContent.service(service);
+        enabledAdult();
+        assertTrue(AllowedMatureContent.cover(true));
+        AllowedMatureContent.received(last(), response(200, permission(true, true)));
+        assertFalse(AllowedMatureContent.cover(true));
+        assertTrue(AllowedMatureContent.answerHeldForTests());
+        adult("account-b");
+        assertFalse(AllowedMatureContent.answerHeldForTests());
+        AllowedMatureContent.service(service);
+        assertEquals(2, tickets.size());
+
+        assertTrue(AllowedMatureContent.answerHeldForTests());
+        RootPostMutes.logout();
+        assertFalse(AllowedMatureContent.answerHeldForTests());
+    }
+
     private void enabledAdult() { Settings.REVEAL_ALLOWED_MATURE_CONTENT.save(true); adult("account-a"); }
     private void adult(String key) { MatureAccountsForTests.commit(new Account(key, 25, true, gate(false, 0))); }
     private Object last() { return tickets.get(tickets.size() - 1); }

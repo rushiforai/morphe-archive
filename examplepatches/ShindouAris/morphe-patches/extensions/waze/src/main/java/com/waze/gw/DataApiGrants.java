@@ -21,6 +21,9 @@ final class DataApiGrants {
     private static final String PREFS = "waze_hud_gw";
     private static final String KEY = "api_grants";
 
+    // Keep existing read grants intact. Only explicit combined consent creates this entry.
+    private static final String CONTROL = "api_background_grants";
+
     private DataApiGrants() { }
 
     static boolean isGranted(Context context, String pkg) {
@@ -36,18 +39,41 @@ final class DataApiGrants {
         return false;
     }
 
-    static void grant(Context context, String pkg) {
-        String entry = entry(context, pkg);
-        if (entry == null) return;
-        Set<String> next = new HashSet<String>(grants(context));
-        next.add(entry);
-        prefs(context).edit().putStringSet(KEY, next).apply();
+    static boolean canControl(Context context, String pkg) {
+        String key = entry(context, pkg);
+        return key != null && grants(context).contains(key)
+                && prefs(context).getStringSet(CONTROL, java.util.Collections.emptySet()).contains(key);
     }
 
-    static void revoke(Context context, String pkg) {
-        Set<String> next = new HashSet<String>();
-        for (String entry : grants(context)) if (!entry.startsWith(pkg + "|")) next.add(entry);
-        prefs(context).edit().putStringSet(KEY, next).apply();
+    static boolean canControlUid(Context context, int uid) {
+        String[] packages = context.getPackageManager().getPackagesForUid(uid);
+        // A shared UID cannot identify which package is issuing control commands.
+        return packages != null && packages.length == 1 && canControl(context, packages[0]);
+    }
+
+    static synchronized boolean grant(Context context, String pkg, boolean control) {
+        String key = entry(context, pkg);
+        if (key == null) return false;
+        Set<String> read = new HashSet<>(grants(context));
+        read.add(key);
+        SharedPreferences.Editor edit = prefs(context).edit().putStringSet(KEY, read);
+        if (control) {
+            Set<String> allowed = new HashSet<>(prefs(context).getStringSet(CONTROL, java.util.Collections.emptySet()));
+            allowed.add(key);
+            edit.putStringSet(CONTROL, allowed);
+        }
+        edit.apply();
+        return true;
+    }
+
+    static synchronized void revoke(Context context, String pkg) {
+        SharedPreferences.Editor edit = prefs(context).edit();
+        for (String key : new String[]{KEY, CONTROL}) {
+            Set<String> next = new HashSet<>(prefs(context).getStringSet(key, java.util.Collections.emptySet()));
+            next.removeIf(entry -> entry.startsWith(pkg + "|"));
+            edit.putStringSet(key, next);
+        }
+        edit.apply();
     }
 
     /** Granted package names, for the settings list. */

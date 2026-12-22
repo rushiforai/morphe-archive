@@ -1,10 +1,11 @@
 package me.toidicakhia.patches.locket.privacy
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.AccessFlags
 import me.toidicakhia.patches.locket.*
@@ -31,7 +32,7 @@ private const val SPOOFS = "Lme/toidicakhia/extension/locket/spoof/LocketSpoofs;
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 @Suppress("unused")
-val locketLocationSpoofPatch = bytecodePatch(
+val locketLocationSpoofPatch = patch(
     name = "Spoof location (weather)",
     description = "Reports custom coordinates to the weather/location overlays, so weather " +
         "and place names show for the spoofed location. Set coordinates in Locket Extra.",

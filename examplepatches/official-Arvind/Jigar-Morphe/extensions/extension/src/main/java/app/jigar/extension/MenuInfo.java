@@ -154,6 +154,13 @@ public final class MenuInfo {
             rows.add(new String[]{"Bundle Stockfish 19 (Chess)", flag(flags, "app.jigar.menu.chessstockfish19")});
         } else if (pkg.startsWith("com.cricbuzz")) {
             rows.add(new String[]{"Hide ads (Cricbuzz)", flag(flags, "app.jigar.menu.hideads")});
+        } else if (pkg.startsWith("com.google.android.googlequicksearchbox")) {
+            rows.add(new String[]{"Unlock Gemini web features", flag(flags, "app.jigar.menu.geminiweb")});
+            rows.add(new String[]{"Unlock all-region features (Gemini)", flag(flags, "app.jigar.menu.geminiregion")});
+            rows.add(new String[]{"Unlock media generation tools (Gemini)", flag(flags, "app.jigar.menu.geminimedia")});
+            rows.add(new String[]{"Unlock mode picker (Gemini)", flag(flags, "app.jigar.menu.geminimodepicker")});
+            rows.add(new String[]{"Hide disclaimers and upsells (Gemini)", flag(flags, "app.jigar.menu.geminiclean")});
+            rows.add(new String[]{"Native Jigar Morphe settings (Gemini)", flag(flags, "app.jigar.menu.geminisettings")});
         } else if (pkg.startsWith("com.google.android.apps.photos")) {
             rows.add(new String[]{"Unlimited backup (Pixel XL)", flag(flags, "app.jigar.menu.pixelspoof")});
             rows.add(new String[]{"Only real camera photos count as Camera", flag(flags, "app.jigar.menu.dcimcamera")});

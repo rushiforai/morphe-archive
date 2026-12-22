@@ -2,17 +2,24 @@ package app.morphe.extension.pinedrama.feedfilter;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.preference.PreferenceActivity;
+import android.preference.PreferenceScreen;
 import android.view.View;
 import android.widget.FrameLayout;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.pinedrama.settings.Settings;
+import app.morphe.extension.pinedrama.settings.SettingsStatus;
+import app.morphe.extension.pinedrama.settings.preference.categories.FeedFilterPreferenceCategory;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
@@ -108,5 +115,27 @@ public class TakoAskBarTest {
         Settings.HIDE_TAKO_AI.save(false);
         assertFalse("the Tako bridge was refused with the switch off",
                 TakoAiFilter.shouldHideBridgedCommentTopBar(new BgTakoTopBarServiceImpl()));
+    }
+
+    @SuppressWarnings("deprecation")
+    public static final class TestPreferenceActivity extends PreferenceActivity {}
+
+    @SuppressWarnings("deprecation")
+    @Test public void theSwitchIsReachableUnderFeedFilterWhenPatchedIn() {
+        boolean saved = SettingsStatus.feedFilterEnabled;
+        try {
+            PreferenceActivity activity = Robolectric.buildActivity(TestPreferenceActivity.class).create().get();
+            SettingsStatus.feedFilterEnabled = false;
+            PreferenceScreen off = activity.getPreferenceManager().createPreferenceScreen(activity);
+            new FeedFilterPreferenceCategory(activity, off);
+            assertNull("row appeared without Feed filter", off.findPreference(Settings.HIDE_TAKO_AI.key));
+
+            SettingsStatus.feedFilterEnabled = true;
+            PreferenceScreen on = activity.getPreferenceManager().createPreferenceScreen(activity);
+            new FeedFilterPreferenceCategory(activity, on);
+            assertNotNull("row missing under Feed filter", on.findPreference(Settings.HIDE_TAKO_AI.key));
+        } finally {
+            SettingsStatus.feedFilterEnabled = saved;
+        }
     }
 }

@@ -4,14 +4,12 @@ package app.edbfi.extension.syncforreddit.morecomments;
 
 import android.util.Log;
 import app.edbfi.behaviour.reddit.api.MoreComments;
+import app.edbfi.runtime.net.http.Http;
+import app.edbfi.runtime.reddit.api.RedditApi;
 import app.reseam.runtime.Export;
 import com.android.volley.NetworkResponse;
 import com.android.volley.Request;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.TreeMap;
@@ -26,7 +24,8 @@ import java.util.concurrent.Executors;
  */
 public final class MoreCommentsNetwork {
     private static final String TAG = "edbfi";
-    private static final String API = "https://oauth.reddit.com";
+    private static final String HOST = "oauth.reddit.com";
+    private static final String API = "https://" + HOST;
     private static final String ENDPOINT = API + "/api/morechildren";
     // As in the app's own comment requests.
     private static final String FLAGS = "always_show_media=1&profile_img=true";
@@ -71,38 +70,18 @@ public final class MoreCommentsNetwork {
         return new NetworkResponse(status, body, headers, false, 0);
     }
 
-    /** One comment page with the request's own headers, through the system's proxy, following redirects. */
+    /**
+     * One comment page with the request's own headers, through the system's proxy, following redirects only on
+     * oauth.reddit.com ({@link RedditApi}).
+     */
     private static MoreComments.Page page(String url, Map<String, String> headers) throws IOException {
-        HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL(url).openConnection();
-            connection.setInstanceFollowRedirects(true);
-            connection.setConnectTimeout(MoreComments.PAGE_TIMEOUT_MS);
-            connection.setReadTimeout(MoreComments.PAGE_TIMEOUT_MS);
-            connection.setUseCaches(false);
-            for (Map.Entry<String, String> header : headers.entrySet()) {
-                connection.setRequestProperty(header.getKey(), header.getValue());
-            }
-            int status = connection.getResponseCode();
-            InputStream in = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
-            byte[] body = in == null ? new byte[0] : readAll(in);
-            if (status != 200) Log.w(TAG, "Reddit returned " + status + " for " + url);
-            return new MoreComments.Page(status, connection.getHeaderField("X-Ratelimit-Remaining"),
-                    connection.getHeaderField("X-Ratelimit-Reset"), body);
+            Http.Reply reply = RedditApi.get(Http.NETWORK, url, HOST, headers, MoreComments.PAGE_TIMEOUT_MS);
+            if (reply.status != 200) Log.w(TAG, "Reddit returned " + reply.status + " for " + url);
+            return RedditApi.commentPage(reply);
         } catch (IOException error) {
             Log.w(TAG, "Comment page failed: " + url, error);
             throw error;
-        } finally {
-            if (connection != null) connection.disconnect();
-        }
-    }
-
-    private static byte[] readAll(InputStream input) throws IOException {
-        try (InputStream stream = input) {
-            ByteArrayOutputStream output = new ByteArrayOutputStream();
-            byte[] buffer = new byte[16 * 1024];
-            for (int read; (read = stream.read(buffer)) != -1; ) output.write(buffer, 0, read);
-            return output.toByteArray();
         }
     }
 

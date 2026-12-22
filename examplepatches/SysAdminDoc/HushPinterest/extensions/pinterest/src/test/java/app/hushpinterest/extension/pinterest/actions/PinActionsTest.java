@@ -381,6 +381,34 @@ public class PinActionsTest {
         }
     }
 
+    /** #71: downloading a 235x/236x-only opened pin resolves the same original or 736x copy as feed long-press. */
+    @Test public void openedPinWithOnly235xResolvesOriginalOr736xLikeGridLongPress() throws Exception {
+        String smallUrl = "https://i.pinimg.com/236x/0b/b2/5b/0bb25b05de960e1fee5da5e9c4e8f12e.jpg?auto=webp";
+        Map<String, Object> closeupOnly235 = Map.of("id", "710001", "images", Map.of(
+                "236x", Map.of("url", smallUrl, "width", 235, "height", 212)));
+        Method await = Utils.class.getDeclaredMethod("awaitBackgroundTasksForTests");
+        await.setAccessible(true);
+        ShadowDownloadManager downloads = Shadows.shadowOf((DownloadManager) activity.getSystemService(Context.DOWNLOAD_SERVICE));
+        try (MediaHostForTests host = MediaHostForTests.install()) {
+            // Case A: /originals/ exists -> downloads original even from 236x with query params.
+            host.answer(MediaHostForTests.ORIGINALS + ".jpg", 200, "image/jpeg");
+            assertTrue(PinDownloads.start(closeupOnly235, activity));
+            await.invoke(null);
+            assertEquals(1, downloads.getRequestCount());
+            ShadowDownloadManager.ShadowRequest origReq = Shadow.extract(downloads.getRequest(0));
+            assertEquals(MediaHostForTests.ORIGINALS + ".jpg", origReq.getUri().toString());
+
+            // Case B: /originals/ absent on host, 736x exists -> downloads 736x instead of 235x212.
+            host.answer(MediaHostForTests.ORIGINALS + ".jpg", 403, "application/xml")
+                    .answer(MediaHostForTests.STAND_IN, 200, "image/jpeg");
+            assertTrue(PinDownloads.start(closeupOnly235, activity));
+            await.invoke(null);
+            assertEquals(2, downloads.getRequestCount());
+            ShadowDownloadManager.ShadowRequest largeReq = Shadow.extract(downloads.getRequest(1));
+            assertEquals(MediaHostForTests.STAND_IN, largeReq.getUri().toString());
+        }
+    }
+
     @Test public void aSuppliedOriginalIsQueuedWithoutAskingTheMediaHost() throws Exception {
         try (MediaHostForTests host = MediaHostForTests.install()) {
             assertTrue(PinDownloads.start(Map.of("id", "123456", "images", Map.of(

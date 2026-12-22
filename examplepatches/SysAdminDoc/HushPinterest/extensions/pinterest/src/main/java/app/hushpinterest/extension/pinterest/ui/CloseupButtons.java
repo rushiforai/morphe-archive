@@ -288,6 +288,7 @@ public final class CloseupButtons {
             if (saveId < 0) saveId = id(button, "save_pinit_bt");
             save = saveId != 0 && button.getId() == saveId;
             if (save) {
+                SilentSaves.saveButton(button);
                 shrink(button, UiHooks.enabled(FamilyNames.HIDE_CLOSEUP_BUTTONS, Settings.SMALLER_SAVE_BUTTON));
                 if (button instanceof TextView) {
                     paint((TextView) button, Utils.settingsReady()

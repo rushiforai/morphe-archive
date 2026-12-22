@@ -50,6 +50,16 @@ public final class MorpheShortcut {
                 }
             }
 
+            // Clean up the old pre-shared Phase AI shortcut id so upgraded installs
+            // do not show a second stale "Morphe" shortcut next to the shared one.
+            if (existingIds.contains("morphe_phaseai_settings")) {
+                try {
+                    manager.removeDynamicShortcuts(Collections.singletonList("morphe_phaseai_settings"));
+                    existingIds.remove("morphe_phaseai_settings");
+                } catch (Throwable ignored) {
+                }
+            }
+
             ShortcutInfo shortcut = build(app, targetActivityClassName);
             if (shortcut == null) return;
 

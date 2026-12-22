@@ -110,7 +110,7 @@ public final class SystemFont {
             return restyled(family == null ? Typeface.DEFAULT : family, request[0], request[1] != 0);
         }
         if (Build.VERSION.SDK_INT >= 28) {
-            return Typeface.create(family, original.getWeight(), original.isItalic());
+            return restyled(family, original.getWeight(), original.isItalic());
         }
         return Typeface.create(family, original.getStyle());
     }
@@ -118,8 +118,10 @@ public final class SystemFont {
     private static Typeface restyled(Typeface family, int weight, boolean italic) {
         int clamped = weight < 1 || weight > 1000 ? REGULAR : weight;
         if (Build.VERSION.SDK_INT >= 28) return Typeface.create(family, clamped, italic);
-        int style = clamped >= 600 ? Typeface.BOLD : Typeface.NORMAL;
-        return Typeface.create(family, italic ? style | Typeface.ITALIC : style);
+        int style = clamped >= 600
+                ? (italic ? Typeface.BOLD_ITALIC : Typeface.BOLD)
+                : (italic ? Typeface.ITALIC : Typeface.NORMAL);
+        return Typeface.create(family, style);
     }
 
     /** The weight a TikTok font file's name stands for: TikTok-Text-Bold.otf is 700. */

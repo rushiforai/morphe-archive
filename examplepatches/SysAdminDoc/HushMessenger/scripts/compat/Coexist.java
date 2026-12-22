@@ -90,7 +90,7 @@ final class Coexist {
                 !(code.get(load - 1) instanceof FiveRegisterInstruction lookup) || lookup.getRegisterCount() != 1) continue;
             int key = lookup.getRegisterC();
             for (int j = load - 2; j >= 0; j--) {
-                if (!code.get(j).getOpcode().setsRegister() || register(code.get(j)) != key) continue;
+                if (!writes(code.get(j), key)) continue;
                 if (Set.of(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16).contains(code.get(j).getOpcode()) &&
                     pools.contains(ref(lookup) + "#" + ((NarrowLiteralInstruction) code.get(j)).getNarrowLiteral())) return true;
                 break;
@@ -331,7 +331,7 @@ final class Coexist {
         }
         // The catch block after the return reuses the register for its log message, which can't reach the launch.
         for (int i = build + 2; i < index; i++) {
-            if (code.get(i).getOpcode().setsRegister() && code.get(i) instanceof OneRegisterInstruction one && one.getRegisterA() == intent) {
+            if (writes(code.get(i), intent)) {
                 return "writes its intent's register again before its launch";
             }
         }

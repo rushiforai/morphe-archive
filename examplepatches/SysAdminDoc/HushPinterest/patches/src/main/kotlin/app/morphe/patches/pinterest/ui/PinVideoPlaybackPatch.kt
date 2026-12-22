@@ -7,9 +7,10 @@
 package app.morphe.patches.pinterest.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.actions.PIN_CLOSEUP_PRESENTER
 import app.morphe.patches.pinterest.misc.extension.enableCapability
@@ -65,7 +66,7 @@ internal class VideoStates(val getter: MethodReference, val paused: FieldReferen
  * its pin's saved state with the getter, a static call taking the pin's id, then hands what came
  * back to [UNBIND_RESET], which clears the paused flag.
  */
-internal fun BytecodePatchContext.videoStates(): VideoStates {
+internal fun videoStates(): VideoStates {
     val organic = classDefByOrNull(PIN_CLOSEUP_PRESENTER) ?: throw PatchException("$PATCH: no pin page presenter $PIN_CLOSEUP_PRESENTER")
     val unbind = organic.methods.filter { it.name == "onUnbind" && it.parameterTypes.isEmpty() && it.returnType == "V" }
         .one("$PATCH: the pin page's unbind")
@@ -122,7 +123,7 @@ internal class FreshState(val method: Method, val at: Int, val state: Int)
  * Where there's none, a fresh state is built in one straight run and returned. That fresh state
  * plays, which is what lets a pin page's video start on its own.
  */
-internal fun BytecodePatchContext.freshState(states: VideoStates): FreshState {
+internal fun freshState(states: VideoStates): FreshState {
     val getter = states.getter
     val method = classDefByOrNull(getter.definingClass)?.methods?.singleOrNull {
         it.name == getter.name && it.parameters() == getter.parameters() && it.returnType == getter.returnType && it.implementation != null
@@ -167,7 +168,7 @@ internal class IdeaPinStart(val method: Method, val play: Int, val video: Int)
  * (14.45.0: `fx1/n1.e()` @15, from `fx1/b1.C1`), without asking the saved state first. The method
  * clears a pending flag of the page, seeks the video to its start and plays it.
  */
-internal fun BytecodePatchContext.ideaPinStart(): IdeaPinStart {
+internal fun ideaPinStart(): IdeaPinStart {
     val found = mutableListOf<IdeaPinStart>()
     classDefForEach { owner ->
         if (owner.superclass != ROUNDED_CORNERS_LAYOUT) return@classDefForEach
@@ -213,7 +214,7 @@ internal class SoundStarts(val flag: FieldReference, val video: Method, val appl
  * another class that calls it. The video manager never makes an idea pin's video the active one
  * (S25, 2026-11-24), so the pages are where the sound starts.
  */
-internal fun BytecodePatchContext.soundStarts(states: VideoStates): SoundStarts {
+internal fun soundStarts(states: VideoStates): SoundStarts {
     val (video, flag) = soundFlag(states)
     val appliers = mutableListOf<Method>()
     classDefForEach { owner -> owner.methods.filterTo(appliers) { it.setsSound(flag) } }
@@ -232,7 +233,7 @@ internal fun BytecodePatchContext.soundStarts(states: VideoStates): SoundStarts 
 }
 
 /** The regular video pin page's read of Pinterest's sound flag, its first instruction, and the flag it reads. */
-internal fun BytecodePatchContext.soundFlag(states: VideoStates): Pair<Method, FieldReference> {
+internal fun soundFlag(states: VideoStates): Pair<Method, FieldReference> {
     val module = classDefByOrNull(PIN_CLOSEUP_VIDEO_MODULE) ?: throw PatchException("$PATCH: no regular video pin page $PIN_CLOSEUP_VIDEO_MODULE")
     val video = module.methods.filter {
         it.name == LOAD_SAVED_MUTE_STATE && it.parameterTypes.isEmpty() && it.returnType == "V" && it.implementation != null
@@ -265,7 +266,7 @@ internal fun Method.setsSound(flag: FieldReference): Boolean {
  * speaker works as before.
  */
 @Suppress("unused")
-val pinVideoPlaybackPatch = bytecodePatch(
+val pinVideoPlaybackPatch = patch(
     name = PATCH,
     description = "Lets a video on a pin you open or swipe to wait for you to tap play, and start with the sound off. " +
         "Two switches, both start off. Turn them on in HushPinterest settings > Interface.",

@@ -24,6 +24,29 @@ private const val CRYSTAL = "Lcom/blinkit/commons/ui/base/gms/CrystalMapFragment
 private const val GOOGLE = "Lcom/google/android/gms/maps/f;"
 private const val BRIDGE = "Ldev/vtsal/blinkit/extension/OsmMapBridge;"
 
+private const val TRACKING_UI = "Ldev/vtsal/blinkit/extension/DeliveryTrackingUi;"
+private object TrackingMapBind : Fingerprint(
+    definingClass = "Lcom/blinkit/commons/ui/ui/snippets/crystalMapSnippetV2/CrystalMapSnippetV2VH;", name = "setData",
+    parameters = listOf("Lcom/blinkit/commons/ui/ui/snippets/crystalMapSnippetV2/CrystalMapSnippetV2Data;"), returnType = "V")
+private object TrackingResponse : Fingerprint(
+    definingClass = "Lcom/blinkit/quickdelivery/quickDeliveryCrystalPage/view/d;", name = "invoke",
+    parameters = listOf("Ljava/lang/Object;"), returnType = "Ljava/lang/Object;")
+
+// CW tracking has a separate response pipeline from CrystalFragmentV3.
+private const val CW_VM = "Lcom/blinkit/commonwidgetized/ui/ui/viewmodel/CwViewModel;"
+private const val CW_PAGE = "Lcom/blinkit/commonwidgetized/ui/models/page/response/CwPageResponse;"
+private const val REQUEST = "Lcom/blinkit/commons/core/loadingoverlays/ApiRequestType;"
+private const val PROMO_POLICY = "Ldev/vtsal/blinkit/extension/DeliveryPromotionPolicy;"
+private object CwTrackResponse : Fingerprint(definingClass = CW_VM, name = "kA",
+    parameters = listOf(REQUEST, "Lcom/blinkit/commons/core/models/ApiParams;", CW_PAGE, "Lkotlin/coroutines/e;"),
+    returnType = "Ljava/lang/Object;")
+private object CwTrackCachedResponse : Fingerprint(definingClass = CW_VM, name = "rA",
+    parameters = listOf("Lcom/blinkit/commons/core/services/api/interfaces/d;", REQUEST, CW_PAGE),
+    returnType = "V")
+private object CwTrackViewResponse : Fingerprint(definingClass = CW_VM, name = "vA",
+    parameters = listOf(CW_PAGE, REQUEST, "Lcom/blinkit/commons/core/viewmodel/b;"),
+    returnType = "Lkotlin/Unit;")
+
 private const val LEGACY = "Lcom/blinkit/consumerapp/ui/screens/address/map/MapFragment;"
 private object LegacyMapReady : Fingerprint(
     definingClass = "Lcom/blinkit/commons/ui/base/gms/e;", name = "a",
@@ -102,7 +125,7 @@ private object OsmAssets {
 @Suppress("unused")
 val openStreetMap = patch(
     name = "Fix maps",
-    description = "Displays OpenStreetMap-based maps while preserving Blinkit's native map controls. Uses OpenFreeMap tiles without an API key.",
+    description = "Displays OpenStreetMap-based maps, smooths delivery tracking, and removes tracking promotions while keeping native controls.",
     default = true
 ) {
     compatibleWith(Compatibility(name = "Blinkit", packageName = "com.grofers.customerapp",
@@ -303,6 +326,21 @@ val openStreetMap = patch(
                 field.name == "g" && field.type == "Z"
         })
         action.addInstructions(0, "invoke-static/range {p0 .. p1}, $BRIDGE->captureAddressAction(Ljava/lang/Object;Ljava/lang/Object;)V")
+        // Tracking-only native model and observer hooks, before the stock bind.
+        TrackingMapBind.method.addInstructions(0,
+            "invoke-static/range {p0 .. p1}, $TRACKING_UI->cleanMapSnippet(Ljava/lang/Object;Ljava/lang/Object;)V")
+        TrackingResponse.method.addInstructions(0, """
+            invoke-static/range {p0 .. p1}, $TRACKING_UI->filterObserver(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object p1
+        """.trimIndent())
+        // The helper checks the actual CwTrackOrderViewModel class first.
+        // Keep all non-tracking view models and normal response processing intact.
+        listOf(Triple(CwTrackResponse.method,5,3), Triple(CwTrackCachedResponse.method,10,3),
+               Triple(CwTrackViewResponse.method,4,1)).forEach { (m, regs, pageRegister) ->
+            check(m.accessFlags == 1 && m.implementation?.registerCount == regs)
+            m.addInstructions(0,
+                "invoke-static {p0,p$pageRegister}, $PROMO_POLICY->filterCwPage(Ljava/lang/Object;Ljava/lang/Object;)V")
+        }
         OsmAssets.install()
     }
 }

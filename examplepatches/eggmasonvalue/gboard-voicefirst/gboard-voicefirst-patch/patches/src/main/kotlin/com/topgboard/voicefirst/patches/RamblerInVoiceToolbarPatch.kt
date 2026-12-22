@@ -7,10 +7,13 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -212,7 +215,352 @@ val ramblerInVoiceToolbarPatch = bytecodePatch(
 
         // 6. Restore full-keyboard Rambler header minimize key next to X close key (PR #108 / 36f172c)
         patchFullKeyboardMinimizeKey(kvvClass, kyuClass, kyuCloseKey, aadsType)
+
+        // 7. Append Faithful mode & Voice backend quick toggles to the [≡] overflow popup menu
+        patchOverflowMenuQuickToggles()
     }
+}
+
+private const val RUN_RUNNABLE_KEYCODE = -40007
+
+private data class OverflowAccessPointTypes(
+    val accessPointDefType: String,
+    val builderType: String,
+    val concreteBuilderType: String,
+    val builderFactoryRef: String,
+    val setStringIdRef: String,
+    val setIconResIdRef: String,
+    val rawLabelFieldRef: String,
+    val setClickRunnableRef: String,
+    val buildRef: String,
+    val immutableListType: String,
+    val immutableListCopyOfRef: String,
+    val voiceIconResId: Int,
+)
+
+context(context: BytecodePatchContext)
+private fun patchOverflowMenuQuickToggles() = with(context) {
+    // 1. Discover WidgetEntryPointsProvider (Labfk;) and the method constructing the 7-arg popup adapter (Labeu.<init>)
+    val providerClass = findClassByString(
+        "com/google/android/libraries/inputmethod/companionwidget/WidgetEntryPointsProvider",
+    )
+    var showPopupMethod: MutableMethod? = null
+    var adapterInitIdx = -1
+    var adapterInitRef: MethodReference? = null
+
+    for (m in providerClass.methods) {
+        val insns = m.implementation?.instructions ?: continue
+        for (i in insns.indices) {
+            val insn = insns[i]
+            if (insn.opcode != Opcode.INVOKE_DIRECT && insn.opcode != Opcode.INVOKE_DIRECT_RANGE) continue
+            val ref = insn.methodRefOrNull() ?: continue
+            val params = ref.parameterTypes.map { it.toString() }
+            if (ref.name == "<init>" &&
+                params.size == 7 &&
+                params[6] == "Ljava/lang/Runnable;" &&
+                params[2] == params[4] &&
+                params[3] != params[2]
+            ) {
+                check(showPopupMethod == null) {
+                    "Multiple 7-arg overflow adapter <init> calls found in ${providerClass.type}"
+                }
+                showPopupMethod = m
+                adapterInitIdx = i
+                adapterInitRef = ref
+            }
+        }
+    }
+    val targetMethod = showPopupMethod
+        ?: error("7-arg overflow popup adapter <init> call not found in ${providerClass.type}")
+    val initRef = adapterInitRef!!
+    val immutableListType = initRef.parameterTypes[2].toString()
+
+    // 2. Dynamically discover AccessPointDef builder + Laubf.copyOf(Collection)
+    val types = discoverOverflowAccessPointTypes(immutableListType)
+
+    // 3. Rewrite VoiceFirstRuntime host bridge methods with direct typed bytecode
+    val runtimeClass = mutableClassDefBy(Constants.RUNTIME_CLASS)
+    val buildBridge = runtimeClass.findMethod("buildAccessPointDefHost") {
+        it.name == "buildAccessPointDefHost" && it.parameterTypes.size == 4
+    }
+    replaceMethodBody(
+        runtimeClass,
+        buildBridge,
+        registerCount = 5,
+        smali = """
+            invoke-static {}, ${types.builderFactoryRef}
+            move-result-object v0
+            invoke-virtual {v0, p0}, ${types.setStringIdRef}
+            invoke-virtual {v0, p2}, ${types.setIconResIdRef}
+            move-object p0, v0
+            check-cast p0, ${types.concreteBuilderType}
+            iput-object p1, p0, ${types.rawLabelFieldRef}
+            invoke-virtual {v0, p3}, ${types.setClickRunnableRef}
+            invoke-virtual {v0}, ${types.buildRef}
+            move-result-object v0
+            return-object v0
+        """.trimIndent(),
+    )
+
+    val copyBridge = runtimeClass.findMethod("copyToImmutableListHost") {
+        it.name == "copyToImmutableListHost" && it.parameterTypes.size == 1
+    }
+    replaceMethodBody(
+        runtimeClass,
+        copyBridge,
+        registerCount = 2,
+        smali = """
+            invoke-static {p0}, ${types.immutableListCopyOfRef}
+            move-result-object v0
+            return-object v0
+        """.trimIndent(),
+    )
+
+    val voiceIconBridge = runtimeClass.findMethod("getVoiceOverflowIconResIdHost") {
+        it.name == "getVoiceOverflowIconResIdHost" && it.parameterTypes.isEmpty()
+    }
+    replaceMethodBody(
+        runtimeClass,
+        voiceIconBridge,
+        registerCount = 1,
+        smali = """
+            const v0, 0x${types.voiceIconResId.toString(16)}
+            return v0
+        """.trimIndent(),
+    )
+
+    // 4. Hook the 3rd arg (Laubf access points list) right before Labeu.<init>
+    val initInsn = targetMethod.implementation!!.instructions[adapterInitIdx]
+    val listArgReg = when (initInsn) {
+        is RegisterRangeInstruction -> initInsn.startRegister + 3 // p0=this, arg1=+1, arg2=+2, arg3=+3
+        else -> error("Expected invoke-direct/range for ${initRef}, got ${initInsn.opcode}")
+    }
+    targetMethod.addInstructions(
+        adapterInitIdx,
+        """
+        invoke-static/range {v$listArgReg .. v$listArgReg}, ${Constants.RUNTIME_CLASS}->appendOverflowQuickToggles(Ljava/lang/Object;)Ljava/lang/Object;
+        move-result-object v$listArgReg
+        check-cast v$listArgReg, $immutableListType
+        """.trimIndent(),
+    )
+}
+
+context(context: BytecodePatchContext)
+private fun discoverOverflowAccessPointTypes(immutableListType: String): OverflowAccessPointTypes = with(context) {
+    // 1. Find Laubf.copyOf(Collection)Laubf;
+    val immutableListClass = mutableClassDefBy(immutableListType)
+    val copyOfMethods = immutableListClass.methods.filter { m ->
+        AccessFlags.STATIC.isSet(m.accessFlags) &&
+            m.parameterTypes.map { it.toString() } == listOf("Ljava/util/Collection;") &&
+            m.returnType == immutableListType
+    }
+    check(copyOfMethods.size == 1) {
+        "Expected single static copyOf(Collection)$immutableListType on $immutableListType, found: ${copyOfMethods.map { it.name }}"
+    }
+    val immutableListCopyOfRef = "$immutableListType->${copyOfMethods.single().name}(Ljava/util/Collection;)$immutableListType"
+
+    // 2. Anchor on Rambler feedback access-point provider (Lkns;)
+    val feedbackClass = findClassByString(
+        "AgenticDictationFeedbackAccessPointProvider\$AgenticDictationFeedbackAccessPointProviderModule.onCreate",
+    )
+    val feedbackBuildMethod = feedbackClass.findMethod("Rambler feedback AccessPointDef builder") { m ->
+        val insns = m.implementation?.instructions ?: return@findMethod false
+        insns.any { (it as? NarrowLiteralInstruction)?.narrowLiteral?.let { lit -> (lit ushr 16) == 0x7f08 } == true } &&
+            insns.any {
+                it.opcode == Opcode.INVOKE_STATIC &&
+                    it.methodRefOrNull()?.let { ref ->
+                        ref.parameterTypes.isEmpty() && ref.returnType.startsWith("L")
+                    } == true
+            }
+    }
+    val fbInsns = feedbackBuildMethod.implementation!!.instructions
+
+    // Find builderFactory (Laadx.m()Laads;) called right before a (String)V and drawable (I)V setter
+    val factoryCallIdx = fbInsns.indices.firstOrNull { idx ->
+        val ref = fbInsns[idx].methodRefOrNull()
+        fbInsns[idx].opcode == Opcode.INVOKE_STATIC &&
+            ref != null &&
+            ref.parameterTypes.isEmpty() &&
+            ref.returnType.startsWith("L") &&
+            (idx + 1 until minOf(fbInsns.size, idx + 8)).any { j ->
+                val sRef = fbInsns[j].methodRefOrNull()
+                fbInsns[j].opcode == Opcode.INVOKE_VIRTUAL &&
+                    sRef != null &&
+                    sRef.definingClass == ref.returnType &&
+                    sRef.parameterTypes.map { p -> p.toString() } == listOf("Ljava/lang/String;") &&
+                    sRef.returnType == "V"
+            }
+    } ?: error("AccessPointDef.builder() call not found in ${feedbackClass.type}->${feedbackBuildMethod.name}")
+
+    val builderFactoryRef = fbInsns[factoryCallIdx].methodRefOrNull()!!
+    val accessPointDefType = builderFactoryRef.definingClass
+    val builderType = builderFactoryRef.returnType
+
+    val setStringIdRef = (factoryCallIdx + 1 until minOf(fbInsns.size, factoryCallIdx + 8)).firstNotNullOfOrNull { idx ->
+        val ref = fbInsns[idx].methodRefOrNull()
+        if (fbInsns[idx].opcode == Opcode.INVOKE_VIRTUAL &&
+            ref != null &&
+            ref.definingClass == builderType &&
+            ref.parameterTypes.map { p -> p.toString() } == listOf("Ljava/lang/String;") &&
+            ref.returnType == "V"
+        ) {
+            ref.toString()
+        } else {
+            null
+        }
+    } ?: error("setStringId(String) not found on $builderType in ${feedbackClass.type}->${feedbackBuildMethod.name}")
+
+    // Unambiguously find setIconResId(int) AND Rambler waveform icon resource ID from const 0x7f08xxxx -> setter(I)V
+    val iconSetterIdx = (factoryCallIdx + 1 until minOf(fbInsns.size, factoryCallIdx + 16)).firstOrNull { idx ->
+        val lit = (fbInsns[idx] as? NarrowLiteralInstruction)?.narrowLiteral ?: return@firstOrNull false
+        if ((lit ushr 16) != 0x7f08) return@firstOrNull false
+        val nextRef = fbInsns.getOrNull(idx + 1)?.methodRefOrNull() ?: return@firstOrNull false
+        fbInsns[idx + 1].opcode == Opcode.INVOKE_VIRTUAL &&
+            nextRef.definingClass == builderType &&
+            nextRef.parameterTypes.map { p -> p.toString() } == listOf("I") &&
+            nextRef.returnType == "V"
+    } ?: error("setIconResId(int) with 0x7f08xxxx drawable not found in ${feedbackClass.type}->${feedbackBuildMethod.name}")
+    val voiceIconResId = (fbInsns[iconSetterIdx] as NarrowLiteralInstruction).narrowLiteral
+    val setIconResIdRef = fbInsns[iconSetterIdx + 1].methodRefOrNull()!!.toString()
+
+    // 3. Verify concrete builder type (Laaep;) from AccessPointDef.m()
+    val accessPointDefClass = mutableClassDefBy(accessPointDefType)
+    val factoryMethod = accessPointDefClass.findMethod("AccessPointDef.builder()") {
+        it.name == builderFactoryRef.name && it.parameterTypes.isEmpty() && it.returnType == builderType
+    }
+    val concreteBuilderType = factoryMethod.implementation!!.instructions
+        .firstOrNull { it.opcode == Opcode.NEW_INSTANCE }
+        ?.let { ((it as ReferenceInstruction).reference as TypeReference).type }
+        ?: error("Concrete builder NEW_INSTANCE not found in $builderFactoryRef")
+    val concreteBuilderClass = mutableClassDefBy(concreteBuilderType)
+
+    // 4. Find setClickRunnable(Runnable)V (wrapping RUN_RUNNABLE_KEYCODE = -40007) and concrete build()Laadx;
+    val builderClass = mutableClassDefBy(builderType)
+    val clickMethods = builderClass.methods.filter { m ->
+        m.returnType == "V" &&
+            m.parameterTypes.map { it.toString() } == listOf("Ljava/lang/Runnable;") &&
+            m.implementation?.instructions?.any {
+                (it as? NarrowLiteralInstruction)?.narrowLiteral == RUN_RUNNABLE_KEYCODE
+            } == true
+    }
+    check(clickMethods.size == 1) {
+        "Expected single setClickRunnable(Runnable)V on $builderType, found: ${clickMethods.map { it.name }}"
+    }
+    val setClickRunnableRef = "$builderType->${clickMethods.single().name}(Ljava/lang/Runnable;)V"
+
+    val buildMethods = builderClass.methods.filter { m ->
+        m.returnType == accessPointDefType &&
+            m.parameterTypes.isEmpty() &&
+            m.implementation != null
+    }
+    check(buildMethods.size == 1) {
+        "Expected single concrete build()$accessPointDefType on $builderType, found: ${buildMethods.map { it.name }}"
+    }
+    val buildRef = "$builderType->${buildMethods.single().name}()$accessPointDefType"
+
+    // 5. Discover rawLabelFieldRef on concreteBuilderType (Laaep.d:Ljava/lang/String;) by dataflow:
+    //    AccessPointDef.y(Context) -> z() -> Laaeq.<init>(..., argK, ...) -> Laaep.a() iget-object p0, field
+    val labelDisplayMethod = accessPointDefClass.findMethod("AccessPointDef.getLabel(Context)") { m ->
+        m.returnType == "Ljava/lang/String;" &&
+            m.parameterTypes.map { it.toString() } == listOf("Landroid/content/Context;") &&
+            m.implementation?.instructions?.any {
+                it.methodRefOrNull()?.toString() == "Landroid/content/Context;->getString(I)Ljava/lang/String;"
+            } == true
+    }
+    val rawLabelGetterRef = labelDisplayMethod.implementation!!.instructions.firstNotNullOfOrNull { insn ->
+        val ref = insn.methodRefOrNull()
+        if (insn.opcode == Opcode.INVOKE_VIRTUAL &&
+            ref != null &&
+            ref.definingClass == accessPointDefType &&
+            ref.parameterTypes.isEmpty() &&
+            ref.returnType == "Ljava/lang/String;"
+        ) {
+            ref
+        } else {
+            null
+        }
+    } ?: error("Raw label getter z() not found in ${accessPointDefClass.type}->${labelDisplayMethod.name}")
+
+    val concreteBuildMethod = concreteBuilderClass.findMethod("ConcreteBuilder.autoBuild()") { m ->
+        m.returnType == accessPointDefType && m.parameterTypes.isEmpty() && m.implementation != null
+    }
+    val cbInsns = concreteBuildMethod.implementation!!.instructions
+    val defCtorIdx = cbInsns.indexOfFirst {
+        (it.opcode == Opcode.INVOKE_DIRECT || it.opcode == Opcode.INVOKE_DIRECT_RANGE) &&
+            it.methodRefOrNull()?.let { ref ->
+                ref.name == "<init>" && ref.parameterTypes.size >= 5
+            } == true
+    }
+    check(defCtorIdx >= 0) {
+        "Concrete AccessPointDef <init> call not found in ${concreteBuilderClass.type}->${concreteBuildMethod.name}"
+    }
+    val defCtorInsn = cbInsns[defCtorIdx]
+    val defCtorRef = defCtorInsn.methodRefOrNull()!!
+    val defClass = mutableClassDefBy(defCtorRef.definingClass)
+
+    val defRawGetter = defClass.findMethod("ConcreteDef.getRawLabel()") { m ->
+        m.name == rawLabelGetterRef.name && m.parameterTypes.isEmpty() && m.returnType == "Ljava/lang/String;"
+    }
+    val defRawField = defRawGetter.implementation!!.instructions.firstNotNullOfOrNull { insn ->
+        val ref = insn.fieldRefOrNull()
+        if (insn.opcode == Opcode.IGET_OBJECT &&
+            ref != null &&
+            ref.definingClass == defClass.type &&
+            ref.type == "Ljava/lang/String;"
+        ) {
+            ref.toString()
+        } else {
+            null
+        }
+    } ?: error("Raw label field read not found in ${defClass.type}->${defRawGetter.name}")
+
+    val defCtor = defClass.findMethod("ConcreteDef.<init>") { m ->
+        m.name == "<init>" && m.parameterTypes.map { it.toString() } == defCtorRef.parameterTypes.map { it.toString() }
+    }
+    val defCtorInsns = defCtor.implementation!!.instructions
+    val rawLabelIput = defCtorInsns.firstOrNull { insn ->
+        insn.opcode == Opcode.IPUT_OBJECT && insn.fieldRefOrNull()?.toString() == defRawField
+    } as? TwoRegisterInstruction
+        ?: error("IPUT_OBJECT for $defRawField not found in ${defClass.type}.<init>")
+    val firstParamReg = defCtor.implementation!!.registerCount - defCtorRef.parameterTypes.size // after `this`
+    val rawLabelArgIdx = rawLabelIput.registerA - firstParamReg
+    check(rawLabelArgIdx in defCtorRef.parameterTypes.indices) {
+        "Computed rawLabelArgIdx=$rawLabelArgIdx out of bounds for ${defCtorRef}"
+    }
+
+    val builderArgReg = when (defCtorInsn) {
+        is RegisterRangeInstruction -> defCtorInsn.startRegister + 1 + rawLabelArgIdx
+        else -> error("Expected invoke-direct/range for $defCtorRef, got ${defCtorInsn.opcode}")
+    }
+    val rawLabelFieldRef = (defCtorIdx - 1 downTo 0).firstNotNullOfOrNull { idx ->
+        val insn = cbInsns[idx]
+        val ref = insn.fieldRefOrNull()
+        if (insn.opcode == Opcode.IGET_OBJECT &&
+            (insn as TwoRegisterInstruction).registerA == builderArgReg &&
+            ref != null &&
+            ref.definingClass == concreteBuilderType &&
+            ref.type == "Ljava/lang/String;"
+        ) {
+            ref.toString()
+        } else {
+            null
+        }
+    } ?: error("Raw label field on $concreteBuilderType feeding arg $rawLabelArgIdx (v$builderArgReg) not found")
+
+    return OverflowAccessPointTypes(
+        accessPointDefType = accessPointDefType,
+        builderType = builderType,
+        concreteBuilderType = concreteBuilderType,
+        builderFactoryRef = builderFactoryRef.toString(),
+        setStringIdRef = setStringIdRef,
+        setIconResIdRef = setIconResIdRef,
+        rawLabelFieldRef = rawLabelFieldRef,
+        setClickRunnableRef = setClickRunnableRef,
+        buildRef = buildRef,
+        immutableListType = immutableListType,
+        immutableListCopyOfRef = immutableListCopyOfRef,
+        voiceIconResId = voiceIconResId,
+    )
 }
 
 private fun findEnumFieldByName(clinit: MutableMethod, enumType: String, enumName: String): String {
@@ -568,7 +916,6 @@ private fun patchFullKeyboardMinimizeKey(
 
     // 6a. Patch kyu.I(): label minimize key, place it in start extra key slot, return stock X close key
     val factoryInvoke = closeInsns[factoryIdx] as FiveRegisterInstruction
-    val moveResult = closeInsns[factoryIdx + 1] as OneRegisterInstruction
     val isGoto = closeInsns[factoryIdx + 2].opcode == Opcode.GOTO
     val keyReg = "v0"
     val labelReg = "v${factoryInvoke.registerD}"

@@ -35,8 +35,8 @@ val hideTextPostsPatch = bytecodePatch(
 ) {
     category("Feed")
     dependsOn(
-        settingsPatch, tumblrExtensionPatch, timelineListHookPatch, postBridgePatch, paidPostBridgePatch,
-        communityMemberBridgePatch, dashboardPagePatch,
+        settingsPatch, tumblrExtensionPatch, timelineListHookPatch, postBridgePatch, postStateBridgePatch,
+        paidPostBridgePatch, communityMemberBridgePatch, dashboardPagePatch,
     )
     compatibleWith(*AppCompatibilities.tumblr())
 

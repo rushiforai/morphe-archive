@@ -3,7 +3,8 @@ package app.threadripper.patches.youtube.stall
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.threadripper.patches.youtube.Constants.COMPATIBILITY_YOUTUBE
 import app.threadripper.patches.youtube.settings.settingsResourcePatch
 import com.android.tools.smali.dexlib2.Opcode
@@ -14,7 +15,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 private const val EXTENSION_CLASS = "Lapp/threadripper/extension/youtube/StallRecovery;"
 
 @Suppress("unused")
-val stallRecoveryPatch = bytecodePatch(
+val stallRecoveryPatch = patch(
     name = "Stall recovery",
     description = "Adds an option (off by default) to resume playback after a stall once a shorter " +
         "amount of video is buffered than the app's 5 seconds.",

@@ -11,7 +11,8 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -98,7 +99,7 @@ class SaveToastsFixtureTest {
 
             // The board picker's toast shows whatever its text builder hands it, a save or a removal.
             // Only the two builders that read a save text count: Saved to a board, and Saved to profile.
-            val text = context.saveTextToasts(model).one("${build.name}: toast model that asks a field for its text")
+            val text = context.asCurrent { saveTextToasts(model) }.one("${build.name}: toast model that asks a field for its text")
             val reads = { type: String, name: String -> builders.single { it.type == type }.methods.any { method ->
                 method.fields().any { it.type == "I" && it.name == name } } }
             assertEquals("${build.name}: ${text.sources}", 2, text.sources.size)
@@ -130,7 +131,7 @@ class SaveToastsFixtureTest {
             val (classes, model, builders, screens) = read(build)
             val context = PatchContexts.of(ExtensionDex.classes() + classes + builders + screens)
             hideSaveToastsPatch.execute(context)
-            val text = context.saveTextToasts(model).one("${build.name}: toast model that asks a field for its text")
+            val text = context.asCurrent { saveTextToasts(model) }.one("${build.name}: toast model that asks a field for its text")
             val models = classes.map { it.type }.toSet() - TOAST_CONTAINER
             val methods = (classes + builders + screens).flatMap { it.methods }
             val helpers = methods.filter { it.androidToastHelper() }.map { it.key() }.toSet()
@@ -269,7 +270,7 @@ class SaveToastsFixtureTest {
     fun `a build with no class that builds a save text for the board picker claims no more than it covers`() {
         val (classes, model, _, screens) = read(Fixtures.declaredBuilds().last())
         val context = PatchContexts.of(ExtensionDex.classes() + classes + screens)
-        assertTrue("the fake build still has a toast told by its text builder", context.saveTextToasts(model).isEmpty())
+        assertTrue("the fake build still has a toast told by its text builder", context.asCurrent { saveTextToasts(model) }.isEmpty())
         hideSaveToastsPatch.execute(context)
         assertEquals("the patch is on", 1, flag(context, "hideSaveToasts"))
         assertEquals("the save toasts aren't all there", 0, flag(context, "saveToasts"))
@@ -301,16 +302,16 @@ class SaveToastsFixtureTest {
     }
 
     /** What SettingsStatus.[name]() answers after patching: 1 or 0. */
-    private fun flag(context: BytecodePatchContext, name: String) =
+    private fun flag(context: TestPatchContext, name: String) =
         (context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.implementation!!.instructions.first() as NarrowLiteralInstruction).narrowLiteral
 
     /** The classes the UiHooks stub [name] checks for. */
-    private fun checked(context: BytecodePatchContext, name: String) =
+    private fun checked(context: TestPatchContext, name: String) =
         context.mutableClassDefBy(UI_HOOKS).methods.single { it.name == name }.implementation!!.instructions
             .filter { it.opcode == Opcode.INSTANCE_OF }.map { ((it as ReferenceInstruction).reference as TypeReference).type }
 
     /** After patching, [method] makes no Android toast of its own: each one goes to the extension's stand-in. */
-    private fun assertTakenOver(build: File, context: BytecodePatchContext, method: Method) {
+    private fun assertTakenOver(build: File, context: TestPatchContext, method: Method) {
         val patched = context.mutableClassDefBy(method.definingClass).methods.single { it.key() == method.key() }
         assertEquals("${build.name}: ${method.key()} still makes an Android toast itself", 0, patched.androidToasts())
         assertEquals("${build.name}: ${method.key()} Android toasts sent to the extension", method.androidToasts(),
@@ -327,7 +328,7 @@ class SaveToastsFixtureTest {
     private fun Method.androidToastHelper() = AccessFlags.STATIC.isSet(accessFlags) && returnType == "V" &&
         parameters() == listOf("Landroid/content/Context;", "Ljava/lang/CharSequence;", "I") && androidToasts() > 0
 
-    private fun snapshot(context: BytecodePatchContext, classes: List<ClassDef>): ByteArray {
+    private fun snapshot(context: TestPatchContext, classes: List<ClassDef>): ByteArray {
         val pool = DexPool(Opcodes.getDefault())
         classes.forEach { pool.internClass(context.mutableClassDefBy(it.type)) }
         val store = MemoryDataStore()

@@ -15,11 +15,15 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.UnaryOperator;
+import java.util.regex.Pattern;
 
 import app.hushpinterest.extension.pinterest.actions.PinFacts;
 import app.hushpinterest.extension.pinterest.settings.FamilyNames;
@@ -35,6 +39,9 @@ import app.hushpinterest.extension.shared.diagnostics.HookStatus;
  * HushPinterest isn't paused, each one is noted in a preferences file of its own, newest first and
  * at most {@link #LIMIT} entries. It is separate from the settings store, so a settings export
  * never carries it, and nothing here sends anything anywhere.
+ *
+ * <p>Pinterest has no list of what you liked or wrote before that, on the phone or from its server.
+ * It does say on an opened pin whether you like it, so {@link #pinOpened} adds an older like then.
  *
  * <p>Every hook swallows its own failure after counting it: a list that can't be written is never
  * worth failing Pinterest's like or comment over.
@@ -63,6 +70,12 @@ public final class ActivityHistory {
     private static String parsedFrom;
     private static List<Entry> parsed = Collections.emptyList();
 
+    /** The pin the pin page last handed over, so the page's other parts don't read it again. */
+    private static volatile WeakReference<Object> opened = new WeakReference<>(null);
+
+    /** Pins unliked since the app started. A page can still draw one from the pin it had before. */
+    private static final Set<String> TAKEN_BACK = Collections.synchronizedSet(new HashSet<>());
+
     /** What a test sets the clock to. Null reads the real one. */
     static volatile Long nowForTests;
 
@@ -72,7 +85,7 @@ public final class ActivityHistory {
     public static final class Entry {
         public final Kind kind;
         public final String pinId;
-        /** When it was sent, in milliseconds since 1970. */
+        /** When it was sent, in milliseconds since 1970, or 0 for a like found on an opened pin, which has no date. */
         public final long time;
         /** Pinterest's reaction type for a like, 0 otherwise. */
         public final int reaction;
@@ -143,7 +156,9 @@ public final class ActivityHistory {
     public static void likeSent(Object pin, String pinId, int reaction) {
         HookStatus.invoked(FAMILY);
         try {
-            if (!active() || !validId(pinId)) return;
+            if (!validId(pinId)) return;
+            TAKEN_BACK.remove(pinId);
+            if (!active()) return;
             String title = pinId.equals(PinFacts.id(pin)) ? clip(PinFacts.title(pin), TITLE_LIMIT) : null;
             long at = now();
             boolean noted = change(Utils.getContext(), list -> {
@@ -167,7 +182,9 @@ public final class ActivityHistory {
     public static void likeRemoved(String pinId) {
         HookStatus.invoked(FAMILY);
         try {
-            if (!active() || !validId(pinId)) return;
+            if (!validId(pinId)) return;
+            TAKEN_BACK.add(pinId);
+            if (!active()) return;
             boolean removed = change(Utils.getContext(), list -> {
                 List<Entry> next = new ArrayList<>(list.size());
                 for (Entry entry : list) {
@@ -179,6 +196,34 @@ public final class ActivityHistory {
             if (removed) HookStatus.counted(FAMILY, "like taken back");
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "like removed", failure);
+        }
+    }
+
+    /**
+     * Placed where each part of Pinterest's pin page takes its pin. The pin says which reaction of
+     * yours it has, which is the one place a like from before the switch went on still shows. One
+     * that isn't in the list goes to its end, since nothing says when it was sent.
+     */
+    public static void pinOpened(Object pin) {
+        HookStatus.invoked(FAMILY);
+        try {
+            // A page has a couple dozen parts and each gets the same pin.
+            if (pin == null || pin == opened.get() || !active()) return;
+            opened = new WeakReference<>(pin);
+            int reaction = PinFacts.reaction(pin);
+            String pinId = reaction == 0 ? null : PinFacts.id(pin);
+            if (!validId(pinId) || TAKEN_BACK.contains(pinId)) return;
+            String title = clip(PinFacts.title(pin), TITLE_LIMIT);
+            boolean noted = change(Utils.getContext(), list -> {
+                if (list.size() >= LIMIT) return null;
+                for (Entry entry : list) if (entry.kind == Kind.LIKE && entry.pinId.equals(pinId)) return null;
+                List<Entry> next = new ArrayList<>(list);
+                next.add(new Entry(Kind.LIKE, pinId, 0, reaction, title != null ? title : knownTitle(list, pinId), null));
+                return next;
+            });
+            if (noted) HookStatus.counted(FAMILY, "earlier like noted");
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "pin opened", failure);
         }
     }
 
@@ -234,6 +279,11 @@ public final class ActivityHistory {
             HookStatus.threw(FAMILY, "list read", failure);
             return null;
         }
+    }
+
+    static void forgetOpenedForTests() {
+        opened = new WeakReference<>(null);
+        TAKEN_BACK.clear();
     }
 
     /** Empties the list. False when the file couldn't be changed. */
@@ -314,8 +364,11 @@ public final class ActivityHistory {
         return null;
     }
 
+    /** A pin's id: digits only, thirty at most. Compiled once, not per like or comment. */
+    private static final Pattern PIN_ID = Pattern.compile("[0-9]{1,30}");
+
     static boolean validId(@Nullable String pinId) {
-        return pinId != null && pinId.matches("[0-9]{1,30}");
+        return pinId != null && PIN_ID.matcher(pinId).matches();
     }
 
     /** Trimmed and at most [limit] characters, never splitting a surrogate pair, or null when empty. */

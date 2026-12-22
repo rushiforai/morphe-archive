@@ -1,11 +1,83 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.4.0",
+  "version": "1.8.0",
   "patches": [
     {
+      "name": "Copy post text",
+      "description": "Adds a menu option that copies the text of a post. Reddit's own option copies only the title of most posts.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.reddit.frontpage",
+          "name": "Reddit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF4500",
+          "signatures": [
+            "970b91143813b4c9d5f3634f672c9fcaa5621b4efaaedafd6c235cbbb869736f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.50.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2026.49.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Customize navigation bar",
-      "description": "Adds options to reorder, hide and add tabs in the bottom navigation bar, including Chat.",
-      "default": false,
+      "description": "Lets you reorder, hide and add tabs in the bottom navigation bar, including Chat.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.reddit.frontpage",
+          "name": "Reddit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF4500",
+          "signatures": [
+            "970b91143813b4c9d5f3634f672c9fcaa5621b4efaaedafd6c235cbbb869736f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.50.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2026.49.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Customize profile and Search tabs",
+      "description": "Lets you reorder or hide profile and Search tabs, stay on your active tab when searching a profile, and allow empty searches.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -74,8 +146,8 @@
     },
     {
       "name": "Faster chats",
-      "description": "Refreshes chats after joining or creating a room and loads pinned chats with the first page.",
-      "default": false,
+      "description": "Speeds up joining, creating and inviting in chats, loads pinned chats sooner and lets you tune chat sync.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -110,8 +182,80 @@
     },
     {
       "name": "Hide app update prompts",
-      "description": "Stops Reddit from opening Google Play's full-screen update page when the app starts.",
-      "default": false,
+      "description": "Stops Reddit from opening Google Play's full-screen update prompt on startup.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.reddit.frontpage",
+          "name": "Reddit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF4500",
+          "signatures": [
+            "970b91143813b4c9d5f3634f672c9fcaa5621b4efaaedafd6c235cbbb869736f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.50.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2026.49.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide chat typing indicator",
+      "description": "Adds a privacy option to stop Reddit from sending typing indicators in chats.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.reddit.frontpage",
+          "name": "Reddit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF4500",
+          "signatures": [
+            "970b91143813b4c9d5f3634f672c9fcaa5621b4efaaedafd6c235cbbb869736f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.50.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2026.49.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Mark chat messages unread",
+      "description": "Lets you mark messages unread from the message menu and customize unread indicators in Chats.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -146,8 +290,80 @@
     },
     {
       "name": "Open blocked profiles directly",
-      "description": "Adds a checkbox and a setting to open profiles you blocked without Reddit's warning screen.",
-      "default": false,
+      "description": "Lets you open profiles you blocked directly without Reddit's warning screen.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.reddit.frontpage",
+          "name": "Reddit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF4500",
+          "signatures": [
+            "970b91143813b4c9d5f3634f672c9fcaa5621b4efaaedafd6c235cbbb869736f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.50.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2026.49.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Profile and list filters",
+      "description": "Adds Reddit's Feed Options filter sheet to profile Posts, Comments, Saved, Hidden, Upvoted and Downvoted tabs, with multi-select community, author and site pickers.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.reddit.frontpage",
+          "name": "Reddit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF4500",
+          "signatures": [
+            "970b91143813b4c9d5f3634f672c9fcaa5621b4efaaedafd6c235cbbb869736f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.50.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2026.49.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Profile comment cards",
+      "description": "Adds an optional card layout for profile comments, like Reddit's post cards: community icon, post title, who you replied to, full text, media, voting, sharing and saving.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -182,8 +398,44 @@
     },
     {
       "name": "Recover hidden and deleted content",
-      "description": "Finds public profile activity and optionally restores comments, accounts and community posts from Arctic Shift.",
-      "default": false,
+      "description": "Shows hidden profile activity and optionally recovers deleted comments, accounts and banned communities from Arctic Shift.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.reddit.frontpage",
+          "name": "Reddit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF4500",
+          "signatures": [
+            "970b91143813b4c9d5f3634f672c9fcaa5621b4efaaedafd6c235cbbb869736f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.50.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2026.49.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Saved, History and personal lists",
+      "description": "Adds Hidden, Upvoted and Downvoted tabs to your profile, searchable Saved and History lists, and automatic History refresh after opening posts.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -218,8 +470,8 @@
     },
     {
       "name": "Search chat messages",
-      "description": "Adds scoped search on Chats home and inside Reddit conversations.",
-      "default": false,
+      "description": "Adds search on Chats home and inside conversations, with filters, media gallery and local history options.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {
@@ -254,8 +506,8 @@
     },
     {
       "name": "View posts signed out",
-      "description": "Loads eligible mature posts, communities and profiles from Reddit's public signed-out view, view only and inside their normal screens, and hides the mature banner.",
-      "default": false,
+      "description": "Loads mature posts, communities and profiles from Reddit's public signed-out view (read-only) inside native screens and hides the mature banner.",
+      "default": true,
       "category": null,
       "compatiblePackages": [
         {

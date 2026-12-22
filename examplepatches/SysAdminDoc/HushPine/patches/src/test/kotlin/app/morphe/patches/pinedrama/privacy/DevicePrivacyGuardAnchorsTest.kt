@@ -123,7 +123,7 @@ class DevicePrivacyGuardAnchorsTest {
                             }
                             val call = reference(instructions[site.index - 1])
                             if (instructions[site.index].opcode != moveResult ||
-                                call?.definingClass != "Landroid/os/Parcel;" || call?.name != read
+                                call?.definingClass != "Landroid/os/Parcel;" || call.name != read
                             ) {
                                 problems += "$where: ${site.read} at ${site.index} is not a $read result"
                             }

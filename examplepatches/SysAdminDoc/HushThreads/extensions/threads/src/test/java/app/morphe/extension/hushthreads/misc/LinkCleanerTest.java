@@ -303,12 +303,30 @@ public class LinkCleanerTest {
         cleansTo("https://www.threads.com/@zuck", "https://www.threads.com/@zuck?fbclid=IwAR0x");
     }
 
-    /** xmt and slof are Threads' own labels: on someone else's site they can mean anything. */
+    /** xmt, slof and Threads 459's Meta attribution tags stay on non-Meta sites. */
     @Test
     public void threadsOwnTagsStayOnOtherSites() {
         untouched("https://example.org/?xmt=AQGz&slof=1");
         untouched("https://news.example/story?slof=2");
+        untouched("https://example.org/?ig_mid=ABC&dl_source=app&gdref=ref&source_surface=feed"
+                + "&utm_source=news&utm_medium=email&utm_campaign=c1&utm_content=top&utm_term=t1");
         cleansTo("https://example.org/?xmt=AQGz", "https://example.org/?xmt=AQGz&fbclid=1");
+    }
+
+    /** Threads 459's URL parameter table tracking keys are removed on Meta hosts only. */
+    @Test
+    public void threads459AttributionTagsGoFromMetaLinks() {
+        cleansTo("https://www.threads.com/@zuck/post/C8abc",
+                "https://www.threads.com/@zuck/post/C8abc?ig_mid=MID123&dl_source=ig&gdref=g1&source_surface=feed");
+        cleansTo("https://threads.net/@zuck/post/C8abc",
+                "https://threads.net/@zuck/post/C8abc?utm_source=threads&utm_medium=share&utm_campaign=c"
+                        + "&utm_content=post&utm_term=kw");
+        cleansTo("https://www.instagram.com/p/C8abc/?img_index=2",
+                "https://www.instagram.com/p/C8abc/?img_index=2&utm_source=ig_web_copy_link&ig_mid=M1");
+        cleansTo("https://www.threads.com/@zuck/post/C8abc?hwsh=1",
+                "https://www.threads.com/@zuck/post/C8abc?hwsh=1&dl_source=quest&gdref=r2&source_surface=share");
+        cleansTo("https://www.threads.com/@zuck/post/C8abc",
+                "https://www.threads.com/@zuck/post/C8abc?ig%5Fmid=M1&utm%5Fsource=web");
     }
 
     /** The other pairs keep their order, a key given twice keeps both, and values keep their encoding. */
@@ -336,6 +354,7 @@ public class LinkCleanerTest {
         untouched("https://www.threads.com/@zuck/post/C8abc");
         untouched("https://www.threads.com/search?q=morphe&serp_type=default");
         untouched("https://www.instagram.com/p/C8abc/?img_index=2");
+        untouched("https://www.threads.com/@zuck/post/C8abc?hwsh=1");
         untouched("https://l.threads.com/?u=https%3A%2F%2Fexample.org%2F&e=AT0x");
     }
 

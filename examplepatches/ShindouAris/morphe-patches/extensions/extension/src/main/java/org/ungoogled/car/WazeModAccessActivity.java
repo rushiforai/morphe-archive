@@ -17,6 +17,7 @@ import org.ungoogled.ui.Vi;
  */
 public final class WazeModAccessActivity extends Activity {
     static final String EXTRA_REQUEST = "org.ungoogled.car.WAZE_MOD_REQUEST";
+    static final String UPGRADE = "background_upgrade";
     private static final int REQUEST = 1;
     private static final int REQUEST_WIDGET = 2;
     private static final String WIDGET = "vietmap_widget";
@@ -126,6 +127,10 @@ public final class WazeModAccessActivity extends Activity {
             return;
         }
         Log.i("UA-WAZE", "Waze Mod access: " + (resultCode == RESULT_OK ? "granted" : "refused"));
+        if (requestCode == REQUEST && resultCode != RESULT_OK && getIntent().getBooleanExtra(UPGRADE, false)) {
+            // Declining the upgrade leaves old read access and the manual launch button intact.
+            PhoneSpeedLimit.setAutoStartWaze(this, false);
+        }
         Runnable granted = onGranted;
         if (resultCode == RESULT_OK && granted != null) granted.run();
         finish();

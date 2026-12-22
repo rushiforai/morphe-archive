@@ -1,0 +1,178 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.5.1",
+  "patches": [
+    {
+      "name": "Fort mod loader",
+      "description": "Injects a loader mechanism for JSON fortress mods from `Android/media/net.hexage.redcon/mods/`. Edit any vanilla fort or add new playable ones to the Layouts menu. Uses the same mod files as Mavanha's `Redcon-modloader` project on GitHub. Creates a copy of your unpatched save which is used while any patches are active. Remove all patches to restore your old save.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "net.hexage.redcon",
+          "name": "REDCON",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#BC2024",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Infinite credits",
+      "description": "Pins your credit balance at the chosen number. Creates a copy of your unpatched save which is used while any patches are active. Remove all patches to restore your old save.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "net.hexage.redcon",
+          "name": "REDCON",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#BC2024",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "frozenCreditsAmount",
+          "title": "Frozen credit amount",
+          "description": "The credit balance to pin. It is re-written every frame, so your balance stays at this value even after spending.",
+          "required": false,
+          "type": "kotlin.Int",
+          "default": 999999,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Unlimited equipment",
+      "description": "Raises the per-item ownership cap on every weapon, utility and defense turret up to maximum 63 per item. Creates a copy of your unpatched save which is used while any patches are active. Remove all patches to restore your old save.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "net.hexage.redcon",
+          "name": "REDCON",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#BC2024",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock all equipment",
+      "description": "Unlocks every weapon, utility and defense equipment and upgrades by pinning your player level to the maximum 60. (If the menus appear empty, relaunching the game once should fix it) Apply together with \"Unlock premium\" to include premium-gated content. Creates a copy of your unpatched save which is used while any patches are active. Remove all patches to restore your old save.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "net.hexage.redcon",
+          "name": "REDCON",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#BC2024",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock all perks",
+      "description": "Instantly marks all 102 perks in the game as owned, even normally unobtainable ones. Creates a copy of your unpatched save which is used while any patches are active. Remove all patches to restore your old save.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "net.hexage.redcon",
+          "name": "REDCON",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#BC2024",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Unlocks the maximum premium tier with all corresponding benefits. Creates a copy of your unpatched save which is used while any patches are active. Remove all patches to restore your old save.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "net.hexage.redcon",
+          "name": "REDCON",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#BC2024",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

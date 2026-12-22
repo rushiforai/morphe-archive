@@ -16,7 +16,7 @@ import {
 import { AudioPresence } from "./audio-presence.ts";
 import { ContentShares, contentSuffix } from "./content-shares.ts";
 import { DataChannel, dataTopic } from "./data-channel.ts";
-import { FfmpegDecoder, probeDuration, sampleRate } from "./decoder.ts";
+import { FfmpegDecoder, sampleRate } from "./decoder.ts";
 import { SpeechSignals } from "./speech.ts";
 import type { LyricsCredits } from "./lyrics-view.ts";
 import type { DisplayMode } from "./video-card.ts";
@@ -105,7 +105,6 @@ async function start(bootstrap: ChimeBootstrap) {
   const audio = new AudioEngine(
     (url, startSeconds, input) => new FfmpegDecoder(url, startSeconds, input),
     emit,
-    probeDuration,
   );
   engine = audio;
   audio.setVolume(bootstrap.initialVolume);
@@ -140,6 +139,11 @@ async function start(bootstrap: ChimeBootstrap) {
         audioPresence?.reset();
       },
       onFrame: (frame) => {
+        if (
+          frame.type === "JOIN_ACK" &&
+          frame.joinack?.turn_credentials?.uris?.length
+        )
+          emit("join_accepted");
         speech?.handle(frame);
         contentShares?.handle(frame);
         audioPresence?.handle(frame);
@@ -198,12 +202,12 @@ async function start(bootstrap: ChimeBootstrap) {
       log("warn", "native_data_throttled", "Chime throttled a data message"),
   );
   const startedAt = Date.now();
-  await chime.start();
+  const [, encoders] = await Promise.all([chime.start(), prepareEncoders()]);
   log("info", "native_media_joined", "Native media joined Chime", {
     durationMs: Date.now() - startedAt,
     video: chime.sendingVideo,
   });
-  await startPacer(audio, chime);
+  startPacer(audio, chime, encoders);
   emit("joined");
   statsTimer = setInterval(
     () =>
@@ -301,7 +305,7 @@ function currentIdle() {
   return videoMode ? videoIdle : undefined;
 }
 
-async function startPacer(audio: AudioEngine, chime: ChimeLink) {
+async function prepareEncoders() {
   const opus = await createEncoder({
     application: Application.Audio,
     signal: Signal.Music,
@@ -324,7 +328,17 @@ async function startPacer(audio: AudioEngine, chime: ChimeLink) {
     bitrate: 32_000,
   });
   const silence = quiet.encodeFloat(new Float32Array(frameSamples * 2));
+  return { opus, silence };
+}
+
+function startPacer(
+  audio: AudioEngine,
+  chime: ChimeLink,
+  { opus, silence }: Awaited<ReturnType<typeof prepareEncoders>>,
+) {
   let reported = false;
+  // Opus consumes the interleaved samples synchronously before the next tick.
+  const pcm = new Float32Array(frameSamples * 2);
   let base = performance.now();
   let sent = 0;
   pacer = setInterval(() => {
@@ -337,7 +351,7 @@ async function startPacer(audio: AudioEngine, chime: ChimeLink) {
     const target = Math.floor((performance.now() - base) / frameMs);
     while (sent < target) {
       sent++;
-      const samples = audio.render(frameSamples);
+      const samples = audio.render(frameSamples, pcm);
       // Nothing playing: the silence from before goes out again, rather
       // than the encoder working through zeros at full effort every frame.
       let packet = silence;

@@ -34,6 +34,16 @@ rpc.exports.test = () => new Promise((resolve, reject) => Java.perform(() => {
         const header = '"main" prio=5 tid=1\n';
         const nativeStack = '  native: #00 libbinder.so\n';
         const javaStack = '  at fixture.Main.run(Main.java:12)\n';
+        const exit = J('android.app.ApplicationExitInfo');
+        const userExit = exit.REASON_USER_REQUESTED.value;
+        check(Logs.isAnrExit(exit.REASON_ANR.value, '', fixturePid),
+            'Android-confirmed ANR is kept without a trace');
+        check(Logs.isAnrExit(userExit, opener + header + javaStack, fixturePid),
+            'User-requested exit keeps the matching prior Android ANR trace');
+        check(!Logs.isAnrExit(userExit, unrelated, fixturePid) && !Logs.isAnrExit(userExit, '', fixturePid)
+            && !Logs.isAnrExit(userExit, header + javaStack, fixturePid)
+            && !Logs.isAnrExit(exit.REASON_CRASH_NATIVE.value, opener + header + javaStack, fixturePid),
+            'Ordinary exits, unrelated processes and native tombstones are not imported as ANR');
         const longPrefix = 'x'.repeat(25000) + '\n';
         const android = render(longPrefix + unrelated + opener + header + nativeStack + javaStack + '"worker" tid=2\n', sample);
         const uploaded = android.slice(0, 24000);

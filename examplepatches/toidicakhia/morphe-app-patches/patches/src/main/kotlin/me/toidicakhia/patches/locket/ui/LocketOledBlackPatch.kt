@@ -1,8 +1,9 @@
 package me.toidicakhia.patches.locket.ui
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -21,7 +22,7 @@ private val EXCLUDED_OLED_PACKAGES = listOf("Lme/toidicakhia/", "Landroidx/", "L
     "Ljava/", "Ljavax/", "Lcom/google/", "Lokhttp3/", "Lio/sentry/", "Lorg/", "Lcom/appsflyer/", "Lcom/amplitude/")
 
 @Suppress("unused")
-val locketOledBlackPatch = bytecodePatch(
+val locketOledBlackPatch = patch(
     name = "Pure black for OLED screens",
     description = "Applies pure #000000 black backgrounds to dark surfaces and system bars for OLED displays. Toggleable in Locket Extra.",
     default = false,

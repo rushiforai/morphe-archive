@@ -3,6 +3,8 @@
  * https://github.com/MorpheApp/morphe-patches/pull/3384
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ *
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.patches.shared.litho.relayout
@@ -39,6 +41,9 @@ val lithoRelayoutPatch = bytecodePatch(
         classDefBy(COMPONENT_TEXT_CONTENT)
 
         LithoViewOnMeasureFingerprint.let {
+            // Other patches can add code to the start of this method before this patch.
+            it.clearMatch()
+
             val (readFlag, clearFlag) = it.instructionMatches.take(2).map { match ->
                 match.fieldReference
             }

@@ -83,7 +83,12 @@ public final class AzotaStrings {
             "Discord",
             "Ko-fi",
             "Copied to clipboard",
-            "If you paid for this build, or got it from anywhere other than the owner's official repository above, you are using a fake or replica version."
+            "If you paid for this build, or got it from anywhere other than the owner's official repository above, you are using a fake or replica version.",
+            "Turn on “%s”?",
+            "Use these patches only with permission. Using them during an exam may violate your school’s rules. You’re responsible for how you use them.",
+            "Choose at least one option below for this patch to take effect.",
+            "Cancel",
+            "Turn on"
     );
 
     private static final AzotaStrings VI = new AzotaStrings(
@@ -135,7 +140,12 @@ public final class AzotaStrings {
             "Discord",
             "Ko-fi",
             "Đã sao chép liên kết",
-            "Nếu bạn trả tiền cho bản dựng này, hoặc tải từ nơi khác ngoài kho lưu trữ chính thức của tác giả ở trên, bạn đang sử dụng bản giả mạo hoặc sao chép."
+            "Nếu bạn trả tiền cho bản dựng này, hoặc tải từ nơi khác ngoài kho lưu trữ chính thức của tác giả ở trên, bạn đang sử dụng bản giả mạo hoặc sao chép.",
+            "Bật “%s”?",
+            "Chỉ sử dụng các bản vá này khi được phép. Việc sử dụng chúng trong kỳ thi có thể vi phạm quy định của nhà trường. Bạn chịu trách nhiệm về cách mình sử dụng các bản vá này.",
+            "Chọn ít nhất một tùy chọn bên dưới để bản vá này có hiệu lực.",
+            "Hủy",
+            "Bật"
     );
 
     public final String entryTitle;
@@ -187,6 +197,11 @@ public final class AzotaStrings {
     public final String linkKofi;
     public final String copiedToast;
     public final String disclaimer;
+    final String enableTitle;
+    private final String examDisclaimer;
+    private final String enableOptionHint;
+    final String cancelLabel;
+    final String enableLabel;
 
     private AzotaStrings(
             String entryTitle,
@@ -237,7 +252,12 @@ public final class AzotaStrings {
             String linkDiscord,
             String linkKofi,
             String copiedToast,
-            String disclaimer) {
+            String disclaimer,
+            String enableTitle,
+            String examDisclaimer,
+            String enableOptionHint,
+            String cancelLabel,
+            String enableLabel) {
         this.entryTitle = entryTitle;
         this.sheetTitle = sheetTitle;
         this.closeLabel = closeLabel;
@@ -287,6 +307,15 @@ public final class AzotaStrings {
         this.linkKofi = linkKofi;
         this.copiedToast = copiedToast;
         this.disclaimer = disclaimer;
+        this.enableTitle = enableTitle;
+        this.examDisclaimer = examDisclaimer;
+        this.enableOptionHint = enableOptionHint;
+        this.cancelLabel = cancelLabel;
+        this.enableLabel = enableLabel;
+    }
+
+    String enableMessage(boolean hasSelection) {
+        return hasSelection ? examDisclaimer : examDisclaimer + "\n\n" + enableOptionHint;
     }
 
     public static AzotaStrings forLanguage(String lang) {

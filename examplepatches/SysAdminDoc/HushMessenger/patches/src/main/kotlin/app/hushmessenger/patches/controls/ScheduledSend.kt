@@ -66,7 +66,7 @@ internal fun resolveScheduledSendRecipe(
     classes: Iterable<ClassDef>,
     tables: Map<String, Map<Int, String>> = activeStringTables,
 ): ScheduledSendRecipe? = try {
-    resolveScheduledSend(classes.associateBy { it.type }, tables)
+    resolveScheduledSend(classes.classesByType(), tables)
 } catch (_: PatchException) {
     // ReadFlow refuses a branch that lands between instructions.
     null

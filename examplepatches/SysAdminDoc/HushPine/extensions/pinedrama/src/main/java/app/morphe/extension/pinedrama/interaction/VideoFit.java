@@ -48,11 +48,14 @@ public final class VideoFit {
 
     /**
      * Fit wins when both switches are on. The page keeps them apart, and a restored backup that
-     * carries both should show the whole video rather than crop it.
+     * carries both should show the whole video rather than crop it. With neither on, Clean full
+     * screen's clear display still fits the video, since hiding Android's bars leaves PineDrama
+     * stretching it to a window taller than it planned for (#15).
      */
     static Mode mode() {
         if (Settings.FIT_VIDEO_TO_SCREEN.get()) return Mode.FIT;
         if (Settings.FILL_VIDEO_TO_SCREEN.get()) return Mode.FILL;
+        if (CleanFullScreen.keepsClearDisplay()) return Mode.FIT;
         return Mode.LEAVE_ALONE;
     }
 

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketAppLock.java
-// Java / Android API 26+ / Independent local PIN lock & panic privacy blur for Locket 2.6.0
+// Java / Android API 26+ / local PIN lock & panic privacy blur for Locket 2.6.0
 
 package app.zaxor.extension.locket;
 
@@ -13,9 +13,14 @@ import android.text.InputType;
 import android.widget.EditText;
 import android.widget.Toast;
 
+import java.lang.ref.WeakReference;
+import java.util.WeakHashMap;
+
 public final class LocketAppLock {
 
     private static volatile boolean unlockedInSession = false;
+
+    private static final WeakHashMap<Activity, WeakReference<AlertDialog>> prompts = new WeakHashMap<>();
 
     private LocketAppLock() {}
 
@@ -24,11 +29,19 @@ public final class LocketAppLock {
     }
 
     public static void onActivityResumed(final Activity activity) {
+        requireUnlock(activity, null);
+    }
+
+    static void requireUnlock(Activity activity, Runnable onUnlocked) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        if (!LocketSettings.isActive(LocketPatchFeature.APP_LOCK)) return;
         final String pin = LocketSettings.getLockPin();
-        if (pin == null || pin.isEmpty()) return;
-        if (unlockedInSession) return;
+        if (!LocketSettings.isActive(LocketPatchFeature.APP_LOCK) || pin.isEmpty() || unlockedInSession) {
+            if (onUnlocked != null) onUnlocked.run();
+            return;
+        }
+        WeakReference<AlertDialog> reference = prompts.get(activity);
+        AlertDialog pending = reference == null ? null : reference.get();
+        if (pending != null && pending.isShowing()) return;
 
         final boolean vi = LocketSettings.isVietnamese();
         final EditText input = new EditText(activity);
@@ -43,6 +56,7 @@ public final class LocketAppLock {
                     if (pin.equals(input.getText().toString().trim())) {
                         unlockedInSession = true;
                         d.dismiss();
+                        if (onUnlocked != null) onUnlocked.run();
                     } else {
                         Toast.makeText(activity,
                                 vi ? "Sai mã PIN!" : "Incorrect PIN!",
@@ -54,11 +68,13 @@ public final class LocketAppLock {
                 .create();
         try {
             dialog.show();
-        } catch (Throwable ignored) {
+            prompts.put(activity, new WeakReference<>(dialog));
+        } catch (RuntimeException unavailable) {
+            activity.finish();
         }
     }
 
-    public static void promptSetPin(final Activity activity) {
+    public static void promptSetPin(final Activity activity, Runnable onSaved) {
         if (activity == null || activity.isFinishing()) return;
         final boolean vi = LocketSettings.isVietnamese();
         final EditText input = new EditText(activity);
@@ -70,6 +86,8 @@ public final class LocketAppLock {
                 .setPositiveButton(vi ? "Lưu" : "Save", (d, w) -> {
                     String next = input.getText().toString().trim();
                     LocketSettings.setLockPin(next);
+                    LocketSettings.setEnabled(LocketPatchFeature.APP_LOCK, !next.isEmpty());
+                    onSaved.run();
                     unlockedInSession = true;
                     Toast.makeText(activity,
                             next.isEmpty()

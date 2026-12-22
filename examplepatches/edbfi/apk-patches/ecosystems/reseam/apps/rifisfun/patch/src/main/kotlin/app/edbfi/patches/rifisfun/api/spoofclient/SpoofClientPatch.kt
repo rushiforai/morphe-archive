@@ -140,8 +140,12 @@ private val webUserAgent = method("rif OAuth WebView settings") {
     calls { owner("android.webkit.WebSettings"); name("setUserAgentString"); params(Type.String) }
 }
 
-// The User-Agent of every request rif sends, its login WebView's included. Spoof client makes it the option; Fix /s/
-// links and Fix load more comments send it Reddit with their own requests.
+private val loginUserAgent = webUserAgent.points("rif login User-Agent override") {
+    invokeVirtual { owner("android.webkit.WebSettings"); name("setUserAgentString"); params(Type.String); returns(Type.Void) }
+}.single().captureArgumentAs("agent", 1)
+
+// rif gets the login override from the same provider as its API requests. The share links and load more
+// comments patches also use this provider.
 internal val userAgent = webUserAgent.points("rif User-Agent provider") {
     invokeStatic { returns(Type.String); params() }
 }.single().callee()
@@ -217,6 +221,7 @@ val spoofClient = patch(RifPatchStrings.spoofClient) {
         ) {
             "Expected the rif authorization code, guest and refresh forms."
         }
+        loginUserAgent.instruction
         userAgent.method
 
         authorizeHost.after { capture("url").assign(string(AUTHORIZE)) }
@@ -252,6 +257,8 @@ val spoofClient = patch(RifPatchStrings.spoofClient) {
             capture("expiry").assign(SpoofClient.appTokenExpiry(capture("token"), capture("expiry"), string(oauthClientId)))
         }
         appToken.after { SpoofClient.appTokenIssued(result, string(oauthClientId)) }
+        // Reddit blocks the login page with the API client's User-Agent. An empty string restores WebView's default.
+        loginUserAgent.before { capture("agent").assign(string("")) }
         userAgent.alwaysReturn(oauthUserAgent)
     }
 }

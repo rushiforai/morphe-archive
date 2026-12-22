@@ -7,8 +7,9 @@
 package app.morphe.patches.pinedrama.feedfilter
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.pinedrama.shared.guardAtEntry
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.getReference
@@ -29,7 +30,7 @@ internal const val SHARE_PROMPT_HOOK =
 
 /**
  * The method that loads "share_guide" (Hushfeed's Hide the share prompt after a like, upstream
- * #22). On TikTok Hushfeed returns from it early. On PineDrama 48.2.4 it is
+ * #22). On TikTok Hushfeed returns from it early. On PineDrama 48.3.3 it is
  * `FullFeedFragmentPanel.p3`, the second loop's trigger only, and it hands its trigger's name to
  * the method that shows the prompt (`j3`). A like hands that same method "like", so the hook goes
  * on it, found through this method because R8 names it.
@@ -103,7 +104,7 @@ internal fun detailSharePrompt(detailPanel: ClassDef, shape: Pair<MethodReferenc
  * a profile, a sound or search. Both are required. The trigger's name is `p1` at the first
  * instruction, where nothing jumps, and the range form reads it from any register.
  */
-internal fun BytecodePatchContext.hideSharePrompts() {
+internal fun hideSharePrompts() {
     val sharePrompt = mutableClassDefBy(FULL_FEED_PANEL_DESCRIPTOR)
         .findMutableMethodOf(sharePromptCall(ShareGuideFingerprint.method))
     val promptShape = sharePromptShape(sharePrompt) ?: throw PatchException(

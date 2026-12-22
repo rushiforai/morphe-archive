@@ -50,10 +50,8 @@ fun Instruction.namedRegisters(): List<Int> = when (this) {
  *
  * <p>Computed backwards over the whole control-flow graph. Conditional branches, gotos, packed
  * and sparse switches and exception handlers are all followed, so the answer holds on every
- * path and not only on the one a forward walk happens to take. [findFreeRegister] scans
- * forward from an index and treats a switch as a leaf, which is enough for most hooks and
- * gave up on a 509-instruction profile view-model where a report call had to be guarded; this
- * is the same question answered properly.
+ * path and not only on the one a forward walk happens to take, which would treat a switch as a
+ * leaf.
  *
  * <p>Reads are over-approximated on purpose. A register named by an instruction counts as
  * read unless it is the plain destination of an instruction that only writes it, and any
@@ -156,6 +154,12 @@ class ControlFlow private constructor(
     val instructions: List<Instruction>,
     val normal: Array<List<Int>>,
     val exceptional: Array<List<Int>>,
+    /** Instructions a branch, a goto or a switch arm lands on, a branch to the next one included. */
+    val branchTargets: Set<Int>,
+    /** Instructions an exception handler starts at. */
+    val handlerStarts: Set<Int>,
+    /** Instructions a try block starts at, or that follow the last one a try block covers. */
+    val tryEdges: Set<Int>,
 ) {
     companion object {
         private val payloadOpcodes = setOf(
@@ -183,6 +187,7 @@ class ControlFlow private constructor(
                 )
 
             val normal = Array(count) { mutableListOf<Int>() }
+            val branchTargets = sortedSetOf<Int>()
             for (index in 0 until count) {
                 val instruction = instructions[index]
                 val opcode = instruction.opcode
@@ -193,13 +198,17 @@ class ControlFlow private constructor(
                     opcode in switchOpcodes -> {
                         val payload = instructions[target(index, (instruction as OffsetInstruction).codeOffset)]
                             as SwitchPayload
-                        payload.switchElements.forEach { out += target(index, it.offset) }
+                        payload.switchElements.forEach { arm ->
+                            out += target(index, arm.offset)
+                            branchTargets += target(index, arm.offset)
+                        }
                         if (index + 1 < count) out += index + 1
                     }
                     // The offset points at data, and execution carries on below.
                     opcode == Opcode.FILL_ARRAY_DATA -> if (index + 1 < count) out += index + 1
                     instruction is OffsetInstruction -> {
                         out += target(index, instruction.codeOffset)
+                        branchTargets += target(index, instruction.codeOffset)
                         if (opcode.canContinue() && index + 1 < count) out += index + 1
                     }
                     opcode.canContinue() -> if (index + 1 < count) out += index + 1
@@ -207,6 +216,8 @@ class ControlFlow private constructor(
             }
             // Any instruction inside a try block may end up in its handlers.
             val exceptional = Array(count) { mutableListOf<Int>() }
+            val handlerStarts = sortedSetOf<Int>()
+            val tryEdges = sortedSetOf<Int>()
             implementation.tryBlocks.forEach { tryBlock ->
                 val start = tryBlock.startCodeAddress
                 val end = start + tryBlock.codeUnitCount
@@ -215,14 +226,43 @@ class ControlFlow private constructor(
                         "A handler of $method starts between instructions.",
                     )
                 }
+                handlerStarts += handlers
+                indexAt[start]?.let { tryEdges += it }
+                indexAt[end]?.let { tryEdges += it }
                 for (index in 0 until count) {
                     if (address[index] >= start && address[index] < end) exceptional[index] += handlers
                 }
             }
-            return ControlFlow(instructions, Array(count) { normal[it] }, Array(count) { exceptional[it] })
+            return ControlFlow(
+                instructions, Array(count) { normal[it] }, Array(count) { exceptional[it] },
+                branchTargets, handlerStarts, tryEdges,
+            )
         }
     }
 }
+
+/**
+ * Whether code put in front of the instruction at [index] with a plain insert could be skipped or
+ * land in another try: a branch, a goto, a switch arm or an exception handler lands there, or a try
+ * block starts there or ends right before it. A plain insert leaves every label on the instruction
+ * it went in front of, so a path that jumps there never runs the inserted code.
+ */
+fun ControlFlow.isJumpTarget(index: Int): Boolean =
+    index in branchTargets || index in handlerStarts || index in tryEdges
+
+/** [ControlFlow.isJumpTarget] for the instruction at [index] of this method. */
+fun Method.isJumpTarget(index: Int): Boolean = ControlFlow.of(this).isJumpTarget(index)
+
+/** Whether a branch, a goto or a switch arm of this method lands on the instruction at [index]. */
+fun Method.isBranchTarget(index: Int): Boolean = index in ControlFlow.of(this).branchTargets
+
+/**
+ * Whether the instruction at [at] is entered only by falling through from the one before it: no
+ * branch, goto or switch arm lands there (one from the instruction before included) and no handler
+ * starts there.
+ */
+fun ControlFlow.straight(at: Int): Boolean =
+    at > 0 && at < instructions.size && at in normal[at - 1] && at !in branchTargets && at !in handlerStarts
 
 /** Whether [instruction] reads [register], counting the upper half of a wide operand. */
 private fun readsRegister(instruction: Instruction, register: Int): Boolean {
@@ -245,6 +285,24 @@ internal fun writesRegister(instruction: Instruction, register: Int): Boolean {
     val destination = (instruction as? OneRegisterInstruction)?.registerA ?: return false
     return destination == register || (opcode.setsWideRegister() && destination + 1 == register)
 }
+
+/**
+ * The index of the instruction the branch, goto, switch or fill-array-data at [index] points at, or
+ * -1 when the instruction there points nowhere or lands between instructions.
+ */
+fun List<Instruction>.branchTarget(index: Int): Int {
+    val branch = getOrNull(index) as? OffsetInstruction ?: return -1
+    val addresses = runningFold(0) { address, instruction -> address + instruction.codeUnits }
+    return addresses.indexOf(addresses[index] + branch.codeOffset)
+}
+
+/** [branchTarget] over this method's instructions. */
+fun Method.branchTarget(index: Int): Int = implementation?.instructions?.toList().orEmpty().branchTarget(index)
+
+/** Whether the instruction leaves the method: a return of any kind, or a throw. */
+fun Instruction.endsFlow(): Boolean = opcode in METHOD_EXITS
+
+private val METHOD_EXITS = setOf(Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_OBJECT, Opcode.THROW)
 
 /**
  * Every instruction that can read the value the instruction at [index] writes, before the

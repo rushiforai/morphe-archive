@@ -249,8 +249,13 @@ internal val codeOptionsPatch = patch {
             types?.size == 4 && types[2] == composer && types[3] == "I"
         } as? Instruction35c)?.registerF
         val columnModifier = (code[columnAt - 1] as? OneRegisterInstruction)?.registerA
-        val weight = slider.instructions.mapNotNull { it.method }
-            .firstOrNull { it.name == "<init>" && it.types == listOf("F", "Z") }
+        // The weight of the column: its constructor in the slider, or in the helper newer builds call to attach it.
+        val sliderCalls = slider.instructions.mapNotNull { it.method }
+        val weight = sliderCalls.firstOrNull { it.name == "<init>" && it.types == listOf("F", "Z") }
+            ?: sliderCalls.firstOrNull { it.types == listOf("F", modifier, "Z") && it.returnType == modifier }
+                ?.let { helper -> classDefByOrNull(helper.definingClass)?.methods?.firstOrNull { it.name == helper.name } }
+                ?.instructions?.mapNotNull { it.method }
+                ?.firstOrNull { it.name == "<init>" && it.types == listOf("F", "Z") }
         if (composerAt == null || zero == null || columnModifier == null || weight == null) {
             throw PatchException("Code options: the column's parts not found")
         }

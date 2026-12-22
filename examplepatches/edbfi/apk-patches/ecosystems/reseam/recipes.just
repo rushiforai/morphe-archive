@@ -2,8 +2,8 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 set working-directory := "../.."
 
-reseam_sdk_version := "1.4.0"
-reseam_cli_sha256 := "347f06e691be83d1fcec84f31b93be69efecba07876ec7efc1d635b0a58f4fe5"
+reseam_sdk_version := "1.6.1"
+reseam_cli_sha256 := "7fba661ac9599ced9f19478b6b95429cfb5f3c7ccda60c094d76cedf96839802"
 
 # Build the unsigned Reseam bundle with the pinned release CLI and SDK
 build version="0.0.0":
@@ -105,7 +105,7 @@ _cli:
             ;;
         'MSYS_NT'*' x86_64'|'MINGW64_NT'*' x86_64'|'CYGWIN_NT'*' x86_64')
             asset=reseam-windows-x64.exe
-            hash=90021ce38dea694eed223e28d4f0e96cd54ee17bdfc19bc9cb69f687cc396848
+            hash=a90b6364b63903ebd2e2332df42fb8d7ec6d086d1d5fe33eab220a62847b12fa
             ;;
         *)
             echo "No pinned Reseam {{ reseam_sdk_version }} CLI asset for $(uname -sm). Set RESEAM_BIN to a compatible executable." >&2

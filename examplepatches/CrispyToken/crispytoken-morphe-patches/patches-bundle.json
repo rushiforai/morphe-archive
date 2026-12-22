@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-21T18:05:38",
+  "description": "## [1.5.1](https://github.com/CrispyToken/crispytoken-morphe-patches/compare/v1.5.0...v1.5.1) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* make all patches use a separate save file ([3d3eccc](https://github.com/CrispyToken/crispytoken-morphe-patches/commit/3d3ecccfa7bc6c5f1aaf8d915ee423dd775b09d2))\n* typo ([3c54f67](https://github.com/CrispyToken/crispytoken-morphe-patches/commit/3c54f679e282e5ff58c5979e4b890b0aa8930e4c))",
+  "download_url": "https://github.com/CrispyToken/crispytoken-morphe-patches/releases/download/v1.5.1/patches-1.5.1.mpp",
+  "signature_download_url": "",
+  "version": "1.5.1"
+}

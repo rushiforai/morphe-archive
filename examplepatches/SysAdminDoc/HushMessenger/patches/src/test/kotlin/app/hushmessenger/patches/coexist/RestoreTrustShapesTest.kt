@@ -337,6 +337,8 @@ class RestoreTrustShapesTest {
             "builds 0 intents" to threadsLauncher(build = "new-instance v1, Landroid/content/Intent;"),
             "other than the one it built" to threadsLauncher(build = "invoke-static {p2}, $INTENT_FROM_LINK\nmove-result-object v3"),
             "writes its intent's register again before its launch" to threadsLauncher(before = "const/4 v1, 0x0"),
+            // A wide write to v0 takes v1 as its high half.
+            "writes its intent's register again before its launch" to threadsLauncher(before = "const-wide/16 v0, 0x0"),
             "jumps back to its launch from after it" to threadsLauncher(tail = "goto :launch"),
             "launches an intent other than the one it built" to threadsLauncher(
                 build = "const/4 v1, 0x0",

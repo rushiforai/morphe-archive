@@ -179,8 +179,7 @@ final class Menus {
         int first = method.getImplementation().getRegisterCount() - 3;
         if (scratch < 0 || first < 0 || scratch >= first || scratch > 15) return null;
         for (int i = 0; i < start; i++) {
-            int a = register(code.get(i));
-            if (code.get(i).getOpcode().setsRegister() && a >= first && a <= first + 2) return null;
+            for (int r = first; r <= first + 2; r++) if (writes(code.get(i), r)) return null;
         }
         // The handler sits in a field of its own type, or (588's merged taps) in an Object field cast straight after the read.
         for (int i = start; i < code.size(); i++) {

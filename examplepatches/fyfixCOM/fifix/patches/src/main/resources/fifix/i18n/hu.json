@@ -4002,6 +4002,17 @@
     "Reset dashboard background": "Reset dashboard background",
     "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.": "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.",
     "Fifix storage is unavailable; background changes may not persist.": "Fifix storage is unavailable; background changes may not persist.",
-    "Selected": "Selected"
+    "Selected": "Selected",
+    "Sharp emoji corners": "Szögletes emojik",
+    "Draws custom and animated (Nitro) emojis in chat with sharp corners instead of rounded ones. Thanks to @itserenx for the report (#23).": "A saját és animált (Nitro) emojikat a csevegésben szöges, nem kerekített sarkokkal rajzolja. Köszönjük @itserenx a bejelentést (#23).",
+    "Animated emojis only": "Csak animált emojik",
+    "Leaves non-animated custom emojis rounded, the way Discord draws them.": "A nem animált saját emojik kerekek maradnak, ahogy a Discord rajzolja őket.",
+    "Applies to": "A következőkre vonatkozik",
+    "Changes only how this phone draws emojis in chat. Server emoji images are never modified.": "Csak azt változtatja meg, hogyan rajzolja ez a telefon az emojikat a csevegésben. Emoji-képeket sosem módosít.",
+    "Tools": "Eszközök",
+    "Copy settings snapshot (JSON)": "Beállítás-pillanatkép másolása (JSON)",
+    "Copies exactly what this viewer shows: roles, permissions, cached members and the overview. No tokens, no account data.": "Pontosan azt másolja, amit ez a néző mutat: szerepkörök, engedélyek, gyorsítótárazott tagok és az áttekintés. Nincs token, nincs fiókadat.",
+    "Copying is unavailable here": "A másolás itt nem érhető el",
+    "Snapshot copied: {n} roles": "Pillanatkép másolva: {n} szerepkör"
   }
 }

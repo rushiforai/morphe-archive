@@ -49,6 +49,10 @@ final class SignedOutInterceptor implements Interceptor {
                 if (!"DynamicSearch".equals(operation(request))
                         || SignedOutCommunity.searchScope(null, postId) == null) return chain.proceed(request);
                 return publicRead(chain, request);
+            case SignedOutSearch.ANY:
+                // Lookups made while filling a search copy its headers. Only the search itself goes signed out.
+                return SignedOutSearch.isSearch(operation(request)) ? publicRead(chain, request)
+                        : chain.proceed(request);
             case CommunityRoute.INFO:
             case CommunityRoute.READ:
                 CommunityRoute scope = SignedOutCommunity.lookup(postId);

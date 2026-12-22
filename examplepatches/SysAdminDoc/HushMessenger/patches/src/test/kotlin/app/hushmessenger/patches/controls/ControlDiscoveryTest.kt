@@ -4,8 +4,10 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -31,7 +33,7 @@ class ControlDiscoveryTest {
     )
 
     private fun completeFixture(): List<MutableClass> {
-        val methods = syntheticHooks.filter { it.key !in setOf("unsent_indicator", "delta_unsent", "ai_sticker_cell", "ai_sticker_grid", "screenshot_viewers", COMMUNITY_INBOX, EMOJI_DRAWER, INBOX_SEARCH_BAR, LONGER_NOTES, EMOJI_SEARCH, TAB_BADGES, FACEBOOK_BADGE, FACEBOOK_PROFILE_HEADER, TAB_CONFIG, TAB_MENU_FLAG, TAB_LABELS, TAB_ICONS, AI_MENTIONS, AI_COMMANDS, AI_SEARCH_HINT, AI_SEARCH_SCREEN_HINT, AI_MENTION_ROWS, AI_SUMMARY, XHE_AUDIO, XHE_TRANSCODE, DISAPPEARING_SWIPE, RECENT_MEDIA, INSTANTS_BUTTON, SAVE_VOICE, SAVE_VOICE_MENU, MESSAGE_ACTIONS, MESSAGE_ACTIONS_MORE, GALLERY_TEMP_FILE, ANALYTICS_UPLOADS, ATTRIBUTION_UPLOADS, AD_EVENTS, DWELL_TRACKING, MQTT_TELEMETRY, LINK_PLAYER, PINNED_CHATS, PIN_ROWS, PIN_ASK, PIN_DROP, PIN_FULL, PIN_LIST, HIDDEN_CHAT_LIST, HIDDEN_CHAT_ROW, HIDDEN_CHAT_TAP, CHAT_MENU_ITEMS, PROFILE_MENU_ITEMS, PROFILE_MENU_CALL, NEARBY_SCANS, WIFI_IDENTITY, PHONE_ID_SYNC, PASSKEY_LOGIN, RECOVERY_CODE_ROW, SECURE_STORAGE_ROWS, SEARCH_SECTIONS, SEARCH_ITEMS, AI_CHAT_OPEN, STORY_CREATE_TILE, PINNED_BAR, OPEN_CHAT_SOUND, OWN_CHAT_SOUNDS, REACTION_READ, STORY_HOLD, CHAT_PREVIEW, CHAT_PREVIEW_SIZE, INBOX_TYPING, MEDIA_CAPTION, MEDIA_CAPTION_EDITOR, MEDIA_CAPTION_CHAT, MEDIA_CAPTION_DIRECT, MEDIA_CAPTION_RESULT, MEDIA_CAPTION_CHIP, MEDIA_CAPTION_CHIP_SEND, LANDSCAPE_LOCK, LANDSCAPE_MEDIA, BLOCKED_LIST_PICTURES, RESTRICTED_NOTIFY, SHARE_STORY, SHARE_STORY_TARGET, FLOATING_TAB_BAR, TAB_BAR_OVERLAY, TAB_BAR_SCROLL_AWAY, TAB_SWIPE, FLOATING_PILL, AVATAR_SHAPE, STORY_RING, QUIET_CALL_RING, QUIET_CALL_NOTIFICATION, QUIET_MODE, MARK_READ_BAR, HIDE_CALL_BAR, MARK_READ_CLICK, TEXT_STYLE, MESSAGE_LOG, MESSAGE_LOG_BUTTON, MESSAGE_LOG_CLICK, UNSENT_CLEAR, QUIET_LOG_CHECK, QUIET_LOG_DROP, MESSAGE_LOG_MEDIA, AUTO_REPLY, SYSTEM_CAMERA, EXTERNAL_GALLERY, INSTANT_GALLERY, SPECIAL_CONTACTS, MENU_BLUR, GALLERY_TO_CHAT, PASTE_PHOTO, SECURE_CHAT, INVISIBLE_BUTTONS, IOS_BARS, REFRESH_RATE, STORY_ROW_SIZE, HIDE_READ_RECEIPTS, REPLY_READ, DELIVERY_RECEIPT, CAR_MESSAGES, CAR_EXTENSION_GATE, LOCAL_CHAT_SEARCH, LOCAL_READ, CALL_RECORDING, HOME_HEADER, CHAT_HEAD_VIDEO, GROOT_TEXTURE, CALL_BUTTON_BUILT, HIDE_CALL_LISTS, VIEW_ONCE_ANYWHERE, APPEAR_OFFLINE, AVAILABILITY_SETTING, CHAT_BAR_PLUS, CHAT_BAR_PLUS_MENU, MARK_READ_LOCALLY, UNREAD_BADGE, CONFIRM_STRANGERS, REMOVE_CONTACT, UNSEND_MORE, SELECT_ALL_STATE, SELECT_ALL_BAR, SELECT_ALL_CLICK, HIDE_CALL_GAMES, BUBBLE_KEYBOARD, MESSAGE_LOG_LOOKUP, MESSAGE_LOG_PREFETCH) + CUSTOM_FONT_HOOKS }.flatMap { (key, ids) ->
+        val methods = syntheticHooks.filter { it.key !in setOf("unsent_indicator", "delta_unsent", "ai_sticker_cell", "ai_sticker_grid", "screenshot_viewers", COMMUNITY_INBOX, EMOJI_DRAWER, INBOX_SEARCH_BAR, LONGER_NOTES, EMOJI_SEARCH, TAB_BADGES, FACEBOOK_BADGE, FACEBOOK_PROFILE_HEADER, TAB_CONFIG, TAB_MENU_FLAG, TAB_LABELS, TAB_ICONS, AI_MENTIONS, AI_COMMANDS, AI_SEARCH_HINT, AI_SEARCH_SCREEN_HINT, AI_MENTION_ROWS, AI_SUMMARY, XHE_AUDIO, XHE_TRANSCODE, DISAPPEARING_SWIPE, RECENT_MEDIA, INSTANTS_BUTTON, SAVE_VOICE, SAVE_VOICE_MENU, MESSAGE_ACTIONS, MESSAGE_ACTIONS_MORE, GALLERY_TEMP_FILE, ANALYTICS_UPLOADS, ATTRIBUTION_UPLOADS, AD_EVENTS, DWELL_TRACKING, MQTT_TELEMETRY, LINK_PLAYER, PINNED_CHATS, PIN_ROWS, PIN_ASK, PIN_DROP, PIN_FULL, PIN_LIST, HIDDEN_CHAT_LIST, HIDDEN_CHAT_ROW, HIDDEN_CHAT_TAP, CHAT_MENU_ITEMS, PROFILE_MENU_ITEMS, PROFILE_MENU_CALL, NEARBY_SCANS, WIFI_IDENTITY, PHONE_ID_SYNC, PASSKEY_LOGIN, RECOVERY_CODE_ROW, SECURE_STORAGE_ROWS, SEARCH_SECTIONS, SEARCH_ITEMS, AI_CHAT_OPEN, STORY_CREATE_TILE, PINNED_BAR, OPEN_CHAT_SOUND, OWN_CHAT_SOUNDS, REACTION_READ, STORY_HOLD, CHAT_PREVIEW, CHAT_PREVIEW_SIZE, INBOX_TYPING, MEDIA_CAPTION, MEDIA_CAPTION_EDITOR, MEDIA_CAPTION_CHAT, MEDIA_CAPTION_DIRECT, MEDIA_CAPTION_RESULT, MEDIA_CAPTION_CHIP, MEDIA_CAPTION_CHIP_SEND, LANDSCAPE_LOCK, LANDSCAPE_MEDIA, BLOCKED_LIST_PICTURES, RESTRICTED_NOTIFY, SHARE_STORY, SHARE_STORY_TARGET, FLOATING_TAB_BAR, TAB_BAR_OVERLAY, TAB_BAR_SCROLL_AWAY, TAB_SWIPE, FLOATING_PILL, AVATAR_SHAPE, STORY_RING, QUIET_CALL_RING, QUIET_CALL_NOTIFICATION, QUIET_MODE, MARK_READ_BAR, HIDE_CALL_BAR, MARK_READ_CLICK, TEXT_STYLE, MESSAGE_LOG, MESSAGE_LOG_BUTTON, MESSAGE_LOG_CLICK, UNSENT_CLEAR, QUIET_LOG_CHECK, QUIET_LOG_DROP, MESSAGE_LOG_MEDIA, AUTO_REPLY, SYSTEM_CAMERA, EXTERNAL_GALLERY, INSTANT_GALLERY, SPECIAL_CONTACTS, MENU_BLUR, GALLERY_TO_CHAT, PASTE_PHOTO, PASTE_PHOTO_KEYBOARD, SECURE_CHAT, INVISIBLE_BUTTONS, IOS_BARS, REFRESH_RATE, STORY_ROW_SIZE, HIDE_READ_RECEIPTS, REPLY_READ, DELIVERY_RECEIPT, CAR_MESSAGES, CAR_EXTENSION_GATE, LOCAL_CHAT_SEARCH, LOCAL_READ, CALL_RECORDING, HOME_HEADER, CHAT_HEAD_VIDEO, GROOT_TEXTURE, CALL_BUTTON_BUILT, HIDE_CALL_LISTS, VIEW_ONCE_ANYWHERE, APPEAR_OFFLINE, AVAILABILITY_SETTING, CHAT_BAR_PLUS, CHAT_BAR_PLUS_MENU, MARK_READ_LOCALLY, UNREAD_BADGE, CONFIRM_STRANGERS, REMOVE_CONTACT, UNSEND_MORE, SELECT_ALL_STATE, SELECT_ALL_BAR, SELECT_ALL_CLICK, HIDE_CALL_GAMES, BUBBLE_KEYBOARD, MESSAGE_LOG_LOOKUP, MESSAGE_LOG_PREFETCH) + CUSTOM_FONT_HOOKS }.flatMap { (key, ids) ->
             // The recording sites come with their own classes, screenRecordingFixture's.
             ids.filter { it !in SYNTHETIC_RECORDING_SITES }.map { id ->
                 if (key == "people_jewel") return@map peopleJewelMethod()
@@ -66,6 +68,7 @@ class ControlDiscoveryTest {
                         return v0
                     """.trimIndent()
                     "ai_fab" -> "const-string v0, \"AiFabComponent\"\nconst/4 v0, 0x0\nreturn-object v0"
+                    "muse_fab" -> "const/4 v0, 0x0\nreturn-object v0"
                     "subtabs", "typing" -> "return-void"
                     "allow_screenshot" -> if (id.contains("(Landroid/view/Window;)")) SECURE_WINDOW_BODY else "return-void"
                     "keep_unsent" -> "const-string v0, \"com.facebook.stella.ipc.messenger.ACTION_REVOKE_MESSAGE\"\nreturn-void"
@@ -126,7 +129,9 @@ class ControlDiscoveryTest {
                 else -> emptyList()
             }
             fixtureClass(type, grouped + extra, originals[type],
-                if (type == "LX/8xp;") listOf(SCREEN_CAPTURE_CALLBACK) else emptyList())
+                if (type == "LX/8xp;") listOf(SCREEN_CAPTURE_CALLBACK) else emptyList(),
+                extraFields = if (type == "LX/NnR;") listOf(ImmutableField(type, "A02",
+                    "Lcom/facebook/messaging/hatchkit/MuseInboxFabPreload;", AccessFlags.PUBLIC.value, null, null, null)) else emptyList())
         } + listOf(fixtureClass(IMMUTABLE_LIST, listOf(
             fixtureMethod("$IMMUTABLE_LIST->copyOf(Ljava/util/Collection;)$IMMUTABLE_LIST",
                 "const/4 v0, 0x0\nreturn-object v0", flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value),
@@ -391,6 +396,30 @@ class ControlDiscoveryTest {
         injectControl("meta_ai", mapOf(AI_MUSE_TAB to listOf(gate)))
         val first = gate.implementation!!.instructions.first() as ReferenceInstruction
         assertEquals("$SETTINGS->hideMetaAiTab()Z", first.reference.toString())
+    }
+
+    // Messenger 590 adds a separate Muse inbox FAB (LX/NnR), identified by its MuseInboxFabPreload field. Hide Meta AI
+    // returns null from its render, the way it does for the older Meta AI FAB.
+    @Test fun hideMetaAiTakesTheMuseInboxFabToo() {
+        val fixture = completeFixture()
+        val found = mirroredControls(fixture)
+        assertEquals(listOf("LX/NnR;->render(LX/2SX;)LX/1HR;"), found.getValue("muse_fab").map { it.hookId() })
+        validateControls(found, setOf("muse_fab"))
+        assertTrue("muse_fab" in controlHooks.getValue("meta_ai"))
+        val method = fixtureMethod("LX/NnR;->render(LX/2SX;)LX/1HR;", "const/4 v0, 0x0\nreturn-object v0")
+        injectControl("meta_ai", mapOf("muse_fab" to listOf(method)))
+        val instructions = method.implementation!!.instructions.toList()
+        assertEquals("$SETTINGS->hideMetaAi()Z", (instructions[0] as ReferenceInstruction).reference.toString())
+        assertTrue(instructions.any { it.opcode == Opcode.RETURN_OBJECT })
+        // The preload field is what sets the Muse component apart from any other render method of the same shape.
+        val withoutField = fixture.map { if (it.type == "LX/NnR;") fixtureClass("LX/NnR;", it.methods.toList()) else it }
+        assertTrue(mirroredControls(withoutField).getValue("muse_fab").isEmpty())
+        // The kept field is the only anchor, so a build that renames the component and its types still finds it.
+        val renamed = fixture.filter { it.type != "LX/NnR;" } + fixtureClass("LX/Qq7;",
+            listOf(fixtureMethod("LX/Qq7;->render(LX/3Tb;)LX/1Kc;", "const/4 v0, 0x0\nreturn-object v0")),
+            extraFields = listOf(ImmutableField("LX/Qq7;", "A01", "Lcom/facebook/messaging/hatchkit/MuseInboxFabPreload;",
+                AccessFlags.PUBLIC.value, null, null, null)))
+        assertEquals(listOf("LX/Qq7;->render(LX/3Tb;)LX/1Kc;"), mirroredControls(renamed).getValue("muse_fab").map { it.hookId() })
     }
 
     // Messenger's Menu tab gives Meta's subscriptions (Facebook Plus, Meta Verified, Meta One) a section of their own next to

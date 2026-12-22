@@ -61,11 +61,15 @@ import org.robolectric.util.ReflectionHelpers;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -82,7 +86,22 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
+import app.hushpinterest.extension.pinterest.ads.AiPins;
+import app.hushpinterest.extension.pinterest.ads.SeenPins;
+import app.hushpinterest.extension.pinterest.ui.BoardSheet;
+import app.hushpinterest.extension.pinterest.ui.BoardTabCovers;
+import app.hushpinterest.extension.pinterest.ui.BoardTabs;
+import app.hushpinterest.extension.pinterest.ui.LandingTab;
+import app.hushpinterest.extension.pinterest.ui.LoadAhead;
+import app.hushpinterest.extension.pinterest.ui.PinMenuRows;
+import app.hushpinterest.extension.pinterest.ui.PinPageArrows;
+import app.hushpinterest.extension.pinterest.ui.PostedDate;
+import app.hushpinterest.extension.pinterest.ui.SaveSound;
 import app.hushpinterest.extension.shared.L10n;
 import app.hushpinterest.extension.shared.SettingsContextRule;
 import app.hushpinterest.extension.shared.Utils;
@@ -122,6 +141,38 @@ public class SettingsBackupTest {
             "It puts the phone online. A shared settings file mustn't opt this phone into a release "
                     + "check, so it's switched on from the phone's own screen.");
 
+    /**
+     * Text settings anywhere in the extension that stay out of a settings file, each with the
+     * reason, keyed by key for the same reason as {@link #STAYS_OUT}. Every StringSetting is either
+     * in SettingsBackup.TEXTS or here, and the scan below fails on one that's in neither.
+     */
+    private static final Map<String, String> STAYS_OUT_TEXTS = staysOutTexts();
+
+    private static Map<String, String> staysOutTexts() {
+        Map<String, String> out = new LinkedHashMap<>();
+        String granted = "A file this phone's files app granted, which another phone can't open, so it's picked "
+                + "on each phone.";
+        out.put("hushpinterest_download_folder", "A folder this phone's files app granted, which another phone "
+                + "can't write to, so it's picked on each phone.");
+        out.put("hushpinterest_save_sound", granted);
+        out.put("hushpinterest_save_sound_name", "The name of that file, which goes with it.");
+        out.put("hushpinterest_board_save_sound", granted);
+        out.put("hushpinterest_board_save_sound_name", "The name of that file, which goes with it.");
+        out.put("hushpinterest_board_tab_covers", "Covers picked per board: pins and photos from this phone's "
+                + "files, kept under board ids of the account signed in here.");
+        out.put("hushpinterest_opening_board", "Names a board on the account signed in here, so it stays out of "
+                + "exported settings files.");
+        String release = "What this phone's own release check last found online, which only the check writes.";
+        out.put("hushpinterest_release_result", release);
+        out.put("hushpinterest_release_newest", release);
+        out.put("hushpinterest_release_pinterest", release);
+        out.put("hushpinterest_release_pinterest_targets_v2", release);
+        out.put("morphe_debug_log_filters", "Part of Debug logging, which stays out of every file.");
+        out.put("morphe_experimental_app_target_confirmed", "HushPinterest's note that someone on this phone "
+                + "confirmed an untested Pinterest version.");
+        return Collections.unmodifiableMap(out);
+    }
+
     /** HushPinterest's own state and its diagnostics. None of them is ever in a file. */
     private static List<Setting<?>> neverInAFile() {
         return Arrays.asList(BaseSettings.PAUSED, BaseSettings.SAFE_MODE, BaseSettings.DEBUG,
@@ -129,7 +180,7 @@ public class SettingsBackupTest {
                 BaseSettings.CAPTURE_JAVA_CRASHES, BaseSettings.MORPHE_LANGUAGE, BaseSettings.SHOW_MENU_ICONS,
                 BaseSettings.FIRST_TIME_APP_LAUNCHED, BaseSettings.EXPERIMENTAL_APP_CONFIRMED,
                 BaseSettings.CHECK_ENVIRONMENT_WARNINGS_ISSUED, BaseSettings.HUSH_LANGUAGE,
-                BaseSettings.HIDE_QUICK_SETUPS);
+                BaseSettings.RISK_NOTICE_DISMISSED);
     }
 
     private static final String EXPORT_ROW = "action_export_settings";
@@ -241,14 +292,20 @@ public class SettingsBackupTest {
         }
         assertEquals("a setting in Settings isn't a switch or a list, and a settings file has no format for it",
                 Collections.emptyList(), notSwitches);
-        assertEquals(Arrays.asList(Settings.MUTED_WORDS, SaveButtonColorSetting.SAVE_BUTTON_COLOR,
-                SaveButtonColorSetting.NAV_BADGE_COLOR), SettingsBackup.TEXTS);
+        assertEquals(Arrays.asList(AiPins.LABEL, SeenPins.FOR, SeenPins.KEEP, LandingTab.TAB, PostedDate.SIZE_SHOWS,
+                PinPageArrows.PREVIOUS_SPOT, PinPageArrows.NEXT_SPOT, LoadAhead.PINS_AHEAD, SaveSound.VOLUME, SaveSound.STREAM,
+                BoardTabs.POSITION, BoardTabCovers.DIMMING, PinMenuRows.PICKED, BoardSheet.SIZE), SettingsBackup.CHOICES);
+        List<StringSetting> texts = new ArrayList<>(Arrays.asList(Settings.MUTED_WORDS,
+                SaveButtonColorSetting.SAVE_BUTTON_COLOR, SaveButtonColorSetting.NAV_BADGE_COLOR));
+        texts.addAll(SettingsBackup.CHOICES);
+        assertEquals(texts, SettingsBackup.TEXTS);
         assertEquals(Arrays.asList(Settings.HIDE_ADS, Settings.HIDE_AI_PINS, Settings.HIDE_AI_SELF_DESCRIBED, Settings.AI_LABEL_FIRST, Settings.BLUR_AI_PINS,
                         Settings.HIDE_SHOPPING, Settings.HIDE_PAID_LINKS, Settings.HIDE_VIDEO_PINS, Settings.HIDE_SAVED_PINS, Settings.HIDE_SAVED_PINS_ELSEWHERE, Settings.HIDE_SEEN_PINS, Settings.HIDE_SEEN_PINS_SEARCH, Settings.HIDE_HOME_SUGGESTIONS, Settings.HIDE_REFINE_SEARCH, Settings.HIDE_BLOCKED_PEOPLE, Settings.BOARDS_OPEN_ON_SAVES, Settings.BLUR_MUTED_PINS, Settings.BLUR_BLOCKED_PINS, Settings.KEEP_HOME_FEED, Settings.BACK_LEAVES_HOME, Settings.HIDE_REFRESH_PILL, Settings.DISABLE_ANALYTICS, Settings.STRIP_LINK_TRACKING, Settings.PLAIN_PIN_LINKS,
                         Settings.HIDE_ADVERTISING_ID, Settings.LIKE_COMMENT_HISTORY, Settings.DOWNLOAD_PINS, Settings.SAVE_IN_PINTEREST_FOLDER,
-                        Settings.DOWNLOAD_UNMETERED_ONLY, Settings.DOWNLOAD_NO_ROAMING, Settings.COPY_IMAGE, Settings.SHARE_IMAGE, Settings.SAVE_DOWNLOADED_PINS, Settings.DOWNLOAD_SAVED_PINS, Settings.DOWNLOAD_BOARD, Settings.LONG_PRESS_DOWNLOAD, Settings.LONG_PRESS_VIEW, Settings.VIEWER_ARROWS, Settings.LONG_PRESS_STAYS,
+                        Settings.DOWNLOAD_UNMETERED_ONLY, Settings.DOWNLOAD_NO_ROAMING, Settings.COPY_IMAGE, Settings.SHARE_IMAGE, Settings.SAVE_DOWNLOADED_PINS, Settings.DOWNLOAD_SAVED_PINS, Settings.DOWNLOAD_BOARD, Settings.LONG_PRESS_DOWNLOAD, Settings.LONG_PRESS_VIEW, Settings.VIEWER_ARROWS, Settings.LONG_PRESS_COPY, Settings.LONG_PRESS_STAYS,
                         Settings.LONG_PRESS_HIDE_SAVE, Settings.LONG_PRESS_HIDE_SEND, Settings.LONG_PRESS_HIDE_SEARCH,
-                        Settings.LONG_PRESS_HIDE_SEND_APP, Settings.EXTERNAL_BROWSER, Settings.SYSTEM_SHARE,
+                        Settings.LONG_PRESS_HIDE_SEND_APP, Settings.LONG_PRESS_HIDE_SEE_MORE, Settings.LONG_PRESS_LIST,
+                        Settings.EXTERNAL_BROWSER, Settings.SYSTEM_SHARE,
                         Settings.HIDE_SCREENSHOT_SHARE, Settings.HIDE_ASSISTANT, Settings.HIDE_SEARCH_HISTORY,
                         Settings.BLANK_SEARCH_PAGE, Settings.HIDE_SEARCH_SUGGESTIONS,
                         Settings.HIDE_NAV_CREATE, Settings.HIDE_NAV_NOTIFICATIONS, Settings.HIDE_NAV_SEARCH, Settings.HIDE_HEADER_BUTTONS,
@@ -264,7 +321,7 @@ public class SettingsBackupTest {
                         Settings.HIDE_PIN_MENU_COLLAGE, Settings.HIDE_PIN_MENU_VISUAL_SEARCH,
                         Settings.HIDE_PIN_MENU_PIN_BOOST, Settings.HIDE_PIN_MENU_ROWS, Settings.HIDE_COMMENTS, Settings.HIDE_SUGGESTED_REPLIES, Settings.HIDE_COMMENT_PREVIEWS,
                         Settings.HIDE_TOPIC_SUGGESTIONS,
-                        Settings.HIDE_INBOX_UPDATES, Settings.QUIET_EMAIL_REMINDER, Settings.HIDE_SURVEY_PROMPTS, Settings.HIDE_POPUP_BANNERS, Settings.HIDE_OFFLINE_BANNER, Settings.HIDE_TIPS, Settings.HIDE_SAVE_BUTTON_HINT, Settings.HIDE_RELATED_PINS, Settings.HIDE_CREATOR_NAME, Settings.HIDE_PIN_AUTHOR, Settings.HIDE_PIN_DESCRIPTION, Settings.HIDE_GRID_TITLES, Settings.HIDE_GRID_MENU_BUTTON, Settings.SHOW_IMAGE_SIZE, Settings.SWIPE_TO_CLOSE_PINS, Settings.PIN_PAGE_ARROWS, Settings.PLAIN_ARROWS, Settings.VOLUME_KEYS_CHANGE_PINS, Settings.FULL_SIZE_PROFILE_PHOTOS, Settings.BEST_VIDEO_QUALITY, Settings.HIDE_HIGHLIGHT_RING, Settings.HIDE_VISUAL_SEARCH_THUMBNAILS, Settings.FOLD_RELATED_PINS, Settings.LET_SCREEN_SLEEP, Settings.CUSTOM_SAVE_SOUND, Settings.CUSTOM_SPLASH_LOGO, Settings.CUSTOM_FONT, Settings.HIDE_BOARD_TAB_BUTTON, Settings.HIDE_BOARD_TAB_SUBTITLE, Settings.BOARD_TAB_COVERS, Settings.HIDE_SAVE_TOASTS, Settings.HIDE_DOWNLOAD_TOASTS, Settings.ORIGINAL_IMAGES,
+                        Settings.HIDE_INBOX_UPDATES, Settings.QUIET_EMAIL_REMINDER, Settings.HIDE_SURVEY_PROMPTS, Settings.HIDE_POPUP_BANNERS, Settings.HIDE_OFFLINE_BANNER, Settings.HIDE_TIPS, Settings.HIDE_SAVE_BUTTON_HINT, Settings.HIDE_RELATED_PINS, Settings.HIDE_CREATOR_NAME, Settings.HIDE_PIN_AUTHOR, Settings.HIDE_PIN_DESCRIPTION, Settings.HIDE_GRID_TITLES, Settings.HIDE_GRID_MENU_BUTTON, Settings.SHOW_IMAGE_SIZE, Settings.SWIPE_TO_CLOSE_PINS, Settings.PIN_PAGE_ARROWS, Settings.PLAIN_ARROWS, Settings.VOLUME_KEYS_CHANGE_PINS, Settings.LOAD_PINS_AHEAD, Settings.SWIPE_BETWEEN_PINS, Settings.PIN_PAGE_FULL_SCREEN, Settings.FULL_SIZE_PROFILE_PHOTOS, Settings.BEST_VIDEO_QUALITY, Settings.HIDE_HIGHLIGHT_RING, Settings.HIDE_VISUAL_SEARCH_THUMBNAILS, Settings.FOLD_RELATED_PINS, Settings.LET_SCREEN_SLEEP, Settings.CUSTOM_SAVE_SOUND, Settings.SILENT_SAVE_TAPS, Settings.CUSTOM_SPLASH_LOGO, Settings.CUSTOM_FONT, Settings.HIDE_BOARD_TAB_BUTTON, Settings.HIDE_BOARD_TAB_SUBTITLE, Settings.BOARD_TAB_COVERS, Settings.HIDE_SAVE_TOASTS, Settings.HIDE_DOWNLOAD_TOASTS, Settings.ORIGINAL_IMAGES,
                         Settings.SHOW_POSTED_DATE, Settings.HIDE_SUGGESTED_BOARDS, Settings.EXPAND_BOARD_LIST, Settings.SAVE_RIGHT_AWAY, Settings.BOARD_ORDER_WHEN_SAVING, Settings.ALWAYS_ASK_FOR_BOARD,
                         Settings.NO_PIN_VIDEO_AUTOPLAY, Settings.START_PIN_VIDEOS_MUTED, Settings.PINCH_TO_ZOOM_ONLY,
                         Settings.DISABLE_UPDATE_NAG, Settings.FIX_PUSH_NOTIFICATIONS),
@@ -324,7 +381,8 @@ public class SettingsBackupTest {
         assertEquals("#3366FF", switches.get(SaveButtonColorSetting.SAVE_BUTTON_COLOR.key));
         for (Setting<?> setting : Setting.allLoadedSettings()) {
             if (SettingsBackup.ALLOWLIST.contains(setting) || SettingsBackup.TEXTS.contains(setting)) continue;
-            assertFalse(setting.key + " is in the file", text.contains(setting.key));
+            // Quoted, as a name: hushpinterest_save_sound is the start of the carried volume's key.
+            assertFalse(setting.key + " is in the file", text.contains("\"" + setting.key + "\""));
         }
         for (String leak : new String[]{"sentinel", "sessionid", "ds_user_id", "100012345678901", "secret-session",
                 app.getPackageName(), FamilyNames.HIDE_ADS, "lighthouse"}) {
@@ -1028,7 +1086,7 @@ public class SettingsBackupTest {
         PatchFamily.inBuildForTests = Collections.emptySet();
         SettingsBackup.Snapshot snapshot = SettingsBackup.parse(fileWith(Settings.HIDE_ADS, false,
                 Settings.DOWNLOAD_PINS, true));
-        for (String language : new String[]{"de", "es", "in-rID", "pt-rBR", "ru", "tr"}) {
+        for (String language : new String[]{"de", "es", "in-rID", "pt-rBR", "ru", "tr", "uk", "pl", "ar"}) {
             RuntimeEnvironment.setQualifiers("+" + language);
             String message = SettingsBackupPreference.previewMessage(snapshot);
             String off = L10n.t("Off");
@@ -1254,6 +1312,22 @@ public class SettingsBackupTest {
         assertFalse("a file turned on debug logging", BaseSettings.DEBUG.savedValue());
     }
 
+    /**
+     * Builds before the main page lost Quick setups kept whether it was hidden under its own name.
+     * A file that names it still imports: the name is counted and left alone, and the switches
+     * beside it land.
+     */
+    @Test
+    public void aFileNamingTheRemovedQuickSetupsSwitchStillImports() throws Exception {
+        JSONObject file = new JSONObject(fileWith(Settings.STRIP_LINK_TRACKING, false));
+        file.getJSONObject("settings").put("hushpinterest_hide_quick_setups", true);
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file.toString());
+        assertEquals(1, snapshot.unknown);
+        assertEquals(1, SettingsBackup.apply(snapshot));
+        assertFalse(Settings.STRIP_LINK_TRACKING.savedValue());
+        assertFalse("the old name was saved", Setting.preferences.preferences.contains("hushpinterest_hide_quick_setups"));
+    }
+
     @Test
     public void aFileThatNamesSomeSwitchesLeavesTheRestAlone() throws Exception {
         Settings.STRIP_LINK_TRACKING.save(false);
@@ -1395,7 +1469,7 @@ public class SettingsBackupTest {
         color.resetToDefault();
         SettingsBackup.Snapshot snapshot = SettingsBackup.parse(written);
         assertEquals(0, snapshot.switchChanges());
-        assertEquals("Your Save button color will change.\n\nSave button color (Pinterest's red to #3366FF)",
+        assertEquals("Your Save button color will change.\n\nSave button color (Pinterest's red to " + L10n.isolate("#3366FF") + ")",
                 SettingsBackupPreference.previewMessage(snapshot));
         assertEquals(0, SettingsBackup.apply(snapshot));
         assertEquals("#3366FF", color.savedValue());
@@ -1435,7 +1509,7 @@ public class SettingsBackupTest {
         SettingsBackup.Snapshot snapshot = SettingsBackup.parse(fileWith(Settings.MUTED_WORDS, new JSONArray(),
                 SaveButtonColorSetting.SAVE_BUTTON_COLOR, ""));
         assertEquals("Your muted words and Save button color will change.\n\nMuted words (1 word to none)\n\n"
-                        + "Save button color (#112233 to Pinterest's red)\n"
+                        + "Save button color (" + L10n.isolate("#112233") + " to Pinterest's red)\n"
                         + "Your choice is saved, but this build doesn't include the patch for it.",
                 SettingsBackupPreference.previewMessage(snapshot));
     }
@@ -1451,7 +1525,7 @@ public class SettingsBackupTest {
         assertEquals("", new JSONObject(written).getJSONObject("settings").get(SaveButtonColorSetting.SAVE_BUTTON_COLOR.key));
         dot.resetToDefault();
         SettingsBackup.Snapshot snapshot = SettingsBackup.parse(written);
-        assertEquals("Your Notifications dot color will change.\n\nNotifications dot color (Pinterest's red to #3366FF)",
+        assertEquals("Your Notifications dot color will change.\n\nNotifications dot color (Pinterest's red to " + L10n.isolate("#3366FF") + ")",
                 SettingsBackupPreference.previewMessage(snapshot));
         assertEquals(0, SettingsBackup.apply(snapshot));
         assertEquals("#3366FF", dot.savedValue());
@@ -1489,6 +1563,335 @@ public class SettingsBackupTest {
         SaveButtonColorSetting.SAVE_BUTTON_COLOR.save("#000000");
         assertEquals(SettingsBackup.UndoResult.EXPIRED, SettingsBackup.undo());
         assertEquals("#000000", SaveButtonColorSetting.SAVE_BUTTON_COLOR.savedValue());
+    }
+
+    // ---- List choices in a file ---------------------------------------------------------------
+
+    /** A pick other than the default for every choice, each the way its row saves it. */
+    private static Map<StringSetting, String> pickedChoices() {
+        Map<StringSetting, String> picked = new LinkedHashMap<>();
+        picked.put(AiPins.LABEL, AiPins.LABELS[2]);
+        picked.put(SeenPins.FOR, SeenPins.DURATIONS[1]);
+        picked.put(SeenPins.KEEP, "2500");
+        picked.put(LandingTab.TAB, LandingTab.TABS[2]);
+        picked.put(PostedDate.SIZE_SHOWS, PostedDate.SHOWS[2]);
+        picked.put(PinPageArrows.PREVIOUS_SPOT, PinPageArrows.spot(0.25f, 0.75f));
+        picked.put(PinPageArrows.NEXT_SPOT, PinPageArrows.spot(0.9f, 0.1f));
+        picked.put(LoadAhead.PINS_AHEAD, "5");
+        picked.put(SaveSound.VOLUME, "50");
+        picked.put(SaveSound.STREAM, SaveSound.NOTIFICATION);
+        picked.put(BoardTabs.POSITION, BoardTabs.POSITIONS[3]);
+        picked.put(BoardTabCovers.DIMMING, BoardTabCovers.LIGHT);
+        picked.put(PinMenuRows.PICKED, "reason,share,download_pin");
+        picked.put(BoardSheet.SIZE, BoardSheet.SIZES[1]);
+        return picked;
+    }
+
+    /**
+     * Every choice goes out under its own name and comes back on a fresh install in the same commit
+     * as the switches, then Undo puts each one back. The file read back is the file written.
+     */
+    @Test
+    public void everyChoiceRoundTripsAndUndoPutsItBack() throws Exception {
+        Map<StringSetting, String> picked = pickedChoices();
+        assertEquals(SettingsBackup.CHOICES, new ArrayList<>(picked.keySet()));
+        for (Map.Entry<StringSetting, String> choice : picked.entrySet()) {
+            assertFalse(choice.getKey().key, choice.getValue().equals(choice.getKey().defaultValue));
+            assertTrue(choice.getKey().save(choice.getValue()));
+        }
+        Settings.HIDE_ADS.save(false);
+        String written = SettingsBackup.create();
+        JSONObject carried = new JSONObject(written).getJSONObject("settings");
+        for (Map.Entry<StringSetting, String> choice : picked.entrySet()) {
+            assertEquals(choice.getKey().key, choice.getValue(), carried.get(choice.getKey().key));
+        }
+
+        // A fresh install.
+        for (StringSetting choice : SettingsBackup.CHOICES) choice.resetToDefault();
+        Settings.HIDE_ADS.resetToDefault();
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(written);
+        assertEquals("a file of this build's own names nothing it doesn't know", 0, snapshot.unknown);
+        Set<Setting<?>> changing = new HashSet<>(SettingsBackup.CHOICES);
+        changing.add(Settings.HIDE_ADS);
+        assertEquals(changing, snapshot.changes().keySet());
+        Counts counts = new Counts();
+        assertEquals(Integer.valueOf(1), withStore(counting(Setting.preferences.preferences, counts, () -> false,
+                false), () -> SettingsBackup.apply(snapshot)));
+        assertEquals("the switch and the choices land in one commit", 1, counts.commits.get());
+        assertFalse(Settings.HIDE_ADS.savedValue());
+        for (Map.Entry<StringSetting, String> choice : picked.entrySet()) {
+            assertEquals(choice.getKey().key, choice.getValue(), choice.getKey().savedValue());
+            assertEquals(choice.getKey().key, choice.getValue(), choice.getKey().get());
+        }
+        assertEquals(written, SettingsBackup.create());
+
+        // Undo belongs to the store it was written to, so the same import again through the real one.
+        for (StringSetting choice : SettingsBackup.CHOICES) choice.resetToDefault();
+        Settings.HIDE_ADS.resetToDefault();
+        SettingsBackup.discardUndo();
+        assertEquals(1, SettingsBackup.apply(SettingsBackup.parse(written)));
+        assertEquals(SettingsBackup.UndoResult.UNDONE, SettingsBackup.undo());
+        assertTrue(Settings.HIDE_ADS.savedValue());
+        for (StringSetting choice : SettingsBackup.CHOICES) {
+            assertEquals(choice.key, choice.defaultValue, choice.savedValue());
+        }
+    }
+
+    /** A file the build before choices were carried wrote, word for word: it names none of them. */
+    private static final String FILE_WITHOUT_CHOICES = "{\n"
+            + "  \"format\": \"hushpinterest-settings\",\n"
+            + "  \"schema\": 1,\n"
+            + "  \"settings\": {\n"
+            + "    \"hushpinterest_hide_ads\": false,\n"
+            + "    \"hushpinterest_strip_link_tracking\": true,\n"
+            + "    \"hushpinterest_muted_words\": [\n"
+            + "      \"cake\"\n"
+            + "    ],\n"
+            + "    \"hushpinterest_save_button_color\": \"#3366FF\",\n"
+            + "    \"hushpinterest_nav_badge_color\": \"\"\n"
+            + "  }\n"
+            + "}";
+
+    @Test
+    public void aFileFromBeforeChoicesWereCarriedLeavesThemAsTheyAre() throws Exception {
+        Map<StringSetting, String> picked = pickedChoices();
+        for (Map.Entry<StringSetting, String> choice : picked.entrySet()) choice.getKey().save(choice.getValue());
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(FILE_WITHOUT_CHOICES);
+        assertEquals(0, snapshot.unknown);
+        assertEquals(Arrays.asList(Settings.MUTED_WORDS, SaveButtonColorSetting.SAVE_BUTTON_COLOR,
+                SaveButtonColorSetting.NAV_BADGE_COLOR), new ArrayList<>(snapshot.texts.keySet()));
+        assertEquals("1 switch will change.\n\nHide ads (On to Off)\n\nMuted words (none to 1 word)\n\n"
+                        + "Save button color (Pinterest's red to " + L10n.isolate("#3366FF") + ")",
+                SettingsBackupPreference.previewMessage(snapshot));
+        assertEquals(1, SettingsBackup.apply(snapshot));
+        assertFalse(Settings.HIDE_ADS.savedValue());
+        assertEquals("cake", Settings.MUTED_WORDS.savedValue());
+        for (Map.Entry<StringSetting, String> choice : picked.entrySet()) {
+            assertEquals("a file that doesn't name " + choice.getKey().key + " changed it",
+                    choice.getValue(), choice.getKey().savedValue());
+        }
+    }
+
+    /**
+     * A build from before choices were carried reads a newer file the way this one reads a name it
+     * doesn't know: counted, said in the preview, and left out while the rest imports.
+     */
+    @Test
+    public void aChoiceFromALaterBuildIsCountedAndLeftOut() throws Exception {
+        JSONObject file = new JSONObject(fileWith(Settings.HIDE_ADS, false, LandingTab.TAB, LandingTab.TABS[1]));
+        file.getJSONObject("settings").put("hushpinterest_later_choice", "sideways");
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(file.toString());
+        assertEquals(1, snapshot.unknown);
+        assertTrue(SettingsBackupPreference.previewMessage(snapshot).endsWith("\n\n1 item in that file isn't a "
+                + "setting this version of HushPinterest knows, so it'll be left out."));
+        assertEquals(1, SettingsBackup.apply(snapshot));
+        assertEquals(LandingTab.TABS[1], LandingTab.TAB.savedValue());
+        assertFalse(store().containsKey("hushpinterest_later_choice"));
+    }
+
+    /** What a row's list or number box couldn't save, or anything but a string, refuses the file. */
+    @Test
+    public void aChoiceItsRowDoesntOfferRefusesTheWholeFile() throws Exception {
+        Map<StringSetting, String[]> wrong = new LinkedHashMap<>();
+        wrong.put(AiPins.LABEL, new String[]{"sideways", "None", " "});
+        wrong.put(SeenPins.FOR, new String[]{"year", "Forever", ""});
+        wrong.put(SeenPins.KEEP, new String[]{"99", "100000001", "unlimitedx", "0x10", "-500", "+500", "1,000",
+                "5000 ", "", "99999999999"});
+        wrong.put(LandingTab.TAB, new String[]{"home", "Search"});
+        wrong.put(PostedDate.SIZE_SHOWS, new String[]{"pixels"});
+        wrong.put(PinPageArrows.PREVIOUS_SPOT, new String[]{"1.5,0.5", "0.5", ",0.5", "abc,def", "0.5,-0.1",
+                "NaN,0.5", "0.5,0.5,0.5"});
+        wrong.put(PinPageArrows.NEXT_SPOT, new String[]{"2,0.5"});
+        wrong.put(LoadAhead.PINS_AHEAD, new String[]{"", "1", "4", "10", "two"});
+        wrong.put(SaveSound.VOLUME, new String[]{"60", "0", "", "100%"});
+        wrong.put(SaveSound.STREAM, new String[]{"alarm", ""});
+        wrong.put(BoardTabs.POSITION, new String[]{"sideways"});
+        wrong.put(BoardTabCovers.DIMMING, new String[]{"dark", "50%"});
+        wrong.put(PinMenuRows.PICKED, new String[]{"share,not_a_row", "reason;share"});
+        wrong.put(BoardSheet.SIZE, new String[]{"half", ""});
+        assertEquals(SettingsBackup.CHOICES, new ArrayList<>(wrong.keySet()));
+        for (Map.Entry<StringSetting, String[]> choice : wrong.entrySet()) {
+            List<Object> values = new ArrayList<>(Arrays.asList(choice.getValue()));
+            values.addAll(Arrays.asList(true, 3, JSONObject.NULL, new JSONArray().put(choice.getKey().defaultValue),
+                    new JSONObject()));
+            for (Object value : values) {
+                assertEquals(choice.getKey().key + " = " + value, SettingsBackup.Reason.VALUE,
+                        reasonFor(fileWith(Settings.HIDE_ADS, false, choice.getKey(), value)));
+            }
+        }
+        assertTrue(Settings.HIDE_ADS.savedValue());
+        for (StringSetting choice : SettingsBackup.CHOICES) assertEquals(choice.defaultValue, choice.savedValue());
+    }
+
+    /** What a file holds is saved the way the row would save it. */
+    @Test
+    public void aFilesChoiceIsSavedTheWayItsRowSavesIt() throws Exception {
+        SettingsBackup.apply(SettingsBackup.parse(fileWith(PinMenuRows.PICKED, " share , reason,share,,",
+                PinPageArrows.PREVIOUS_SPOT, "0.25,0.5", SeenPins.KEEP, "0100", PinPageArrows.NEXT_SPOT, "")));
+        assertEquals("share,reason", PinMenuRows.PICKED.savedValue());
+        assertEquals("0.2500,0.5000", PinPageArrows.PREVIOUS_SPOT.savedValue());
+        assertEquals("100", SeenPins.KEEP.savedValue());
+        assertEquals("", PinPageArrows.NEXT_SPOT.savedValue());
+        SettingsBackup.apply(SettingsBackup.parse(fileWith(SeenPins.KEEP, SeenPins.UNLIMITED, PinMenuRows.PICKED, "")));
+        assertEquals(SeenPins.UNLIMITED, SeenPins.KEEP.savedValue());
+        assertEquals("", PinMenuRows.PICKED.savedValue());
+    }
+
+    /**
+     * A value an older build saved that its row no longer offers goes out as what the feature makes
+     * of it, so the file still imports, and Undo after an import puts the old value back exactly.
+     */
+    @Test
+    public void aStaleStoredChoiceExportsAsWhatItMeansAndUndoKeepsItExactly() throws Exception {
+        AiPins.LABEL.save("retired");
+        PinMenuRows.PICKED.save("share,gone_row");
+        SeenPins.KEEP.save("5");
+        PinPageArrows.PREVIOUS_SPOT.save("left");
+        String written = SettingsBackup.create();
+        JSONObject carried = new JSONObject(written).getJSONObject("settings");
+        assertEquals(AiPins.LABEL.defaultValue, carried.get(AiPins.LABEL.key));
+        assertEquals("share", carried.get(PinMenuRows.PICKED.key));
+        assertEquals(String.valueOf(SeenPins.limitOf("5")), carried.get(SeenPins.KEEP.key));
+        assertEquals("", carried.get(PinPageArrows.PREVIOUS_SPOT.key));
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(written);
+        SettingsBackup.apply(snapshot);
+        assertEquals("share", PinMenuRows.PICKED.savedValue());
+        assertEquals(SettingsBackup.UndoResult.UNDONE, SettingsBackup.undo());
+        assertEquals("retired", AiPins.LABEL.savedValue());
+        assertEquals("share,gone_row", PinMenuRows.PICKED.savedValue());
+        assertEquals("5", SeenPins.KEEP.savedValue());
+        assertEquals("left", PinPageArrows.PREVIOUS_SPOT.savedValue());
+    }
+
+    /** Each changed choice is named by its row's title, with the old and new picks as its list names them. */
+    @Test
+    public void thePreviewNamesEachChoiceByItsRowWithBothPicks() throws Exception {
+        PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
+        SeenPins.KEEP.save("5000");
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(fileWith(AiPins.LABEL, AiPins.LABELS[2],
+                SeenPins.FOR, SeenPins.DURATIONS[0], SeenPins.KEEP, SeenPins.UNLIMITED,
+                LandingTab.TAB, LandingTab.TABS[2], PostedDate.SIZE_SHOWS, PostedDate.SHOWS[1],
+                PinPageArrows.NEXT_SPOT, "0.25,0.5", SaveSound.VOLUME, "25", SaveSound.STREAM, SaveSound.NOTIFICATION,
+                BoardTabs.POSITION, BoardTabs.POSITIONS[5], PinMenuRows.PICKED, "reason,share",
+                BoardSheet.SIZE, BoardSheet.SIZES[0], PinPageArrows.PREVIOUS_SPOT, ""));
+        assertEquals("11 choices will change.\n\n"
+                        + "AI label (Pinterest's label to No label)\n\n"
+                        + "Hide seen pins for (Forever to A day)\n\n"
+                        + "Seen pins to remember (5,000 to Unlimited)\n\n"
+                        + "Opening tab (Pinterest's choice to Search)\n\n"
+                        + "Image size shows (Width and height to File size)\n\n"
+                        + "Next pin arrow (At the side to 25% across, 50% down)\n\n"
+                        + "Save sound volume (Full to A quarter)\n\n"
+                        + "Save sound follows (Media volume to Notification volume)\n\n"
+                        + "Board name position (Where Pinterest puts it to Bottom right)\n\n"
+                        + "Pick pin menu rows (none to 2 rows)\n\n"
+                        + "Board list height (Full screen to Pinterest's own height)",
+                SettingsBackupPreference.previewMessage(snapshot));
+
+        // A build without a choice's row says so under it, the way it does for a switch.
+        PatchFamily.capabilitiesForTests = EnumSet.of(PatchFamily.Capability.LANDING_TAB);
+        PatchFamily.inBuildForTests = EnumSet.complementOf(EnumSet.of(PatchFamily.CUSTOM_SAVE_SOUND));
+        String missing = "\nYour choice is saved, but this build doesn't include the patch for it.";
+        assertEquals("2 choices will change.\n\nOpening tab (Pinterest's choice to Search)\n\n"
+                        + "Save sound volume (Full to A quarter)" + missing,
+                SettingsBackupPreference.previewMessage(SettingsBackup.parse(fileWith(
+                        LandingTab.TAB, LandingTab.TABS[2], SaveSound.VOLUME, "25"))));
+        PatchFamily.inBuildForTests = EnumSet.complementOf(EnumSet.of(PatchFamily.HIDE_NAVIGATION_BUTTONS));
+        assertTrue(SettingsBackupPreference.previewMessage(SettingsBackup.parse(fileWith(
+                LandingTab.TAB, LandingTab.TABS[2]))).endsWith(missing));
+    }
+
+    @Test
+    public void thePreviewHeadingCountsChoicesOnlyWhenNothingElseChanges() throws Exception {
+        PatchFamily.capabilitiesForTests = EnumSet.allOf(PatchFamily.Capability.class);
+        assertEquals("1 choice will change.\n\nOpening tab (Pinterest's choice to Search)",
+                SettingsBackupPreference.previewMessage(SettingsBackup.parse(fileWith(LandingTab.TAB, LandingTab.TABS[2]))));
+        assertTrue(SettingsBackupPreference.previewMessage(SettingsBackup.parse(fileWith(LandingTab.TAB, LandingTab.TABS[2],
+                Settings.MUTED_WORDS, new JSONArray().put("cake")))).startsWith("Your settings will change.\n\n"));
+        assertEquals("1 switch will change.\n\nHide ads (On to Off)\n\nOpening tab (Pinterest's choice to Search)",
+                SettingsBackupPreference.previewMessage(SettingsBackup.parse(fileWith(Settings.HIDE_ADS, false,
+                        LandingTab.TAB, LandingTab.TABS[2]))));
+        // Named but unchanged, a choice isn't in the preview.
+        assertEquals("Your settings already match that file, so nothing will change.",
+                SettingsBackupPreference.previewMessage(SettingsBackup.parse(fileWith(LandingTab.TAB, ""))));
+    }
+
+    @Test
+    public void aLaterChoiceEditExpiresUndoWithoutOverwritingIt() throws Exception {
+        SettingsBackup.apply(SettingsBackup.parse(fileWith(LandingTab.TAB, LandingTab.TABS[2])));
+        assertEquals(SettingsBackup.UndoState.AVAILABLE, SettingsBackup.undoState());
+        LandingTab.TAB.save(LandingTab.TABS[1]);
+        assertEquals(SettingsBackup.UndoState.EXPIRED, SettingsBackup.undoState());
+        assertEquals(SettingsBackup.UndoResult.EXPIRED, SettingsBackup.undo());
+        assertEquals(LandingTab.TABS[1], LandingTab.TAB.savedValue());
+    }
+
+    @Test
+    public void aWaitingChoiceImportSurvivesAsABundleAndAValueItsRowDoesntOfferRejectsIt() throws Exception {
+        SettingsBackup.Snapshot read = SettingsBackup.parse(fileWith(LandingTab.TAB, LandingTab.TABS[2],
+                PinPageArrows.NEXT_SPOT, "0.25,0.5"));
+        SettingsBackup.Snapshot back = SettingsBackup.Snapshot.fromBundle(throughParcel(read.toBundle()));
+        assertNotNull(back);
+        assertEquals(read.texts, back.texts);
+        Bundle wrong = read.toBundle();
+        wrong.getBundle("lists").putString(LandingTab.TAB.key, "home");
+        assertNull(SettingsBackup.Snapshot.fromBundle(throughParcel(wrong)));
+    }
+
+    /**
+     * Imported on the settings page, a moved arrow shows on Put the arrows back, which holds its
+     * summary rather than reading it when drawn, and Undo puts that back too.
+     */
+    @Test
+    public void importingAnArrowSpotUpdatesPutTheArrowsBack() throws Exception {
+        String atTheSides = "Both arrows sit at the sides of the pin. Drag one on a pin page to move it.";
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            HushPinterestPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
+            Preference arrows = page.findPreference("action_put_arrows_back");
+            assertNotNull(arrows);
+            assertEquals(atTheSides, String.valueOf(arrows.getSummary()));
+            deliver(activity, tap(activity, page, IMPORT_ROW), fileWith(PinPageArrows.NEXT_SPOT, "0.25,0.5"));
+            AlertDialog preview = shownPreview();
+            assertEquals("1 choice will change.\n\nNext pin arrow (At the side to 25% across, 50% down)",
+                    String.valueOf(shadowOf(preview).getMessage()));
+            preview.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            settle();
+            assertEquals("Settings imported.", ShadowToast.getTextOfLatestToast());
+            assertEquals("0.2500,0.5000", PinPageArrows.NEXT_SPOT.savedValue());
+            assertEquals("You moved an arrow. Tap to put both back at the sides of the pin.",
+                    String.valueOf(arrows.getSummary()));
+            click(page.findPreference(UNDO_ROW));
+            settle();
+            assertEquals("Import undone. Your earlier settings are back.", ShadowToast.getTextOfLatestToast());
+            assertEquals("", PinPageArrows.NEXT_SPOT.savedValue());
+            assertEquals(atTheSides, String.valueOf(arrows.getSummary()));
+        }
+    }
+
+    /**
+     * Every StringSetting the extension makes, found from its sources, is carried or stays out with
+     * a reason. A new one fails here until someone decides which, so it can't slip into files, or
+     * out of them, unseen.
+     */
+    @Test
+    public void everyTextSettingInTheExtensionIsCarriedOrStaysOutWithAReason() throws Exception {
+        Set<String> scanned = new TreeSet<>();
+        for (StringSetting setting : textSettingsInSources()) scanned.add(setting.key);
+        assertTrue("the scan found too few to mean anything: " + scanned, scanned.size() >= 20);
+        // Settings a holder makes at run time come through too: a save sound's name is its key and _name.
+        assertTrue(scanned.toString(), scanned.contains("hushpinterest_board_save_sound_name"));
+        Set<String> carried = keys(SettingsBackup.TEXTS);
+        Set<String> both = new TreeSet<>(carried);
+        both.retainAll(STAYS_OUT_TEXTS.keySet());
+        assertEquals("a setting is carried and stays out at once", Collections.emptySet(), both);
+        Set<String> decided = new TreeSet<>(carried);
+        decided.addAll(STAYS_OUT_TEXTS.keySet());
+        assertEquals("a StringSetting has no decision: add it to SettingsBackup.CHOICES with what its row can save, "
+                + "or to STAYS_OUT_TEXTS here with the reason it stays out of a settings file", decided, scanned);
+        for (Map.Entry<String, String> reason : STAYS_OUT_TEXTS.entrySet()) {
+            assertFalse(reason.getKey() + " has no reason", reason.getValue().trim().isEmpty());
+        }
     }
 
     private static Bundle throughParcel(Bundle bundle) {
@@ -1713,7 +2116,7 @@ public class SettingsBackupTest {
             HushPinterestPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(activity));
             deliver(activity, tap(activity, page, IMPORT_ROW), SettingsBackup.create());
             AlertDialog preview = shownPreview();
-            assertEquals("Your switches already match that file, so nothing will change.",
+            assertEquals("Your settings already match that file, so nothing will change.",
                     String.valueOf(shadowOf(preview).getMessage()));
             assertEquals("Close", String.valueOf(preview.getButton(AlertDialog.BUTTON_POSITIVE).getText()));
             assertFalse(preview.getButton(AlertDialog.BUTTON_NEGATIVE).isShown());
@@ -2327,6 +2730,71 @@ public class SettingsBackupTest {
         Set<String> names = new TreeSet<>();
         for (Iterator<String> iterator = object.keys(); iterator.hasNext(); ) names.add(iterator.next());
         return names;
+    }
+
+    /**
+     * Every StringSetting the extension makes: the classes whose sources make one, or one of its
+     * subclasses, are loaded, and their static fields read, nested classes included. A static holder
+     * of the extension's own type, such as a save sound's slot, is read for the settings it holds.
+     */
+    private static List<StringSetting> textSettingsInSources() throws Exception {
+        Map<String, String> sources = new LinkedHashMap<>();
+        File root = repositoryRoot();
+        for (String tree : new String[]{"extensions/shared/library/src/main/java", "extensions/pinterest/src/main/java"}) {
+            Path base = new File(root, tree).toPath();
+            assertTrue("no sources at " + base, Files.isDirectory(base));
+            List<Path> files;
+            try (Stream<Path> walk = Files.walk(base)) {
+                files = walk.filter(path -> path.toString().endsWith(".java")).collect(Collectors.toList());
+            }
+            for (Path file : files) {
+                String name = base.relativize(file).toString().replace(File.separatorChar, '.');
+                sources.put(name.substring(0, name.length() - ".java".length()),
+                        new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
+            }
+        }
+        Set<String> kinds = new TreeSet<>(Collections.singleton("StringSetting"));
+        Pattern subclass = Pattern.compile("class\\s+(\\w+)\\s+extends\\s+StringSetting\\b");
+        for (String text : sources.values()) {
+            for (Matcher found = subclass.matcher(text); found.find(); ) kinds.add(found.group(1));
+        }
+        Pattern made = Pattern.compile("new\\s+(?:" + String.join("|", kinds) + ")\\s*\\(");
+        List<StringSetting> settings = new ArrayList<>();
+        for (Map.Entry<String, String> source : sources.entrySet()) {
+            if (made.matcher(source.getValue()).find()) {
+                textSettingsIn(Class.forName(source.getKey(), true, SettingsBackupTest.class.getClassLoader()), settings);
+            }
+        }
+        return settings;
+    }
+
+    private static void textSettingsIn(Class<?> owner, List<StringSetting> into) throws Exception {
+        Class.forName(owner.getName(), true, owner.getClassLoader());
+        for (Field field : owner.getDeclaredFields()) {
+            if (!Modifier.isStatic(field.getModifiers())) continue;
+            field.setAccessible(true);
+            Object value = field.get(null);
+            if (value instanceof StringSetting) {
+                into.add((StringSetting) value);
+            } else if (value != null && !(value instanceof Setting)
+                    && value.getClass().getName().startsWith("app.hushpinterest.extension.")) {
+                for (Field held : value.getClass().getDeclaredFields()) {
+                    if (Modifier.isStatic(held.getModifiers()) || !StringSetting.class.isAssignableFrom(held.getType())) continue;
+                    held.setAccessible(true);
+                    Object setting = held.get(value);
+                    if (setting != null) into.add((StringSetting) setting);
+                }
+            }
+        }
+        for (Class<?> nested : owner.getDeclaredClasses()) textSettingsIn(nested, into);
+    }
+
+    /** The checkout's root: the Gradle wrapper sits beside the root build's settings and nowhere else. */
+    private static File repositoryRoot() {
+        for (File dir = new File("").getAbsoluteFile(); dir != null; dir = dir.getParentFile()) {
+            if (new File(dir, "settings.gradle.kts").isFile() && new File(dir, "gradlew").isFile()) return dir;
+        }
+        throw new AssertionError("no repository root above " + new File("").getAbsolutePath());
     }
 
     private static List<Setting<?>> declaredSettings(Class<?> owner) throws IllegalAccessException {

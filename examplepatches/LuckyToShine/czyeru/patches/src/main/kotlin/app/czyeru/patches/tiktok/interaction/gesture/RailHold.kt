@@ -199,6 +199,26 @@ internal data class FavoritesBindSites(val clearAt: Int, val clearButton: Int, v
  * whose listener was built from the assem the instruction before. Both are refused unless there's
  * exactly one, and unless nothing jumps onto the instruction a hook goes in front of.
  */
+/**
+ * 48.3.2's clear: its bind loads null once at the top and reuses the register, and takes the
+ * listener off two views. The one on the button is the call whose view is the assem's content
+ * view, read straight before it, and whose listener register was last written with null.
+ */
+private fun contentViewClears(instructions: List<Instruction>): List<Int> = instructions.indices.filter { index ->
+    val set = instructions[index]
+    if (!set.setsTouch()) return@filter false
+    set as FiveRegisterInstruction
+    fun lastWrite(register: Int) = (index - 1 downTo 0).firstOrNull { at ->
+        (instructions[at] as? OneRegisterInstruction)?.registerA == register && instructions[at].opcode.setsRegister()
+    }
+    val view = lastWrite(set.registerC) ?: return@filter false
+    val listener = lastWrite(set.registerD) ?: return@filter false
+    instructions[view].opcode == Opcode.MOVE_RESULT_OBJECT &&
+        instructions.getOrNull(view - 1)?.getReference<MethodReference>()?.name == "getContentView" &&
+        instructions[listener].opcode == Opcode.CONST_4 &&
+        (instructions[listener] as NarrowLiteralInstruction).narrowLiteral == 0
+}
+
 internal fun Method.favoritesBindSites(): FavoritesBindSites {
     val instructions = implementation?.instructions?.toList()
         ?: throw PatchException("Long-press controls: $definingClass->$name has no code.")
@@ -208,7 +228,7 @@ internal fun Method.favoritesBindSites(): FavoritesBindSites {
             load.opcode == Opcode.CONST_4 && (load as NarrowLiteralInstruction).narrowLiteral == 0 &&
                 (load as OneRegisterInstruction).registerA == (set as FiveRegisterInstruction).registerD
         } == true
-    }
+    }.ifEmpty { contentViewClears(instructions) }
     val plainClicks = instructions.indices.filter { index ->
         val call = instructions[index]
         call.opcode == Opcode.INVOKE_STATIC && call.getReference<MethodReference>()?.let {

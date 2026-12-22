@@ -1,7 +1,8 @@
 package me.toidicakhia.patches.htnct
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.HTNCT_COMPATIBILITY
@@ -23,7 +24,7 @@ internal const val HTNCT_ORIGINAL_CERT_SHA1 = "fe810b09d43113f8a5265c4a47efae26e
  * for the original package and certificate.
  */
 @Suppress("unused")
-val htNctMicroGSupportPatch = bytecodePatch(
+val htNctMicroGSupportPatch = patch(
     name = "MicroG-RE support",
     description = "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) " +
         "with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. " +

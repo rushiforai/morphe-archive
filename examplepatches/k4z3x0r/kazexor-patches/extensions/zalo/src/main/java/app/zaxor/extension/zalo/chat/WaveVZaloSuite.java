@@ -267,7 +267,7 @@ public final class WaveVZaloSuite {
     // ── 2. Auto-Save Chat Drafts ────────────────────────────────────────────
 
     public static boolean isAutoSaveDraftsEnabled(Context ctx) {
-        return ctx != null && ZaxorPrefs.bool(ctx, ZaxorPrefs.WAVE_V_AUTO_SAVE_DRAFTS, true);
+        return ctx != null && ZaxorPrefs.bool(ctx, ZaxorPrefs.WAVE_V_AUTO_SAVE_DRAFTS, false);
     }
 
     public static void saveDraft(String chatKey, String text) {
@@ -506,7 +506,7 @@ public final class WaveVZaloSuite {
     // ── 4. Clean Text Quick Copy ────────────────────────────────────────────
 
     public static boolean isCleanTextCopyEnabled(Context ctx) {
-        return ctx != null && ZaxorPrefs.bool(ctx, ZaxorPrefs.WAVE_V_CLEAN_TEXT_COPY, true);
+        return ctx != null && ZaxorPrefs.bool(ctx, ZaxorPrefs.WAVE_V_CLEAN_TEXT_COPY, false);
     }
 
     /**
@@ -695,7 +695,7 @@ public final class WaveVZaloSuite {
     // ── 5. Quick Jump Pinned Messages ───────────────────────────────────────
 
     public static boolean isQuickJumpPinnedEnabled(Context ctx) {
-        return ctx != null && ZaxorPrefs.bool(ctx, ZaxorPrefs.WAVE_V_QUICK_JUMP_PINNED, true);
+        return ctx != null && ZaxorPrefs.bool(ctx, ZaxorPrefs.WAVE_V_QUICK_JUMP_PINNED, false);
     }
 
     public static boolean isPinnedBannerCandidate(String resName, CharSequence text) {
@@ -762,7 +762,7 @@ public final class WaveVZaloSuite {
     // ── 8. Chat Media Cache Breakdown ───────────────────────────────────────
 
     public static boolean isCacheBreakdownEnabled(Context ctx) {
-        return ctx != null && ZaxorPrefs.bool(ctx, ZaxorPrefs.WAVE_V_CACHE_BREAKDOWN, true);
+        return ctx != null && ZaxorPrefs.bool(ctx, ZaxorPrefs.WAVE_V_CACHE_BREAKDOWN, false);
     }
 
     public static CacheBreakdown computeCacheBreakdown(File... roots) {

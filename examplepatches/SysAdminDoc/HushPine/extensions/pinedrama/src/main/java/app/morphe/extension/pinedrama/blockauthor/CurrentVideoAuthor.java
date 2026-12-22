@@ -131,6 +131,33 @@ public final class CurrentVideoAuthor {
         }
     }
 
+    /**
+     * Called with the id of the video the player is playing, several times a second.
+     *
+     * @param awemeId the playing video's id
+     */
+    static void onPlaying(String awemeId) {
+        if (awemeId == null || awemeId.isEmpty() || awemeId.equals(playingAwemeId)) {
+            return;
+        }
+        synchronized (SELECTING) {
+            if (awemeId.equals(playingAwemeId)) return;
+            playingAwemeId = awemeId;
+
+            // A miss means the player is ahead of the bind. Selecting null hides the button
+            // for that moment, which is the right answer: better no button than one wired to
+            // the previous creator. The bind that follows finds the id playing and selects it.
+            Item found = RECENT.get(awemeId);
+            if (found == null) found = SELECTED.get(awemeId);
+            Runnable hook = betweenLookupAndSelectForTests;
+            if (hook != null) hook.run();
+            // A video the player names that is not the LIVE on screen means the reader has moved
+            // on from it. The LIVE's own id is left alone: a preview can report through the player.
+            Item live = liveItem;
+            select(found, live != null && !awemeId.equals(live.awemeId));
+        }
+    }
+
     /** The author the button acts on for {@code item}: the LIVE's host while one is on screen. */
     private static VideoAuthor effectiveAuthor(Item item) {
         Item live = liveItem;
@@ -222,6 +249,7 @@ public final class CurrentVideoAuthor {
             } else {
                 CurrentVideoSound.clear();
             }
+            app.morphe.extension.pinedrama.feed.AuthorRegion.onVideoChanged();
         }
 
         // "Current video:" rather than "author:" in the log, which the export's credential rule

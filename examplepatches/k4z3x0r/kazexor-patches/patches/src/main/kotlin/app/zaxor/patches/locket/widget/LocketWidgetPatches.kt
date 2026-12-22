@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // patches/src/main/kotlin/app/zaxor/patches/locket/widget/LocketWidgetPatches.kt
-// Kotlin / Morphe Patcher 2.7 / Independent Home Widget & Packaging patches (4 patches) for Locket 2.6.0
+// Kotlin / Morphe Patcher 2.7 / Home Widget & Packaging patches (4 patches) for Locket 2.6.0
 
 package app.zaxor.patches.locket.widget
 
@@ -15,17 +15,23 @@ import app.zaxor.patches.locket.shared.LocketConstants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.LocketConstants.QUICK_TILE_SERVICE_CLASS
 import app.zaxor.patches.locket.shared.LocketFeatureId
 import app.zaxor.patches.locket.shared.markLocketFeatureApplied
+import app.zaxor.patches.locket.shared.installWidgetUpdates
 import org.w3c.dom.Element
+
+private val widgetUpdates = bytecodePatch {
+    dependsOn(locketAuroraHubPatch)
+    execute { installWidgetUpdates() }
+}
 
 @Suppress("unused")
 val locketWidgetBatteryGuardPatch = bytecodePatch(
     name = "Locket Widget Refresh & Battery Guard",
-    description = "Throttles background home-widget refresh intervals and pauses refreshes during night/low-battery windows.",
+    description = "Limit repeated updates separately for each home widget while battery saver is active.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_WIDGET)
-    dependsOn(locketAuroraHubPatch)
+    dependsOn(widgetUpdates)
     execute {
         markLocketFeatureApplied(LocketFeatureId.WIDGET_BATTERY)
     }
@@ -33,13 +39,13 @@ val locketWidgetBatteryGuardPatch = bytecodePatch(
 
 @Suppress("unused")
 val locketWidgetMinimalPrivacyPatch = bytecodePatch(
-    name = "Locket Minimal & Privacy Blur Widget",
-    description = "Adds privacy blur, AMOLED night dimming, and clean caption-free home-screen widgets.",
+    name = "Locket Private Widget Placeholder",
+    description = "Replace the next widget update with a private placeholder until disabled and refreshed.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_WIDGET)
-    dependsOn(locketAuroraHubPatch)
+    dependsOn(widgetUpdates)
     execute {
         markLocketFeatureApplied(LocketFeatureId.WIDGET_PRIVACY)
     }

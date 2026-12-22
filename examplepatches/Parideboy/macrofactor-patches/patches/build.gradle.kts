@@ -1,4 +1,17 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 group = "arpit.morphe"
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
+    }
+}
 
 patches {
     about {
@@ -28,6 +41,8 @@ dependencies {
 }
 
 tasks {
+    val patchesFile = jar.flatMap { it.archiveFile }
+
     register<JavaExec>("generatePatchesList") {
         description = "Build patch with patch list"
 
@@ -35,6 +50,9 @@ tasks {
 
         classpath = sourceSets["main"].runtimeClasspath + patchListGeneratorClasspath
         mainClass.set("util.PatchListGeneratorKt")
+        argumentProviders.add(CommandLineArgumentProvider {
+            listOf(patchesFile.get().asFile.absolutePath)
+        })
     }
 
     // Used by gradle-semantic-release-plugin.

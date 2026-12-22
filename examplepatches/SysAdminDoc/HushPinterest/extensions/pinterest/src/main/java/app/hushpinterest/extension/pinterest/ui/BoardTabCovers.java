@@ -57,6 +57,8 @@ import app.hushpinterest.extension.pinterest.settings.HushDialogs;
 import app.hushpinterest.extension.pinterest.settings.PatchFamily;
 import app.hushpinterest.extension.pinterest.settings.Settings;
 import app.hushpinterest.extension.shared.L10n;
+import app.hushpinterest.extension.shared.ResourceType;
+import app.hushpinterest.extension.shared.ResourceUtils;
 import app.hushpinterest.extension.shared.Utils;
 import app.hushpinterest.extension.shared.diagnostics.HookStatus;
 import app.hushpinterest.extension.shared.settings.StringSetting;
@@ -121,11 +123,76 @@ public final class BoardTabCovers {
         }
     }
 
+    /**
+     * How dark Pinterest's shade over a board tab's picture is (#67), one of {@link #DIMMINGS}. Empty
+     * keeps Pinterest's, a 50% wash of its dark background color drawn over the picture.
+     */
+    public static final StringSetting DIMMING = new StringSetting("hushpinterest_board_cover_dimming", "", false, false);
+    public static final String LIGHT = "light";
+    public static final String NONE = "none";
+    public static final String[] DIMMINGS = {"", LIGHT, NONE};
+
+    /** Pinterest's color for the shade, which it draws over the header picture as a color filter. */
+    static final String SHADE = "structured_feed_header_image_overlay";
+
+    /** The shade's color in a test's views, which have no Pinterest resources to name it. */
+    static volatile Integer shadeForTests;
+
+    /** Pinterest's shade at a lighter strength. It carries Pinterest's, which comes back when the choice does. */
+    private static final class LighterShade extends PorterDuffColorFilter {
+        final ColorFilter pinterests;
+        final String dimming;
+
+        LighterShade(ColorFilter pinterests, int color, String dimming) {
+            super(color, PorterDuff.Mode.SRC_ATOP);
+            this.pinterests = pinterests;
+            this.dimming = dimming;
+        }
+    }
+
+    /** The picked dimming, Pinterest's for anything else and while paused. */
+    static String dimming() {
+        String saved = Utils.settingsReady() ? DIMMING.get() : "";
+        return LIGHT.equals(saved) || NONE.equals(saved) ? saved : "";
+    }
+
+    /**
+     * [now] with Pinterest's shade at the picked strength: half as dark for Light, clear for None.
+     * Any other filter, and Pinterest's shade with its own choice picked, comes back as Pinterest's.
+     */
+    @Nullable
+    private static ColorFilter dimmed(ImageView view, @Nullable ColorFilter now) {
+        ColorFilter pinterests = now instanceof LighterShade ? ((LighterShade) now).pinterests : now;
+        String dimming = dimming();
+        Integer shade = dimming.isEmpty() ? null : shade(view.getContext());
+        if (shade == null || !new PorterDuffColorFilter(shade, PorterDuff.Mode.SRC_ATOP).equals(pinterests)) return pinterests;
+        if (now instanceof LighterShade && dimming.equals(((LighterShade) now).dimming)) return now;
+        int alpha = LIGHT.equals(dimming) ? Color.alpha(shade) / 2 : 0;
+        HookStatus.counted(FamilyNames.BOARD_TABS, "board cover shade lightened");
+        return new LighterShade(pinterests, (shade & 0x00FFFFFF) | (alpha << 24), dimming);
+    }
+
+    @Nullable
+    private static Integer shade(Context context) {
+        Integer forced = shadeForTests;
+        if (forced != null) return forced;
+        int id = ResourceUtils.getIdentifier(context, ResourceType.COLOR, SHADE);
+        return id == 0 ? null : context.getColor(id);
+    }
+
     private static void setBlackCover(View image, boolean wanted) {
+        setBlackCover(image, wanted, true);
+    }
+
+    private static void setBlackCover(View image, boolean wanted, boolean allowDim) {
         if (!(image instanceof ImageView)) return;
         ImageView view = (ImageView) image;
         ColorFilter now = view.getColorFilter();
         ColorFilter next = shaded(now, wanted);
+        if (!wanted) {
+            next = allowDim ? dimmed(view, next)
+                    : next instanceof LighterShade ? ((LighterShade) next).pinterests : next;
+        }
         if (next != now) view.setColorFilter(next);
         Drawable fade = fadeOver(view);
         if (fade == null) return;
@@ -171,8 +238,12 @@ public final class BoardTabCovers {
         HookStatus.invoked(FamilyNames.BOARD_TABS);
         try {
             View tab = tabOf(image);
-            if (tab == null || !covering()) {
-                setBlackCover(image, false);
+            if (tab == null) {
+                setBlackCover(image, false, false);
+                return url;
+            }
+            if (!covering()) {
+                setBlackCover(image, false, true);
                 return url;
             }
             String board = BoardTabs.boardOf(tab);
@@ -354,10 +425,35 @@ public final class BoardTabCovers {
         }
     }
 
-    /** Opens the board when its button is there. Its pins then offer Use as tab cover for a while. */
+    /** Pinterest's own link to a board's page, which it opens from its messages and notifications. */
+    private static final String BOARD_LINK = "pinterest://board/";
+
+    /**
+     * Opens the board, whose pins then offer Use as tab cover for a while. The See board button on
+     * the header goes where Pinterest's server says, which can be a story of a few of its pins (#48),
+     * so it's only pressed when the board's own page can't be opened.
+     */
     private static void pickPin(View image, String board) {
         startPinPick(image, board);
         Utils.showToastLong(L10n.t("Open a pin's menu and pick Use as tab cover."));
+        if (!openBoard(image.getContext(), board)) pressBoardButton(image);
+    }
+
+    private static boolean openBoard(Context context, String board) {
+        if (!board.matches("[0-9]+")) return false;
+        try {
+            context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(BOARD_LINK + board))
+                    .addCategory(Intent.CATEGORY_BROWSABLE).setPackage(context.getPackageName())
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            HookStatus.counted(FamilyNames.BOARD_TABS, "board opened to pick a cover");
+            return true;
+        } catch (RuntimeException failure) {
+            HookStatus.threw(FamilyNames.BOARD_TABS, "open a board to pick a cover", failure);
+            return false;
+        }
+    }
+
+    private static void pressBoardButton(View image) {
         ViewParent parent = image.getParent();
         if (!(parent instanceof ViewGroup)) return;
         ViewGroup header = (ViewGroup) parent;

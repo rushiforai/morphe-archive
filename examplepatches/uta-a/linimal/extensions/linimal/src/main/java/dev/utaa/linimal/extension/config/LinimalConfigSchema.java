@@ -29,11 +29,13 @@ final class LinimalConfigSchema {
 
     static final String PREMIUM_ENABLED_KEY = "linimal.feature.premium";
     static final String PREMIUM_SETTINGS_ROW_ENABLED_KEY = "linimal.settings.premium_row";
+    static final String FONT_PREMIUM_PROMOTION_ENABLED_KEY = "linimal.font.premium_promotion";
     static final String PREMIUM_PREVIEW_PROMOTION_ENABLED_KEY = "linimal.preview.premium_promotion";
     static final String PREVIEW_SCROLL_ENABLED_KEY = "linimal.preview.scroll";
     static final String PREVIEW_DISABLE_ENABLED_KEY = "linimal.preview.disable";
     static final String AMOLED_THEME_ENABLED_KEY = "linimal.appearance.amoled";
     static final String OFFICIAL_FONTS_ENABLED_KEY = "linimal.appearance.official_fonts";
+    static final String FONT_SETTINGS_ENTRY_ENABLED_KEY = "linimal.appearance.font_settings_entry";
     static final String CUSTOM_FONT_ENABLED_KEY = "linimal.appearance.custom_font";
     static final String NEWS_ENABLED_KEY = "linimal.feature.news";
     static final String WALLET_ENABLED_KEY = "linimal.feature.wallet";
@@ -107,6 +109,8 @@ final class LinimalConfigSchema {
                 return PREMIUM_ENABLED_KEY;
             case PREMIUM_SETTINGS_ROW:
                 return PREMIUM_SETTINGS_ROW_ENABLED_KEY;
+            case FONT_PREMIUM_PROMOTION:
+                return FONT_PREMIUM_PROMOTION_ENABLED_KEY;
             case PREMIUM_PREVIEW_PROMOTION:
                 return PREMIUM_PREVIEW_PROMOTION_ENABLED_KEY;
             case PREVIEW_SCROLL:
@@ -117,6 +121,8 @@ final class LinimalConfigSchema {
                 return AMOLED_THEME_ENABLED_KEY;
             case OFFICIAL_FONTS:
                 return OFFICIAL_FONTS_ENABLED_KEY;
+            case FONT_SETTINGS_ENTRY:
+                return FONT_SETTINGS_ENTRY_ENABLED_KEY;
             case CUSTOM_FONT:
                 return CUSTOM_FONT_ENABLED_KEY;
             case NEWS:

@@ -72,7 +72,6 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
     private static final String NO_MATCHES_SUMMARY = "Try a different word or clear the search. "
             + "Switches from patches you didn't tick in Morphe Manager aren't listed.";
     private static final int REQUEST_DOWNLOAD_PATH_FOLDER = 8841;
-    private static final int HIGHLIGHT_OWNER = 0x7f7f4005;
     private static final String ARG_SECTION = "morphe_settings_section";
     private static final String ARG_HUB = "morphe_settings_hub";
     private static final String ARG_SEARCH = "morphe_settings_search";
@@ -96,13 +95,8 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
     private static final String PAGE_SECTION = "section:";
     // Volatile: a file read or write's worker looks it up to report in the page open now.
     private static volatile PineDramaPreferenceFragment activeFragment;
-    /** Pinned to the top of this page while a restart is owed; off the page otherwise. */
-    /** The green Tap to apply changes button's place under the list, and the button in it. */
-    private android.widget.FrameLayout restartSlot;
-    private android.widget.TextView restartButton;
-    /** Rows on this page whose sentence was swapped for "Restart pending.", to swap back. */
-    private final java.util.Set<Preference> pendingSummaries =
-            java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private final RestartBarController restartBar = new RestartBarController();
+    private final SettingsSearchController searchController = new SettingsSearchController();
     /** Summaries a parent's reason was appended to, so it can be taken off again. */
     private final java.util.Map<Preference, String> reasonSummaries = new java.util.IdentityHashMap<>();
     /**
@@ -112,12 +106,6 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
      */
     private static String pendingDownloadPathKey;
     private static final String PENDING_DOWNLOAD_PATH_STATE = "morphe_pending_download_path";
-    private static final String SEARCH_QUERY_STATE = "morphe_search_query";
-    private static final String SEARCH_POSITION_STATE = "morphe_search_position";
-    private static final String SEARCH_OFFSET_STATE = "morphe_search_offset";
-    private static final String SEARCH_POSITION_QUERY_STATE = "morphe_search_position_query";
-    private int searchPosition = -1, searchOffset;
-    private String searchPositionQuery;
     private SettingsListAdapter styledAdapter;
     /**
      * Set once this page has scrolled to where it was opened for. Back to a page another one
@@ -126,7 +114,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
      */
     private boolean arrived;
     private PreferenceScreen searchScreen;
-    private List<SearchResult> searchIndex;
+    private List<SettingsSearchController.SearchResult> searchIndex;
     /** Set when a search result opens its page, where its setting may change. */
     private boolean searchIndexStale;
     private final List<Preference> searchRows = new ArrayList<>();
@@ -186,7 +174,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
      * caption at the top of its own page. There used to be two, and they disagreed: the
      * Downloads row promised quality and subtitles while its page said path and watermark.
      */
-    private enum Section {
+    enum Section {
         FEED_FILTER("Feed filter", "Choose what reaches your feed", SettingsMenuPreference.Icon.FILTER),
         FEED_NAVIGATION("Feed tabs", "Arrange your feed and bottom tabs", SettingsMenuPreference.Icon.TABS),
         INTERFACE("Feed screen", "Buttons, profile grids and gestures", SettingsMenuPreference.Icon.LAYOUT),
@@ -287,78 +275,6 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         }
     }
 
-    private static final class SearchResult implements app.morphe.extension.pinedrama.settings.SearchMatch.Row {
-        final Section section;
-        final String key;
-        final String title;
-        final String summary;
-        final String category;
-        /** Folded once when the index is built: it never changes, and a query is typed a letter
-         *  at a time over about 170 of these. */
-        final String normalized;
-        /** The title alone, folded the same way, so a hit there ranks above a description hit. */
-        final String normalizedTitle;
-        /** A plain switch, which the results flip where it stands instead of opening its page. */
-        boolean flipsInPlace;
-        /** The row's text without its choice labels, folded, to tell a hit on one of those apart. */
-        private final String normalizedShown;
-
-        SearchResult(Section section, String key, String title, String summary, String category) {
-            this(section, key, title, summary, category, "");
-        }
-
-        /** {@code keywords} are searched but never shown: words a reader types for the row that
-         *  its title and description don't use. */
-        SearchResult(Section section, String key, String title, String summary, String category,
-                String keywords) {
-            this(section, key, title, summary, category, keywords, "");
-        }
-
-        /** {@code choices} are a choice row's options, of which its summary names only the chosen one. */
-        SearchResult(Section section, String key, String title, String summary, String category,
-                String keywords, String choices) {
-            this.section = section;
-            this.key = key;
-            this.title = title;
-            this.summary = summary;
-            this.category = category;
-            String searched = title + " " + summary + " " + category + " " + keywords;
-            this.normalizedShown = normalizeSearchText(searched);
-            this.normalized = choices.isEmpty() ? normalizedShown : normalizeSearchText(searched + " " + choices);
-            this.normalizedTitle = normalizeSearchText(title);
-        }
-
-        /** Found by an option other than the chosen one, which only the row's dialog shows. */
-        boolean foundByChoiceOnly(String query) {
-            String folded = normalizeSearchText(query == null ? "" : query);
-            return !folded.isEmpty() && normalized.contains(folded) && !normalizedShown.contains(folded);
-        }
-
-        String displaySummary() {
-            if (summary.isEmpty()) {
-                return category;
-            }
-            return category + " · " + summary;
-        }
-
-        @Override public String searchedText() {
-            return normalized;
-        }
-
-        @Override public String titleText() {
-            return normalizedTitle;
-        }
-    }
-
-    public static void openSeenVideoHistoryPicker() {
-        if (activeFragment != null && activeFragment.isAdded()) {
-            ImportSeenVideoHistoryPreference.pickFile(activeFragment);
-        } else {
-            SettingsActionBanner.showNotice(Utils.getContext(), L10n.t(
-                    "Reopen HushPine settings, then choose the file"));
-        }
-    }
-
     /** Import a font file, whose picker answers the page that asked. */
     public static void openImportedFontPicker() {
         if (activeFragment != null && activeFragment.isAdded()) {
@@ -384,16 +300,6 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         AbstractPreferenceFragment.restartPending.remove(key);
         PineDramaPreferenceFragment open = active();
         if (open != null) open.refreshRestartPending();
-    }
-
-    /** Save or Restore seen history, whose picker answers the page that asked. */
-    public static void openSeenHistoryFilePicker(int request) {
-        if (activeFragment != null && activeFragment.isAdded()) {
-            SeenHistoryFilePreference.pickFile(activeFragment, request);
-        } else {
-            SettingsActionBanner.showNotice(Utils.getContext(), L10n.t(
-                    "Reopen HushPine settings, then choose the file"));
-        }
     }
 
     public static void openDownloadPathFolderPicker(DownloadPathPreference preference) {
@@ -682,7 +588,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         searchScreen = null;
         searchInput = null;
         searchRows.clear();
-        pendingSummaries.clear();
+        restartBar.clearSummaries();
         reasonSummaries.clear();
         createMasterMenu(context, preferenceScreen);
         Bundle arguments = getArguments();
@@ -785,51 +691,18 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
      * carries, so the reader can see which of their changes are still waiting.
      */
     private void refreshRestartPending() {
-        PreferenceScreen screen = getPreferenceScreen();
-        Context context = getActivity();
-        if (screen == null || context == null) return;
-        boolean owed = !restartPendingKeys().isEmpty();
-        // The button under the list, not a row in it, so showing it never rebuilds the page.
-        if (restartSlot != null) restartSlot.setVisibility(owed ? View.VISIBLE : View.GONE);
-        if (owed && restartButton != null) RestartPendingPreference.refresh(restartButton);
-
-        String generic = L10n.t(context, TogglePreference.RESTART_SENTENCE);
-        // The sentence it replaces ends in a full stop and sits inside prose ("... Restart
-        // pending. If the old layout is still there, unfold again."), so this keeps one.
-        String pending = L10n.t(context, "Restart pending") + ".";
-        java.util.List<String> owedKeys = restartPendingKeys();
-        for (Preference row : allRows(screen)) {
-            if (!owedKeys.contains(row.getKey())) continue;
-            CharSequence summary = row == null ? null : row.getSummary();
-            if (summary == null || !summary.toString().contains(generic)) continue;
-            row.setSummary(summary.toString().replace(generic, pending));
-            pendingSummaries.add(row);
-        }
-        // A switch flipped back owes nothing, so its row says what it said before.
-        for (Preference row : new java.util.ArrayList<>(pendingSummaries)) {
-            if (owedKeys.contains(row.getKey())) continue;
-            pendingSummaries.remove(row);
-            CharSequence summary = row == null ? null : row.getSummary();
-            if (summary == null || !summary.toString().contains(pending)) continue;
-            row.setSummary(summary.toString().replace(pending, generic));
-        }
+        restartBar.refresh(getPreferenceScreen(), getActivity());
     }
 
     private static List<Preference> allRows(PreferenceGroup group) {
-        List<Preference> rows = new ArrayList<>();
-        for (int index = 0; index < group.getPreferenceCount(); index++) {
-            Preference row = group.getPreference(index);
-            rows.add(row);
-            if (row instanceof PreferenceGroup) rows.addAll(allRows((PreferenceGroup) row));
-        }
-        return rows;
+        return RestartBarController.allRows(group);
     }
 
     private void removeSearchRows() {
         for (Preference row : searchRows) {
             searchScreen.removePreference(row);
             reasonSummaries.remove(row);
-            pendingSummaries.remove(row);
+            restartBar.removeSummary(row);
         }
         searchRows.clear();
     }
@@ -841,9 +714,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
     }
 
     private static java.util.List<String> restartPendingKeys() {
-        synchronized (AbstractPreferenceFragment.restartPending) {
-            return new java.util.ArrayList<>(AbstractPreferenceFragment.restartPending);
-        }
+        return RestartBarController.restartPendingKeys();
     }
 
     /** The list under a bar that stays put: back, the page's name and the compact status. */
@@ -869,22 +740,12 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
      * hidden until a restart-gated value differs from the one PineDrama is running with.
      */
     private View restartSlot(Context context) {
-        restartSlot = new android.widget.FrameLayout(context);
-        restartSlot.setBackgroundColor(SettingsUi.background());
-        restartSlot.setClipToPadding(false);
-        int side = SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP);
-        int ends = SettingsUi.dp(context, 10);
-        restartSlot.setPaddingRelative(side, ends, side, ends);
-        restartButton = RestartPendingPreference.button(context,
-                view -> RestartPendingPreference.restart(view.getContext()));
-        restartSlot.addView(restartButton, new android.widget.FrameLayout.LayoutParams(-1, -2));
-        restartSlot.setVisibility(restartPendingKeys().isEmpty() ? View.GONE : View.VISIBLE);
-        return restartSlot;
+        return restartBar.createSlot(context);
     }
 
     /** Whether the green button shows under the page. For tests. */
     public boolean restartButtonShown() {
-        return restartSlot != null && restartSlot.getVisibility() == View.VISIBLE;
+        return restartBar.isShown();
     }
 
     /** Puts the main header's bar in its slot, again if the page was built anew under it. */
@@ -1010,30 +871,17 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         outState.putBoolean(SEARCH_ACTIVE_STATE, searchScreen != null);
         super.onSaveInstanceState(outState);
         rememberSearchPosition();
-        outState.putInt(SEARCH_POSITION_STATE, searchPosition);
-        outState.putInt(SEARCH_OFFSET_STATE, searchOffset);
-        outState.putString(SEARCH_POSITION_QUERY_STATE, searchPositionQuery);
-        ImportSeenVideoHistoryPreference.savePickerState(outState);
-        SeenHistoryFilePreference.savePickerState(outState);
+        searchController.saveState(outState, searchInput);
         outState.putString(PENDING_DOWNLOAD_PATH_STATE, pendingDownloadPathKey);
-        if (searchInput != null) {
-            String query = searchInput.getQuery();
-            if (!query.isEmpty()) outState.putString(SEARCH_QUERY_STATE, query);
-        }
     }
 
     @Override public void onActivityCreated(Bundle state) {
         super.onActivityCreated(state);
-        ImportSeenVideoHistoryPreference.restorePickerState(state);
-        SeenHistoryFilePreference.restorePickerState(state);
         if (pendingDownloadPathKey == null && state != null) {
             pendingDownloadPathKey = state.getString(PENDING_DOWNLOAD_PATH_STATE);
         }
         if (state != null && searchInput != null) {
-            searchPosition = state.getInt(SEARCH_POSITION_STATE, -1);
-            searchOffset = state.getInt(SEARCH_OFFSET_STATE);
-            searchPositionQuery = state.getString(SEARCH_POSITION_QUERY_STATE);
-            String savedQuery = state.getString(SEARCH_QUERY_STATE);
+            String savedQuery = searchController.restoreState(state);
             if (savedQuery != null && !savedQuery.isEmpty()) {
                 searchInput.setQuery(savedQuery);
                 updateSearchResults(savedQuery);
@@ -1114,22 +962,14 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
     private void rememberSearchPosition() {
         View view = getView();
         ListView list = view == null ? null : view.findViewById(android.R.id.list);
-        if (searchInput == null || list == null || list.getChildCount() == 0) return;
-        searchPosition = list.getFirstVisiblePosition();
-        searchOffset = list.getChildAt(0).getTop() - list.getPaddingTop();
-        searchPositionQuery = searchInput.getQuery();
+        searchController.rememberPosition(list, searchInput);
     }
 
     private void restoreSearchPosition(ListView list) {
-        int position = searchPosition, offset = searchOffset;
-        String query = searchPositionQuery;
-        if (position < 0 || query == null) return;
-        searchPosition = -1;
-        list.post(() -> {
-            if (getView() != null && getView().findViewById(android.R.id.list) == list
-                    && searchInput != null && query.equals(searchInput.getQuery()) && list.getCount() > 0)
-                list.setSelectionFromTop(Math.min(position, list.getCount() - 1), offset);
-        });
+        searchController.restorePosition(
+                list,
+                () -> getView() == null ? null : getView().findViewById(android.R.id.list),
+                () -> searchInput);
     }
 
     private Section getRequestedSection() {
@@ -1296,7 +1136,8 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         }
 
         // Whole-word hits first, title hits ahead of description hits: SearchMatch has the why.
-        List<SearchResult> matches = app.morphe.extension.pinedrama.settings.SearchMatch.rank(searchIndex, typed);
+        List<SettingsSearchController.SearchResult> matches =
+                app.morphe.extension.pinedrama.settings.SearchMatch.rank(searchIndex, typed);
         if (searchInput != null) searchInput.showResultCount(matches.size());
         if (matches.isEmpty()) {
             addSearchState("No matching settings", NO_MATCHES_SUMMARY);
@@ -1305,7 +1146,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
 
         int order = -700;
         java.util.Set<String> flipped = new java.util.HashSet<>();
-        for (SearchResult result : matches) {
+        for (SettingsSearchController.SearchResult result : matches) {
             // A plain switch is flipped right here, the way it is on its page, and the page's
             // change handling does the rest: the restart row, availability, the saved value.
             // One row per setting, so two pages binding the same switch can't disagree.
@@ -1375,71 +1216,23 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
      * OmerKurdi79's version). False when there are none, for Start typing to show instead.
      */
     private boolean addRecentSearches() {
-        List<String> recent = app.morphe.extension.pinedrama.settings.SettingsSearchHistory.recent();
-        if (recent.isEmpty()) return false;
-        Context context = getActivity();
-        int order = -700;
-        Preference heading = new SectionHeadingPreference(context, "Recent searches");
-        heading.setOrder(order++);
-        searchRows.add(heading);
-        searchScreen.addPreference(heading);
-        for (String item : recent) {
-            RecentSearchPreference row = new RecentSearchPreference(context, item,
-                    picked -> {
-                        // A bound box searches through its own text watcher; one not yet bound doesn't.
-                        if (searchInput != null) searchInput.setQuery(picked);
-                        if (!picked.equals(shownSearch)) updateSearchResults(picked);
-                    },
-                    forgotten -> {
-                        app.morphe.extension.pinedrama.settings.SettingsSearchHistory.remove(forgotten);
-                        updateSearchResults("");
-                    });
-            row.setOrder(order++);
-            mark(row, SettingsIcons.SEARCH);
-            searchRows.add(row);
-            searchScreen.addPreference(row);
-        }
-        Preference clear = new ClearSearchHistoryRow(context);
-        clear.setTitle(L10n.t(context, "Clear search history"));
-        clear.setOrder(order);
-        mark(clear, SettingsIcons.DELETE);
-        clear.setOnPreferenceClickListener(preference -> {
-            app.morphe.extension.pinedrama.settings.SettingsSearchHistory.clear();
-            updateSearchResults("");
-            return true;
-        });
-        searchRows.add(clear);
-        searchScreen.addPreference(clear);
-        return true;
-    }
-
-    /** Forgets the recent searches where it stands, so it goes without the chevron. */
-    private static final class ClearSearchHistoryRow extends Preference
-            implements app.morphe.extension.shared.settings.preference.ImmediateAction {
-        ClearSearchHistoryRow(Context context) {
-            super(context);
-        }
-
-        @Override public boolean actsOnTap() {
-            return true;
-        }
+        return SettingsSearchController.addRecentSearches(
+                getActivity(),
+                searchScreen,
+                searchRows,
+                picked -> {
+                    if (searchInput != null) searchInput.setQuery(picked);
+                    if (!picked.equals(shownSearch)) updateSearchResults(picked);
+                },
+                () -> updateSearchResults(""));
     }
 
     private void addSearchState(String title, String summary) {
-        Preference state = new Preference(getActivity());
-        state.setTitle(L10n.t(getActivity(), title));
-        state.setSummary(L10n.t(getActivity(), summary));
-        state.setSelectable(false);
-        state.setOrder(-700);
-        mark(state, SettingsIcons.SEARCH);
-        searchRows.add(state);
-        searchScreen.addPreference(state);
+        SettingsSearchController.addSearchState(getActivity(), searchScreen, searchRows, title, summary);
     }
 
-    /** A result's icon: one its key's words call for, or its section's. */
-    private static String resultIcon(SearchResult result) {
-        return SettingsIcons.forKey(result.key, result.section == null
-                ? SettingsIcons.SETTINGS : SettingsIcons.forMenu(result.section.icon));
+    private static String resultIcon(SettingsSearchController.SearchResult result) {
+        return SettingsSearchController.resultIcon(result);
     }
 
     /** Gives [row] the [icon] it leads with, which the list paints in the heading colour. */
@@ -1473,17 +1266,15 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         return forTests != null ? forTests : Utils.getPatchesReleaseVersion();
     }
 
-    private List<SearchResult> buildSearchIndex(Context context, boolean featureGateLabInstalled) {
-        List<SearchResult> results = new ArrayList<>();
+    private List<SettingsSearchController.SearchResult> buildSearchIndex(
+            Context context, boolean featureGateLabInstalled) {
+        List<SettingsSearchController.SearchResult> results = new ArrayList<>();
         PreferenceScreen scratch = getPreferenceManager().createPreferenceScreen(context);
         for (Section section : Section.values()) {
-            // Back up, Restore, Reset and Undo are added straight to their page rather than
-            // through a category, so walking categories alone never saw them: searching
-            // "backup" or "restore" answered "No matching settings" for four rows one page away.
             if (section == Section.BACKUP) {
                 PreferenceScreen backupRows = getPreferenceManager().createPreferenceScreen(context);
                 SettingsBackupPreference.addTo(this, backupRows);
-                indexRows(results, backupRows, section, L10n.t(context, section.title));
+                SettingsSearchController.indexRows(results, backupRows, section, L10n.t(context, section.title));
                 continue;
             }
             PreferenceCategory category = createCategory(context, scratch, section);
@@ -1491,19 +1282,13 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
                 continue;
             }
             String categoryTitle = String.valueOf(category.getTitle());
-            indexRows(results, category, section, categoryTitle);
+            SettingsSearchController.indexRows(results, category, section, categoryTitle);
             scratch.removePreference(category);
         }
-        // The rows below sit on the home page and the About HushPine page, outside the section
-        // categories walked above, so each is indexed by hand. Their category line names where
-        // a reader finds them, the home heading or the page; it said "Settings" for all of
-        // them, which is no page.
         String homeTitle = "HushPine";
         String about = L10n.t(context, Hub.ABOUT.title);
-        // Without an explicit entry, the Lab's title and summary returned zero results on a
-        // patched phone even though the row was visible.
         if (featureGateLabInstalled) {
-            results.add(new SearchResult(
+            results.add(new SettingsSearchController.SearchResult(
                     null,
                     FEATURE_GATE_LAB_KEY,
                     L10n.t(context, "Feature Gate Lab"),
@@ -1513,25 +1298,21 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
                     "override gates"
             ));
         }
-        // Pause HushPine is what a reader asking whether a problem is HushPine's searches for.
-        results.add(new SearchResult(
+        results.add(new SettingsSearchController.SearchResult(
                 Section.DIAGNOSTICS,
                 BaseSettings.PAUSED.key,
                 L10n.t(context, "Pause HushPine"),
                 L10n.t(context, PAUSE_SUMMARY),
                 L10n.t(context, Section.DIAGNOSTICS.title)
         ));
-        // Its summary carries the bundle version, which is what a reporter searches for.
-        results.add(new SearchResult(
+        results.add(new SettingsSearchController.SearchResult(
                 null,
                 MorphePineDramaAboutPreference.KEY,
                 "HushPine",
                 MorphePineDramaAboutPreference.currentSummary(context).toString(),
                 about
         ));
-        // Searching "build" or "patches" found nothing, and the empty state then blamed patches
-        // left unticked in Morphe Manager, while the row that lists them sat on About HushPine.
-        results.add(new SearchResult(
+        results.add(new SettingsSearchController.SearchResult(
                 null,
                 BuildDetailsPreference.KEY,
                 L10n.t(context, "Build details"),
@@ -1539,10 +1320,9 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
                 about,
                 "version"
         ));
-        // What's new is on About HushPine only until its notes are read, and so is its result.
         String releaseVersion = releaseVersion();
         if (ReleaseNotes.pending(context, releaseVersion)) {
-            results.add(new SearchResult(
+            results.add(new SettingsSearchController.SearchResult(
                     null,
                     ReleaseNotes.KEY,
                     L10n.t(context, "What's new"),
@@ -1551,105 +1331,33 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
                     "release notes changelog"
             ));
         }
-        // Somebody looking for "licence" or "notice" is looking for exactly one thing.
-        results.add(new SearchResult(
+        results.add(new SettingsSearchController.SearchResult(
                 null,
                 LicensesPreference.KEY,
                 LicensesPreference.title(context),
                 LicensesPreference.summary(context),
                 about
         ));
-        // The main page's last rows, which no category holds. Each result does what its row does.
-        results.add(new SearchResult(null, EXPORT_KEY, L10n.t(context, "Export settings"), "",
+        results.add(new SettingsSearchController.SearchResult(null, EXPORT_KEY, L10n.t(context, "Export settings"), "",
                 homeTitle, "backup save file"));
-        results.add(new SearchResult(null, IMPORT_KEY, L10n.t(context, "Import settings"), "",
+        results.add(new SettingsSearchController.SearchResult(null, IMPORT_KEY, L10n.t(context, "Import settings"), "",
                 homeTitle, "restore load file"));
-        results.add(new SearchResult(null, SUSPENDED_KEY, L10n.t(context, "If your account gets suspended"), "",
+        results.add(new SettingsSearchController.SearchResult(null, SUSPENDED_KEY, L10n.t(context, "If your account gets suspended"), "",
                 homeTitle, "ban banned appeal blocked"));
-        results.add(new SearchResult(null, SUPPORT_KEY, L10n.t(context, "Support"), "",
+        results.add(new SettingsSearchController.SearchResult(null, SUPPORT_KEY, L10n.t(context, "Support"), "",
                 homeTitle, "coffee ko-fi donate tip"));
         return results;
     }
 
-    private void indexRows(List<SearchResult> results, PreferenceGroup group, Section section,
-            String categoryTitle) {
-        for (int index = 0; index < group.getPreferenceCount(); index++) {
-            Preference preference = group.getPreference(index);
-            if (!preference.hasKey() || !preference.isSelectable()) {
-                continue;
-            }
-            // A row greyed until its parent switch is on is still found: its page shows it with
-            // the switch to turn on first, where leaving it out sent the reader to an empty
-            // result that blamed patches not ticked in Morphe Manager.
-            CharSequence title = preference.getTitle();
-            if (title == null || title.length() == 0) {
-                continue;
-            }
-            CharSequence summary = preference.getSummary();
-            // A choice row's summary names only the chosen option, so "save the frame" found
-            // nothing while Double tap was set to anything else.
-            StringBuilder choices = new StringBuilder();
-            if (preference instanceof android.preference.ListPreference
-                    && ((android.preference.ListPreference) preference).getEntries() != null) {
-                for (CharSequence choice : ((android.preference.ListPreference) preference).getEntries())
-                    choices.append(choice).append(' ');
-            }
-            SearchResult result = new SearchResult(
-                    section,
-                    preference.getKey(),
-                    title.toString(),
-                    summary == null ? "" : summary.toString(),
-                    categoryTitle,
-                    searchKeywords(preference.getContext(), preference.getKey()),
-                    choices.toString().trim()
-            );
-            result.flipsInPlace = flipsInPlace(preference);
-            results.add(result);
-        }
-    }
-
-    /**
-     * Whether a found row can be flipped in the results. Only a plain switch: one with a handler
-     * of its own (a locked day's refusal, Ghost mode's status line, a background job to stop) or
-     * a parent switch it waits on still opens its page, where that logic lives.
-     */
     static boolean flipsInPlace(Preference preference) {
-        return preference.getClass() == TogglePreference.class
-                && preference.getOnPreferenceChangeListener() == null
-                && preference.getDependency() == null
-                && Setting.getSettingFromPath(preference.getKey())
-                        instanceof app.morphe.extension.shared.settings.BooleanSetting;
+        return SettingsSearchController.flipsInPlace(preference);
     }
 
-    /** Bug report templates ask for "debug logs", and "debug" found nothing: Log diagnostics never
-     *  says the word. English stays searchable beside the translation, since that's the word
-     *  the templates and guides use. */
-    static final String LOG_DIAGNOSTICS_KEYWORDS = "debug debugging logs logging";
-
-    /**
-     * The words people use for a feature that its row never says, by setting key: "autoplay"
-     * found nothing, and "picture in picture" missed Keep watching in a small window. Title hits
-     * still rank first, so an alias can't push an exact title down. A setting moved to another
-     * page gets its old page's name here, so the name people remember still finds it. Each
-     * alias needs a row in every l10n table.
-     */
-    static final java.util.Map<String, String> SEARCH_ALIASES = java.util.Map.of(
-            BaseSettings.DEBUG.key, LOG_DIAGNOSTICS_KEYWORDS,
-            Settings.STOP_SEARCH_AUTOPLAY.key, "autoplay auto play",
-            Settings.PICTURE_IN_PICTURE.key, "picture in picture PiP",
-            Settings.HIDE_SEARCH_SUGGESTIONS.key, "search suggestions",
-            Settings.HIDE_INBOX_TAKO.key, "AI chat",
-            Settings.HIDE_CHAT_AI_REPLIES.key, "AI Tako",
-            Settings.DOWNLOAD_ORIGINAL_PHOTOS.key, "save photos");
-
-    private static String searchKeywords(Context context, String key) {
-        String aliases = SEARCH_ALIASES.get(key);
-        if (aliases == null) return "";
-        return aliases + " " + L10n.t(context, aliases);
-    }
+    static final String LOG_DIAGNOSTICS_KEYWORDS = SettingsSearchController.LOG_DIAGNOSTICS_KEYWORDS;
+    static final java.util.Map<String, String> SEARCH_ALIASES = SettingsSearchController.SEARCH_ALIASES;
 
     private static String normalizeSearchText(String value) {
-        return app.morphe.extension.pinedrama.settings.SearchText.normalize(value);
+        return SettingsSearchController.normalizeSearchText(value);
     }
 
     private static PreferenceCategory createCategory(
@@ -1692,115 +1400,27 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
     }
 
     private static void scrollToPreference(ListView list, String key) {
-        scrollToPreference(list, key, true);
+        SettingsRowHighlighter.scrollToPreference(list, key);
     }
 
-    /** A search result's row is flashed; a restart's return row comes back as it was left. */
     private static void scrollToPreference(ListView list, String key, boolean highlight) {
-        if (list == null) return;
-        scrollToPreference(list, key, highlight ? SettingsUi.dp(list.getContext(), 24) : 0, highlight);
+        SettingsRowHighlighter.scrollToPreference(list, key, highlight);
     }
 
-    /** Puts [key]'s row [top] pixels under the list's top edge. */
     private static void scrollToPreference(ListView list, String key, int top, boolean highlight) {
-        if (list == null || list.getAdapter() == null) {
-            return;
-        }
-        for (int position = 0; position < list.getAdapter().getCount(); position++) {
-            Object item = list.getAdapter().getItem(position);
-            if (item instanceof Preference && key.equals(((Preference) item).getKey())) {
-                // Selection skips nonselectable rows outside touch mode, including search
-                // and headings. Scrolling still reveals those rows for accessibility callers.
-                list.setSelectionFromTop(position, top);
-                if (!list.isInTouchMode() && !list.getAdapter().isEnabled(position)) {
-                    int target = position;
-                    list.post(() -> list.smoothScrollToPositionFromTop(target, top, 0));
-                }
-                if (highlight) highlightRow(list, position);
-                return;
-            }
-        }
+        SettingsRowHighlighter.scrollToPreference(list, key, top, highlight);
     }
 
     static void highlightRow(ListView list, int position) {
-        if (list.getAdapter() == null || position < 0 || position >= list.getCount()) return;
-        Object expected = list.getItemAtPosition(position), token = new Object();
-        list.setTag(HIGHLIGHT_OWNER, token);
-        long deadline = android.os.SystemClock.uptimeMillis() + 1000;
-        android.view.ViewTreeObserver observer = list.getViewTreeObserver();
-        observer.addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
-            @Override public boolean onPreDraw() {
-                android.view.ViewTreeObserver current = list.getViewTreeObserver();
-                boolean ownsTarget = list.getTag(HIGHLIGHT_OWNER) == token
-                        && list.isAttachedToWindow() && list.getAdapter() != null
-                        && position < list.getCount() && list.getItemAtPosition(position) == expected;
-                int index = position - list.getFirstVisiblePosition();
-                // A nonselectable destination can still be scrolling into view on this frame.
-                if (ownsTarget && (index < 0 || index >= list.getChildCount())
-                        && android.os.SystemClock.uptimeMillis() < deadline) return true;
-                if (current.isAlive()) current.removeOnPreDrawListener(this);
-                if (list.getTag(HIGHLIGHT_OWNER) != token) return true;
-                list.setTag(HIGHLIGHT_OWNER, null);
-                if (!ownsTarget) return true;
-                if (index < 0 || index >= list.getChildCount()) return true;
-                View row = list.getChildAt(index);
-                if (row == null) return true;
-                clearRowHighlight(row);
-                float scale = android.provider.Settings.Global.getFloat(
-                        list.getContext().getContentResolver(),
-                        android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
-                if (scale > 0f) {
-                    RowHighlight owned = new RowHighlight(row, expected);
-                    row.setTag(HIGHLIGHT_OWNER, owned);
-                    owned.flash.setBounds(0, 0, row.getWidth(), row.getHeight());
-                    row.getOverlay().add(owned.flash);
-                    row.postDelayed(() -> {
-                        if (row.getTag(HIGHLIGHT_OWNER) != owned) return;
-                        android.animation.ObjectAnimator fade = android.animation.ObjectAnimator
-                                .ofInt(owned.flash, "alpha", 0x26, 0);
-                        fade.setDuration(600);
-                        fade.addListener(new android.animation.AnimatorListenerAdapter() {
-                            @Override public void onAnimationEnd(android.animation.Animator a) {
-                                owned.clear();
-                            }
-                        });
-                        fade.start();
-                    }, 100);
-                }
-                row.performAccessibilityAction(
-                        android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
-                return true;
-            }
-        });
-        list.invalidate();
+        SettingsRowHighlighter.highlightRow(list, position);
     }
 
     static void clearRowHighlight(View row) {
-        if (row != null && row.getTag(HIGHLIGHT_OWNER) instanceof RowHighlight)
-            ((RowHighlight) row.getTag(HIGHLIGHT_OWNER)).clear();
+        SettingsRowHighlighter.clearRowHighlight(row);
     }
 
     static void clearRecycledHighlight(View row, Object preference) {
-        if (row != null && row.getTag(HIGHLIGHT_OWNER) instanceof RowHighlight
-                && ((RowHighlight) row.getTag(HIGHLIGHT_OWNER)).preference != preference)
-            clearRowHighlight(row);
-    }
-
-    private static final class RowHighlight {
-        final View row;
-        final Object preference;
-        final android.graphics.drawable.ColorDrawable flash =
-                new android.graphics.drawable.ColorDrawable(SettingsUi.accent());
-        RowHighlight(View row, Object preference) {
-            this.row = row;
-            this.preference = preference;
-            flash.setAlpha(0x26);
-        }
-        void clear() {
-            if (row.getTag(HIGHLIGHT_OWNER) != this) return;
-            row.setTag(HIGHLIGHT_OWNER, null);
-            row.getOverlay().remove(flash);
-        }
+        SettingsRowHighlighter.clearRecycledHighlight(row, preference);
     }
 
     /**
@@ -2180,78 +1800,12 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         openInBrowser(activity, ProblemReport.url(facts));
     }
 
-    /** A web page in the reader's browser, in a task of its own so it never opens inside PineDrama's. */
-    static Intent webPageIntent(String url) {
-        return new Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                .addCategory(Intent.CATEGORY_BROWSABLE)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-    }
-
-    static void openWebPage(Context context, String url) {
-        if (context == null) return;
-        try {
-            context.startActivity(webPageIntent(url));
-        } catch (ActivityNotFoundException | SecurityException missing) {
-            // No browser, or none switched on. Uncaught, Android's exception would close PineDrama.
-            SettingsActionBanner.showNotice(context, L10n.t(context, "No app on this phone opens web links"));
-        }
-    }
-
-    /**
-     * What Android itself asks to find a browser: a web link with no address on it, which only
-     * an app that opens every link answers. An app that claims one site's links doesn't.
-     */
-    static Intent anyWebPageIntent() {
-        return new Intent(Intent.ACTION_VIEW, Uri.fromParts("https", "", null))
-                .addCategory(Intent.CATEGORY_BROWSABLE);
-    }
-
-    /**
-     * A web page in a browser even when an app claims its address. GitHub's app takes a new-issue
-     * link into its own composer, which keeps the title and drops every field the bug form is
-     * filled through (S25, 2026-10-13), so the report names the browser it goes to: the default
-     * one, or the first that answers when none is the default. With no browser found the link is
-     * left to open the way any other does.
-     */
-    static Intent browserPageIntent(Context context, String url) {
-        Intent page = webPageIntent(url);
-        String browser = browserPackage(context);
-        if (browser != null) page.setPackage(browser);
-        return page;
-    }
-
-    static String browserPackage(Context context) {
-        try {
-            PackageManager packages = context.getPackageManager();
-            Intent anyPage = anyWebPageIntent();
-            String chosen = browserNamed(packages.resolveActivity(anyPage, PackageManager.MATCH_DEFAULT_ONLY));
-            if (chosen != null) return chosen;
-            for (ResolveInfo candidate : packages.queryIntentActivities(anyPage, PackageManager.MATCH_DEFAULT_ONLY)) {
-                String name = browserNamed(candidate);
-                if (name != null) return name;
-            }
-        } catch (RuntimeException unreadable) {
-            // The plain link still opens somewhere.
-        }
-        return null;
-    }
-
-    /** The package that answered, unless it's Android's own chooser standing in for several. */
-    private static String browserNamed(ResolveInfo answer) {
-        if (answer == null || answer.activityInfo == null) return null;
-        String name = answer.activityInfo.packageName;
-        return name == null || "android".equals(name) ? null : name;
-    }
-
-    static void openInBrowser(Context context, String url) {
-        if (context == null) return;
-        try {
-            context.startActivity(browserPageIntent(context, url));
-        } catch (ActivityNotFoundException | SecurityException refused) {
-            // The browser that answered a moment ago is gone or switched off.
-            openWebPage(context, url);
-        }
-    }
+    static Intent webPageIntent(String url) { return SettingsWebLinks.webPageIntent(url); }
+    static void openWebPage(Context context, String url) { SettingsWebLinks.openWebPage(context, url); }
+    static Intent anyWebPageIntent() { return SettingsWebLinks.anyWebPageIntent(); }
+    static Intent browserPageIntent(Context context, String url) { return SettingsWebLinks.browserPageIntent(context, url); }
+    static String browserPackage(Context context) { return SettingsWebLinks.browserPackage(context); }
+    static void openInBrowser(Context context, String url) { SettingsWebLinks.openInBrowser(context, url); }
 
     /**
      * The title of every switch that's on, page by page, for a problem report. Read in English,
@@ -2462,7 +2016,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
      */
     private List<NewSettingDots.Row> newSettingRows() {
         List<NewSettingDots.Row> rows = new ArrayList<>();
-        for (SearchResult result : buildSearchIndex(getActivity(), FeatureGateLabRuntime.isInstalled())) {
+        for (SettingsSearchController.SearchResult result : buildSearchIndex(getActivity(), FeatureGateLabRuntime.isInstalled())) {
             rows.add(new NewSettingDots.Row(
                     result.section == null ? null : sectionKey(result.section),
                     result.key,
@@ -2535,7 +2089,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
             return;
         }
         if (findPreference(key) != null) return;
-        for (SearchResult result : buildSearchIndex(getActivity(), FeatureGateLabRuntime.isInstalled())) {
+        for (SettingsSearchController.SearchResult result : buildSearchIndex(getActivity(), FeatureGateLabRuntime.isInstalled())) {
             if (key.equals(result.key)) {
                 openPage(result.section);
                 return;
@@ -2662,33 +2216,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
      * again after each layout until the row has been laid out on screen; later changes keep it.
      */
     private static void scrollUntilLaidOut(ListView list, String key) {
-        long deadline = android.os.SystemClock.uptimeMillis() + 1000;
-        android.view.ViewTreeObserver.OnGlobalLayoutListener listener =
-                new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
-            @Override public void onGlobalLayout() {
-                int position = -1;
-                if (list.isAttachedToWindow() && list.getAdapter() != null)
-                    for (int i = 0; i < list.getCount(); i++) {
-                        Object item = list.getItemAtPosition(i);
-                        if (item instanceof Preference && key.equals(((Preference) item).getKey())) {
-                            position = i;
-                            break;
-                        }
-                    }
-                boolean shown = position >= list.getFirstVisiblePosition()
-                        && position <= list.getLastVisiblePosition();
-                if (shown || !list.isAttachedToWindow()
-                        || android.os.SystemClock.uptimeMillis() > deadline) {
-                    android.view.ViewTreeObserver observer = list.getViewTreeObserver();
-                    if (observer.isAlive()) observer.removeOnGlobalLayoutListener(this);
-                    return;
-                }
-                // Before the page's rows reach the adapter there is nothing to scroll to yet. The
-                // row keeps the room above it the first scroll gave it, without a second flash.
-                if (position >= 0) scrollToPreference(list, key, SettingsUi.dp(list.getContext(), 24), false);
-            }
-        };
-        list.getViewTreeObserver().addOnGlobalLayoutListener(listener);
+        SettingsRowHighlighter.scrollUntilLaidOut(list, key);
     }
 
     /** Search consumes Back; expanded categories never create a navigation history. */
@@ -2764,8 +2292,6 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
     @Override
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (ImportSeenVideoHistoryPreference.onResult(this, requestCode, resultCode, data)) return;
-        if (SeenHistoryFilePreference.onResult(this, requestCode, resultCode, data)) return;
         if (SettingsBackupPreference.onResult(this, requestCode, resultCode, data)) return;
         if (ImportedFontPreference.onResult(this, requestCode, resultCode, data)) return;
         if (requestCode != REQUEST_DOWNLOAD_PATH_FOLDER) {

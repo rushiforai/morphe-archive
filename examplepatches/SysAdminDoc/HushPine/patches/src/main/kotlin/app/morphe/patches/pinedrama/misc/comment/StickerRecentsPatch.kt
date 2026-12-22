@@ -4,6 +4,8 @@
  */
 package app.morphe.patches.pinedrama.misc.comment
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.pinedrama.shared.shipsDmClass
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.PatchException

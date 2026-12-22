@@ -5,7 +5,6 @@ import app.template.patches.shared.patchLog
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY
-import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY_PROD
 
 /**
  * Removes the over-reaching advertising/attribution permissions from the manifest.
@@ -33,7 +32,7 @@ val myDialogRemoveTelemetryPermissionsPatch = resourcePatch(
     default = true,
 ) {
     category("Privacy")
-    compatibleWith(MYDIALOG_COMPATIBILITY, MYDIALOG_COMPATIBILITY_PROD)
+    compatibleWith(MYDIALOG_COMPATIBILITY)
 
     execute {
         document("AndroidManifest.xml").use { doc ->

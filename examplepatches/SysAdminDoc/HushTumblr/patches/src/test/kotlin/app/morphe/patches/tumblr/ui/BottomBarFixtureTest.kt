@@ -10,6 +10,7 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.tumblr.lookup.instructionList
 import app.morphe.patches.tumblr.lookup.methodRef
 import app.morphe.patches.tumblr.misc.extension.SETTINGS_STATUS
@@ -19,9 +20,11 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.experimental.categories.Category
+import java.io.File
 
 /**
  * The bottom bar's badge pop-in in each declared build. Its badge is swapped for the extension's
@@ -41,10 +44,7 @@ class BottomBarFixtureTest {
     @Test
     fun `each declared build hands the badge pop-in the extension's badge`() {
         for (build in Fixtures.declaredBuilds()) {
-            val classes = FixtureDex.classesWhere(build, { true }) { method ->
-                method.instructionList().any { it.isDashboardBadge() }
-            }
-            val context = PatchContexts.of(ExtensionDex.classes() + classes)
+            val context = PatchContexts.of(barClasses(build))
             val popIn = context.resolveBadgePopIn()
             val identity = "${popIn.definingClass}->${popIn.name}"
             val before = popIn.instructionList().map { it.opcode }
@@ -74,5 +74,22 @@ class BottomBarFixtureTest {
                 assertEquals("${build.name}: $flag", 1, (first as NarrowLiteralInstruction).narrowLiteral)
             }
         }
+    }
+
+    @Test
+    fun `a badge pop-in that keeps its badge past v15 refuses`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = barClasses(build)
+            val popIn = PatchContexts.of(classes).resolveBadgePopIn()
+            val refused = assertThrows(PatchException::class.java) {
+                PatchContexts.of(PatchContexts.withMoreLocals(classes, popIn)).resolveBadgePopIn()
+            }
+            assertTrue("${build.name}: ${refused.message}", refused.message!!.contains("past what the added call can name"))
+        }
+    }
+
+    /** The extension and every class that looks up the dashboard's unread badge, the bottom bar among them. */
+    private fun barClasses(build: File) = ExtensionDex.classes() + FixtureDex.classesWhere(build, { true }) { method ->
+        method.instructionList().any { it.isDashboardBadge() }
     }
 }

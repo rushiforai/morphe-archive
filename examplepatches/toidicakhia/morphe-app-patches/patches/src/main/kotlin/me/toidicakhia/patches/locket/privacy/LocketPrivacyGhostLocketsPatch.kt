@@ -20,11 +20,12 @@
 
 package me.toidicakhia.patches.locket.privacy
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -43,7 +44,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val GHOST_MODE = "Lme/toidicakhia/extension/locket/privacy/LocketGhostMode;"
 
 @Suppress("unused")
-val locketPrivacyGhostLocketsPatch = bytecodePatch(
+val locketPrivacyGhostLocketsPatch = patch(
     name = "Ghost mode for Lockets",
     description = "Stops Locket from reporting that you viewed a friend's Locket, with a live " +
         "manual Mark-as-Viewed eye button in the History pill. Off by default; enable it in " +

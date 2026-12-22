@@ -4,6 +4,9 @@
  */
 package app.morphe.patches.pinedrama.interaction.resume
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsWithLabels
@@ -21,14 +24,17 @@ import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.getReference
 import app.morphe.util.indexOfFirstInstructionOrThrow
-import app.morphe.util.indexOfFirstInstructionReversedOrThrow
+import app.morphe.util.indexOfFirstInstructionReversed
 import app.morphe.util.p0Register
+import app.morphe.util.writeRegister
+import app.morphe.util.writesAWideRegister
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -90,15 +96,12 @@ val resumeVideoAfterScrollPatch = bytecodePatch(
                 "override cannot name."
         }
 
-        val progress = FeedPlayProgressFingerprint.method
-        val cachePutIndex = progress.indexOfFirstInstructionReversedOrThrow {
-            val reference = getReference<MethodReference>()
-            reference?.definingClass == "Landroid/util/LruCache;" &&
-                reference.name == "put" &&
-                reference.parameterTypes.size == 2
-        }
+        val (progress, cachePutIndex, clearTimestampsCall) = resolveProgressPutSite(
+            FeedPlayProgressFingerprint.method,
+            mutableClassDefBy(resumePosition.definingClass),
+        )
         val (cacheRegister, keyRegister, scratchRegister) =
-            progressClearRegistersAt(progress, cachePutIndex)
+            progressClearRegistersAt(progress, cachePutIndex, allowStaticHelper = progress != FeedPlayProgressFingerprint.method)
         val continueInstruction = progress.getInstruction(cachePutIndex + 1)
 
         // Where the positions live, read off that same put because every name in it is
@@ -167,7 +170,7 @@ val resumeVideoAfterScrollPatch = bytecodePatch(
         progress.addInstructionsWithLabels(
             cachePutIndex + 1,
             """
-                invoke-static/range {p2 .. p5}, $EXTENSION_DESCRIPTOR->shouldClearCompletedProgress(JJ)Z
+                $clearTimestampsCall
                 move-result v$scratchRegister
                 if-eqz v$scratchRegister, :continue_progress
                 invoke-virtual {v$cacheRegister, v$keyRegister}, Landroid/util/LruCache;->remove(Ljava/lang/Object;)Ljava/lang/Object;
@@ -338,12 +341,95 @@ internal data class ProgressClearRegisters(val cache: Int, val key: Int, val fla
  * asks `RegisterLiveness` for exactly this before it writes its own flag mid-method, and the
  * working notes say every mid-method write needs the same answer.
  */
-internal fun progressClearRegistersAt(progress: Method, cachePutIndex: Int): ProgressClearRegisters {
+private const val CONTINUE_CONFIG_DESCRIPTOR =
+    "Lcom/ss/android/ugc/aweme/feed/experiment/FeedPlayProgressContinueConfig;"
+
+private fun resolveProgressPutSite(
+    onPlayProgress: MutableMethod,
+    storeOwner: app.morphe.patcher.util.proxy.mutableTypes.MutableClass,
+): Triple<MutableMethod, Int, String> {
+    val inlinedPut = onPlayProgress.indexOfFirstInstructionReversed {
+        val reference = getReference<MethodReference>()
+        reference?.definingClass == "Landroid/util/LruCache;" &&
+            reference.name == "put" &&
+            reference.parameterTypes.size == 2
+    }
+    if (inlinedPut >= 0) {
+        return Triple(
+            onPlayProgress,
+            inlinedPut,
+            "invoke-static/range {p2 .. p5}, $EXTENSION_DESCRIPTOR->shouldClearCompletedProgress(JJ)Z",
+        )
+    }
+
+    // 48.3.3 stops inlining the progress store writer into PlayerController->onPlayProgressChange
+    // and calls the static (J, String, Aweme)V helper on the store owner class instead.
+    val helper = storeOwner.methods.singleOrNull {
+        AccessFlags.STATIC.isSet(it.accessFlags) &&
+            it.returnType == "V" &&
+            it.parameterTypes.map(CharSequence::toString) ==
+            listOf("J", "Ljava/lang/String;", "Lcom/ss/android/ugc/aweme/feed/model/Aweme;")
+    } ?: throw PatchException(
+        "Resume video after scroll: neither ${onPlayProgress.definingClass}->${onPlayProgress.name} " +
+            "nor ${storeOwner.type} carries the progress LruCache.put.",
+    )
+    val helperPut = helper.indexOfFirstInstructionReversed {
+        val reference = getReference<MethodReference>()
+        reference?.definingClass == "Landroid/util/LruCache;" &&
+            reference.name == "put" &&
+            reference.parameterTypes.size == 2
+    }
+    if (helperPut < 0) {
+        throw PatchException("Resume video after scroll: ${helper.definingClass}->${helper.name} has no LruCache.put.")
+    }
+    val instructions = helper.implementation?.instructions?.toList()
+        ?: throw PatchException("Resume video after scroll: ${helper.definingClass}->${helper.name} has no body.")
+    val durationFieldRead = instructions.indexOfFirst {
+        it.opcode == Opcode.IGET_WIDE && it.getReference<FieldReference>()?.let { field ->
+            field.definingClass == CONTINUE_CONFIG_DESCRIPTOR && field.name == "duration"
+        } == true
+    }
+    if (durationFieldRead < 0 || durationFieldRead + 1 >= helperPut ||
+        instructions[durationFieldRead + 1].opcode != Opcode.CMP_LONG
+    ) {
+        throw PatchException("Resume video after scroll: could not locate the duration comparison before LruCache.put.")
+    }
+    val cmp = instructions[durationFieldRead + 1] as ThreeRegisterInstruction
+    val configDurReg = (instructions[durationFieldRead] as com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction).registerA
+    val durLo = if (cmp.registerB == configDurReg) cmp.registerC else cmp.registerB
+    val durHi = durLo + 1
+    for (i in durationFieldRead + 2 until helperPut) {
+        val written = instructions[i].writeRegister ?: continue
+        val overlaps = written == durLo || written == durHi ||
+            (instructions[i].writesAWideRegister && (written + 1 == durLo || written + 1 == durHi))
+        if (overlaps) {
+            throw PatchException("Resume video after scroll: duration register v$durLo is overwritten before LruCache.put.")
+        }
+    }
+    val posLo = helper.p0Register
+    val posHi = posLo + 1
+    check(maxOf(posHi, durHi) <= 15) {
+        "Resume video after scroll: progress timestamp registers (v$posLo..v$posHi, v$durLo..v$durHi) exceed v15."
+    }
+    return Triple(
+        helper,
+        helperPut,
+        "invoke-static {v$posLo, v$posHi, v$durLo, v$durHi}, $EXTENSION_DESCRIPTOR->shouldClearCompletedProgress(JJ)Z",
+    )
+}
+
+internal fun progressClearRegistersAt(
+    progress: Method,
+    cachePutIndex: Int,
+    allowStaticHelper: Boolean = false,
+): ProgressClearRegisters {
     // p2 to p5 are the two timestamps only when p0 is the receiver. A static callback of the
     // same signature would hand the clear the aid and half a timestamp.
-    check(!AccessFlags.STATIC.isSet(progress.accessFlags)) {
-        "Resume video after scroll: the progress callback is static, so p2 to p5 are not the " +
-            "two timestamps the clear is given."
+    if (!allowStaticHelper) {
+        check(!AccessFlags.STATIC.isSet(progress.accessFlags)) {
+            "Resume video after scroll: the progress callback is static, so p2 to p5 are not the " +
+                "two timestamps the clear is given."
+        }
     }
 
     val instructions = progress.implementation?.instructions?.toList()

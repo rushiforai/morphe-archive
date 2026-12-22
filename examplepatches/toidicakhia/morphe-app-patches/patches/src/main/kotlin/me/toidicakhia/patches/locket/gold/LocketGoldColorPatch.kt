@@ -20,11 +20,12 @@
 
 package me.toidicakhia.patches.locket.gold
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -40,7 +41,7 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 @Suppress("unused")
-val locketGoldColorPatch = bytecodePatch(
+val locketGoldColorPatch = patch(
     name = "Gold colour",
     description = "Changes the Gold theme accent to another colour from Locket's own palette. " +
         "Choose the colour in Locket Extra. Applies after restart.",

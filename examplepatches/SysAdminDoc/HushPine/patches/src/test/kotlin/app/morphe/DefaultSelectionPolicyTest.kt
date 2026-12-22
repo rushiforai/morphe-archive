@@ -19,8 +19,10 @@ import org.junit.Test
  */
 class DefaultSelectionPolicyTest {
     private val keptOut = mapOf(
+        "Accent color" to "rewrites PineDrama's accent colors while patching, with no switch to take it back",
         "Block P2P video relay" to "takes the relay's files out of the APK while patching",
         "Change app name" to "changes the name Android shows for the app",
+        "Custom launcher icon" to "changes the home screen icon while patching, with no switch to take it back",
         "Disable telemetry" to "changes what PineDrama tells TikTok, which might get the account banned",
         "Feature Gate Recorder" to "a developer tool for reading PineDrama's feature gates",
         "Hide CAPTCHA popups" to "skips puzzles TikTok asks for, which might get the account banned",
@@ -30,6 +32,7 @@ class DefaultSelectionPolicyTest {
         "Network request report" to "a research tool that counts every API request, with no switch",
         "Region spoof" to "rewrites every locale and timezone read, sign-in included, and its store region switch is experimental",
         "Remove unused language packs" to "takes files out of the APK while patching",
+        "Remove voice tools" to "takes the speech recognition files out of the APK while patching",
         "Skip first-launch setup" to "only helps with its switch on, since setup runs before settings can be reached",
         "Trust user certificates" to "lets any user-installed certificate read PineDrama's traffic, with no switch",
     )
@@ -58,7 +61,7 @@ class DefaultSelectionPolicyTest {
         val root = File("src/main/kotlin").takeIf { it.isDirectory } ?: File("patches/src/main/kotlin")
         assertTrue("could not find the patch sources from ${File(".").absolutePath}", root.isDirectory)
         val header = Regex(
-            """(?:bytecodePatch|resourcePatch|rawResourcePatch)\(\s*\n(?:\s*//[^\n]*\n)*\s*name = "([^"]+)",(.*?)\n\) \{""",
+            """(?<![\w.])(?:bytecodePatch|patch)\(\s*\n(?:\s*//[^\n]*\n)*\s*name = "([^"]+)",(.*?)\n\) \{""",
             RegexOption.DOT_MATCHES_ALL,
         )
         val declared = root.walkTopDown().filter { it.extension == "kt" }

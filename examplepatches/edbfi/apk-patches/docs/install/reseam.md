@@ -19,8 +19,8 @@ and **Spoof client** settings.
 
 ## Reseam CLI
 
-Install the [Reseam 1.4.0 CLI](https://github.com/Reseam/reseam/releases/tag/v1.4.0) as `reseam` on your `PATH`
-with 64-bit Java 17 or newer. See the [CLI setup guide](https://github.com/Reseam/reseam/blob/v1.4.0/crates/cli/docs/1_0_install.md).
+Install the [Reseam 1.6.1 CLI](https://github.com/Reseam/reseam/releases/tag/v1.6.1) as `reseam` on your `PATH`
+with 64-bit Java 17 or newer. See the [CLI setup guide](https://github.com/Reseam/reseam/blob/v1.6.1/crates/cli/docs/1_0_install.md).
 On arm64 Linux, use the [x64 JVM and wrapper](../../AGENTS.md#reseam-ecosystemsreseam).
 Download `edbfi-patches.reseam` from the [release](https://github.com/edbfi/apk-patches/releases/latest)
 and `keys/reseam-signing.pub` from its tag. On arm64 Linux, run from the checkout root.

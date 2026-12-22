@@ -21,7 +21,7 @@ public class LiveFilter implements IFilter {
         return isLive(item);
     }
 
-    static boolean isLive(Aweme item) {
+    public static boolean isLive(Aweme item) {
         return item.getLiveId() > 0
             || item.isLiveReplay()
             || hasText(item.getLiveType())

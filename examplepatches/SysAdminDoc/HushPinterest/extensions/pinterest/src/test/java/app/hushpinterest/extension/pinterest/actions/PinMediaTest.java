@@ -8,6 +8,8 @@ package app.hushpinterest.extension.pinterest.actions;
 
 import static org.junit.Assert.*;
 
+import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -24,8 +26,9 @@ import java.util.Map;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
 public class PinMediaTest {
+    @Before @After public void clearRemembered() { PinMedia.forget(); }
     @Retention(RetentionPolicy.RUNTIME) @Target(ElementType.FIELD)
-    public @interface Json { String value(); }
+    public @interface Json { String value(); String[] alternate() default {}; }
 
     public static final class Pin {
         @Json("id") String id = "123456";
@@ -478,4 +481,66 @@ public class PinMediaTest {
             assertNull(PinMedia.resolve(model));
         }
     }
+
+    /** #71: a 236x-only closeup model preserves the sharper resolution already seen for the same pin and hash. */
+    @Test public void sharperFeedResolutionIsPreservedWhenCloseupCarriesOnly236x() {
+        String hashPath = "0b/b2/5b/0bb25b05de960e1fee5da5e9c4e8f12e.jpg";
+        Map<String, Object> feedPin = Map.of("id", "717171", "images", Map.of(
+                "736x", Map.of("url", "https://i.pinimg.com/736x/" + hashPath, "width", 720, "height", 649),
+                "236x", Map.of("url", "https://i.pinimg.com/236x/" + hashPath, "width", 235, "height", 212)));
+        Map<String, Object> closeupPin = Map.of("id", "717171", "images", Map.of(
+                "236x", Map.of("url", "https://i.pinimg.com/236x/" + hashPath, "width", 235, "height", 212)));
+        PinMedia.Resolution feed = PinMedia.resolve(feedPin);
+        assertEquals("736x", feed.size);
+        assertEquals(Integer.valueOf(720), feed.width);
+
+        PinMedia.Resolution closeup = PinMedia.resolve(closeupPin);
+        assertEquals("https://i.pinimg.com/736x/" + hashPath, closeup.source.url);
+        assertEquals("736x", closeup.size);
+        assertEquals(Integer.valueOf(720), closeup.width);
+        assertEquals(Integer.valueOf(649), closeup.height);
+
+        // A different image hash on the same pin id (e.g. an edited pin) is never crossed with the earlier one.
+        String otherHash = "aa/bb/cc/aabbcc05de960e1fee5da5e9c4e8f12e.jpg";
+        PinMedia.Resolution edited = PinMedia.resolve(Map.of("id", "717171", "images", Map.of(
+                "236x", Map.of("url", "https://i.pinimg.com/236x/" + otherHash, "width", 235, "height", 212))));
+        assertEquals("https://i.pinimg.com/236x/" + otherHash, edited.source.url);
+        assertEquals("236x", edited.size);
+    }
+
+    /** #71: a sized URL mislabeled under orig still counts as a stand-in and yields to wider display sizes. */
+    @Test public void mislabeledSizedUrlUnderOrigStillStandsInAndYieldsToWiderSizes() {
+        String hashPath = "0b/b2/5b/0bb25b05de960e1fee5da5e9c4e8f12e.jpg";
+        PinMedia.Resolution onlyOrigSized = PinMedia.resolve(Map.of("id", "717172", "images", Map.of(
+                "orig", Map.of("url", "https://i.pinimg.com/236x/" + hashPath, "width", 235, "height", 212))));
+        assertTrue(PinMedia.standIn(onlyOrigSized));
+        assertEquals("236x", onlyOrigSized.size);
+        assertFalse(PinMedia.originals(onlyOrigSized.source).isEmpty());
+
+        PinMedia.Resolution with736 = PinMedia.resolve(Map.of("id", "717173", "images", Map.of(
+                "orig", Map.of("url", "https://i.pinimg.com/236x/" + hashPath, "width", 235, "height", 212),
+                "736x", Map.of("url", "https://i.pinimg.com/736x/" + hashPath, "width", 720, "height", 649))));
+        assertEquals("https://i.pinimg.com/736x/" + hashPath, with736.source.url);
+        assertEquals("736x", with736.size);
+    }
+
+    /** The precompiled id check answers exactly as String.matches("[0-9]{1,30}") did. */
+    @Test public void aNumericIdIsOneToThirtyAsciiDigits() {
+        String thirty = "123456789012345678901234567890";
+        String[] samples = {"0", "123456", thirty, thirty + "1", "", "12a", "-1", " 1", "1 ", "1\n",
+                "1.0", "+1", new String(new char[] {ARABIC_INDIC_FOUR})};
+        for (String sample : samples) {
+            assertEquals(sample, sample.matches("[0-9]{1,30}"), PinMedia.isNumericId(sample));
+        }
+        assertFalse(PinMedia.isNumericId(null));
+        assertTrue(PinMedia.isNumericId(thirty));
+        assertFalse(PinMedia.isNumericId(thirty + "1"));
+        assertEquals("123456", PinMedia.id(new Pin()));
+        Pin lettered = new Pin();
+        lettered.id = "12a";
+        assertNull(PinMedia.id(lettered));
+    }
+
+    /** A digit outside ASCII, which [0-9] never matched. */
+    private static final char ARABIC_INDIC_FOUR = (char) 0x0664;
 }

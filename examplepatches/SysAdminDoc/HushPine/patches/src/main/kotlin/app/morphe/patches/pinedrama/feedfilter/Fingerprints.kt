@@ -128,7 +128,7 @@ internal fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.isMod
 /**
  * Where a list the reader opened from a grid becomes the list PineDrama's profile model plays: a
  * collection, or another grid handing its loaded videos to the video page (X.0OfL.LJIIL on 47.1.4,
- * called through X.0FdP from the collection click and one other grid). It copies the grid's list
+ * called through X.0Aqu from the collection click and one other grid). It copies the grid's list
  * into the model's FeedItemList with setItems, then writes the paging on it. That FeedItemList
  * carries no profile uid and no profile parse saw it, so its getItems read ran the main feed's
  * rules (#135). R8 names the class and method; the shape and the maxCursor write name it.
@@ -316,7 +316,7 @@ internal fun Method.countColdStartFeedItemListStores(): Int =
 /**
  * The golden hit-cache method: one of the cold start's five stores, the cold start itself being a
  * method of its own (47.0.3's golden method ran it, with three of four stores). On 48.2.3 R8 merged
- * the golden step, the offline step and the cold start into one method (`LX/08Mm.LJI()Z`) that holds
+ * the golden step, the offline step and the cold start into one method (`LX/09rk.LJI()Z`) that holds
  * all five stores, so this and the offline fingerprint both take it.
  */
 internal object ColdStartGoldenCacheFingerprint : Fingerprint(
@@ -331,7 +331,7 @@ internal object ColdStartGoldenCacheFingerprint : Fingerprint(
 internal fun Method.coldStartCall(): String =
     "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
-/** Whether one method holds both cache steps and runs the cold start itself, as on 48.2.4. */
+/** Whether one method holds both cache steps and runs the cold start itself, as on 48.3.3. */
 internal fun coldStartMerged(golden: Method, offline: Method): Boolean = golden.coldStartCall() == offline.coldStartCall()
 
 /**
@@ -644,7 +644,7 @@ internal const val LYNX_SSR_INFO_DESCRIPTOR = "Lcom/ss/android/ugc/aweme/search/
  * on 47.0.3, called by the results adapter's bind). The Short Drama block is bound here: TikTok
  * builds it from a streamed chunk's patches and slots it into the adapter, past the result list
  * [SearchResultRequestIdFingerprint] filters. Named by the real types among its ten parameters:
- * the DynamicPatch second, the Lynx server-render info fifth and the card itself ninth. 48.2.4
+ * the DynamicPatch second, the Lynx server-render info fifth and the card itself ninth. 48.3.3
  * added an eleventh, a boolean at the end.
  */
 internal object SearchLynxHolderBindFingerprint : Fingerprint(
@@ -685,64 +685,8 @@ internal object SearchDynamicHolderBindFingerprint : Fingerprint(
 )
 
 /**
- * The Friends tab is its own feed and never arrives as a FeedItemList. Its response carries
- * FriendsFeed wrappers in a real named `friendFeedData` field, and `setRequestId` on that
- * class, which is what the search grid is hooked on, has no callers at all in 46.2.3.
- *
- * Three places are hooked because no single one covers it. The all-arguments constructor
- * catches a response the app builds itself, and the no-argument one delegates to it. It does
- * not catch a response off the wire: gson calls the constructor with defaults and then writes
- * the fields reflectively, so the list is still empty when the constructor returns. For that,
- * the getter and the success callback below run once the fields are populated.
- */
-internal object FriendsFeedResponseFingerprint : Fingerprint(
-    definingClass = "Lcom/ss/android/ugc/aweme/friendstab/api/FriendsFeedResponse;",
-    name = "<init>",
-    returnType = "V",
-    parameters = listOf(
-        "I", "Z", "Ljava/util/List;", "Ljava/lang/String;", "Ljava/lang/String;",
-        "Lcom/ss/android/ugc/aweme/feed/model/LogPbBean;", "I", "Ljava/util/List;",
-        "Ljava/util/List;", "Ljava/lang/String;",
-    ),
-)
-
-/** Walks `friendFeedData` itself, so the list is populated by the time it runs. */
-internal object FriendsFeedAwemeListFingerprint : Fingerprint(
-    definingClass = "Lcom/ss/android/ugc/aweme/friendstab/api/FriendsFeedResponse;",
-    name = "getAwemeList",
-    returnType = "Ljava/util/List;",
-    parameters = emptyList(),
-)
-
-/**
- * Where a fetched response is handed to the tab. The class is obfuscated, but the callback
- * kept its name and the body names the response's own field, which is what identifies it.
- */
-internal object FriendsFeedSuccessFingerprint : Fingerprint(
-    name = "onSuccess",
-    returnType = "V",
-    parameters = listOf("Ljava/lang/Object;"),
-    filters = listOf(
-        fieldAccess(
-            definingClass = "Lcom/ss/android/ugc/aweme/friendstab/api/FriendsFeedResponse;",
-            name = "friendFeedData",
-        ),
-    ),
-    custom = { method, _ ->
-        method.implementation?.instructions?.any { instruction ->
-            instruction.getReference<FieldReference>()?.let { reference ->
-                reference.definingClass ==
-                    "Lcom/ss/android/ugc/aweme/friendstab/api/FriendsFeedResponse;" &&
-                    reference.name == "friendFeedData"
-            } == true
-        } == true
-    },
-)
-
-/**
- * The Friends tab's Reposts list, a feed of its own since 47.4.3 dropped the V3 Friends feed.
- * Gson fills `repostFeedData` after the constructor, and every reader outside the data class
- * goes through this getter, so it sees the list populated.
+ * The Reposts list, a feed of its own. Gson fills `repostFeedData` after the constructor, and
+ * every reader outside the data class goes through this getter, so it sees the list populated.
  */
 internal object RepostFeedDataFingerprint : Fingerprint(
     definingClass = "Lcom/ss/android/ugc/aweme/repostfeed/model/RepostFeedResponse;",

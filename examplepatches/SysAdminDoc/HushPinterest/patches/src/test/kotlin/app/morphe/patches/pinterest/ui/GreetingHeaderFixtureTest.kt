@@ -44,7 +44,7 @@ class GreetingHeaderFixtureTest {
     @Test
     fun `each declared original APK hands over the header row right after its bell frame goes in`() {
         for (build in Fixtures.declaredBuilds().map(::read)) {
-            val found = PatchContexts.of(ExtensionDex.classes() + build.classes).greetingHeader()
+            val found = PatchContexts.of(ExtensionDex.classes() + build.classes).asCurrent { greetingHeader() }
             val body = build.method.implementation!!.instructions.toList()
             val lookup = body.indices.single { loads(body[it], GREETING_ROW) }
             assertEquals(build.name, "findViewById", call(body[lookup + 1])?.name)
@@ -109,7 +109,7 @@ class GreetingHeaderFixtureTest {
         )
         for ((reason, case) in cases) {
             val (input, message) = case
-            val refusal = assertThrows(reason, PatchException::class.java) { PatchContexts.of(input).greetingHeader() }
+            val refusal = assertThrows(reason, PatchException::class.java) { PatchContexts.of(input).asCurrent { greetingHeader() } }
             assertTrue("$reason refused for another reason: ${refusal.message}", refusal.message.orEmpty().contains(message))
         }
     }

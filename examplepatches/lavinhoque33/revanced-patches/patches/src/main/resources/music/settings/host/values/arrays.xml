@@ -611,6 +611,16 @@
         <item>ZH</item>
         <item>YUE</item>
     </string-array>
+    <string-array name="morphe_music_lyrics_download_translation_source_entries">
+        <item>@string/morphe_music_lyrics_download_translation_source_follow</item>
+        <item>@string/morphe_music_lyrics_translation_provider_google</item>
+        <item>@string/morphe_music_lyrics_translation_provider_deepl</item>
+    </string-array>
+    <string-array name="morphe_music_lyrics_download_translation_source_entry_values">
+        <item>follow</item>
+        <item>google</item>
+        <item>deepl</item>
+    </string-array>
     <string-array name="morphe_music_lyrics_translation_provider_entries">
         <item>@string/morphe_music_lyrics_translation_provider_google</item>
         <item>@string/morphe_music_lyrics_translation_provider_gemini</item>

@@ -10,6 +10,7 @@ import static org.junit.Assert.*;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.StyleSpan;
@@ -69,8 +70,14 @@ public class MutualMarkersTest {
     private void account(String id, Blog... blogs) { MatureAccountsForTests.commit(new Account(id, List.of(blogs))); }
     private TextView view(String name) { TextView view = new TextView(Utils.getContext()); view.setText(name); view.setContentDescription(name + " native description"); return view; }
     private void bind(TextView view, String uuid) { MutualMarkers.bind(view, new Blog("friend", uuid, false), "friend"); }
-    private void run() { work.remove(0).run(); Shadows.shadowOf(Looper.getMainLooper()).idle(); }
-    private void tick() { Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1)); }
+    private void run() { work.remove(0).run(); idle(); }
+    private void idle() { Shadows.shadowOf(Looper.getMainLooper()).idle(); }
+    /** The cache's evidence goes stale and the one refresh scheduled for that moment runs. */
+    private void expire() { clock += MutualMarkers.TTL; Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(MutualMarkers.TTL)); }
+    private static long nextTaskIn() {
+        Duration next = Shadows.shadowOf(Looper.getMainLooper()).getNextScheduledTaskTime();
+        return next.isZero() ? -1 : next.toMillis() - SystemClock.uptimeMillis();
+    }
 
     @Test public void defaultOffStartupAndUnknownAccountNeverFetchOrChangeNativeText() {
         account("account-a", new Blog("primary", "primary-uuid", true));
@@ -107,6 +114,39 @@ public class MutualMarkersTest {
         TextView name = view("friend"); bind(name, "friend-uuid"); run();
         assertEquals(List.of(next), source.next); assertEquals(2, source.executions); assertEquals("friend · Mutual", name.getText().toString());
         assertTrue(source.timeouts.stream().allMatch(value -> value > 0 && value <= 15_000));
+    }
+    @Test public void paginationOnTumblrsApiHostIsFollowedAndOtherHostsStayRefused() {
+        enabled(); String next = "https://api-http2.tumblr.com/v2/blog/primary.tumblr.com/followers?offset=100&limit=100";
+        source.pages.add(page(List.of(new Follower(true, new Blog("second", "second-uuid", false))), next));
+        source.pages.add(page(List.of(new Follower(true, new Blog("friend", "friend-uuid", false))), null));
+        TextView name = view("friend"); bind(name, "friend-uuid"); run();
+        assertEquals(List.of(next), source.next); assertEquals("friend · Mutual", name.getText().toString());
+        for (String host : new String[] {"api-http3.tumblr.com", "evil.api-http2.tumblr.com", "api-http2.tumblr.com.evil.example", "www.tumblr.com"})
+            assertFalse(host, MutualMarkers.safeNext("https://" + host + "/v2/blog/primary.tumblr.com/followers?offset=100", "primary.tumblr.com"));
+        assertFalse(MutualMarkers.safeNext("http://api-http2.tumblr.com/v2/blog/primary.tumblr.com/followers", "primary.tumblr.com"));
+        assertFalse(MutualMarkers.safeNext("https://api-http2.tumblr.com:8443/v2/blog/primary.tumblr.com/followers", "primary.tumblr.com"));
+        assertTrue(MutualMarkers.safeNext("https://api.tumblr.com/v2/blog/primary.tumblr.com/followers?offset=100", "primary.tumblr.com"));
+    }
+    @Test public void oneRefreshIsScheduledForTheCacheExpiryInsteadOfAPoll() {
+        enabled(); source.pages.add(page(List.of(new Follower(true, new Blog("friend", "friend-uuid", false))), null));
+        TextView name = view("friend"), other = view("friend"); bind(name, "friend-uuid"); run(); bind(other, "friend-uuid");
+        assertEquals("friend · Mutual", name.getText().toString()); assertEquals("friend · Mutual", other.getText().toString());
+        long due = nextTaskIn(); assertTrue("next main task in " + due + " ms", due > MutualMarkers.TTL - 1_000 && due <= MutualMarkers.TTL);
+        for (int i = 0; i < 20; i++) bind(name, "friend-uuid");
+        due = nextTaskIn(); assertTrue("next main task in " + due + " ms", due > MutualMarkers.TTL - 1_000 && due <= MutualMarkers.TTL);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(30)); assertEquals("friend · Mutual", name.getText().toString());
+        expire(); assertEquals("friend", name.getText().toString()); assertEquals("friend", other.getText().toString());
+        assertEquals("friend native description", name.getContentDescription().toString());
+        assertEquals(-1, nextTaskIn()); assertTrue(work.isEmpty());
+    }
+    @Test public void resetForTestsLeavesNoScheduledMainLooperTask() {
+        enabled(); source.pages.add(page(List.of(new Follower(true, new Blog("friend", "friend-uuid", false))), null));
+        TextView name = view("friend"); bind(name, "friend-uuid"); run(); assertEquals("friend · Mutual", name.getText().toString());
+        assertNotEquals(-1, nextTaskIn()); MutualMarkers.resetForTests(); assertEquals(-1, nextTaskIn());
+        MutualMarkers.clockForTests = () -> clock; MutualMarkers.workerForTests = work::add; MutualMarkers.sourceForTests(source);
+        source.pages.add(page(List.of(new Follower(true, new Blog("friend", "friend-uuid", false))), null));
+        bind(name, "friend-uuid"); run(); Settings.SHOW_MUTUAL_MARKERS.save(false);
+        assertEquals(0, nextTaskIn()); MutualMarkers.resetForTests(); assertEquals(-1, nextTaskIn());
     }
     @Test public void maliciousSideblogPaginationAndCyclesNeverPublishPartialEvidence() {
         String[] bad = {"https://evil.example/v2/blog/primary.tumblr.com/followers", "https://api.tumblr.com/v2/blog/side.tumblr.com/followers",
@@ -156,18 +196,18 @@ public class MutualMarkersTest {
         assertEquals("friend ★ native description, Mutual", name.getContentDescription().toString()); name.performClick(); assertTrue(clicked[0]);
         MutualMarkers.clear((HushMutualHeader) () -> name);
         assertEquals("friend ★", name.getText().toString()); assertEquals(7, ((Spanned) name.getText()).getSpanStart(badge));
-        name.setText("recycled"); name.setContentDescription("new native description"); tick(); assertEquals("recycled", name.getText().toString());
+        name.setText("recycled"); name.setContentDescription("new native description"); idle(); assertEquals("recycled", name.getText().toString());
         assertEquals("new native description", name.getContentDescription());
     }
     @Test public void pauseOptionOffMissingCapabilityAndExpiryRemoveTheMarkerAndRetainSavedChoice() {
         enabled(); source.pages.add(page(List.of(new Follower(true, new Blog("friend", "friend-uuid", false))), null));
-        TextView name = view("friend"); bind(name, "friend-uuid"); run(); clock += MutualMarkers.TTL; tick(); assertEquals("friend", name.getText().toString());
+        TextView name = view("friend"); bind(name, "friend-uuid"); run(); expire(); assertEquals("friend", name.getText().toString());
         for (HushTumblrPause.Reason reason : HushTumblrPause.Reason.values()) if (reason != HushTumblrPause.Reason.NONE) {
             PauseForTests.pause(reason); bind(name, "friend-uuid"); assertEquals("friend", name.getText().toString());
             assertTrue(Settings.SHOW_MUTUAL_MARKERS.savedValue()); PauseForTests.resume();
         }
         PatchFamilyForTests.capabilities(EnumSet.noneOf(PatchFamily.Capability.class)); bind(name, "friend-uuid"); assertTrue(work.isEmpty());
-        Settings.SHOW_MUTUAL_MARKERS.save(false); tick(); assertEquals("friend", name.getText().toString());
+        Settings.SHOW_MUTUAL_MARKERS.save(false); idle(); assertEquals("friend", name.getText().toString());
     }
     @Test public void timeoutCancelsAndWaitsBeforeRetryAndHttpFailureKeepsNativeHeader() {
         enabled(); TextView name = view("friend"); bind(name, "friend-uuid"); clock += MutualMarkers.TIMEOUT;
@@ -179,17 +219,17 @@ public class MutualMarkersTest {
         enabled(); source.pages.add(page(List.of(new Follower(true, new Blog("friend", "friend-uuid", false))), null));
         TextView name = view("friend"); bind(name, "friend-uuid"); run();
         assertEquals("friend · Mutual", name.getText().toString());
-        PauseForTests.pause(HushTumblrPause.Reason.SWITCH); tick();
+        PauseForTests.pause(HushTumblrPause.Reason.SWITCH); expire();
         assertEquals("friend", name.getText().toString()); assertEquals("friend native description", name.getContentDescription());
         assertTrue(Settings.SHOW_MUTUAL_MARKERS.savedValue()); PauseForTests.resume();
         source.pages.add(page(List.of(new Follower(true, new Blog("friend", "friend-uuid", false))), null));
         bind(name, "friend-uuid"); run(); assertEquals("friend · Mutual", name.getText().toString());
-        Settings.SHOW_MUTUAL_MARKERS.save(false); tick();
+        Settings.SHOW_MUTUAL_MARKERS.save(false); idle();
         assertEquals("friend", name.getText().toString()); assertEquals("friend native description", name.getContentDescription());
         Settings.SHOW_MUTUAL_MARKERS.save(true);
         source.pages.add(page(List.of(new Follower(true, new Blog("friend", "friend-uuid", false))), null));
         bind(name, "friend-uuid");
-        source.duringExecute = () -> { Settings.SHOW_MUTUAL_MARKERS.save(false); tick(); };
+        source.duringExecute = () -> { Settings.SHOW_MUTUAL_MARKERS.save(false); idle(); };
         run(); assertEquals(1, source.cancelled); assertEquals("friend", name.getText().toString());
         assertEquals("friend native description", name.getContentDescription()); assertTrue(work.isEmpty());
     }

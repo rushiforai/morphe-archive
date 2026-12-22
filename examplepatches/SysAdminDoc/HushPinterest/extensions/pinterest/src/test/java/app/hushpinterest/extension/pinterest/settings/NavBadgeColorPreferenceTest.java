@@ -31,6 +31,7 @@ import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
 
+import app.hushpinterest.extension.shared.L10n;
 import app.hushpinterest.extension.shared.SettingsContextRule;
 import app.hushpinterest.extension.shared.settings.HushPinterestPause;
 import app.hushpinterest.extension.shared.settings.PauseForTests;
@@ -94,8 +95,8 @@ public class NavBadgeColorPreferenceTest {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
             ShadowLooper.idleMainLooper();
             assertEquals("#3366FF", NAV_BADGE_COLOR.savedValue());
-            assertEquals("The Notifications dot turns #3366FF.", ShadowToast.getTextOfLatestToast());
-            assertEquals("Painting the Notifications dot #3366FF. Tap to change it.", row.getSummary());
+            assertEquals("The Notifications dot turns " + L10n.isolate("#3366FF") + ".", ShadowToast.getTextOfLatestToast());
+            assertEquals("Painting the Notifications dot " + L10n.isolate("#3366FF") + ". Tap to change it.", row.getSummary());
         });
     }
 

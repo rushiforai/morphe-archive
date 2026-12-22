@@ -26,6 +26,8 @@ SKIP_PREFIXES = (
     "wz_ota_build_id.txt",
     "res/godot/",          # the speedometer patch of the PCK is made by its own step
     "res/skins/default/skin_values.",   # the map colours are written into Waze's own lua (waze_skin_gen.py)
+    "res/skins/default/experiment/skin_values.",
+    "gw_stock_night/",    # WazeSkinPatch snapshots these from the user's APK
     "wz_map_skins/",       # the Mod's other map skins, which nothing loads
 )
 KEEP = (

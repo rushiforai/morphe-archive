@@ -1,5 +1,5 @@
 # Turkish for HushPinterest: the English key, a tab, the translation. One row per string.
-# After editing, run python scripts/gen-l10n.py from the repository root.
+# The build writes these rows into the extension and stops on one it can't use.
 %1$d item in that file isn't a setting this version of HushPinterest knows, so it'll be left out.	O dosyadaki %1$d öğe, HushPinterest'in bu sürümünün tanıdığı ayarlardan değil, bu yüzden atlanacak.
 %1$d items in that file aren't settings this version of HushPinterest knows, so they'll be left out.	O dosyadaki %1$d öğe, HushPinterest'in bu sürümünün tanıdığı ayarlardan değil, bu yüzden atlanacak.
 %1$d switch will change.	%1$d anahtar değişecek.
@@ -33,7 +33,7 @@ Export diagnostic report	Tanılama raporunu dışa aktar
 Export settings	Ayarları dışa aktar
 Turns off every HushPinterest switch except Debug logging the next time Pinterest starts. What you chose when you patched stays, and your choices are saved.	Pinterest bir sonraki açılışında Hata ayıklama günlüğü dışındaki tüm HushPinterest anahtarlarını kapatır. Yamalarken seçtiklerin kalır ve tercihlerin kayıtlı kalır.
 Hide ads	Reklamları gizle
-Save your switches to a file. They cover all the accounts in this Pinterest app. Pause and Debug logging aren't included, and neither is the release check.	Anahtarlarını bir dosyaya kaydet. Anahtarlar bu Pinterest uygulamasındaki tüm hesaplar için geçerlidir. Duraklatma ve Hata ayıklama günlüğü dahil edilmez, sürüm denetimi de edilmez.
+Save your switches and list choices to a file, with your muted words and colors. They cover all the accounts in this Pinterest app. Pause, Debug logging and the release check aren't included, and neither is anything picked from this phone, like a sound or the download folder.	Anahtarlarını ve listelerdeki seçimlerini, sessize aldığın kelimeler ve renklerle birlikte bir dosyaya kaydet. Bunlar bu Pinterest uygulamasındaki tüm hesaplar için geçerlidir. Duraklatma, Hata ayıklama günlüğü ve sürüm denetimi dahil edilmez, bu telefonda seçilen hiçbir şey de edilmez, örneğin bir ses ya da indirme klasörü.
 Settings exported, but the app holding it blocked the check.	Ayarlar dışa aktarıldı ama dosyayı tutan uygulama kontrolü engelledi.
 The file's app is too slow. Nothing was changed.	Dosyanın uygulaması çok yavaş. Hiçbir şey değiştirilmedi.
 The app with the last settings file hasn't answered. Try later.	Son ayar dosyasını tutan uygulama hâlâ yanıt vermedi. Daha sonra tekrar dene.
@@ -94,7 +94,7 @@ This phone has no file picker, so a file can't be chosen.	Bu telefonda dosya se�
 Version	Sürüm
 Record patch activity and show errors for a bug report. Leave off during normal use.	Hata raporu için yama etkinliğini kaydeder ve hataları gösterir. Normal kullanımda kapalı bırak.
 You paused HushPinterest.	HushPinterest'i duraklattın.
-Your switches already match that file, so nothing will change.	Anahtarların zaten o dosyayla aynı, bu yüzden hiçbir şey değişmeyecek.
+Your settings already match that file, so nothing will change.	Ayarların zaten o dosyayla aynı, bu yüzden hiçbir şey değişmeyecek.
 Copy a short report to the clipboard.	Kısa raporu panoya kopyalar.
 Settings imported.	Ayarlar içe aktarıldı.
 No app can open %1$s.	%1$s adresini açabilen uygulama yok.
@@ -102,8 +102,6 @@ Pause, backup and diagnostics	Duraklatma, yedekleme ve tanılama
 Updates	Güncellemeler
 Jump to a section	Bir bölüme git
 Go straight to one group of settings. Back returns to where you were.	Doğrudan bir ayar grubuna git. Geri, bulunduğun yere döndürür.
-Browse settings	Ayarları keşfet
-More settings	Diğer ayarlar
 # context: title of the last row on the settings home page; a tap opens the maintainer's Ko-fi page in a browser
 Support HushPinterest	HushPinterest'i destekle
 No matching settings	Eşleşen ayar yok
@@ -285,6 +283,9 @@ Save sound follows	Kaydetme sesi şunu izler
 %s. Which of your phone's volumes the sounds you pick follow.	%s. Seçtiğin seslerin telefonunun hangi ses düzeyini izleyeceği.
 Media volume	Medya ses düzeyi
 Notification volume	Bildirim ses düzeyi
+# context: No tap sound when saving sits under the save sound rows on the Interface page. The soft tap is the short click heard as you tap Save on a pin, or a board in the list you save to. The sound picked above is the one from Pick a save sound or Pick a board save sound.
+No tap sound when saving	Kaydederken dokunma sesi yok
+Turns off the soft tap you hear when you tap Save on a pin or pick a board to save it to. A sound you picked above still plays. The change shows on the next pins and boards that load.	Bir pinde Kaydet'e dokunduğunda veya kaydedeceğin panoyu seçtiğinde duyduğun hafif dokunma sesini kapatır. Yukarıda seçtiğin ses çalmaya devam eder. Değişiklik, bundan sonra yüklenen pinlerde ve panolarda geçerli olur.
 Custom splash logo	Özel açılış logosu
 Shows the logo picked when patching on the screen you see while Pinterest starts, instead of Pinterest's. Android 13 and newer. It shows from the next start.	Yamalama sırasında seçilen logoyu, Pinterest açılırken gördüğün ekranda Pinterest'inkinin yerine gösterir. Android 13 ve sonrası. Bir sonraki açılıştan itibaren görünür.
 Disable update nag	Güncelleme uyarısını kapat
@@ -384,9 +385,9 @@ Undo ended because a saved setting changed.	Kayıtlı bir ayar değiştiği içi
 There's no import to undo.	Geri alınacak içe aktarma yok.
 Couldn't undo the import. Your imported switches are unchanged.	İçe aktarma geri alınamadı. İçe aktarılan anahtarlarınız değişmedi.
 Couldn't undo the import or restore it. Check the switches here.	İçe aktarma geri alınamadı ya da geri yüklenemedi. Anahtarları kontrol et.
-Restore the switches from before the last import. Editing a switch or restarting Pinterest ends Undo.	Son içe aktarmadan önceki anahtarları geri yükle. Bir anahtarı düzenlemek veya Pinterest'i yeniden başlatmak geri almayı sona erdirir.
+Restore your settings from before the last import. Changing one of them or restarting Pinterest ends Undo.	Son içe aktarmadan önceki ayarlarını geri yükle. Bunlardan birini değiştirmek veya Pinterest'i yeniden başlatmak geri almayı sona erdirir.
 Undo import	İçe aktarmayı geri al
-Choose a settings file. Review each switch's name and old and new values before importing. Your choices apply to all accounts in this Pinterest app.	Bir ayar dosyası seç. İçe aktarmadan önce her anahtarın adını, eski ve yeni değerlerini incele. Seçimlerin bu Pinterest uygulamasındaki tüm hesaplara uygulanır.
+Choose a settings file. Review each setting's name and old and new values before importing. They apply to all accounts in this Pinterest app.	Bir ayar dosyası seç. İçe aktarmadan önce her ayarın adını, eski ve yeni değerlerini incele. Ayarlar bu Pinterest uygulamasındaki tüm hesaplara uygulanır.
 On	Açık
 Off	Kapalı
 Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-in tokens are left out. Check it for other private text before you share it.	Hızlı bir rapor kopyala veya tam raporu %1$s konumuna kaydet. Bağlantılar, kimlikler, çerezler ve giriş belirteçleri dışarıda bırakılır. Paylaşmadan önce diğer özel metinleri kontrol et.
@@ -503,6 +504,10 @@ Arrows in View	Görüntüle'de oklar
 Adds arrow buttons to View's full-screen picture for the pins before and after it in the grid. Swiping sideways works either way.	Görüntüle'nin tam ekran görseline ızgarada önceki ve sonraki pinler için ok düğmeleri ekler. Yana kaydırmak da işe yarar.
 Previous pin	Önceki pin
 Next pin	Sonraki pin
+# context: Long-press copy, a Copy button in the menu a held grid pin opens, after Download and View (Pinterest's own word for it: Kopyala), and its switch on the Pin actions page. It puts the pin's full-size picture on the clipboard. The third line names this part of the patch in a coverage summary.
+Long-press copy	Uzun basarak kopyalama
+Adds Copy to a grid pin's long-press menu. It puts the full-size picture on the clipboard, ready to paste into other apps. Videos don't get it.	Izgaradaki bir pine uzun basınca açılan menüye Kopyala ekler. Görseli tam boyutuyla panoya koyar, diğer uygulamalara yapıştırmaya hazır. Videolarda bu düğme olmaz.
+Copy in the long-press menu	Uzun basma menüsünde Kopyala
 # context: Keep the long-press menu open, a switch on the Pin actions page. With it on, lifting the finger off the round menu a held grid pin opens, without landing on a button, leaves the menu open so a button can be tapped. Back is the phone's Back button or gesture.
 Keep the long-press menu open	Uzun basma menüsünü açık tut
 Lifting your finger off a grid pin's long-press menu without choosing leaves it open, so you can tap a button. Tap outside it or press Back to close it.	Izgaradaki bir pinin uzun basma menüsünden bir şey seçmeden parmağını kaldırırsan menü açık kalır, böylece bir düğmeye dokunabilirsin. Kapatmak için dışına dokun ya da Geri'ye bas.
@@ -668,52 +673,14 @@ File left alone. If it's empty, delete it in your files app.	Dosyaya dokunulmad�
 Restart Pinterest to apply this change	Bu değişikliği uygulamak için Pinterest'i yeniden başlat
 # context: the same row with several changes waiting; %1$d is how many
 Restart Pinterest to apply %1$d changes	%1$d değişikliği uygulamak için Pinterest'i yeniden başlat
-# context: the restart row's summary; the settings screen comes back on the page it was on
-Pinterest closes and reopens on this page.	Pinterest kapanır ve bu sayfada yeniden açılır.
 # context: home page row just above Support; a tap opens a new bug report on GitHub in a browser
 Report a problem	Sorun bildir
 # context: that row's summary
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Sürümlerin ve ayarların doldurulmuş bir GitHub raporu açar. Ne olduğunu ekle.
-# context: home page row under the status card, and the title of the dialog it opens
-Quick setups	Hızlı kurulumlar
-# context: that row's summary
-Turn on a set of switches in one tap, or put every switch back the way it started. Press and hold to hide this row.	Bir grup anahtarı tek dokunuşla aç veya tüm anahtarları başlangıçtaki hâline döndür. Gizlemek için bu satıra basılı tut.
-# context: toast after a long press hides the Quick setups row; names the page whose row brings it back
-Quick setups hidden. Show it from Pause, backup and diagnostics.	Hızlı kurulumlar gizlendi. Duraklatma, yedekleme ve tanılama'dan geri getir.
-# context: Quick setups choice that turns on the switches that hide ads, suggestions and nags
-Quiet	Sessiz
-# context: what Quiet does, under its name
-Hides ads, suggestions, nags and pop-ups.	Reklamları, önerileri, ısrarcı hatırlatmaları ve açılır pencereleri gizler.
-# context: what the Privacy choice does, under its name
-Strips tracking from links and stops usage reports and the ad ID.	Bağlantılardaki takibi kaldırır, kullanım raporlarını ve reklam kimliğini durdurur.
-# context: Quick setups choice that puts every feature switch back to its starting value
-Back to defaults	Varsayılanlara dön
-# context: what Back to defaults does, under its name
-Puts every feature switch back the way it started.	Her özellik anahtarını başlangıçtaki hâline döndürür.
-# context: toast after a Quick setups choice changed exactly one switch
-Changed %1$d setting	%1$d ayar değiştirildi
-# context: the same toast for any other count, zero included; %1$d is how many
-Changed %1$d settings	%1$d ayar değiştirildi
 # context: row on the Pause, backup and diagnostics page, and the title of its list of choices: the language HushPinterest's own pages, menus and messages use. Pinterest's language isn't changed
 HushPinterest language	HushPinterest dili
-# context: row on the Pause, backup and diagnostics page that shows or hides the Quick setups row on the settings home page
-Quick setups on the home page	Ana sayfada hızlı kurulumlar
-# context: that row's summary while the Quick setups row is on the home page
-Shown. Tap to hide it.	Gösteriliyor. Gizlemek için dokun.
-# context: that row's summary while the Quick setups row is hidden
-Hidden. Tap to show it again.	Gizli. Yeniden göstermek için dokun.
-# context: the first language choice and the row's line while it's in force: HushPinterest uses whatever language Pinterest is in
+# context: the first language choice and the row's line while it's in force: HushPinterest uses whatever language Pinterest is in. The other choices are languages by their own names
 Same as Pinterest	Pinterest ile aynı
-# context: the second language choice and the row's line while it's in force: the English language, by its name in this language
-English	İngilizce
-# context: the whole toast after a Quick setups choice when exactly one switch didn't take its new value and still shows the value it had; %1$d is how many switches changed, %2$d how many didn't. A toast holds two lines, so keep it short
-%1$d changed. %2$d setting is still on its saved value.	%1$d ayar değişti. %2$d ayar kayıtlı değerinde kaldı.
-# context: the same toast when any other number of switches didn't change
-%1$d changed. %2$d settings are still on their saved values.	%1$d ayar değişti. %2$d ayar kayıtlı değerinde kaldı.
-# context: the whole toast after a Quick setups choice when exactly one switch didn't change and the page may not show what's saved for it until the settings are opened again; %1$d is how many switches changed, %2$d how many didn't. A toast holds two lines, so keep it short
-%1$d changed. %2$d setting didn't. Reopen settings and try again.	%1$d ayar değişti, %2$d ayar değişmedi. Ayarları yeniden açıp tekrar dene.
-# context: the same toast when any other number of switches didn't change
-%1$d changed. %2$d settings didn't. Reopen settings and try again.	%1$d ayar değişti, %2$d ayar değişmedi. Ayarları yeniden açıp tekrar dene.
 The app with the last pin list hasn't answered. Try later.	Son pin listesini tutan uygulama hâlâ yanıt vermedi. Daha sonra tekrar dene.
 # context: a Feed row under Hide video pins, from the Filter feed patch. A tap opens a box where the person types words and phrases, and pins whose title or description holds one leave the feed. Also the name of that part of the patch in the build report and in the settings import preview
 Muted words	Sessize alınan kelimeler
@@ -935,7 +902,7 @@ Removes the creator's whole row, picture and name included, from under a pin you
 Hide pin title and description	Pin başlığını ve açıklamasını gizle
 Removes the title and description under a pin you open. The likes and comments bar stays, and so do the posted date and image size when they're on. The change shows on the next pin you open.	Açtığın pinin altındaki başlığı ve açıklamayı kaldırır. Beğeni ve yorum çubuğu kalır, açıksa paylaşım tarihi ve görsel boyutu da kalır. Değişiklik açtığın bir sonraki pinde görünür.
 Show image size	Görsel boyutunu göster
-Shows a picture's size under it when you open a pin, beside the posted date when that's on. Pick width and height, file size or both in the next row. It reads the largest copy Pinterest sends the app, which can be smaller than the original upload. Videos show nothing. The change shows on the next pin you open.	Bir pin açtığında görselin boyutunu altında, açıksa paylaşım tarihinin yanında gösterir. Sonraki satırda genişlik ve yükseklik, dosya boyutu ya da ikisini seç. Pinterest'in uygulamaya gönderdiği en büyük kopyayı okur, bu kopya yüklenen orijinalden küçük olabilir. Videolarda hiçbir şey görünmez. Değişiklik açtığın bir sonraki pinde görünür.
+Shows a picture's size under it when you open a pin, beside the posted date when that's on. Pick what it shows in the next row. It reads the largest copy Pinterest sends the app, which can be smaller than the original upload, unless you pick the original a download saves. Videos show nothing. The change shows on the next pin you open.	Bir pin açtığında görselin boyutunu altında, açıksa paylaşım tarihinin yanında gösterir. Ne göstereceğini sonraki satırda seç. Pinterest'in uygulamaya gönderdiği en büyük kopyayı okur. İndirmenin kaydettiği orijinali seçmediğin sürece bu kopya yüklenen orijinalden küçük olabilir. Videolarda hiçbir şey görünmez. Değişiklik açtığın bir sonraki pinde görünür.
 Hide blue highlight ring	Mavi vurgu halkasını gizle
 # context: Pin page switch. Save is Pinterest's own Save button, under its label in this language.
 Stops the thick blue ring Pinterest draws over buttons such as Save to point out a feature.	Pinterest'in bir özelliği göstermek için Kaydet gibi düğmelerin üzerine çizdiği kalın mavi halkayı durdurur.
@@ -961,7 +928,7 @@ Arrows on pin pages	Pin sayfalarında oklar
 Adds arrow buttons to a pin you opened for the pins before and after it, where a sideways swipe would take you. Swiping works either way. Drag an arrow to move it anywhere, and it stays there on every pin. The change shows on the next pin you open.	Açtığın bir pine, yana kaydırmanın götüreceği önceki ve sonraki pinler için ok düğmeleri ekler. Kaydırmak da işe yarar. Bir oku istediğin yere taşımak için sürükle, her pinde orada kalır. Değişiklik açtığın bir sonraki pinde görünür.
 # context: Plain arrows and Put the arrows back sit under Arrows on pin pages. An arrow can be dragged anywhere over the pin and stays there; Plain arrows draws them without the dark circle behind each one; Put the arrows back moves both back to the left and right edges. The last four are its toasts and summaries.
 Plain arrows	Sade oklar
-Draws the arrows on pin pages without their dark circle, with a soft shadow so they still show on a white picture.	Pin sayfalarındaki okları koyu daireleri olmadan, beyaz bir resimde de görünsünler diye yumuşak bir gölgeyle çizer.
+Draws the arrows on pin pages and in View without their dark circle, with a soft shadow so they still show on a white picture.	Pin sayfalarındaki ve Görüntüle'deki okları koyu daireleri olmadan, beyaz bir resimde de görünsünler diye yumuşak bir gölgeyle çizer.
 Put the arrows back	Okları yerine koy
 The arrows are back at the sides.	Oklar yeniden kenarlarda.
 The arrows are already at the sides.	Oklar zaten kenarlarda.
@@ -970,6 +937,20 @@ Both arrows sit at the sides of the pin. Drag one on a pin page to move it.	İki
 # context: Volume buttons change pins, a switch under the arrows rows on the Interface page. With it on, volume down shows the next pin and volume up the one before, on a pin page and in View (the long-press full-screen picture); the phone's volume doesn't change there.
 Volume buttons change pins	Ses tuşları pin değiştirir
 On a pin you opened, and in View, volume down goes to the next pin and volume up to the one before. While it's on, the volume buttons don't change the volume there, videos included. Everywhere else they work as always.	Açtığın bir pinde ve Görüntüle'de ses kısma bir sonraki pine, ses açma bir öncekine geçer. Bu açıkken ses tuşları orada sesi değiştirmez, videolarda da. Başka her yerde her zamanki gibi çalışırlar.
+# context: Load pins ahead and Pins loaded ahead sit under Volume buttons change pins on the Interface page. Pinterest builds only the pin on each side of the open one; with the switch on it keeps 2, 3 or 5 ready on each side, picked in the second row, whose summary starts with the count ("2 pins on each side").
+Load pins ahead	Pinleri önceden yükle
+A pin you opened keeps more pins ready before and after it, so quick swipes don't wait for each one to load. Pinterest keeps one. Pick how many in the next row. The change shows on the next pin you open.	Açtığın bir pin, öncesinde ve sonrasında daha fazla pini hazır tutar, böylece hızlı kaydırırken her birinin yüklenmesini beklemezsin. Pinterest bir tane tutar. Kaç tane olacağını sonraki satırdan seç. Değişiklik açtığın bir sonraki pinde görünür.
+Pins loaded ahead	Önceden yüklenen pinler
+%1$s. More means quicker swipes and more memory and data while a pin is open.	%1$s. Daha fazlası daha hızlı kaydırma, ama pin açıkken daha fazla bellek ve veri demek.
+%1$d pin on each side	Her yanda %1$d pin
+%1$d pins on each side	Her yanda %1$d pin
+# context: Swipe between pins sits under Pins loaded ahead on the Interface page. For some accounts Pinterest opens a pin on a page of its own with nothing to swipe to; the switch brings the pins before and after it back. The arrows are Arrows on pin pages, the volume buttons Volume buttons change pins.
+Swipe between pins	Pinler arasında kaydır
+Swipe sideways on a pin you opened to go to the next pin or the one before. Pinterest takes that away from new accounts, ones back after a long break and some others. The arrows, the full screen button and the volume buttons need it, so they turn it on too. The change shows on the next pin you open.	Açtığın bir pinde yana kaydırarak sonraki veya önceki pine geç. Pinterest bunu yeni hesaplardan, uzun bir aradan sonra dönenlerden ve bazı başka hesaplardan kaldırıyor. Oklar, tam ekran düğmesi ve ses tuşları buna ihtiyaç duyar, bu yüzden onlar da bunu açar. Değişiklik açtığın bir sonraki pinde görünür.
+# context: Full screen button on pin pages sits under Swipe between pins on the Interface page. It adds a round button to an opened pin, just under the arrow to the next pin (Arrows on pin pages), that shows the picture full screen. The second line is a toast for a tap on a video, so keep it short.
+Full screen button on pin pages	Pin sayfalarında tam ekran düğmesi
+Full screen shows pictures only, not videos.	Tam ekran yalnızca görselleri gösterir, videoları değil.
+Adds a button to the side of a pin you opened that shows its picture full screen. It sits just under the next arrow and moves with it. In full screen, swipe sideways for the pins before and after it, and swipe up or down or press Back to leave on the last pin you saw. Videos are skipped. The change shows on the next pin you open.	Açtığın bir pinin kenarına, görselini tam ekran gösteren bir düğme ekler. Sonraki pin okunun hemen altında durur ve onunla birlikte taşınır. Tam ekranda önceki ve sonraki pinler için yana kaydır. Yukarı veya aşağı kaydırınca ya da Geri'ye basınca son gördüğün pinde çıkarsın. Videolar atlanır. Değişiklik açtığın bir sonraki pinde görünür.
 Full-size profile photos	Tam boyutlu profil fotoğrafları
 Tap someone's profile photo on their profile to see it full size. Pinterest already does this for some accounts. The change shows on the next profile you open.	Birinin profilinde profil fotoğrafına dokunarak onu tam boyutta gör. Pinterest bunu bazı hesaplar için zaten yapıyor. Değişiklik açtığın bir sonraki profilde görünür.
 Best video quality	En iyi video kalitesi
@@ -994,6 +975,8 @@ All	Tümü
 Likes	Beğeniler
 Comments	Yorumlar
 Liked	Beğendin
+# context: under a pin in Your likes and comments, in place of Liked and the date. It's a pin you liked before the list started, so there's no date.
+Liked earlier	Daha önce beğendin
 Commented	Yorum yaptın
 Replied	Yanıtladın
 One entry. Tap it to open its pin.	Bir kayıt. Pinini açmak için dokun.
@@ -1006,7 +989,9 @@ Couldn't open the list. Try again.	Liste açılamadı. Yeniden dene.
 Cleared your likes and comments.	Beğenilerin ve yorumların temizlendi.
 Couldn't clear the list. Try again.	Liste temizlenemedi. Yeniden dene.
 likes	beğeniler
+likes from before	önceki beğeniler
 comments and replies	yorumlar ve yanıtlar
+Back from a pin to the list	Pinden listeye geri dönme
 # context: the name of a part of the AMOLED black patch in the build report and patch status, under the Black buttons switch. In dark mode it paints the gray chips over search results, such as Filter and the suggested searches, black.
 Black search filters	Siyah arama filtreleri
 # context: a Feed switch from the Filter feed patch, under Hide Home suggestions. It takes the lists Pinterest puts between search results under its own "Refine your search" heading (rows of suggested searches, each with a picture) out of the results. Use the words Pinterest shows for that heading in this language. The title is also the name of that part of the patch in the build report.
@@ -1132,3 +1117,103 @@ A Save that Pinterest would send straight to your profile opens the Save to shee
 # context: a switch on the Feed page under Hide pins from people you've blocked, from the Filter feed patch. Pinterest's board tabs are "Make it yours" or "More ideas" (Pinterest's suggested pins) and "All saves" (the pins in the board). A per-board Pinterest option, "Show recommendations first", opens a board on the suggestions tab; with this on, boards open on All saves. "All saves" and "Show recommendations first" are Pinterest's own labels (board_tabs_saves_tab_title, board_options_default_tab_setting_title). The title also names this part of the patch in a build report and the settings import preview.
 Open boards on All saves	Panoları "Bütün kaydetmeler" sekmesinde aç
 Boards open on All saves even when Pinterest's "Show recommendations first" is on for them, so its suggestions don't come first. The ideas tab is still one tap away, and nothing changes on your account. The change shows the next time you open a board.	Pinterest'in "Önce öneriler sekmesini göster" ayarı açık olsa da panolar "Bütün kaydetmeler" sekmesinde açılır, böylece önerileri önce gelmez. Fikirler sekmesi yine bir dokunuş uzakta ve hesabında hiçbir şey değişmez. Değişiklik bir sonraki pano açışında görünür.
+# context: the name over a group of categories on the settings main page, over Feed and Links: what the feed and links show
+Content	İçerik
+# context: the name over a group of categories on the settings main page, over Pin actions: saving, downloading and sharing pins
+Media and storage	Medya ve depolama
+# context: the name over a group of categories on the settings main page, over Interface: how the app looks
+Look	Görünüm
+# context: the name over the last group of categories on the settings main page: notifications, updates, Pause and backup, and About
+App	Uygulama
+# context: the line under HushPinterest's name at the top of the settings main page; %1$s is HushPinterest's version, %2$s Pinterest's
+Version %1$s for Pinterest %2$s	Pinterest %2$s için %1$s sürümü
+# context: the title of the notice at the top of the settings main page about what Pinterest can see and the risk to the account
+About your account	Hesabın hakkında
+# context: the text of the About your account notice. The red ! is the mark beside some switches
+Pinterest doesn't allow changed versions of its app. So far we haven't seen any reports of Pinterest accounts being banned for using these patches. Switches with a red ! change what the app tells Pinterest, so Pinterest can see when they're on. Leave those off if you'd rather keep that private.	Pinterest, uygulamasının değiştirilmiş sürümlerine izin vermez. Şimdiye kadar bu yamaları kullandığı için yasaklanan bir Pinterest hesabı bildirimi görmedik. Kırmızı ! işaretli anahtarlar uygulamanın Pinterest'e söylediklerini değiştirir, bu yüzden Pinterest açık olduklarını görebilir. Bunu gizli tutmayı tercih ediyorsan kapalı bırak.
+# context: the button that puts away the About your account notice for good
+Got it	Anladım
+# context: the red line under a switch that changes what the app tells Pinterest, beside the red ! mark
+Pinterest can see this.	Pinterest bunu görebilir.
+# context: a row near the bottom of the main page that shows every category's rows on one page
+Show all settings as a list	Tüm ayarları liste olarak göster
+# context: the button under search while that list shows, back to the category cards
+Show settings by category	Ayarları kategoriye göre göster
+# context: a row on the main page's small card, under Show all settings as a list, that shows the categories as tiles
+Show categories as a grid	Kategorileri ızgara olarak göster
+# context: the same row while the tiles show, back to one row per category on the group cards
+Show categories as rows	Kategorileri satır olarak göster
+# context: a row near the bottom of the main page that opens in place to show what to do when Pinterest turns the account off
+If your account gets suspended	Hesabın askıya alınırsa
+# context: the line under If your account gets suspended
+What to do and how to appeal	Ne yapmalı ve nasıl itiraz edilir
+# context: what a screen reader says about the If your account gets suspended row while its steps show
+Expanded	Genişletildi
+# context: what a screen reader says about the If your account gets suspended row while its steps are hidden
+Collapsed	Daraltıldı
+# context: the first step under If your account gets suspended
+Try to log in. Pinterest shows a notice that says why it turned your account off.	Giriş yapmayı dene. Pinterest, hesabını neden kapattığını söyleyen bir bildirim gösterir.
+# context: the second step under If your account gets suspended; the help page is the next row, Open Pinterest's help page
+Appeal from Pinterest's help page below, using the email on your account. Pinterest looks at it and gets back to you.	Hesabındaki e-postayı kullanarak aşağıdaki Pinterest yardım sayfasından itiraz et. Pinterest inceler ve sana dönüş yapar.
+# context: the third step under If your account gets suspended
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Beklerken yeni hesap açma ve hesabını para karşılığında geri getirmeyi teklif eden herkesi görmezden gel.
+# context: the last step under If your account gets suspended; the red ! is the mark beside some switches
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	Tekrar girdiğinde, yeniden risk almak istemiyorsan kırmızı ! ile işaretli anahtarları kapat.
+# context: the row under the steps that opens Pinterest's help page on a turned off account in a browser
+Open Pinterest's help page	Pinterest yardım sayfasını aç
+# context: the last row on a category page, which puts that page's switches and picks back the way they started, then what it says after, with Undo, and after Undo
+Reset to defaults	Varsayılanlara sıfırla
+This page is already at its defaults.	Bu sayfa zaten varsayılanlarında.
+This page is back to its defaults.	Bu sayfa varsayılanlarına döndü.
+Settings restored.	Ayarlar geri yüklendi.
+# context: the screen reader action on a switch row that opens the sheet with its description, the same sheet the ? button opens
+Show description	Açıklamayı göster
+# context: the green button pinned under the settings while a change waits for Pinterest to restart; a tap restarts Pinterest and comes back to the same page
+Tap to apply changes	Değişiklikleri uygulamak için dokun
+# context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
+Picture: %1$s, %2$s, then %3$s	Resim: %1$s, %2$s, sonra %3$s
+# context: Settings help sheet: the label under the second small phone picture for the Save button color and Notifications dot color rows, the one painted in a color the user picked (the first is labeled Pinterest's red).
+Your color	Rengin
+# context: two switches on the Pin actions page under Long-press download (#69). See more is Pinterest's heart button and See less its crossed-out eye button in the round long-press menu; the list is Pinterest's other long-press menu, a column of buttons with names.
+Hide See more and See less in the long-press menu	Uzun basma menüsünde Daha fazla gör ve Daha az gör'ü gizle
+Takes the heart and the crossed-out eye out of a grid pin's long-press menu.	Kalbi ve üstü çizili gözü ızgaradaki bir pinin uzun basma menüsünden çıkarır.
+Long-press menu as a list	Liste olarak uzun basma menüsü
+Long-pressing a grid pin opens Pinterest's list of named buttons instead of the round menu. Keep the long-press menu open works only on the round one.	Izgaradaki bir pine uzun basınca yuvarlak menü yerine Pinterest'in adlı düğmelerden oluşan listesi açılır. Uzun basma menüsünü açık tut yalnızca yuvarlak menüde çalışır.
+# context: names of two parts of the Long-press download patch (#69), dropped into "This build doesn't include the parts that handle %1$s." and "It's missing the parts for %2$s." Lowercase noun phrases, like the other part names. See more and See less are Pinterest's heart and crossed-out eye buttons in the round long-press menu; the list is its other long-press menu.
+hiding See more and See less in the long-press menu	uzun basma menüsünde Daha fazla gör ve Daha az gör'ü gizleme
+the long-press menu as a list	liste olarak uzun basma menüsü
+# context: heading of the settings import preview when the file changes no switch and only list choices (settings picked from a list, such as Opening tab or AI label); %1$d is how many, here exactly one
+%1$d choice will change.	%1$d seçim değişecek.
+# context: the same for any other number
+%1$d choices will change.	%1$d seçim değişecek.
+# context: heading of the settings import preview when the file changes no switch but changes list choices along with the muted words or a color
+Your settings will change.	Ayarların değişecek.
+# context: in the import preview line that reads like Pick pin menu rows (none to 2 rows): how many pin menu rows are hidden when it is exactly one; %1$d is the number
+%1$d row	%1$d satır
+# context: the same for any other number
+%1$d rows	%1$d satır
+# context: in the settings import preview, the name of the arrow on a pin page that goes to the previous pin; the user can drag it to a new spot
+Previous pin arrow	Önceki pin oku
+# context: the same for the arrow that goes to the next pin
+Next pin arrow	Sonraki pin oku
+# context: in that preview line, where an arrow sits when it was never dragged: its usual place at the side of the pin page
+At the side	Kenarda
+# context: in that preview line, where a dragged arrow sits: %1$d is how far across the pin page it is from the left edge and %2$d how far down from the top, each a percentage; %% is the percent sign
+%1$d%% across, %2$d%% down	soldan %%%1$d, yukarıdan %%%2$d
+# context: Show image size (#67): the size line under a pin starts with this word when it describes the original upload; %s is the width, height, megapixels and file size
+Original %s	Orijinal %s
+# context: a choice in Image size shows: the size of the file Download pin saves, the original upload when Pinterest's image server has it
+The original a download saves	İndirmenin kaydettiği orijinal
+%s. HushPinterest reads the start of the file a download would save, the original when Pinterest's image server has it, once per pin.	%s. HushPinterest, bir indirmenin kaydedeceği dosyanın başını pin başına bir kez okur. Pinterest'in görsel sunucusunda varsa bu dosya orijinaldir.
+# context: Board cover dimming (#67), a choice under Choose board tab covers: how dark the shade Pinterest draws over the picture at the top of a board tab on Home is
+Board cover dimming	Pano kapağı karartması
+%s. How dark the shade over the picture at the top of a board tab on Home is. The change shows the next time the tab opens.	%s. Ana sayfadaki pano sekmesinin üstündeki resmin üzerindeki gölgenin ne kadar koyu olduğu. Değişiklik sekme bir sonraki açılışında görünür.
+Pinterest's shade	Pinterest'in gölgesi
+Light shade	Hafif gölge
+No shade	Gölge yok
+# context: Opening board (#67), a row under Opening tab: the board tab at the top of Home that Pinterest opens on, typed by its name. All is Pinterest's first Home tab
+Opening board	Açılış panosu
+All, as Pinterest opens Home. Type a board's name to open Home on its tab when you start Pinterest from its icon.	Tümü, Pinterest'in Ana sayfayı açtığı gibi. Pinterest'i simgesinden başlattığında Ana sayfanın o panonun sekmesinde açılması için pano adını yaz.
+%s. Home opens on this board's tab when you start Pinterest from its icon and the opening tab is Home. Clear the name for All.	%s. Pinterest'i simgesinden başlattığında ve açılış sekmesi Ana sayfa olduğunda Ana sayfa bu panonun sekmesinde açılır. Tümü için adı sil.
+Type the board's name the way its tab at the top of Home shows it. Leave it empty for All.	Pano adını, Ana sayfanın üstündeki sekmesinde göründüğü gibi yaz. Tümü için boş bırak.
+Couldn't open the name box. Try again.	Ad kutusu açılamadı. Tekrar dene.

@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotSame
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** The shared walk's reference index: the methods it hands a finder are the ones a walk over every method's code finds. */
@@ -56,11 +58,45 @@ class CodeReferrersTest {
             if (asked++ == 0) throw IllegalStateException("walk")
             loadsString("hush")()
         }
-        val found = withSharedWalk(classes, listOf(throws, unmade)) { throws.methods(classes) to unmade.methods(classes) }
+        // Each fallback is said once in the patch log, with what threw, rather than passed over in silence.
+        val said = mutableListOf<String>()
+        val listener = object : java.util.logging.Handler() {
+            override fun publish(record: java.util.logging.LogRecord) { said.add(record.message) }
+            override fun flush() = Unit
+            override fun close() = Unit
+        }
+        val root = java.util.logging.Logger.getLogger("")
+        root.addHandler(listener)
+        val found = try {
+            withSharedWalk(classes, listOf(throws, unmade)) { throws.methods(classes) to unmade.methods(classes) }
+        } finally {
+            root.removeHandler(listener)
+        }
         assertEquals(listOf("LX/Ref4;->d()V"), found.first.map { it.toString() })
         assertEquals(listOf("LX/Ref4;->d()V"), found.second.map { it.toString() })
         assertEquals(2, made)
         assertEquals(2, asked)
+        val fallbacks = said.filter { "walks the app on its own" in it }
+        assertEquals(2, fallbacks.size, "$said")
+        assertTrue(fallbacks.any { "NoSuchMethodError" in it } && fallbacks.any { "IllegalStateException" in it }, "$fallbacks")
+    }
+
+    // In the walk every finder gets the walk's one type map; another list, and any list outside the walk, gets its own.
+    // Either way it's the map associateBy makes, so of two classes with one type the last wins.
+    @Test fun theWalkSharesOneTypeMap() {
+        val twin = fixtureClass("LX/Ref1;", listOf(fixtureMethod("LX/Ref1;->b()V", "return-void")))
+        val classes = listOf(caller, idle, twin)
+        val expected = mapOf("LX/Ref1;" to twin, "LX/Ref3;" to idle)
+        val (first, second, other) = withSharedWalk(classes, emptyList()) {
+            Triple(classes.classesByType(), classes.classesByType(), classes.toList().classesByType())
+        }
+        assertSame(first, second)
+        assertNotSame(first, other)
+        assertEquals(expected, first)
+        assertEquals(expected, other)
+        assertSame(twin, first["LX/Ref1;"])
+        assertNotSame(classes.classesByType(), classes.classesByType())
+        assertEquals(expected, classes.classesByType())
     }
 
     // Only the thread running the walk is answered from it; any other thread, and the same one afterwards, walks itself.

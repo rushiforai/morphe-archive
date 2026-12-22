@@ -1,3 +1,25 @@
+## [2.33.1](https://github.com/amfakh/fakh-patches/compare/v2.33.0...v2.33.1) (2026-12-22)
+
+### Bug Fixes
+
+* **GitHub:** keep Pitch black on phones that left parts of the app gray ([ba1f6c3](https://github.com/amfakh/fakh-patches/commit/ba1f6c3f7b169ac4be3e51649ce50613f937c4be)), closes [#51](https://github.com/amfakh/fakh-patches/issues/51)
+* **GitHub:** stop the restart bar from staying when the app theme differs from the phone's ([ba1f6c3](https://github.com/amfakh/fakh-patches/commit/ba1f6c3f7b169ac4be3e51649ce50613f937c4be))
+
+## [2.33.0](https://github.com/amfakh/fakh-patches/compare/v2.32.3...v2.33.0) (2026-12-21)
+
+### New Features
+
+* **APKPure:** add support for `3.20.8604` with Hide ads, Hide promos, Hide Telegram channel, Hide cleaner, Disable animated icons, Static search hint, Hide Games and Tools tabs, Disable analytics and Disable auto scan ([90c6bbf](https://github.com/amfakh/fakh-patches/commit/90c6bbf90217ce17bbbf6043b15b686a2b57401f))
+* **Moovit:** add support for `5.207.1.1819` with Premium unlock, Disable analytics, Hide Moovit+ upsell and Hide menu web links ([3a6b67e](https://github.com/amfakh/fakh-patches/commit/3a6b67eb22ce82c3be7410c1bd8686a5a1df3029))
+
+### Bug Fixes
+
+* **GitHub:** show the Open VSX hint on Custom Themes only when a patch adds the link field ([12226b6](https://github.com/amfakh/fakh-patches/commit/12226b6eb1b882796f52e107314ba1b5f8902ac2))
+
+### Updated App Support
+
+* **GitHub:** add support for `1.289.1`, next to `1.288.0` ([decafcc](https://github.com/amfakh/fakh-patches/commit/decafccb30129f2195a8537314cecc3048e00235))
+
 ## [2.32.3](https://github.com/amfakh/fakh-patches/compare/v2.32.2...v2.32.3) (2026-12-18)
 
 ### Bug Fixes

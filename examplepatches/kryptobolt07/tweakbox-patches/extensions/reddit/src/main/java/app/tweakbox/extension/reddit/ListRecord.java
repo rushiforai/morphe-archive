@@ -56,13 +56,13 @@ final class ListRecord {
                 JSONObject parent = node.optJSONObject("postInfo"), content = node.optJSONObject("content");
                 if (parent == null || content == null || !parent.optString("id").matches("t3_[a-z0-9]{1,13}")) return null;
                 return new ListRecord(id, parent.optString("id"), meta.optString("title", ""),
-                        meta.optString("author", ""), meta.optString("subreddit", ActivityFilters.community(node)),
+                        meta.optString("author", ""), meta.optString("subreddit", ActivityMatching.community(node)),
                         "COMMENT", content.optString("preview", ""), created, adult, meta);
             }
             String title = meta.optString("title", "");
             if (title.isEmpty()) return null;
             String community = meta.optString("subreddit", "");
-            if (community.isEmpty()) community = ActivityFilters.community(node);
+            if (community.isEmpty()) community = ActivityMatching.community(node);
             return new ListRecord(id, id, title, meta.optString("author", ""), community,
                     PersonalModel.kind(meta), meta.optString("selftext", ""), created, adult, meta);
         } catch (JSONException | RuntimeException error) {
@@ -96,7 +96,7 @@ final class ListRecord {
         try {
             JSONObject meta = HistoryProjection.metaHistory(node);
             String author = meta.optString("author", "");
-            String community = meta.optString("subreddit", ActivityFilters.community(node));
+            String community = meta.optString("subreddit", ActivityMatching.community(node));
             long created = meta.optLong("created_utc", ActivityRows.edgeTime(node, false));
             boolean adult = meta.optBoolean("over_18", node.optBoolean("isNsfw"));
             return new ListRecord(id, id, title, author, community, PersonalModel.kind(meta),
@@ -109,8 +109,8 @@ final class ListRecord {
     boolean matches(String[] words, String sub, String kind, DateSheet.Choice date) {
         if (sub != null && !sub.equalsIgnoreCase(community) || kind != null && !kind.equals(type)
                 || !FeedCalendar.matches(date, created)) return false;
-        return words.length == 0 || SettingsCategories.matches(words, title + " " + preview + " " + author
-                + " " + community + " " + type);
+        return words.length == 0 || SettingsFinder.matches(words, SettingsFinder.normalize(title + " " + preview
+                + " " + author + " " + community + " " + type));
     }
 
     String route() {

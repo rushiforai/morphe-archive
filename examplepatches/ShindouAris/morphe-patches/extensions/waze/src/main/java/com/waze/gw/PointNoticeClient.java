@@ -109,19 +109,13 @@ final class PointNoticeClient {
         long now = System.currentTimeMillis();
         if (!force && now - preferences.getLong(KEY_LAST_CHECK, 0L) < POLL_MS) return;
         preferences.edit().putLong(KEY_LAST_CHECK, now).apply();
-        java.util.ArrayList<String> failures = new java.util.ArrayList<String>();
-        for (String base : WazeModEndpoints.defaults()) {
-            try {
-                pollFrom(app, preferences, base);
-                return;
-            } catch (Throwable error) {
-                failures.add(WazeModEndpoints.failure(base, reason(error)));
-                Log.w(TAG, "endpoint failed " + base + ": " + reason(error));
-            }
+        try {
+            pollFrom(app, preferences, WazeModEndpoints.PRIMARY);
+        } catch (Throwable error) {
+            String failure = reason(error);
+            preferences.edit().putString(KEY_LAST_RESULT, "ERROR: " + failure).apply();
+            Log.w(TAG, "point update kept old database: " + failure);
         }
-        String failure = WazeModEndpoints.joinFailures(failures);
-        preferences.edit().putString(KEY_LAST_RESULT, "ERROR: " + failure).apply();
-        Log.w(TAG, "point update kept old database: " + failure);
     }
 
     private static void pollFrom(Context app, SharedPreferences preferences, String base)

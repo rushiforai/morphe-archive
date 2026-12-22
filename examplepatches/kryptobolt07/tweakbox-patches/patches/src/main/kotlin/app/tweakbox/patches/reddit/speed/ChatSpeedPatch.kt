@@ -21,8 +21,8 @@ private object SpeedResources
 @Suppress("unused")
 val chatSpeedPatch = patch(
     name = "Faster chats",
-    description = "Refreshes chats after joining or creating a room and loads pinned chats with the first page.",
-    default = false,
+    description = "Speeds up joining, creating and inviting in chats, loads pinned chats sooner and lets you tune chat sync.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_REDDIT)
     extendWith("extensions/reddit.mpe")

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Adds the Skip Intro and Subtitles plugins to the normal Stremio desktop app.
+  Adds the Skip Intro, Subtitles and Audio plugins to the normal Stremio desktop app.
 
 .DESCRIPTION
   Watches for Stremio (stremio-shell-ng.exe). While it runs, checks its page
@@ -29,7 +29,8 @@ $root = Split-Path -Parent $here
 # Loaded / Build / Global are the names each plugin uses on Stremio's window object.
 $plugins = @(
   @{ Name = 'skip-intro'; File = 'skip-intro.plugin.js'; Marker = '@name Skip Intro'; Loaded = '__skipIntroLoaded'; Build = '__SKIPINTRO_BUILD'; Global = 'SkipIntro' },
-  @{ Name = 'subtitles'; File = 'subtitles.plugin.js'; Marker = '@name Subtitles'; Loaded = '__stremioSubsLoaded'; Build = '__STREMIOSUBS_BUILD'; Global = 'StremioSubtitles' }
+  @{ Name = 'subtitles'; File = 'subtitles.plugin.js'; Marker = '@name Subtitles'; Loaded = '__stremioSubsLoaded'; Build = '__STREMIOSUBS_BUILD'; Global = 'StremioSubtitles' },
+  @{ Name = 'audio'; File = 'audio.plugin.js'; Marker = '@name Audio'; Loaded = '__stremioAudioLoaded'; Build = '__STREMIOAUDIO_BUILD'; Global = 'StremioAudio' }
 )
 $disabledFile = Join-Path $here 'disabled.txt'
 $stremioExe = Join-Path $env:LOCALAPPDATA 'Programs\Stremio\stremio-shell-ng.exe'
@@ -109,6 +110,13 @@ function Sync-Plugin($page, $p) {
   Write-Log ("$($p.Name) $build injected into " + ($page.url -replace '(#/player/).*', '$1...') + $(if ($current) { " (replaced $current)" } else { '' }))
 }
 
+# The Audio plugin waits for the path of a file the user picked in its panel.
+function Resolve-AudioFile($page) {
+  if (-not (Invoke-StremioEval $page '!!(window.StremioAudio && window.StremioAudio.picked.file)')) { return }
+  $path = Get-StremioFilePath $page 'window.StremioAudio.picked.file'
+  Invoke-StremioEval $page ('window.StremioAudio.picked.finish(' + (ConvertTo-Json ([string]$path)) + ')') | Out-Null
+}
+
 $wasRunning = $false
 $warnedNoPort = $false
 while ($true) {
@@ -125,6 +133,7 @@ while ($true) {
       foreach ($p in $plugins) {
         try { Sync-Plugin $page $p } catch { Write-Log ($p.Name + ' inject failed: ' + $_.Exception.Message) }
       }
+      try { Resolve-AudioFile $page } catch { Write-Log ('audio file lookup failed: ' + $_.Exception.Message) }
     } elseif (-not $warnedNoPort) {
       $warnedNoPort = $true
       Write-Log 'Stremio is running but its debug port is not reachable (run Enable-StremioDebugPort.ps1 once, then restart Stremio)'

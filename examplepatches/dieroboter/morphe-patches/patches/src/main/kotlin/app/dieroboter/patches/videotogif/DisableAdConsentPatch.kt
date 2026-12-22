@@ -7,7 +7,7 @@ import app.dieroboter.patches.shared.Constants.COMPATIBILITY_VIDEO_TO_GIF
 /**
  * Candidate 1: disable the ad-consent (UMP/GDPR) flow.
  *
- * The PremiumHelper SDK's consent manager (LGa/h) funnels every consent action
+ * The PremiumHelper SDK's consent manager (LHa/h) funnels every consent action
  * into e(Activity, Continuation), which builds ConsentRequestParameters and
  * calls UMP's requestConsentInfoUpdate. Returning Unit immediately means no
  * consent info is ever requested and no consent form can be loaded or shown.
@@ -28,7 +28,7 @@ val disableAdConsentPatch = bytecodePatch(
         ConsentRequestFingerprint.method.addInstructions(
             0,
             """
-                sget-object v0, Ldc/B;->a:Ldc/B;
+                sget-object v0, Lec/B;->a:Lec/B;
                 return-object v0
             """
         )

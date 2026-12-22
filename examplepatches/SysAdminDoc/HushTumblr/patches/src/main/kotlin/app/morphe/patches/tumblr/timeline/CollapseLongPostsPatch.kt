@@ -6,7 +6,6 @@
 package app.morphe.patches.tumblr.timeline
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
@@ -114,7 +113,7 @@ val collapseLongPostsPatch = bytecodePatch(
         requireStatusMethod("longTrailRows")
         requireStatusMethod("longPostExpand")
         val site = resolveCollapseLongPosts().post
-        site.method.addInstructionsWithLabels(
+        site.method.addInstructions(
             site.at,
             """
                 iget-object v${site.scratch}, v${site.composer}, $POST_COMPOSER->$TIMELINE_FIELD:$TIMELINE_SCREEN

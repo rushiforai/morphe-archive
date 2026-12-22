@@ -108,6 +108,7 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                 || SettingsStatus.promotionalBannersEnabled
                 || SettingsStatus.profileShortcutsEnabled
                 || SettingsStatus.profileBackgroundEnabled
+                || SettingsStatus.storyHighlightsEnabled
                 || SettingsStatus.creatorPlaylistsEnabled
                 || SettingsStatus.followStatusEnabled
                 || SettingsStatus.feedFilterEnabled
@@ -115,6 +116,7 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                 || SettingsStatus.hdUploadEnabled
                 || SettingsStatus.schedulePostsEnabled
                 || SettingsStatus.aiCastEntranceEnabled
+                || SettingsStatus.galleryVideoPreviewEnabled
                 || SettingsStatus.refreshRateEnabled
                 || SettingsStatus.cameraBrightnessEnabled
                 || SettingsStatus.effectDeviceSpoofEnabled
@@ -423,7 +425,8 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                 || SettingsStatus.profileShortcutsEnabled || SettingsStatus.followStatusEnabled
                 || SettingsStatus.feedFilterEnabled
                 || SettingsStatus.copyIdsEnabled || SettingsStatus.profileBackgroundEnabled
-                || SettingsStatus.creatorPlaylistsEnabled || SettingsStatus.videoOverlaysEnabled) {
+                || SettingsStatus.storyHighlightsEnabled || SettingsStatus.creatorPlaylistsEnabled
+                || SettingsStatus.videoOverlaysEnabled) {
             addPreference(new SectionHeadingPreference(context, "Profile"));
         }
         if (SettingsStatus.keepFavoritesTabEnabled) {
@@ -461,6 +464,9 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                     "Remove the create button from the full list.", Settings.HIDE_CREATE_COLLECTION));
         }
         if (SettingsStatus.followStatusEnabled) {
+            addPreference(new TogglePreference(context, "Hide my profile photo on this phone",
+                    "Show a placeholder for your picture here. Other people still see your photo.",
+                    Settings.HIDE_MY_PROFILE_PHOTO));
             addPreference(new TogglePreference(
                     context,
                     "Show follow status",
@@ -751,7 +757,7 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
             ));
         }
         if (SettingsStatus.hdUploadEnabled || SettingsStatus.schedulePostsEnabled
-                || SettingsStatus.aiCastEntranceEnabled) {
+                || SettingsStatus.aiCastEntranceEnabled || SettingsStatus.galleryVideoPreviewEnabled) {
             addPreference(new SectionHeadingPreference(context, "Posting"));
         }
         if (SettingsStatus.hdUploadEnabled) {
@@ -777,6 +783,15 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                             + "time for a post. TikTok's servers still decide whether a scheduled "
                             + "post goes up.",
                     Settings.SCHEDULE_POSTS
+            ));
+        }
+        if (SettingsStatus.galleryVideoPreviewEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Gallery video preview",
+                    "Show a Preview video button on the camera and LIVE preview screens. The video plays "
+                            + "only on your device. It won't be recorded or broadcast.",
+                    Settings.GALLERY_VIDEO_PREVIEW
             ));
         }
         if (SettingsStatus.aiCastEntranceEnabled) {

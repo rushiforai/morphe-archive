@@ -135,7 +135,10 @@ export class ApiCatalog extends Catalog {
   async bundlePages(source = null, ids = null) {
     let limit = 100;
     const read = async (start, size, partial = false) => {
-      const params = new URLSearchParams({limit:String(size),offset:String(start),
+      // Leave one spare slot for the complete ID batch so D1 can infer the
+      // total without COUNT. Split pages must keep their exact boundaries.
+      const windowSize = ids && start === 0 && size === ids.length ? size + 1 : size;
+      const params = new URLSearchParams({limit:String(windowSize),offset:String(start),
         generation:this.manifest.generation});
       if (source) params.set("source",source);
       if (ids) params.set("ids",ids.join(","));
@@ -298,6 +301,39 @@ export class ApiCatalog extends Catalog {
     await this.bootstrap;
     for (const source of new Set(sources)) await this.historyBundles(source);
     return this.bundleRows;
+  }
+  async legacyAppIndex() {
+    try { return await super.legacyAppIndex(); }
+    catch (error) {
+      // Without the statistics certificate, verify compatibility against the
+      // public patch inventory just as we do for pre-certificate snapshots.
+      if (error?.transportFailure && this.hasPatchInventory()) return true;
+      throw error;
+    }
+  }
+  async appHistoryIndex() {
+    // A broad Apps search can span hundreds of ID pages. The snapshot's
+    // scalar index includes download links, unlike app-bundles.json.
+    const files = this.manifest.files;
+    if (!files?.["graphql-bundles.json"] || !files["sources.json"] || !files["patch-statistics.json"]) return null;
+    this.appIndexLoad ??= (async () => {
+      if (!await this.certifiedIndexes()) return null;
+      // Validate the cached scalar table before decoding can turn a missing
+      // availability or prerelease value into an apparently usable release.
+      const {columns, rows} = await this.file("graphql-bundles.json");
+      if (!Array.isArray(columns) || !Array.isArray(rows) || !columns.every(key => typeof key === "string") ||
+          new Set(columns).size !== columns.length || rows.some(row => !Array.isArray(row) || row.length !== columns.length))
+        throw new CatalogError("Invalid bundle index", 503);
+      const required = ["id", "source_id", "availability", "bundle_type", "version", "is_prerelease", "download_url", "metadata_status"];
+      if (!required.every(key => columns.includes(key))) return null;
+      const bundles = await super.bundles({graphql:true});
+      return new Map(bundles.map(bundle => [bundle.id, bundle]));
+    })().catch(error => {
+      this.appIndexLoad = null;
+      if (error?.transportFailure) return null;
+      throw error;
+    });
+    return this.appIndexLoad;
   }
   async appHistory(ids, current = () => true) {
     const rows = [];

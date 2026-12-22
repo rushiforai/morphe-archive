@@ -52,6 +52,26 @@ Patches are verified to apply to both versions with Morphe CLI 1.18.1.
   `play_by_play_redesign`, `soccer_goals_section`, `matchup_live_data_refresh`), which is not a check.
 - `MatchupPageStrategy.kt` has more strategy classes (19 hooked getters vs 16), all covered by the generic hook.
 
+### 26.17.0 (APKMirror bundle)
+`com.fivemobile.thescore_26.17.0-40597_…apkmirror.com.apkm`: versionCode 40597 (base + `config.arm64_v8a` +
+`config.xxxhdpi`). **R8 now strips SourceFile names**: every class reports `r8-map-id-…`, so §0's main anchor
+is gone and all `isFrom(...)` checks were removed. It also merges classes (horizontal merging), e.g. the
+ad delegate base shares `Lab4;` with unrelated classes, and the Scorecast strategies became `Lyyd;` + `Luyd;`
+(switch on an int) + `Lwyd;`. Re-anchored hooks (verified by diffing original vs patched dex):
+
+| Hook | 26.17.0 | New anchor |
+|---|---|---|
+| ScoreAdWrapper | `Lzmi;` (impls `Lcom/thescore/ads/a;`, `Llqi;`, `Lwqi;`) | the only interface with an abstract `(L, String×3, Map, EventInfo, L)V` |
+| ListAdapter.setData | `Lhfc;->o(List)V` | class `<clinit>` has strings `"data"`, `"getData()Ljava/util/List;"` (delegated property) |
+| Ad delegates | base `Lab4;->c1(Context,d5g,m35)` = `return FALSE`; overrides in `jy2, t73, wod, y29, z1f, zp1` | abstract class, 2-instruction body; all overrides now return FALSE (not just masthead/big box/sponsor) |
+| DeferredAdLoader | `Lx16;->y(MainActivity,yo,m35)` (impls `wod, z1f, zp1`) | interface with an abstract `(MainActivity, L, L)Object` |
+| Video pre-roll | inlined into `ExoPlayerView.b(String,Z,Integer,String,Uri)V` | strings `vid_d`/`vpmute` + a Uri parameter (nulled) |
+| Video ad tag | gone: `bg9.m(String,EventInfo,o35)` now returns Unit | fingerprint keeps `Comparable` return so it no longer matches |
+| Recent league chips | `Ll6c;->a(LeaguesMeta,o35)` | same class as the Spotlight method; `RECENT_LEAGUES` moved to the storage class |
+| Bottom nav ctor | `Lj33;-><init>(List,iq8,I,nw9,a3f,List,nw9)` | extra trailing param; tabs = last List param |
+| League tabs emit | `Likc;->a(Object,m35)` (invoke-virtual) | obfuscated: last invoke with `(Object, L)Object` shape |
+| Scorecast strategies | `Lyyd;`, `Luyd;`, `Lwyd;` (7 getters), enum `Lnsd;` | enum found by constant names; strategies = classes whose constructor reads it, plus subclasses |
+
 ## 2. Ads
 
 ### SDKs present

@@ -151,11 +151,13 @@ public final class GboardTextExpanderSettingsFeature implements GboardPatchesSet
                 text(R.string.gboard_patches_text_expander_summary), List.of(),
                 List.of(new GboardPatchesSettingsContract.Section(
                                 text(R.string.gboard_patches_flag_patch_section_feature),
-                                List.of(toggle, suggestions, personalDictionary, stripAccents,
-                                        wrapSelection)),
+                                List.of(toggle, suggestions, personalDictionary)),
                         new GboardPatchesSettingsContract.Section(
                                 text(R.string.gboard_patches_text_expander_section_shortcuts),
                                 rows),
+                        new GboardPatchesSettingsContract.Section(
+                                text(R.string.gboard_patches_text_expander_section_selection),
+                                List.of(stripAccents, wrapSelection)),
                         new GboardPatchesSettingsContract.Section(
                                 text(R.string.gboard_patches_text_expander_section_file),
                                 fileRows)),

@@ -4,7 +4,7 @@
 - **Date:** `2026-12-15`
 - **Scope:** `reddit`
 - **Summary:** Use Reddit’s own screens for recovered content. Try signed-out Reddit reads first. Allow Arctic Shift lookups only with explicit consent.
-- **Related:** [ADR 0003](0003-reddit-tweaks-is-a-behaviour-reference.md), [ADR 0013](0013-reddit-signed-out-api-path.md), [ADR 0018](0018-reddit-settings-home.md), [Restore Deleted Content](../specs/reddit-restore-deleted.md), [Signed-Out View](../specs/reddit-signed-out-view.md)
+- **Related:** [ADR 0003](0003-reddit-tweaks-is-a-behaviour-reference.md), [ADR 0013](0013-reddit-signed-out-api-path.md), [ADR 0018](0018-reddit-settings-home.md), [Restore Deleted Content](../specs/reddit-restore-deleted/README.md), [Signed-Out View](../specs/reddit-signed-out-view.md)
 
 ## Context
 

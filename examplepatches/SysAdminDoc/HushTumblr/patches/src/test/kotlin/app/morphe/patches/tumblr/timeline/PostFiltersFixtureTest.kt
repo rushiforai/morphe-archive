@@ -368,9 +368,10 @@ class PostFiltersFixtureTest {
             val context = PatchContexts.of(ExtensionDex.classes() + classes.values)
 
             postBridgePatch.execute(context)
+            postStateBridgePatch.execute(context)
             patch.execute(context)
 
-            for (bridge in POST_BRIDGES) {
+            for (bridge in POST_BRIDGES + POST_STATE_BRIDGE) {
                 val model = context.mutableClassDefBy(bridge.model)
                 val original = classes.getValue(bridge.model)
                 assertTrue("${build.name}: ${bridge.model} implements ${bridge.bridge}", bridge.bridge in model.interfaces)
@@ -384,9 +385,9 @@ class PostFiltersFixtureTest {
                         listOf(Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT), body.map { it.opcode })
                     val call = body[0].methodRef()!!
                     assertEquals(where, bridge.model, call.definingClass)
-                    assertTrue("$where calls ${call.name}, a getter of ${getter.returnType} the model declares",
+                    assertTrue("$where calls ${call.name}, a getter of ${getter.nativeType} the model declares",
                         original.methods.any {
-                            it.name == call.name && it.parameterTypes.isEmpty() && it.returnType == getter.returnType &&
+                            it.name == call.name && it.parameterTypes.isEmpty() && it.returnType == getter.nativeType &&
                                 call.name !in setOf("hashCode", "toString")
                         })
                 }

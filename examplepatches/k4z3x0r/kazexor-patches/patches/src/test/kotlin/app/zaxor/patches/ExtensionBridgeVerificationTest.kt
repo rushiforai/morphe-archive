@@ -74,23 +74,7 @@ class ExtensionBridgeVerificationTest {
     }
 
     private val expectedMpeModules = setOf(
-        "booking.mpe",
-        "duolingo.mpe",
-        "facebook.mpe",
-        "fblite.mpe",
-        "instagram.mpe",
         "locket.mpe",
-        "maps.mpe",
-        "messenger.mpe",
-        "netflix.mpe",
-        "photos.mpe",
-        "reddit.mpe",
-        "soundcloud.mpe",
-        "spotify.mpe",
-        "threads.mpe",
-        "tinder.mpe",
-        "warp1111.mpe",
-        "waze.mpe",
         "zalo.mpe",
     )
 

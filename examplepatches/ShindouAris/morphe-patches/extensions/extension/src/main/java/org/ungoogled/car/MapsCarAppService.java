@@ -47,7 +47,7 @@ public final class MapsCarAppService extends CarAppService {
             @NonNull
             @Override
             public Screen onCreateScreen(@NonNull Intent intent) {
-                screen = new MapsCarScreen(getCarContext());
+                screen = new MapsCarScreen(getCarContext(), this);
                 onNewIntent(intent);
                 return screen;
             }

@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Writes patched/<crate>, the Tract crates that Cargo.toml's [patch.crates-io] builds instead of the
+# ones on crates.io: each crate's published source with patches/<crate>-<version>.patch applied.
+# The patches drop the registrations that keep operators no encoder pack uses in the library
+# (convolution, pooling, FFT, scan, LSTM and GRU, resize), which fat LTO then leaves out.
+# A crate is left alone when it was made from the same version, checksum, and patch.
+# With CARGO_TARGET_DIR set, the crates live beside cargo's outputs and patched/ links to them, so a
+# new checkout keeps their timestamps and cargo reuses what it built from them.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+if [[ -n ${CARGO_TARGET_DIR:-} ]]; then
+  store=$CARGO_TARGET_DIR/patched-crates
+  mkdir -p "$store"
+  if [[ $(readlink patched || true) != "$store" ]]; then
+    rm -rf patched
+    ln -s "$store" patched
+  fi
+fi
+
+# The versions and checksums crates.io gives, as Cargo.lock had them before the patch.
+crates=(
+  "tract-core 0.23.12 e0057beec153e39c0e08ea044e450359b6226c78a0b8c9a1d77e232d10d75849"
+  "tract-nnef 0.23.12 9b4c06936791e65228be10943cb98eee255229d8275a4509554a921345b11730"
+)
+
+for crate in "${crates[@]}"; do
+  read -r name version checksum <<<"$crate"
+  patch=patches/$name-$version.patch
+  stamp="$version $checksum $(sha256sum <"$patch" | cut -d' ' -f1)"
+  if [[ -f patched/$name/.stamp && $(<"patched/$name/.stamp") == "$stamp" ]]; then
+    continue
+  fi
+  work=$(mktemp -d)
+  curl -fsSL --retry 3 -o "$work/crate.tar.gz" "https://static.crates.io/crates/$name/$name-$version.crate"
+  echo "$checksum  $work/crate.tar.gz" | sha256sum --check --quiet
+  mkdir "$work/source"
+  tar -xzf "$work/crate.tar.gz" -C "$work/source" --strip-components=1
+  patch --quiet --strip=1 --fuzz=0 --directory="$work/source" <"$patch"
+  echo "$stamp" >"$work/source/.stamp"
+  rm -rf "patched/$name"
+  mkdir -p patched
+  mv "$work/source" "patched/$name"
+  rm -rf "$work"
+done

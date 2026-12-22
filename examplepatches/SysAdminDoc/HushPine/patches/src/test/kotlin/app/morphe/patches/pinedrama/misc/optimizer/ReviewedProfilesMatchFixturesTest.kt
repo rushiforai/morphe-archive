@@ -53,6 +53,22 @@ class ReviewedProfilesMatchFixturesTest {
         assertEquals("language inventories that do not describe the fixtures", emptyList<String>(), problems)
     }
 
+    @Test
+    fun `every fixture's speech libraries match one reviewed voice profile`() {
+        val apks = fixtures()
+        val paths = voiceToolsProfiles.flatMap { profile -> profile.files.map(ResourceFileContract::path) }.toSet()
+        val problems = mutableListOf<String>()
+        for (apk in apks) {
+            val files = digests(apk) { it in paths }
+            val matched = voiceToolsProfiles.flatMap(ResourceProfile::withAbiSplits).any { profile ->
+                profile.describes(Fixtures.versionOf(apk)) &&
+                    profile.files.associate { it.path to it.sha256 } == files
+            }
+            if (!matched) problems += "${apk.name}: speech libraries ${files.toSortedMap()} match no reviewed profile"
+        }
+        assertEquals("voice profiles that do not describe the fixtures", emptyList<String>(), problems)
+    }
+
     /** Every PineDrama APK and split bundle in the fixture directory. */
     private fun fixtures(): List<File> = Fixtures.files { it.extension == "apk" || it.extension == "apkm" }
 

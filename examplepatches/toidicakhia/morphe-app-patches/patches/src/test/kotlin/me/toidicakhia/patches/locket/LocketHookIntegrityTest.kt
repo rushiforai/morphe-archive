@@ -33,6 +33,48 @@ class LocketHookIntegrityTest {
     }
 
     @Test
+    fun `microphone toggle restores reused pending-recording register`() {
+        // Issue #125: the audio flag register is reused as the byte
+        // selector for the pending-recording runnable, so the patch must
+        // restore its false constant right after the flag write.
+        val microphoneToggle = File(patchesRoot,
+            "locket/camera/LocketMicrophoneTogglePatch.kt").readText().replace("\r\n", "\n")
+        assertTrue(microphoneToggle.contains("addInstruction(setIndex + 1, \"const/4 v\$audioRegister, 0x0\")"),
+            "Expected microphone toggle to restore the audio flag register after the write")
+        assertTrue(microphoneToggle.contains("Opcode.CONST_4"),
+            "Expected microphone toggle to verify the audio flag register constant")
+        val restoreIndex = microphoneToggle.indexOf("addInstruction(setIndex + 1")
+        val invokeIndex = microphoneToggle.indexOf("addInstructions(\n            setIndex,")
+        assertTrue(
+            restoreIndex >= 0 && invokeIndex > restoreIndex,
+            "Expected the restore insertion to be emitted before the invoke insertion",
+        )
+    }
+
+    @Test
+    fun `microphone toggle hooks audio capture around recording lifecycle`() {
+        val microphoneToggle = File(patchesRoot,
+            "locket/camera/LocketMicrophoneTogglePatch.kt").readText().replace("\r\n", "\n")
+        assertTrue(
+            microphoneToggle.contains("\"Lflc;->s:Ll61;\"") &&
+                microphoneToggle.contains("invoke-static {}, \$AUDIO_RECORDER->onRecordingStart()V"),
+            "Expected microphone toggle to start audio capture after the active recording assignment",
+        )
+        assertTrue(
+            microphoneToggle.contains("\"Ll61;->l(Lej3;Landroid/net/Uri;)V\"") &&
+                microphoneToggle.contains("invoke-static {p1}, \$AUDIO_RECORDER->onRecordingFinalized(Landroid/net/Uri;)V"),
+            "Expected microphone toggle to finalize audio before the recording URI is dispatched",
+        )
+        val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
+        assertTrue(fps.contains("definingClass = \"Lflc;\",\n    name = \"L\",") &&
+            fps.contains("parameters = listOf(\"Ll61;\", \"Z\")"),
+            "Expected recorder start fingerprint to target Lflc;.L(Ll61;Z)V")
+        assertTrue(fps.contains("definingClass = \"Ll61;\",\n    name = \"f\",") &&
+            fps.contains("parameters = listOf(\"Landroid/net/Uri;\")"),
+            "Expected recording finalize fingerprint to target Ll61;.f(Landroid/net/Uri;)V")
+    }
+
+    @Test
     fun `MainActivity onCreate hooks use range invokes for p0`() {
         // MainActivity.onCreate has .locals 16 in Locket 2.5.2, so p0 is v16 and
         // cannot be encoded in the 4-bit invoke-static {p0} form. Strict smali
@@ -47,10 +89,12 @@ class LocketHookIntegrityTest {
             "locket/camera/LocketCompactCameraPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$COMPACT_SCALE->apply(Landroid/app/Activity;)V",
             "locket/camera/LocketCompactCameraPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$COVER_RAIL->install(Landroid/app/Activity;)V",
             "locket/camera/LocketCameraFilmStylePatch.kt" to "invoke-static/range {p0 .. p0}, \$FILM_STYLE->applyPreviewTint(Landroid/app/Activity;)V",
+            "locket/camera/LocketRecordVideoPatch.kt" to "invoke-static/range {p0 .. p0}, \$MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V",
             "locket/camera/LocketQuickSnapPatch.kt" to "invoke-static/range {p0 .. p0}, \$QUICK_SNAP->setHostActivity(Landroid/app/Activity;)V",
             "locket/chat/LocketChatPreviewPatch.kt" to "invoke-static/range {p0 .. p0}, \$CHAT_PREVIEW->install(Landroid/app/Activity;)V",
             "locket/friends/LocketFriendInfoPatch.kt" to "invoke-static/range {p0 .. p0}, \$FRIEND_INFO->install(Landroid/app/Activity;)V",
             "locket/history/LocketHistoryBridgePatch.kt" to "invoke-static/range {p0 .. p0}, \$QUICK_ACTION_PILL->install(Landroid/app/Activity;)V",
+            "locket/extra/LocketExtraMenuPatch.kt" to "invoke-static/range {p0 .. p0}, \$LOCKET_LOCALE->applyToActivity(Landroid/app/Activity;)V",
             "locket/privacy/LocketPrivacyGhostChatPatch.kt" to "invoke-static/range {p0 .. p0}, \$GHOST_MODE->install(Landroid/app/Activity;)V",
             "locket/ui/LocketOledBlackPatch.kt" to
                 "invoke-static/range {p0 .. p0}, \$OLED_THEME->apply(Landroid/app/Activity;)V",
@@ -223,6 +267,8 @@ class LocketHookIntegrityTest {
         val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
         assertTrue(fps.contains("definingClass = \"Ldq0;\", name = \"z0\","),
             "Expected LocketConfigSnapshotFingerprint to target Ldq0;.z0 in 2.6.2")
+        assertTrue(fps.contains("definingClass = \"Lds;\",\n    name = \"G\","),
+            "Expected LocketPendingRecordingStartFingerprint to target Lds;.G in 2.6.2")
         assertTrue(fps.contains("definingClass = \"Lkgc;\"") && fps.contains("\"Lhzg;\""),
             "Expected LocketReactToMomentRequestFingerprint to target Lkgc; with Lhzg; in 2.6.2")
     }
@@ -368,16 +414,6 @@ class LocketHookIntegrityTest {
             "LocketProModePatch.kt must not exist, found: ${proModeFiles.map { it.relativeTo(patchesRoot).path }}",
         )
 
-        for (removedName in listOf("LocketMicrophoneTogglePatch.kt", "LocketUnmuteVideoPatch.kt")) {
-            val matches = patchesRoot.walkTopDown()
-                .filter { it.isFile && it.name == removedName }
-                .toList()
-            assertTrue(
-                matches.isEmpty(),
-                "$removedName must not exist, found: ${matches.map { it.relativeTo(patchesRoot).path }}"
-            )
-        }
-
         val customFont = File(patchesRoot, "locket/ui/LocketCustomFontPatch.kt").readText()
         assertTrue(customFont.contains("default = false"), "Expected LocketCustomFontPatch.kt to keep default = false")
     }
@@ -427,8 +463,8 @@ class LocketHookIntegrityTest {
                 historyBridge.contains("STOCK_EMPTY_STATE_GROUP_KEY = 0x37aa1aa7") &&
                 historyBridge.contains("Opcode.MOVE_FROM16") &&
                 historyBridge.contains("viewerMethod.getInstruction(notLoadingGroupConstIdx)") &&
-                historyBridge.contains("viewerMethod.addInstructionsWithLabels(\n            notLoadingGroupConstIdx,") &&
-                !historyBridge.contains("viewerMethod.addInstructionsWithLabels(\n            notLoadingEmptyIdx,") &&
+                historyBridge.contains("viewerMethod.addInstructions(\n            notLoadingGroupConstIdx,") &&
+                !historyBridge.contains("viewerMethod.addInstructions(\n            notLoadingEmptyIdx,") &&
                 historyBridge.contains("scratchReadInMergePreamble"),
             "Expected Hook 8 in Lno7.a to insert at notLoadingGroupConstIdx (not branch-target notLoadingEmptyIdx), verify move/from16 preamble + zero incoming branches + 0x37aa1aa7 group const, and preserve balanced Lso6 h0/r",
         )
@@ -440,8 +476,8 @@ class LocketHookIntegrityTest {
                 historyBridge.contains("cameraBoxedResultReg == cameraFocusedReg") &&
                 historyBridge.contains("cameraFocusLocalIncoming") &&
                 historyBridge.contains("homePageMethod.getInstruction(cameraFocusLocalIdx)") &&
-                historyBridge.contains("homePageMethod.addInstructionsWithLabels(\n            cameraFocusLocalIdx,") &&
-                !historyBridge.contains("homePageMethod.addInstructionsWithLabels(\n            cameraFocusBoxIdx,"),
+                historyBridge.contains("homePageMethod.addInstructions(\n            cameraFocusLocalIdx,") &&
+                !historyBridge.contains("homePageMethod.addInstructions(\n            cameraFocusBoxIdx,"),
             "Expected Hook 9 in Luu7.a and Hook 10 in Lyu7.d (inserted at cameraFocusLocalIdx after move-result-object, not branch-target cameraFocusBoxIdx) to clear historyVisibleFlag on real navigation transitions",
         )
 
@@ -567,6 +603,43 @@ class LocketHookIntegrityTest {
     }
 
     @Test
+    fun `streak spoof display hooks cover widget journal and streak ring`() {
+        val patch = File(patchesRoot, "locket/privacy/LocketStreakSpoofPatch.kt").readText()
+            .replace("\r\n", "\n")
+        assertTrue(
+            patch.contains("definingClass = \"Lyk8;\"") && patch.contains("name = \"a\""),
+            "Expected streak spoof to target Lyk8;.a(LocalDate) for profile/journal and streak ring",
+        )
+        assertTrue(
+            patch.contains("definingClass = \"Lf8;\"") && patch.contains("name = \"invokeSuspend\""),
+            "Expected streak spoof to target Lf8;.invokeSuspend for boxed streak display",
+        )
+        assertTrue(
+            patch.contains("definingClass = \"Lzug;\"") && patch.contains("name = \"g\""),
+            "Expected streak spoof to target Lzug;.g for the widget view",
+        )
+        assertTrue(
+            patch.contains("invoke-static {v0, v1}, \$SPOOFS->spoofStreakCount(J)J") &&
+                patch.contains("if-lez v4, :stock_streak_query") &&
+                patch.contains("return-wide v0"),
+            "Expected Lyk8;.a to return spoofed days from entry and fall through to stock when inactive",
+        )
+        assertTrue(
+            patch.contains("invoke-static {v1, v2}, \$SPOOFS->spoofStreakCount(J)J") &&
+                patch.contains("move-result-wide v1"),
+            "Expected Lf8;.invokeSuspend to spoof the boxed Long streak",
+        )
+        assertTrue(
+            patch.contains("move/from16 v5, v18") &&
+                patch.contains("int-to-long v5, v5") &&
+                patch.contains("invoke-static {v5, v6}, \$SPOOFS->spoofStreakCount(J)J") &&
+                patch.contains("long-to-int v5, v5") &&
+                patch.contains("move/from16 v18, v5"),
+            "Expected Lzug;.g to spoof widget streak count register v18",
+        )
+    }
+
+    @Test
     fun `hide birthday prompt patch pins fingerprint anchors and hook contract`() {
         val fps = File(patchesRoot, "locket/LocketFingerprints.kt").readText().replace("\r\n", "\n")
         val bdayFpStart = fps.indexOf("object LocketBirthdayPromptPresentFingerprint")
@@ -675,6 +748,18 @@ class LocketHookIntegrityTest {
                 !zoomPickerExt.contains("FrameLayout") &&
                 !zoomPickerExt.contains("LinearLayout"),
             "LocketZoomPicker.java must not construct DecorView Android Views or run a polling loop",
+        )
+    }
+
+    @Test
+    fun `gold badge patch hooks own profile badge result`() {
+        val badgePatch = File(patchesRoot, "locket/gold/LocketGoldBadgePatch.kt").readText()
+        assertTrue(
+            badgePatch.contains("LocketOwnProfileGoldBadgeFingerprint") &&
+                badgePatch.contains("LocketHistoryPersonBadgeFingerprint") &&
+                badgePatch.contains("goldBadgeServerValue") &&
+                badgePatch.contains("goldBadgeVisible(Z)Z"),
+            "Expected LocketGoldBadgePatch to override local toggle state and own-profile badge visibility",
         )
     }
 }

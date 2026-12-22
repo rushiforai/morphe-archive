@@ -6,10 +6,10 @@
  */
 package app.morphe.patches.pinterest.ads
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.isAppClass
@@ -39,7 +39,7 @@ internal class BlurCell(val pin: Method, val draw: Method, val touch: Method, va
  * its click to the cell. Throws when the build has none, or when a branch lands on the first
  * instruction of one of those methods, where the hooks go in front.
  */
-internal fun BytecodePatchContext.blurCells(): List<BlurCell> {
+internal fun blurCells(): List<BlurCell> {
     val cells = mutableListOf<BlurCell>()
     classDefForEach { owner ->
         if (owner.type.startsWith("Lapp/hushpinterest/") || !AccessFlags.PUBLIC.isSet(owner.accessFlags) ||
@@ -85,7 +85,7 @@ private fun ClassDef.own(name: String, vararg parameters: String, returns: (Meth
  * skips the rest: the draw was done blurred, or the touch or click went to showing the pin. Asking
  * again adds no second hook.
  */
-internal fun BytecodePatchContext.installBlurCells(cells: List<BlurCell>) {
+internal fun installBlurCells(cells: List<BlurCell>) {
     writeStub(BLURRED_PINS, "pinOf", 2, buildString {
         cells.forEachIndexed { at, cell ->
             appendLine("instance-of v0, p0, ${cell.pin.definingClass}")
@@ -134,8 +134,8 @@ internal fun BytecodePatchContext.installBlurCells(cells: List<BlurCell>) {
     }
 }
 
-private fun BytecodePatchContext.hookFirst(target: Method, label: String, smali: String) {
+private fun hookFirst(target: Method, label: String, smali: String) {
     val method = mutable(target)
     if (method.calls().any { it.definingClass == BLURRED_PINS }) return
-    method.addInstructionsWithLabels(0, smali.trimIndent(), ExternalLabel(label, method.getInstruction(0)))
+    method.addInstructions(0, smali.trimIndent(), ExternalLabel(label, method.getInstruction(0)))
 }

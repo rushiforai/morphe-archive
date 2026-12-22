@@ -61,4 +61,22 @@ class GmsCoreManifestHelpersTest {
         assertNull(gmsC2dmReplacement("com.google.android.gms"))
         assertNull(gmsC2dmReplacement("org.microg.gms"))
     }
+
+    @Test
+    fun `location manager action follows vendors that namespace GmsService actions`() {
+        val google = "com.google.android.location.internal.GoogleLocationManagerService.START"
+
+        assertEquals(
+            google to "app.revanced.android.location.internal.GoogleLocationManagerService.START",
+            gmsLocationManagerActionReplacement("app.revanced.android.gms"),
+        )
+        assertEquals(
+            google to "app.morphe.android.location.internal.GoogleLocationManagerService.START",
+            gmsLocationManagerActionReplacement("app.morphe.android.gms"),
+        )
+        // Official MicroG and stock GMS declare the Google literal, so rewriting would
+        // break the very binding it is meant to repair.
+        assertNull(gmsLocationManagerActionReplacement("org.microg.gms"))
+        assertNull(gmsLocationManagerActionReplacement("com.google.android.gms"))
+    }
 }

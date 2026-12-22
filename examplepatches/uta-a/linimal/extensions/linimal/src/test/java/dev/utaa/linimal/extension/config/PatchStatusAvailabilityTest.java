@@ -47,6 +47,43 @@ public final class PatchStatusAvailabilityTest {
     }
 
     @Test
+    public void fontPremiumPromotionRequiresBannerDialogAndCmsPatches() {
+        String feature = LinimalFeature.FONT_PREMIUM_PROMOTION.getFeatureId();
+        String[] patches = {"linimal.patch.font-premium-promotion", "linimal.patch.font-premium-dialog",
+                "linimal.patch.font-premium-cms"};
+        assertTrue(featureAvailability(feature, patches, -1, false).isAvailable(feature));
+        for (int index = 0; index < patches.length; index++) {
+            assertFalse(patches[index], featureAvailability(feature, patches, index, false).isAvailable(feature));
+            assertFalse(patches[index], featureAvailability(feature, patches, index, true).isAvailable(feature));
+        }
+        String[] extra = {patches[0], patches[1], patches[2], "linimal.patch.font-settings-entry"};
+        assertFalse(featureAvailability(feature, extra, -1, false).isAvailable(feature));
+    }
+
+    @Test
+    public void fontSettingsEntryAndCustomFontHaveIndependentRequirements() {
+        String entry = LinimalFeature.FONT_SETTINGS_ENTRY.getFeatureId();
+        String font = LinimalFeature.CUSTOM_FONT.getFeatureId();
+        String[] entryPatches = {"linimal.patch.font-settings-entry"};
+        String[] fontPatches = {
+                "linimal.patch.custom-font-provider-certificate",
+                "linimal.patch.custom-font-theme",
+                "linimal.patch.custom-font-file"
+        };
+        FeatureAvailability entryOnly = featureAvailability(entry, entryPatches, -1, false);
+        assertTrue(entryOnly.isAvailable(entry));
+        assertFalse(entryOnly.isAvailable(font));
+        assertFalse(featureAvailability(entry, entryPatches, 0, true).isAvailable(entry));
+
+        FeatureAvailability fontOnly = featureAvailability(font, fontPatches, -1, false);
+        assertTrue(fontOnly.isAvailable(font));
+        assertFalse(fontOnly.isAvailable(entry));
+        for (int index = 0; index < fontPatches.length; index++) {
+            assertFalse(featureAvailability(font, fontPatches, index, false).isAvailable(font));
+        }
+    }
+
+    @Test
     public void unreadSuppressionRequiresTheSessionBoundaryPatch() {
         String featureId = "linimal.read-without-receipt";
         String existing = patch("linimal.patch.read-without-receipt-menu-label-resource",

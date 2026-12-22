@@ -7,7 +7,7 @@
 package app.morphe.patches.pinterest.ads
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
 import app.morphe.patches.pinterest.misc.extension.patchLog
@@ -39,7 +39,7 @@ private const val PATCH = "Filter feed"
  * nothing on the account changes.
  */
 @Suppress("unused")
-val filterFeedPatch = bytecodePatch(
+val filterFeedPatch = patch(
     name = PATCH,
     description = "Lets you take video pins (photos and GIFs stay), pins that mention words you mute and pins from " +
         "people you've blocked out of your home feed, search, related pins and other people's boards, pins you've already saved out of your home feed, search and More " +

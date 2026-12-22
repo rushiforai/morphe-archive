@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-27.
  * Modified by lavinhoque33, 2026-11-26.
  * Modified by lavinhoque33, 2026-11-12
@@ -793,5 +794,12 @@ public class OfflineReplayLogicTest {
         OfflineReplayLogic.WatchTarget plain = new OfflineReplayLogic.WatchTarget("other", "", 0);
         assertSame(plain, OfflineReplayLogic.canonicalTargetOf(plain, id -> id));
         assertNull(OfflineReplayLogic.canonicalTargetOf(null, id -> "x"));
+    }
+
+    @Test public void theRowsOfNoPlaylistAndOfTheMixesAreNotPlaylistDetailPages() {
+        assertTrue(OfflineReplayLogic.isPlaylistDetailBrowse("VLPLabc"));
+        assertFalse(OfflineReplayLogic.isPlaylistDetailBrowse("VL" + OfflineReplay.SONGS));
+        assertFalse(OfflineReplayLogic.isPlaylistDetailBrowse("VL" + OfflineReplay.MIXES));
+        assertEquals(OfflineReplay.MIXES, OfflineReplayLogic.sourceOfBrowseId("VL" + OfflineReplay.MIXES));
     }
 }

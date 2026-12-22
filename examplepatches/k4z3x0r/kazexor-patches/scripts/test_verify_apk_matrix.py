@@ -1,3 +1,5 @@
+from contextlib import redirect_stdout
+import io
 import unittest
 
 from verify_apk_matrix import verify
@@ -20,9 +22,24 @@ class MatrixTest(unittest.TestCase):
         for api in (None, 26, 31):
             with self.assertRaises(ValueError):
                 verify(log, patches, api)
-        self.assertEqual(verify(log, patches, 32)[2], 1)
+        for encoding in ("cp1252", "utf-8"):
+            with self.subTest(encoding=encoding), io.TextIOWrapper(
+                io.BytesIO(), encoding=encoding
+            ) as output, redirect_stdout(output):
+                self.assertEqual(verify(log, patches, 32)[2], 1)
+                output.flush()
+                self.assertEqual(output.encoding, encoding)
+                self.assertEqual(output.buffer.getvalue().decode("utf-8").strip(),
+                                 "Cảnh báo: bộ split Zalo yêu cầu API 32. "
+                                 "Chưa kiểm chứng bản phổ thông API 26.")
         with self.assertRaises(ValueError):
             verify(log + "\nERROR: unrelated", patches, 35)
+
+    def test_saved_apk_without_compatible_patches(self):
+        log = self.log.replace("test.app v1.0", "com.locket.Locket v2.6.2").replace(
+            "INFO: Applied: A", "INFO: Skipping A: incompatible with com.locket.Locket 2.6.2")
+        with self.assertRaisesRegex(ValueError, "com[.]locket[.]Locket 2[.]6[.]2: .*áp dụng 0"):
+            verify(log, self.patches)
 
     def test_rejects_drift(self):
         for log in (self.log.replace("v1.0", "v2.0"), self.log.replace("Applied: A", "Applied: B"),

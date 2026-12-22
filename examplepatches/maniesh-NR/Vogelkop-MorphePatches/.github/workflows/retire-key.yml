@@ -1,0 +1,20 @@
+name: Retire exposed signing asset
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/retire-key.yml]
+permissions:
+  contents: write
+jobs:
+  retire:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove only the approved legacy asset by ID
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          path="repos/$GITHUB_REPOSITORY/releases"
+          test "$(gh api "$path/tags/sandbox-storage" --jq '.assets[] | select(.name=="morphe-signing.key") | .id')" = "726218600"
+          gh api -X DELETE "$path/assets/726218600"
+          test "$(gh api "$path/tags/sandbox-storage" --jq '[.assets[] | select(.name=="morphe-signing.key")] | length')" = 0

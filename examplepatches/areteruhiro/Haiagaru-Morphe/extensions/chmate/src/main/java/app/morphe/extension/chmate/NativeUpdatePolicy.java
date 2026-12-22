@@ -133,8 +133,10 @@ public final class NativeUpdatePolicy {
     }
 
     public static long timeoutNanos(String method, String url) {
-        if ("GET".equals(method) && SiteBoardGateway.usesExtendedBakusaiTimeout(url))
-            return TimeUnit.MILLISECONDS.toNanos(SiteBoardGateway.BAKUSAI_READ_TIMEOUT_MS);
+        if ("GET".equals(method)) {
+            int bakusaiTimeout = SiteBoardGateway.configuredBakusaiReadTimeout(url);
+            if (bakusaiTimeout > 0) return TimeUnit.MILLISECONDS.toNanos(bakusaiTimeout);
+        }
         int seconds = Haiagaru.update191TimeoutSeconds();
         if (seconds == 0 || !isThreadResource(method, url)) return 0;
         return TimeUnit.SECONDS.toNanos(seconds);

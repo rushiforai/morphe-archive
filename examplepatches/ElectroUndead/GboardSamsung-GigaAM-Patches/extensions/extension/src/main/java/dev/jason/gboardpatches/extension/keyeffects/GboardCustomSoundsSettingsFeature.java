@@ -64,6 +64,8 @@ public final class GboardCustomSoundsSettingsFeature
 
         boolean enabled = GboardKeyEffectsSettings.isCustomSoundEnabled(ctx);
         int volume = GboardKeyEffectsSettings.getCustomSoundVolume(ctx);
+        boolean deleteHoldSound = GboardKeyEffectsSettings.isDeleteHoldSoundEnabled(ctx);
+        boolean deleteHoldHaptic = GboardKeyEffectsSettings.isDeleteHoldHapticEnabled(ctx);
         List<String> packs = GboardKeySoundsEngine.listInstalledPacks(ctx);
         String activePack = GboardKeyEffectsSettings.getActiveSoundPack(ctx);
         String activeLabel = (activePack.isEmpty() || !packs.contains(activePack))
@@ -157,6 +159,26 @@ public final class GboardCustomSoundsSettingsFeature
                     }));
         }
 
+        GboardPatchesSettingsContract.ToggleRow deleteSoundRow = new GboardPatchesSettingsContract.ToggleRow(
+                text(ctx, R.string.gboard_patches_custom_sounds_delete_hold_sound_title),
+                text(ctx, R.string.gboard_patches_custom_sounds_delete_hold_sound_summary),
+                true,
+                deleteHoldSound,
+                value -> {
+                    GboardKeyEffectsSettings.writeDeleteHoldSoundEnabled(ctx, value);
+                    GboardPatchesSettingsContract.refresh(host);
+                });
+
+        GboardPatchesSettingsContract.ToggleRow deleteHapticRow = new GboardPatchesSettingsContract.ToggleRow(
+                text(ctx, R.string.gboard_patches_custom_sounds_delete_hold_haptic_title),
+                text(ctx, R.string.gboard_patches_custom_sounds_delete_hold_haptic_summary),
+                true,
+                deleteHoldHaptic,
+                value -> {
+                    GboardKeyEffectsSettings.writeDeleteHoldHapticEnabled(ctx, value);
+                    GboardPatchesSettingsContract.refresh(host);
+                });
+
         return new GboardPatchesSettingsContract.Screen(
                 text(ctx, R.string.gboard_patches_custom_sounds_title),
                 text(ctx, R.string.gboard_patches_header_badge),
@@ -169,7 +191,10 @@ public final class GboardCustomSoundsSettingsFeature
                                 Arrays.asList(enableRow, packRow, volumeRow)),
                         new GboardPatchesSettingsContract.Section(
                                 text(ctx, R.string.gboard_patches_custom_sounds_import_title),
-                                importRows)));
+                                importRows),
+                        new GboardPatchesSettingsContract.Section(
+                                text(ctx, R.string.gboard_patches_custom_sounds_delete_hold_section),
+                                Arrays.asList(deleteSoundRow, deleteHapticRow))));
     }
 
     private static String text(Context context, int resId) {

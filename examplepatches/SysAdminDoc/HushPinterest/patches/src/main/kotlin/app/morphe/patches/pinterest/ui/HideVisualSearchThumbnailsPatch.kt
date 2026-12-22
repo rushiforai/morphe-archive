@@ -7,9 +7,9 @@
 package app.morphe.patches.pinterest.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
 import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
@@ -48,7 +48,7 @@ private fun isStatic(instruction: Instruction) =
  * draw the stack when there are three or more. Those reads are what this finds, in the two methods
  * that do all of that.
  */
-internal fun BytecodePatchContext.visualSearchCropReads(): List<CropRead> {
+internal fun visualSearchCropReads(): List<CropRead> {
     val stacks = mutableListOf<String>()
     classDefForEach { owner -> if (owner.superclass == IMAGE_STACK) stacks += owner.type }
     val stack = stacks.one("$PATCH: the lens button's stack")
@@ -87,7 +87,7 @@ internal fun BytecodePatchContext.visualSearchCropReads(): List<CropRead> {
 }
 
 @Suppress("unused")
-val hideVisualSearchThumbnailsPatch = bytecodePatch(
+val hideVisualSearchThumbnailsPatch = patch(
     name = PATCH,
     description = "Keeps a pin's lens button plain, without the little stack of cropped pictures Pinterest puts on it. " +
         "Starts off. Turn it on in HushPinterest settings > Interface.",

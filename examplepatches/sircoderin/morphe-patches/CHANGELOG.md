@@ -1,3 +1,9 @@
+## [1.3.11](https://github.com/sircoderin/morphe-patches/compare/v1.3.10...v1.3.11) (2026-12-21)
+
+### 🚀 Updated App Support
+
+* **kvaesitso,spotify:** support Kvaesitso 1.42.2, Spotify 9.2.10.3040 ([d1067ff](https://github.com/sircoderin/morphe-patches/commit/d1067ffbe4b8e5d184b66f901a2849b6c4d1a808))
+
 ## [1.3.10](https://github.com/sircoderin/morphe-patches/compare/v1.3.9...v1.3.10) (2026-12-17)
 
 ### 🚀 Updated App Support

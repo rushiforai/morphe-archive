@@ -27,7 +27,7 @@ class InboxQueryTextFixturesTest {
             fun type(name: String) = byType.getValue(name)
             // InboxQueryText.MATCHER takes the row model's only MusNotice field by its type.
             val rows = classes.filter { row -> row.methods.any { it.name == "itemUniqueId" } && row.methods.any {
-                it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == "${BEAN}MusNotice;" } }
+                it.name == "<init>" && it.parameterTypes.firstOrNull() == "${BEAN}MusNotice;" } }
             assertEquals(1, rows.size)
             assertEquals(1, rows.single().fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "${BEAN}MusNotice;" })
             assertEquals("${BEAN}BaseNotice;", type("${BEAN}MusNotice;").superclass)

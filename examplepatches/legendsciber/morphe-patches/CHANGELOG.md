@@ -1,3 +1,15 @@
+## [1.61.1](https://github.com/legendsciber/morphe-patches/compare/v1.61.0...v1.61.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **subwaysurf:** update patches for 3.73.0 ([78619cd](https://github.com/legendsciber/morphe-patches/commit/78619cd68bf5bc1a87230df4a8387f706a74ae1e))
+
+## [1.61.0](https://github.com/legendsciber/morphe-patches/compare/v1.60.0...v1.61.0) (2026-12-21)
+
+### ✨ New Features
+
+* **stickwarlegacy:** add Free IAP patch ([d1456a9](https://github.com/legendsciber/morphe-patches/commit/d1456a952acf5efa211f3b145db22c552375c3a0))
+
 ## [1.60.0](https://github.com/legendsciber/morphe-patches/compare/v1.59.1...v1.60.0) (2026-12-20)
 
 ### ✨ New Features

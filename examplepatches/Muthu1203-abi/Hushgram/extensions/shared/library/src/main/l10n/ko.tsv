@@ -2800,6 +2800,8 @@ Ask for VP9 instead of AV1	AV1 대신 VP9 요청
 Tells Instagram your phone has no AV1 decoder, which takes a restart. A public post or reel is saved from Instagram's website when that copy is VP9 where the app has AV1, or sharper or smoother, up to 1440p at 60 fps. Stories can still be AV1, and Convert to keep the full size turns those into H.264.	휴대폰에 AV1 디코더가 없다고 Instagram에 알리며, 다시 시작해야 적용됩니다. 공개 게시물이나 릴스는 앱에는 AV1만 있는데 Instagram 웹사이트에 VP9가 있거나, 웹사이트 사본이 더 선명하거나 더 부드러우면 최대 1440p 60fps로 웹사이트에서 저장됩니다. 스토리는 여전히 AV1일 수 있으며, 원본 크기를 유지하도록 변환을 켜면 H.264로 바뀝니다.
 # context: Summary of Show the skip arrows under Double tap to skip on feed videos in Feed settings (#562)
 Two arrows flash on the side you double tapped, with the seconds skipped under them.	두 번 탭한 쪽에 화살표 두 개가 잠깐 나타나고, 그 아래에 건너뛴 초가 표시됩니다.
+Hold and slide to seek	길게 눌러 밀어서 탐색
+Hold the video playing in a feed, then slide left to go back or right to go ahead, and let go to play from there. Hold for 2x doesn't speed up feed videos while it's on.	피드에서 재생 중인 동영상을 길게 누른 채 왼쪽으로 밀면 뒤로, 오른쪽으로 밀면 앞으로 이동하고, 손을 떼면 그 지점부터 재생됩니다. 이 옵션이 켜져 있으면 길게 눌러 2배속은 피드 동영상에 적용되지 않습니다.
 # context: Feed settings: choice under Seek bar shape that gives the seek bar on feed videos a shape of its own (#567)
 Feed seek bar shape	피드 탐색 막대 모양
 # context: Choice in Feed seek bar shape: feed videos follow the shape picked in Seek bar shape (#567)

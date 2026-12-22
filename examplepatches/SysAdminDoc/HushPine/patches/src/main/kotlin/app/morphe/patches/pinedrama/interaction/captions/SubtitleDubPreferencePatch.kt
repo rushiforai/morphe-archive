@@ -7,6 +7,7 @@ package app.morphe.patches.pinedrama.interaction.captions
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.pinedrama.misc.extension.sharedExtensionPatch
 import app.morphe.patches.pinedrama.misc.settings.SettingsStatusLoadFingerprint
@@ -151,8 +152,8 @@ internal fun audioReturnSite(method: Method): AudioReturnSite {
 }
 
 /**
- * Settles which track the caption overlay asks for, from the translation state it's handed. 48.2.4
- * added a twin of the same shape for direct messages (`LX/0Yao;`), which is handed a message, not
+ * Settles which track the caption overlay asks for, from the translation state it's handed. 48.3.3
+ * added a twin of the same shape for direct messages (`LX/0XIc;`), which is handed a message, not
  * a video, so the feed's is the one that casts what it's handed to a video.
  */
 internal object OverlayTargetFingerprint : Fingerprint(
@@ -415,7 +416,13 @@ internal fun captionSwitchWriters(assem: Iterable<Method>, setting: MethodRefere
     val toggle = assem.firstOrNull { method ->
         method.returnType == "V" && method.takes("Z") && method.implementation?.instructions?.any {
             it.opcode == Opcode.INVOKE_STATIC && it.getReference<MethodReference>()?.let { reference ->
-                reference.definingClass == setting.definingClass && reference.name == setting.name
+                reference.definingClass == setting.definingClass &&
+                    (reference.name == setting.name || (reference.returnType == "Z" && reference.takes(AWEME_TYPE)))
+            } == true
+        } == true && method.implementation?.instructions?.any {
+            it.opcode == Opcode.INVOKE_INTERFACE && it.getReference<MethodReference>()?.let { reference ->
+                reference.definingClass == CAPTION_KEVA_INTERFACE &&
+                    reference.returnType == "V" && reference.takes("Z")
             } == true
         } == true
     } ?: throw PatchException("$PATCH: the caption overlay no longer has a switch.")

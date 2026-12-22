@@ -1,5 +1,8 @@
 package app.morphe.extension.nicovideo;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Rect;
@@ -13,9 +16,12 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
 import java.lang.reflect.Method;
 import java.util.WeakHashMap;
 
@@ -42,6 +48,24 @@ import java.util.WeakHashMap;
  * - The mode watcher (v6) is kept: it Toasts every display-mode change
  *   for ~40s after the player opens, to observe what the real button
  *   does.
+ *
+ * v10: finger-following scale preview (YouTube-style). While a vertical
+ * swipe drag is in progress on the player, the whole NicoVideoPlayerView
+ * (video TextureView + comment/control overlays, one FrameLayout) scales
+ * with the finger: up-swipe grows it toward 1.10x (previewing
+ * fullscreen), down-swipe shrinks it toward 0.90x. On release/cancel the
+ * scale animates back to 1.0; the orientation action itself is unchanged
+ * (still fired on release past the existing threshold). The preview only
+ * engages in the same mode/direction combinations the release action
+ * would fire in, and never during a hold-for-2x.
+ *
+ * v11: mini-player exclusion. The in-app small-window state is a
+ * scale/translate transform of the player container and the
+ * display-mode enum stays PORTRAIT, so neither the mode check nor
+ * the old layout-rect size gate (getGlobalVisibleRect ignores
+ * transforms) excluded it, and swipes/holds fired in the mini
+ * player. Gestures now require fragment.Y() (is-mini-player) to be
+ * false and the player's effective on-screen size to be main-sized.
  */
 public final class SwipeFullscreen {
 
@@ -163,6 +187,7 @@ public final class SwipeFullscreen {
                 ObservingCallback existing = OBSERVERS.get(window);
                 if (existing != null) {
                     // One observer per window; patches just enable features.
+                    resetPreviewImmediately(existing.gesture);
                     existing.fragmentRef = new WeakReference<Object>(fragment);
                     existing.swipeEnabled |= swipe;
                     existing.holdEnabled |= hold;
@@ -200,33 +225,77 @@ public final class SwipeFullscreen {
         boolean holdActive;
         float savedSpeed;
         Runnable pendingHold;
+        // Scale-preview state (v10).
+        WeakReference<View> playerViewRef;
+        boolean previewActive;
+        boolean previewRejected;
+        int previewSign; // +1 = scale up (swipe up), -1 = scale down.
+        View previewView; // Strong ref only while previewing/animating back.
+        float savedPivotX;
+        float savedPivotY;
+        float savedTranslationZ;
+        ValueAnimator scaleAnimator;
+        View.OnAttachStateChangeListener detachListener;
+        final List<ViewGroup> clipParents = new ArrayList<ViewGroup>();
+        final List<Boolean> clipChildrenSaved = new ArrayList<Boolean>();
+        final List<Boolean> clipToPaddingSaved = new ArrayList<Boolean>();
     }
 
     private static final long HOLD_DELAY_MS = 450;
     private static final float HOLD_SPEED = 2.0f;
+
+    // Scale preview tuning (v10).
+    private static final float PREVIEW_MAX_DELTA = 0.10f; // 1.10x / 0.90x.
+    private static final float PREVIEW_LOCK_DP = 32f;
+    private static final float PREVIEW_FULL_DP = 120f;
+    private static final long PREVIEW_RESET_MS = 180;
 
     private static void onObservedEvent(ObservingCallback callback, GestureState state,
                                         Object fragment, View rootView,
                                         MotionEvent event, Context context) {
         try {
             switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
+                case MotionEvent.ACTION_DOWN: {
+                    resetPreviewImmediately(state);
                     state.downX = event.getRawX();
                     state.downY = event.getRawY();
                     state.lastX = event.getRawX();
                     state.lastY = event.getRawY();
                     state.tracking = true;
                     state.handled = false;
-                    state.downInsidePlayer = isInsidePlayer(rootView, event);
+                    state.previewRejected = false;
+                    // In-app mini-player (small window) state: the
+                    // display-mode enum has no mini-player value (it
+                    // stays PORTRAIT), so mode checks alone cannot
+                    // exclude it. Ask the fragment directly and also
+                    // require the player's effective on-screen size
+                    // (findMainPlayerView) to be main-player sized.
+                    View player = isMiniPlayer(fragment)
+                            ? null : findMainPlayerView(rootView);
+                    state.playerViewRef = player != null
+                            ? new WeakReference<View>(player) : null;
+                    state.downInsidePlayer = player != null
+                            && isInsideView(player, event);
                     if (callback.holdEnabled && state.downInsidePlayer) {
                         scheduleHoldActivation(callback, state, context);
                     }
                     break;
+                }
                 case MotionEvent.ACTION_MOVE:
                     state.lastX = event.getRawX();
                     state.lastY = event.getRawY();
+                    if (callback.swipeEnabled) {
+                        updateScalePreview(state, fragment, event, context);
+                    }
+                    break;
+                case MotionEvent.ACTION_POINTER_DOWN:
+                    // Second finger: abandon the preview (animate back)
+                    // and do not re-engage for the rest of this gesture.
+                    state.previewRejected = true;
+                    endPreviewAnimated(state);
                     break;
                 case MotionEvent.ACTION_UP: {
+                    endPreviewAnimated(state);
                     cancelPendingHold(state);
                     if (state.holdActive) {
                         restoreSpeed(callback, state, context);
@@ -239,7 +308,8 @@ public final class SwipeFullscreen {
                         break;
                     }
                     state.tracking = false;
-                    if (!state.downInsidePlayer || fragment == null) {
+                    if (!state.downInsidePlayer || fragment == null
+                            || isMiniPlayer(fragment)) {
                         break;
                     }
                     float dx = event.getRawX() - state.downX;
@@ -268,6 +338,9 @@ public final class SwipeFullscreen {
                                 @Override
                                 public void run() {
                                     try {
+                                        if (isMiniPlayer(frag)) {
+                                            return;
+                                        }
                                         Object mode = currentMode(frag);
                                         boolean landscape = isLandscapeMode(mode)
                                                 || isPortraitFullscreenMode(mode);
@@ -288,6 +361,7 @@ public final class SwipeFullscreen {
                     break;
                 }
                 case MotionEvent.ACTION_CANCEL:
+                    endPreviewAnimated(state);
                     cancelPendingHold(state);
                     if (state.holdActive) {
                         restoreSpeed(callback, state, context);
@@ -313,7 +387,7 @@ public final class SwipeFullscreen {
             public void run() {
                 state.pendingHold = null;
                 try {
-                    if (!state.tracking || state.holdActive) {
+                    if (!state.tracking || state.holdActive || state.previewActive) {
                         return;
                     }
                     float moved = (float) Math.hypot(
@@ -323,7 +397,7 @@ public final class SwipeFullscreen {
                         return; // It became a drag/swipe, not a hold.
                     }
                     Object fragment = callback.fragmentRef.get();
-                    if (fragment == null) {
+                    if (fragment == null || isMiniPlayer(fragment)) {
                         return;
                     }
                     float current = getSpeed(fragment);
@@ -405,26 +479,324 @@ public final class SwipeFullscreen {
      * In landscape fullscreen the player fills the screen, so the exit
      * swipe still passes this gate.
      */
-    private static boolean isInsidePlayer(View rootView, MotionEvent event) {
+    private static View findMainPlayerView(View rootView) {
         if (rootView == null) {
-            return false;
+            return null;
         }
         View player = findByClassName(rootView, PLAYER_VIEW_CLASS);
         if (player == null) {
-            return false;
+            return null;
         }
-        Rect rect = new Rect();
-        if (!player.getGlobalVisibleRect(rect)) {
-            return false;
+        // The in-app mini-player is implemented by scaling/translating
+        // the player container, not by resizing the player view, and
+        // getGlobalVisibleRect() does not account for view transforms.
+        // Measuring the layout rect therefore reported a full-width
+        // player even in the small-window state. Use the effective
+        // on-screen rect (location + cumulative scale) instead.
+        Rect rect = effectiveScreenRect(player);
+        if (rect == null) {
+            return null;
         }
         android.util.DisplayMetrics metrics =
                 rootView.getResources().getDisplayMetrics();
         float minHeight = 150f * metrics.density;
         if (rect.width() < metrics.widthPixels * 0.85f
                 || rect.height() < minHeight) {
-            return false; // Shrunk / miniplayer state.
+            return null; // Shrunk / miniplayer state.
         }
-        return rect.contains((int) event.getRawX(), (int) event.getRawY());
+        return player;
+    }
+
+    private static boolean isInsideView(View view, MotionEvent event) {
+        Rect rect = effectiveScreenRect(view);
+        return rect != null
+                && rect.contains((int) event.getRawX(), (int) event.getRawY());
+    }
+
+    /**
+     * The view's on-screen bounds including ancestor scale/translation
+     * (the mini-player transform), or null if not laid out.
+     * getLocationOnScreen() already maps the origin through ancestor
+     * transforms; the size is the layout size times the cumulative
+     * scale up the parent chain.
+     */
+    private static Rect effectiveScreenRect(View view) {
+        if (view.getWidth() == 0 || view.getHeight() == 0) {
+            return null;
+        }
+        int[] location = new int[2];
+        view.getLocationOnScreen(location);
+        float scaleX = 1f;
+        float scaleY = 1f;
+        View current = view;
+        while (current != null) {
+            scaleX *= current.getScaleX();
+            scaleY *= current.getScaleY();
+            android.view.ViewParent parent = current.getParent();
+            current = parent instanceof View ? (View) parent : null;
+        }
+        int width = Math.round(view.getWidth() * scaleX);
+        int height = Math.round(view.getHeight() * scaleY);
+        if (width <= 0 || height <= 0) {
+            return null;
+        }
+        return new Rect(location[0], location[1],
+                location[0] + width, location[1] + height);
+    }
+
+    /**
+     * True while the player is in the in-app mini-player (small
+     * window) state. VideoPlayerFragment.Y() delegates to the
+     * mini-player transform manager's is-mini-player state; the
+     * display-mode enum has no mini-player value (it stays PORTRAIT),
+     * so this is the only direct signal. Name and semantics verified
+     * identical in 9.20.0, 9.21.0 and 9.22.x. The effective-size gate
+     * in findMainPlayerView is the fallback if this ever breaks.
+     */
+    private static boolean isMiniPlayer(Object fragment) {
+        if (fragment == null) {
+            return false;
+        }
+        try {
+            Method y = fragment.getClass().getMethod("Y");
+            return Boolean.TRUE.equals(y.invoke(fragment));
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Scale preview (v10): the player view follows the finger.
+    // ------------------------------------------------------------------
+
+    /**
+     * Called on every MOVE. Locks onto a vertical swipe once it is
+     * clearly vertical (past PREVIEW_LOCK_DP, which is beyond the
+     * hold-for-2x movement slop, so the two never fight), checks the
+     * mode allows the corresponding release action, then maps finger
+     * travel to scale, clamped at +/- PREVIEW_MAX_DELTA.
+     */
+    private static void updateScalePreview(GestureState state, Object fragment,
+                                           MotionEvent event, Context context) {
+        if (!state.tracking || !state.downInsidePlayer || state.holdActive) {
+            return;
+        }
+        float density = context.getResources().getDisplayMetrics().density;
+        float lockDistance = PREVIEW_LOCK_DP * density;
+        float dx = event.getRawX() - state.downX;
+        float dy = event.getRawY() - state.downY; // Positive = downward.
+
+        if (state.previewActive) {
+            float travel = state.previewSign > 0 ? -dy : dy;
+            if (travel < -lockDistance) {
+                // Finger crossed back past the start into the opposite
+                // swipe: drop this preview and re-evaluate below, so a
+                // reversed gesture can preview the other direction.
+                resetPreviewImmediately(state);
+                state.previewRejected = false;
+            } else {
+                applyPreviewScale(state, travel, density);
+                return;
+            }
+        }
+        if (state.previewRejected) {
+            return;
+        }
+        if (Math.abs(dx) >= lockDistance && Math.abs(dx) > Math.abs(dy)) {
+            state.previewRejected = true; // Horizontal drag (seek etc.).
+            return;
+        }
+        if (Math.abs(dy) < lockDistance
+                || Math.abs(dy) < 1.5f * Math.abs(dx)) {
+            return; // Not locked yet.
+        }
+        boolean swipeUp = dy < 0;
+        if (fragment == null || !previewAllowed(fragment, swipeUp)) {
+            state.previewRejected = true;
+            return;
+        }
+        if (!startPreview(state, swipeUp ? 1 : -1, density)) {
+            state.previewRejected = true;
+            return;
+        }
+        applyPreviewScale(state, Math.abs(dy), density);
+    }
+
+    /** Same mode/direction gate the release action uses. */
+    private static boolean previewAllowed(Object fragment, boolean swipeUp) {
+        try {
+            if (isMiniPlayer(fragment)) {
+                return false;
+            }
+            Object mode = currentMode(fragment);
+            if (swipeUp) {
+                return !isLandscapeMode(mode);
+            }
+            return isLandscapeMode(mode) || isPortraitFullscreenMode(mode);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean startPreview(final GestureState state, int sign,
+                                        float density) {
+        View view = state.playerViewRef != null ? state.playerViewRef.get() : null;
+        if (view == null || !view.isAttachedToWindow()
+                || view.getWidth() == 0 || view.getHeight() == 0) {
+            return false;
+        }
+        resetPreviewImmediately(state); // Clear any leftover animation.
+        state.previewView = view;
+        state.previewSign = sign;
+        state.savedPivotX = view.getPivotX();
+        state.savedPivotY = view.getPivotY();
+        state.savedTranslationZ = view.getTranslationZ();
+        view.setPivotX(view.getWidth() / 2f);
+        view.setPivotY(view.getHeight() / 2f);
+        // Draw above siblings below the player while scaled up.
+        view.setTranslationZ(state.savedTranslationZ + 8f * density);
+        disableClippingAncestors(state, view);
+        state.detachListener = new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                resetPreviewImmediately(state);
+            }
+        };
+        view.addOnAttachStateChangeListener(state.detachListener);
+        state.previewActive = true;
+        return true;
+    }
+
+    private static void applyPreviewScale(GestureState state, float travel,
+                                          float density) {
+        View view = state.previewView;
+        if (view == null) {
+            return;
+        }
+        float progress = travel / (PREVIEW_FULL_DP * density);
+        if (progress < 0f) {
+            progress = 0f;
+        } else if (progress > 1f) {
+            progress = 1f;
+        }
+        float scale = 1f + state.previewSign * PREVIEW_MAX_DELTA * progress;
+        view.setScaleX(scale);
+        view.setScaleY(scale);
+    }
+
+    /** Animate the scale back to 1.0 (release / cancel / 2nd finger). */
+    private static void endPreviewAnimated(final GestureState state) {
+        if (!state.previewActive) {
+            return;
+        }
+        state.previewActive = false;
+        final View view = state.previewView;
+        if (view == null || !view.isAttachedToWindow()) {
+            resetPreviewImmediately(state);
+            return;
+        }
+        float from = view.getScaleX();
+        if (from == 1f) {
+            finishPreviewCleanup(state);
+            return;
+        }
+        ValueAnimator animator = ValueAnimator.ofFloat(from, 1f);
+        animator.setDuration(PREVIEW_RESET_MS);
+        animator.setInterpolator(new DecelerateInterpolator());
+        animator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(ValueAnimator animation) {
+                float scale = (Float) animation.getAnimatedValue();
+                view.setScaleX(scale);
+                view.setScaleY(scale);
+            }
+        });
+        animator.addListener(new AnimatorListenerAdapter() {
+            private boolean done = false;
+
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (!done) {
+                    done = true;
+                    finishPreviewCleanup(state);
+                }
+            }
+
+            @Override
+            public void onAnimationCancel(Animator animation) {
+                if (!done) {
+                    done = true;
+                    finishPreviewCleanup(state);
+                }
+            }
+        });
+        state.scaleAnimator = animator;
+        animator.start();
+    }
+
+    /** Snap everything back now (new gesture, detach, focus loss...). */
+    private static void resetPreviewImmediately(GestureState state) {
+        if (state.scaleAnimator != null) {
+            state.scaleAnimator.removeAllListeners();
+            state.scaleAnimator.removeAllUpdateListeners();
+            state.scaleAnimator.cancel();
+            state.scaleAnimator = null;
+        }
+        state.previewActive = false;
+        finishPreviewCleanup(state);
+    }
+
+    private static void finishPreviewCleanup(GestureState state) {
+        View view = state.previewView;
+        state.previewView = null;
+        state.scaleAnimator = null;
+        if (view != null) {
+            if (state.detachListener != null) {
+                view.removeOnAttachStateChangeListener(state.detachListener);
+            }
+            view.setScaleX(1f);
+            view.setScaleY(1f);
+            view.setPivotX(state.savedPivotX);
+            view.setPivotY(state.savedPivotY);
+            view.setTranslationZ(state.savedTranslationZ);
+        }
+        state.detachListener = null;
+        restoreClippingAncestors(state);
+    }
+
+    /**
+     * A 1.10x scale overflows the player's layout bounds; parents with
+     * clipChildren/clipToPadding would cut it off. Disable clipping up
+     * the ancestor chain for the duration and restore it afterwards.
+     */
+    private static void disableClippingAncestors(GestureState state, View view) {
+        android.view.ViewParent parent = view.getParent();
+        while (parent instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) parent;
+            if (group.getClipChildren() || group.getClipToPadding()) {
+                state.clipParents.add(group);
+                state.clipChildrenSaved.add(group.getClipChildren());
+                state.clipToPaddingSaved.add(group.getClipToPadding());
+                group.setClipChildren(false);
+                group.setClipToPadding(false);
+            }
+            parent = group.getParent();
+        }
+    }
+
+    private static void restoreClippingAncestors(GestureState state) {
+        for (int i = 0; i < state.clipParents.size(); i++) {
+            ViewGroup group = state.clipParents.get(i);
+            group.setClipChildren(state.clipChildrenSaved.get(i));
+            group.setClipToPadding(state.clipToPaddingSaved.get(i));
+        }
+        state.clipParents.clear();
+        state.clipChildrenSaved.clear();
+        state.clipToPaddingSaved.clear();
     }
 
     private static View findByClassName(View view, String className) {
@@ -622,6 +994,9 @@ public final class SwipeFullscreen {
 
         @Override
         public void onWindowFocusChanged(boolean hasFocus) {
+            if (!hasFocus) {
+                resetPreviewImmediately(gesture);
+            }
             delegate.onWindowFocusChanged(hasFocus);
         }
 

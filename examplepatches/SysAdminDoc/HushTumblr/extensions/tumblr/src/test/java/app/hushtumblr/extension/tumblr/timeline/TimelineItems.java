@@ -25,8 +25,10 @@ import com.tumblr.rumblr.model.post.blocks.VideoBlock;
 import com.tumblr.rumblr.response.CommunityHubResponseJsonAdapter;
 import com.tumblr.rumblr.response.SearchResultsResponseJsonAdapter;
 import com.tumblr.rumblr.response.WrappedTimelineResponseJsonAdapter;
+import com.tumblr.rumblr.response.timeline.BlogSearchResponseJsonAdapter;
 import com.tumblr.rumblr.response.timeline.LikesResponseJsonAdapter;
 import com.tumblr.rumblr.response.timeline.PostsResponseJsonAdapter;
+import com.tumblr.rumblr.response.timeline.TimelineResponseJsonAdapter;
 
 import android.os.Bundle;
 
@@ -159,6 +161,20 @@ public final class TimelineItems {
     /** What the filter makes of [page] while Tumblr parses a page of a blog's posts. */
     public static List<?> onABlog(List<?> page) {
         return PostsResponseJsonAdapter.fromJson(() -> TimelineFilter.filter(page));
+    }
+
+    /** What the filter makes of [page] while Tumblr parses a page of a blog's Comments tab. */
+    public static List<?> onBlogComments(List<?> page) {
+        return TimelineResponseJsonAdapter.fromJson(() -> TimelineFilter.filter(page));
+    }
+
+    /**
+     * What the filter makes of [page] while Tumblr parses a blog tag/text search page
+     * ({@code BlogSearchResponse}), whose subclass constructor runs {@link TimelineFilter#filterKept}
+     * before handing the filtered list to {@code TimelineResponse.<init>}'s {@link TimelineFilter#filter}.
+     */
+    public static List<?> inBlogSearch(List<?> page) {
+        return BlogSearchResponseJsonAdapter.fromJson(() -> TimelineFilter.filter(TimelineFilter.filterKept(page)));
     }
 
     /** What the filter makes of [page] while Tumblr parses a page of likes. */
@@ -423,6 +439,11 @@ public final class TimelineItems {
         return aDashboardScreenLoses(yourReblogOf(Collections.singletonList(new TextBlock("first")), new TextBlock("mine")));
     }
 
+    /** PausedHooksTest's probe for Hide your own posts. */
+    public static boolean aPageLosesYourOwnOriginalPost() {
+        return aDashboardScreenLoses(yourPostWith(new TextBlock("my original post")));
+    }
+
     /** PausedHooksTest's probe for Hide liked posts. */
     public static boolean aPageLosesItsLikedPost() {
         return aDashboardScreenLoses(likedPostWith(new TextBlock("liked already")));
@@ -493,8 +514,8 @@ public final class TimelineItems {
     }
 
     /** A post Tumblr's model would carry, as the post bridge patches make it. */
-    static class Post extends Item implements HushPost, HushPaidPost, HushFilteredPost, HushLikedPost, HushReblogSource,
-            HushCommunityPost {
+    static class Post extends Item implements HushPost, HushPostState, HushPaidPost, HushFilteredPost, HushLikedPost,
+            HushReblogSource, HushCommunityPost {
         private final List<?> content;
         private final List<?> trail;
         private final List<?> tags;
@@ -515,6 +536,8 @@ public final class TimelineItems {
         @Override public List<?> hushTags() { return tags; }
         @Override public String hushSummary() { return summary; }
         @Override public String hushRebloggedFrom() { return rebloggedFrom; }
+        @Override public Object hushState() { return null; }
+        @Override public Object hushReplyPreview() { return null; }
         @Override public String hushHeaderIcon() { return null; }
         @Override public boolean hushFollowed() { return false; }
         @Override public boolean hushCanEdit() { return false; }
@@ -535,7 +558,7 @@ public final class TimelineItems {
         }
     }
 
-    private static class Item implements Timelineable {
+    static class Item implements Timelineable {
         private final TimelineObjectType type;
 
         Item(TimelineObjectType type) {

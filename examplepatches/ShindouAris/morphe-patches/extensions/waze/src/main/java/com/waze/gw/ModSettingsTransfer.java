@@ -76,6 +76,8 @@ final class ModSettingsTransfer {
             while (keys.hasNext()) {
                 if (staged.size() >= MAX_ENTRIES) throw new IllegalArgumentException("Too many keys");
                 String key = keys.next();
+                // V1 files from older builds may include app grants. Preserve local consent.
+                if (isGrant(key)) continue;
                 if (!isExportableKey(key)) throw new IllegalArgumentException("Invalid key: " + key);
                 staged.put(key, decode(values.getJSONObject(key)));
             }
@@ -168,7 +170,12 @@ final class ModSettingsTransfer {
         }
     }
 
+    private static boolean isGrant(String key) {
+        return "api_grants".equals(key) || "api_background_grants".equals(key);
+    }
+
     private static boolean isExportableKey(String key) {
+        if (isGrant(key)) return false;
         if (key == null || key.length() == 0 || key.length() > 128
                 || !key.matches("[A-Za-z0-9_.-]+")) return false;
         return !key.startsWith("pending_")

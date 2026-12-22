@@ -29,7 +29,7 @@ jobs:
       # prek is the only uv user here, so there's no uv cache to save (the post-step would fail).
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { python-version: "${{ steps.python.outputs.version }}", enable-cache: false }
-      - uses: j178/prek-action@ffc18817213fd6a7359ef0c4a8f3bcbc1590bee2 # v3.1.2
+      - uses: j178/prek-action@a823005f58e444f53aa44082571ac2cc45c38a87 # v3.1.3
         with: { extra-args: "--all-files --hook-stage manual" }
       - name: Check legacy and Morphe Manager feeds
         run: bash scripts/release/tests/release-feeds.sh
@@ -37,8 +37,7 @@ jobs:
   morphe:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # packages: read lets GITHUB_TOKEN resolve Morphe's plugin and patcher from GitHub Packages.
-    permissions: { contents: read, packages: read }
+    permissions: { contents: read }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -49,9 +48,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - run: ./gradlew check :patches:buildAndroid
         working-directory: ecosystems/morphe
-        env:
-          ORG_GRADLE_PROJECT_githubPackagesUsername: ${{ github.actor }}
-          ORG_GRADLE_PROJECT_githubPackagesPassword: ${{ github.token }}
   reseam:
     runs-on: ubuntu-latest
     timeout-minutes: 30

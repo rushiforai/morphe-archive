@@ -65,14 +65,6 @@ public enum ResourceType {
 
     public final String type;
 
-    public static ResourceType fromValue(String value) {
-        ResourceType type = VALUE_MAP.get(value);
-        if (type == null) {
-            throw new IllegalArgumentException("Unknown resource type: " + value);
-        }
-        return type;
-    }
-
     ResourceType(String type) {
         this.type = type;
     }

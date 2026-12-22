@@ -22,6 +22,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -258,8 +259,14 @@ public final class ProgressBar {
     /** Counted each time a hand-over the registry had no scrubber for runs again once a scrubber has loaded. */
     static final String HAND_OVER_AGAIN = "Reel bar handed over again after a scrubber's load";
 
-    /** How long a hand-over with no scrubber waits for one to load. The S22 saw 3 to 210 ms. */
-    static final long MISSED_HAND_OVER_MS = 1000;
+    /**
+     * How long a hand-over with no scrubber waits for one to load. The S22 saw 3 to 210 ms on warm
+     * hand-overs, and 1,184 to 1,338 ms on a cold Reels tab visit (#575, #715).
+     */
+    static final long MISSED_HAND_OVER_MS = 2500;
+
+    /** Counted each time the scrubber skips Facebook's cold-start first-reel defer (#575, #715). */
+    static final String FIRST_REEL_SHOWN = "First reel bar shown without waiting for playback";
 
     /** Counted each time the registry stops short of a hand-over because the reel's player isn't made yet. */
     static final String REGISTRY_NO_PLAYER = "Reel bar hand-over stopped by Facebook's registry for a reel with no player yet";
@@ -570,6 +577,11 @@ public final class ProgressBar {
         @Nullable
         Object swapBarInfo(Object scrubber, @Nullable Object info);
 
+        @Nullable
+        default String uploadVideoId(Object model) {
+            return null;
+        }
+
         void handOver(Object registry, Object context, Object session, Object reel, Object host, Object surface,
                       Object origin, @Nullable Integer key, int index);
 
@@ -585,6 +597,15 @@ public final class ProgressBar {
     /** The registry call running now, from {@link #asksHandOver} until it hides, finds no scrubber or ends. */
     @Nullable
     private static Runnable currentAsk;
+
+    /** The unit requested by the registry. Only consulted on its missing-ID branch. */
+    @Nullable private static WeakReference<Object> requestedReel;
+
+    /** A load retry clears the bar info for the duration of the call. Keep its ID with its own label. */
+    @Nullable private static Pick retryingLoad;
+
+    /** The main-thread retry is valid only until that scrubber or its time label is reused. */
+    private static final Map<Object, Pick> queuedLoads = new IdentityHashMap<>();
 
     /** The hand-over {@link #registryNoPlayer} runs again, and how many times it has. */
     @Nullable
@@ -666,8 +687,11 @@ public final class ProgressBar {
     static void forgetHandOversForTests() {
         handOvers.clear();
         scrubbers.clear();
+        queuedLoads.clear();
         handingOver = null;
         askingRegistry.clear();
+        requestedReel = null;
+        retryingLoad = null;
         lastPicks.clear();
         lastBarInfo = null;
         barLengthMs = 0;
@@ -680,6 +704,17 @@ public final class ProgressBar {
     }
 
     private ProgressBar() {
+    }
+
+    /** While dragging, let the scrubber update the preview and send only its final player seek.
+     * Repeated seeks can leave the loading timer waiting for playback after it already resumed. */
+    public static boolean seekOnRelease(boolean live) {
+        try {
+            return !live && Utils.settingsReady() && !HushfacebookPause.isPaused() && Settings.KEEP_PROGRESS_BAR.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "seek while dragging", failure);
+            return false;
+        }
     }
 
     /**
@@ -949,6 +984,7 @@ public final class ProgressBar {
         try {
             currentAsk = null;
             askingRegistry = new WeakReference<>(registry);
+            requestedReel = reel == null ? null : new WeakReference<>(reel);
             if (handingHeld) return;
             if (!askingAgain) {
                 noPlayerAsk = null;
@@ -1019,6 +1055,12 @@ public final class ProgressBar {
         }
     }
 
+    /** Filled by the patch with the attachment fallback Facebook uses to find the player of an upload. */
+    @Nullable
+    public static String uploadVideoId(Object model) {
+        return null;
+    }
+
     /** The hook where the registry's hand-over stops short for a reel with no id, right before it returns. */
     public static void registryNoId() {
         try {
@@ -1026,6 +1068,25 @@ public final class ProgressBar {
             if (!Utils.settingsReady() || !Settings.KEEP_PROGRESS_BAR.get()) return;
             HookStatus.bound(FAMILY, "reel registry");
             HookStatus.counted(FAMILY, REGISTRY_NO_ID);
+            View label = handingOver == null ? null : handingOver.get();
+            HandOver over = label == null ? null : handOvers.get(label);
+            Object model = requestedReel == null ? null : requestedReel.get();
+            if (over != null && model != null && currentAsk != null) {
+                String held = over.held;
+                if (held == null && retryingLoad != null && retryingLoad.label.get() == label) held = retryingLoad.shown;
+                if (held != null && !held.isEmpty()) {
+                    HandOverAgain forced = handOverAgainForTests;
+                    String media = forced == null ? uploadVideoId(model) : forced.uploadVideoId(model);
+                    if (held.equals(media)) {
+                        handOvers.remove(label);
+                        handingOver = null;
+                        showBarAgain(over);
+                        Logger.printDebug(() -> "Reel bar: the upload's attachment matches the loaded video");
+                        return;
+                    }
+                    Logger.printDebug(() -> "Reel bar: the attachment " + reelName(media) + " is not the loaded video");
+                }
+            }
             Logger.printDebug(() -> "Reel bar: Facebook's registry stopped short, the reel on screen has no id");
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "reel registry", failure);
@@ -1073,8 +1134,11 @@ public final class ProgressBar {
      * info is taken away for the call, which handles having none and builds it again. If the
      * hand-over stopped short or went to another scrubber, the info goes back.
      */
-    private static void runHandOverAgain(Object scrubber, Runnable again) {
+    private static void runHandOverAgain(Object scrubber, Runnable again, Pick load) {
         try {
+            if (queuedLoads.get(scrubber) != load) return;
+            queuedLoads.remove(scrubber);
+            if (load.label.get() == null) return;
             if (!Utils.settingsReady() || !Settings.KEEP_PROGRESS_BAR.get()) return;
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, "reel hand-over again");
@@ -1083,8 +1147,10 @@ public final class ProgressBar {
                     + Integer.toHexString(System.identityHashCode(scrubber)));
             Object info = barInfoSwapped(scrubber, null);
             try {
+                if (info != null) retryingLoad = load;
                 again.run();
             } finally {
+                retryingLoad = null;
                 Object built = barInfoSwapped(scrubber, info);
                 if (built != null) barInfoSwapped(scrubber, built);
             }
@@ -1155,7 +1221,7 @@ public final class ProgressBar {
             // Facebook's registry saw the reel on screen and picked this scrubber for it (#738).
             ReelBarFollow.taken(label);
             lastPicks.put(askingRegistry.get(), new Pick(label, bar, shown));
-            if (shown != null && shown.equals(held)) {
+            if (shown != null && !shown.isEmpty() && shown.equals(held)) {
                 HandOver over = handOvers.remove(label);
                 if (over != null && showBarAgain(over)) {
                     Logger.printDebug(() -> "Reel bar: " + reelName(shown) + " is back on screen, the bar shows again");
@@ -1200,6 +1266,20 @@ public final class ProgressBar {
                 + what + " with no time label, so no bar can show it");
     }
 
+    /** Unmounting the first Search reel's scrubber can leave no player to rebuild it on return. */
+    public static boolean suppressForWindow(boolean hidden, @Nullable Object session) {
+        if (!hidden) return false;
+        try {
+            if (barKept() && PictureInPicture.keepsScrubber(session)) {
+                HookStatus.counted(FAMILY, "Reel bar kept behind the floating window");
+                return false;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "floating window bar", failure);
+        }
+        return true;
+    }
+
     /** Whether Keep the progress bar is on, once settings can be read. */
     private static boolean barKept() {
         return Utils.settingsReady() && Settings.KEEP_PROGRESS_BAR.get();
@@ -1235,7 +1315,7 @@ public final class ProgressBar {
      */
     public static void mounts(@Nullable ViewGroup label, @Nullable Object scrubber) {
         try {
-            takesReel(scrubber);
+            takesReel(label, scrubber);
             if (label == null) {
                 noLabel(scrubber, "took a reel");
                 return;
@@ -1267,7 +1347,7 @@ public final class ProgressBar {
      */
     public static void loads(@Nullable ViewGroup label, @Nullable Object scrubber, @Nullable String reel) {
         try {
-            takesReel(scrubber);
+            takesReel(label, scrubber);
             if (label == null) {
                 noLabel(scrubber, "loaded " + reelName(reel));
                 return;
@@ -1288,7 +1368,11 @@ public final class ProgressBar {
                     + " loaded " + reelName(reel) + (back ? ", so its bar shows again" : ""));
             Runnable again = missedHandOver;
             missedHandOver = null;
-            if (again != null && scrubber != null) Utils.runOnMainThread(() -> runHandOverAgain(scrubber, again));
+            if (again != null && scrubber != null) {
+                Pick load = new Pick(label, null, reel);
+                queuedLoads.put(scrubber, load);
+                Utils.runOnMainThread(() -> runHandOverAgain(scrubber, again, load));
+            }
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "scrubber load", failure);
         }
@@ -1513,7 +1597,11 @@ public final class ProgressBar {
         if (releasedBar != null && releasedBar.bar.get() == bar) releasedBar = null;
     }
 
-    private static void takesReel(@Nullable Object scrubber) {
+    private static void takesReel(@Nullable ViewGroup label, @Nullable Object scrubber) {
+        queuedLoads.remove(scrubber);
+        if (label != null && !queuedLoads.isEmpty()) {
+            queuedLoads.values().removeIf(load -> load.label.get() == label);
+        }
         if (releasedBar != null && releasedBar.scrubber.get() == scrubber) releasedBar = null;
     }
 
@@ -1776,6 +1864,7 @@ public final class ProgressBar {
     public static void leftOnLastReel() {
         try {
             currentAsk = null;
+            requestedReel = null;
             WeakReference<View> current = handingOver;
             handingOver = null;
             View label = current == null ? null : current.get();
@@ -2306,6 +2395,19 @@ public final class ProgressBar {
     }
 
     /**
+     * Whether the Reels scrubber's render treats this reel as the cold-start first reel whose bar
+     * Facebook defers until playback transitions (#575, #715). Facebook initializes the scrubber
+     * hidden when {@code ReelsViewStatePosition == 0} and playback is still uninitialized or
+     * attempting to play, waiting for an event bus subscription that can miss on a cold start
+     * (leaving no bar) or delay the bar past {@link #MISSED_HAND_OVER_MS}. While Keep the progress
+     * bar is on, returning false renders the scrubber right away.
+     */
+    public static boolean deferFirstReelBar(boolean isFirst) {
+        if (!isFirst) return false;
+        return !keeps("first reel scrubber", FIRST_REEL_SHOWN);
+    }
+
+    /**
      * Called by the same helper with the video data it found on another player, before handing it
      * to the scrubber. Remembered by identity, without holding it, so {@link #scrubberKey} can tell
      * a bar drawn on it from one drawn on the viewer's own.
@@ -2449,9 +2551,23 @@ public final class ProgressBar {
      * selector goes on as for a new look and parks it in the hide's place. False keeps the skip.
      */
     public static boolean replacesParkedLook(@Nullable Integer look, @Nullable Integer parked) {
-        if (look == null || parked == null) return false;
-        if (look == FADED || look == INVISIBLE || (parked != FADED && parked != INVISIBLE)) return false;
-        return keeps("reel bar parked hide", PARKED_HIDE_REPLACED);
+        if (!visibleOverHide(look, parked)) return false;
+        try {
+            return Utils.settingsReady() && Settings.KEEP_PROGRESS_BAR.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "reel bar parked hide", failure);
+            return false;
+        }
+    }
+
+    /** The selector can still refuse the look after the skip. Count only a successful swap of a look it would skip. */
+    public static void parkedLookWritten(@Nullable Integer current, @Nullable Integer look, @Nullable Integer parked) {
+        // Match the selector's if-eq on the boxed looks.
+        if (current == look && visibleOverHide(look, parked)) keeps("reel bar parked hide", PARKED_HIDE_REPLACED);
+    }
+
+    private static boolean visibleOverHide(@Nullable Integer look, @Nullable Integer parked) {
+        return look != null && parked != null && look != FADED && look != INVISIBLE && (parked == FADED || parked == INVISIBLE);
     }
 
     /** Whether the reel's time label stays up: the bar is kept and the time switch is on. */

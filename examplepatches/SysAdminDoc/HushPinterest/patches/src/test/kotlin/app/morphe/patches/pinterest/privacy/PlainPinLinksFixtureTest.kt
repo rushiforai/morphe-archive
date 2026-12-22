@@ -11,7 +11,8 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.misc.extension.PatchLogCapture
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
@@ -52,8 +53,8 @@ class PlainPinLinksFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val classes = read(build)
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
-            val found = context.findPinInvite()
-            val share = context.findDirectShare()
+            val found = context.asCurrent { findPinInvite() }
+            val share = context.asCurrent { findDirectShare() }
             val original = found.logger.implementation!!
             val shareOriginal = share.method.implementation!!
             // Pinterest's app start opens a try block. The hook goes in front of it, outside that block.
@@ -183,8 +184,8 @@ class PlainPinLinksFixtureTest {
         val build = Fixtures.declaredBuilds().first()
         val clean = read(build)
         val cleanContext = PatchContexts.of(ExtensionDex.classes() + clean)
-        val found = cleanContext.findPinInvite()
-        val share = cleanContext.findDirectShare()
+        val found = cleanContext.asCurrent { findPinInvite() }
+        val share = cleanContext.asCurrent { findDirectShare() }
         val classes = host(clean, found, share)
         val context = PatchContexts.of(ExtensionDex.classes() + classes)
         val owners = listOf(found.logger.definingClass, share.method.definingClass).distinct()
@@ -202,8 +203,8 @@ class PlainPinLinksFixtureTest {
         // The finders themselves refuse the same build.
         val fresh = PatchContexts.of(ExtensionDex.classes() + classes)
         val refused = try {
-            fresh.findPinInvite()
-            fresh.findDirectShare()
+            fresh.asCurrent { findPinInvite() }
+            fresh.asCurrent { findDirectShare() }
             null
         } catch (expected: PatchException) {
             expected
@@ -213,19 +214,19 @@ class PlainPinLinksFixtureTest {
     }
 
     /** The logger's class but for the methods whose outgoing link calls Strip link tracking rewrites. */
-    private fun snapshot(context: BytecodePatchContext, type: String): Map<String, List<String>> =
+    private fun snapshot(context: TestPatchContext, type: String): Map<String, List<String>> =
         context.mutableClassDefBy(type).methods.filter { method ->
             references(method).none { it in OUTGOING_LINK_CALLS.keys || it in OUTGOING_LINK_CALLS.values }
         }
             .associate { it.signature() to render(it.implementation?.instructions?.toList().orEmpty()) }
 
-    private fun assertFlag(context: BytecodePatchContext, name: String, expected: Int) {
+    private fun assertFlag(context: TestPatchContext, name: String, expected: Int) {
         val first = context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.implementation!!.instructions.first()
         assertEquals(Opcode.CONST_4, first.opcode)
         assertEquals(name, expected, (first as NarrowLiteralInstruction).narrowLiteral)
     }
 
-    private fun mutableMethod(context: BytecodePatchContext, method: Method) =
+    private fun mutableMethod(context: TestPatchContext, method: Method) =
         context.mutableClassDefBy(method.definingClass).methods.single { it.signature() == method.signature() }
 
     private companion object {

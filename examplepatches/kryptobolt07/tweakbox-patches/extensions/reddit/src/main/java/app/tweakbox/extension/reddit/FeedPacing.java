@@ -20,9 +20,18 @@ import java.util.concurrent.TimeUnit;
 final class FeedPacing {
     static final int MORE_PAGES = 6;
     static final long BUDGET_MS = 10_000;
-    private static final Map<String, String> RESUME = new LinkedHashMap<String, String>(16, 0.75f, true) {
-        @Override protected boolean removeEldestEntry(Map.Entry<String, String> eldest) { return size() > 32; }
+    /** A stopped scan is only worth carrying on for a moment: later, newer rows may match. */
+    static final long RESUME_MS = 120_000;
+    private static final Map<String, Stop> RESUME = new LinkedHashMap<String, Stop>(16, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Stop> eldest) { return size() > 32; }
     };
+
+    private static final class Stop {
+        final String cursor;
+        final long at = System.nanoTime();
+
+        Stop(String cursor) { this.cursor = cursor; }
+    }
 
     /** The scan stopped with nothing to show; Reddit's Try again carries on from where it stopped. */
     static final class Paused extends IOException {
@@ -37,16 +46,22 @@ final class FeedPacing {
     private FeedPacing() {}
 
     /** Where a retried request should carry on, or null to read the cursor it asks for. */
-    static String resume(String op, JSONObject variables) {
-        String key = key(op, variables);
+    static String resume(String key) {
         if (key == null) return null;
+        Stop stop;
         synchronized (RESUME) {
-            return RESUME.remove(key);
+            stop = RESUME.remove(key);
         }
+        return stop == null || System.nanoTime() - stop.at > TimeUnit.MILLISECONDS.toNanos(RESUME_MS) ? null : stop.cursor;
     }
 
-    /** Reads past pages that show nothing; throws when the budget ends with nothing to show yet. */
-    static void fill(String op, JSONObject variables, JSONObject data, Pages pages) throws IOException {
+    /**
+     * Reads past pages that show nothing; throws when the budget ends with nothing to show yet.
+     *
+     * @param key from {@link #key} for the request as Reddit sent it, before any resume changed its cursor
+     */
+    static void fill(String op, String key, JSONObject data, Pages pages) throws IOException {
+        if (!emptyWithMore(op, data)) return;
         long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(BUDGET_MS);
         int read = 0;
         Exception failed = null;
@@ -62,11 +77,11 @@ final class FeedPacing {
             if (unavailable instanceof InterruptedException) Thread.currentThread().interrupt();
             failed = unavailable;
         }
-        if ((read == 0 && failed == null) || !emptyWithMore(op, data)) return;
-        String key = key(op, variables);
+        // A page that could not be read is not the end of the list either: an empty one would say so.
+        if (!emptyWithMore(op, data)) return;
         if (key != null) {
             synchronized (RESUME) {
-                RESUME.put(key, endCursor(op, data));
+                RESUME.put(key, new Stop(endCursor(op, data)));
             }
         }
         throw new Paused(failed);
@@ -115,9 +130,18 @@ final class FeedPacing {
         return node != null && !ActivityRows.banner(node) && !ActivityRows.isSortEdge(node);
     }
 
-    private static String key(String op, JSONObject variables) {
+    /**
+     * Names one request with the sort and filters it is read for, or null for other requests. A scan only skipped
+     * rows its own filters left out, so another choice must start from the top.
+     */
+    static String key(String op, JSONObject variables) {
         if (variables == null || !ActivityRecovery.feed(op)) return null;
         String name = ActivityRecovery.name(op, variables);
-        return name == null ? null : op + "/" + name.toLowerCase(Locale.ROOT) + "/" + variables.optString("after", "");
+        if (name == null) return null;
+        ActivityFilters.State state = ActivityFilters.forFeed(name, ActivityRecovery.FEED.equals(op),
+                ProfileRecovery.COMMENTS.equals(op));
+        return op + "/" + name.toLowerCase(Locale.ROOT) + "/" + variables.optString("after", "") + "/"
+                + variables.optString("sort") + variables.optString("time") + variables.optString("range") + "/"
+                + (state == null ? "" : state.signature());
     }
 }

@@ -6,7 +6,6 @@
 package app.morphe.patches.tumblr.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
@@ -29,9 +28,9 @@ import app.morphe.patches.tumblr.misc.extension.requireStatusMethod
 import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
 import app.morphe.patches.tumblr.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.tumblr.misc.settings.settingsPatch
+import app.morphe.util.branchTarget
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -88,7 +87,7 @@ val tapToPlayFeedVideosPatch = bytecodePatch(
         "full screen. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface.",
     default = true,
 ) {
-    category("Interface")
+    category("Media")
     dependsOn(settingsPatch, tumblrExtensionPatch)
     compatibleWith(*AppCompatibilities.tumblr())
 
@@ -99,7 +98,7 @@ val tapToPlayFeedVideosPatch = bytecodePatch(
         val overlay = mutableClassDefBy(plan.overlay)
         overlay.interfaces.add(HUSH_FEED_VIDEO)
         overlay.methods.addAll(plan.bridges)
-        plan.tap.addInstructionsWithLabels(
+        plan.tap.addInstructions(
             0,
             """
                 invoke-static { v${plan.self} }, $FEED_VIDEO_TAP_HOOK
@@ -292,7 +291,7 @@ internal fun BytecodePatchContext.resolveFeedVideoTap(): FeedVideoTapPlan {
     """)
 
     val tap = mutableOf(original)
-    requireShape(PATCH, (tap.implementation!!.instructions[1] as BuilderOffsetInstruction).target.location.index == 3,
+    requireShape(PATCH, tap.branchTarget(1) == 3,
         "the video overlay's tap handler jumps somewhere new")
     return FeedVideoTapPlan(type, tap, tap.parameterRegisterNumber(0), tap.parameterRegisterNumber(1), 3, opener,
         listOf(playInPlace, pausePlayback))

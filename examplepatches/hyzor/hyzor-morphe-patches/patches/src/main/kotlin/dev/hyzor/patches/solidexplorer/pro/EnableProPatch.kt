@@ -3,7 +3,7 @@
  * https://github.com/hoo-dles/morphe-patches
  *
  * Ported from the Solid Explorer 3.6.1 "Enable Pro" patch in hoo-dles/morphe-patches
- * (GPLv3), re-resolved for 3.6.4, unchanged in 3.6.5 and re-resolved for 3.7.0b.
+ * (GPLv3), re-resolved for 3.6.4, unchanged in 3.6.5 and re-resolved for 3.7.0b/3.7.2b.
  *
  * The `isPro()` licence-state condition is adapted from the "Unlock Pro" patch in
  * BholeyKaBhakt/android-patches-xtra (GPLv3).
@@ -29,8 +29,8 @@ import dev.hyzor.patches.solidexplorer.shared.Constants.SOLID_EXPLORER
 
 /**
  * Solid Explorer keeps the free/paid decision in `LicenseDetails`, an immutable record holding
- * a `LicenseState` plus the trial dates and a revoked reason (named `lc4` in the default
- * package in 3.7.0b; its `toString()` still prints `LicenseDetails(…)`).
+ * a `LicenseState` plus the trial dates and a revoked reason (named `ff4` in the default
+ * package in 3.7.2b, `lc4` in 3.7.0b; its `toString()` still prints `LicenseDetails(…)`).
  *
  * ### Why the constructor
  *
@@ -40,10 +40,11 @@ import dev.hyzor.patches.solidexplorer.shared.Constants.SOLID_EXPLORER
  *    `LicenseState.getPRO().contains(LicensingManager.currentLicenseDetails.state)`, and
  *    `getPRO()` is `{SUBSCRIBER, PREMIUM_PRO}`. The Pro gates (folder encryption, storage
  *    analyser, backup sync, icon sets) are all built on it.
- *  - `LicenseDetails.isPro()` (`lc4.b()` in 3.7.0b) is the same predicate.
+ *  - `LicenseDetails.isPro()` (`ff4.b()` in 3.7.2b, `lc4.b()` in 3.7.0b) is the same
+ *    predicate.
  *  - The ads and the paywalls read `state == UNLICENSED` and the `LEGACY_PREMIUM` check
- *    directly off the record's field (`lc4.a()` in 3.7.0b is `isPro() || state ==
- *    LEGACY_PREMIUM`), so the field itself has to be rewritten, not a getter.
+ *    directly off the record's field (`ff4.a()` in 3.7.2b, `lc4.a()` in 3.7.0b is `isPro()
+ *    || state == LEGACY_PREMIUM`), so the field itself has to be rewritten, not a getter.
  *
  * The record is created in exactly one place — `LicenseDetails.<init>` — from the backend
  * response, from the on-disk cache and from the Play Billing reconciliation alike. Rewriting
@@ -70,10 +71,10 @@ import dev.hyzor.patches.solidexplorer.shared.Constants.SOLID_EXPLORER
  *
  *  - the `LicenseState` field of `LicenseDetails` (single-letter), taken from the
  *    constructor's own `iput-object`;
- *  - the `isPro()` method name (`b` in 3.7.0b), taken from
+ *  - the `isPro()` method name (`b` in 3.7.0b/3.7.2b), taken from
  *    [LicenseDetailsIsProFingerprint], which pins it structurally (the `ordinal()` call
  *    against 5 and 6) rather than by letter;
- *  - the `PREMIUM_PRO` constant's field name (`A` in 3.7.0b), taken from `LicenseState`'s
+ *  - the `PREMIUM_PRO` constant's field name (`A` in 3.7.0b/3.7.2b), taken from `LicenseState`'s
  *    own `<clinit>`: the first `sput-object` of a `LicenseState` field after the
  *    `"PREMIUM_PRO"` string that constructs it. The patch fails with an actionable message
  *    if any of the three cannot be derived uniquely.
@@ -97,7 +98,7 @@ import dev.hyzor.patches.solidexplorer.shared.Constants.SOLID_EXPLORER
  * reports its pre-init plugin types, and the account screen's licensing switch stays
  * invisible.
  *
- * In 3.7.0b R8 inlined `isApplicable()` away — the call sites read the flag field directly —
+ * In 3.7.0b/3.7.2b R8 inlined `isApplicable()` away — the call sites read the flag field directly —
  * so there is no method left to force. The equivalent single write is to preset the flag
  * itself: the patch derives its field name from the sole `sput-boolean` in
  * `LicensingManager.initialize(...)` ([LicensingManagerInitializeFingerprint]) and sets it

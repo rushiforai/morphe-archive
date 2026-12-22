@@ -586,6 +586,14 @@ public final class SaveDownloads {
     }
 
     /**
+     * Save to Downloads for kept view-once or timed media (#120): copies even while the protected-chat
+     * Save to Downloads switch is off, gated on {@link Settings#KEEP_TIMED_MEDIA} (or that switch).
+     */
+    static String saveKeptByHand(File file, String name, String document) {
+        return save(file, name, document, false, false, true, null);
+    }
+
+    /**
      * @param name       the name the copy shows in Downloads
      * @param document   the downloader's name for the document, which no other document has
      * @param restricted whether its chat doesn't allow saving, so the second switch has to stay on too
@@ -620,9 +628,12 @@ public final class SaveDownloads {
         }
     }
 
-    /** @param kind null for Save to Downloads, which only its own switch decides */
+    /** @param kind null for Save to Downloads: MESSAGE_MENU_SAVE_PROTECTED, or KEEP_TIMED_MEDIA when [timed] is set */
     private static boolean wanted(boolean restricted, boolean secret, boolean timed, Kind kind) {
-        if (kind == null) return Utils.settingsReady() && Settings.MESSAGE_MENU_SAVE_PROTECTED.get();
+        if (kind == null) {
+            return Utils.settingsReady()
+                    && (Settings.MESSAGE_MENU_SAVE_PROTECTED.get() || timed && Settings.KEEP_TIMED_MEDIA.get());
+        }
         return Utils.settingsReady() && Settings.SAVE_DOWNLOADS.get() && on(kind)
                 && (!restricted || Settings.SAVE_RESTRICTED_DOWNLOADS.get())
                 && (!secret || Settings.SAVE_SECRET_CHATS.get())

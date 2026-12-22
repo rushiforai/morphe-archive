@@ -12,6 +12,7 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
@@ -73,6 +74,8 @@ public class BoardSheetTest {
         final FrameLayout box;
         final LinearLayout sheet;
         final RecyclerView list;
+        /** Pinterest's search box, in the fragment's view beside the box. */
+        final EditText search;
 
         Views(Activity activity) {
             root = new FrameLayout(activity);
@@ -86,6 +89,8 @@ public class BoardSheetTest {
             sheet.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
             box.addView(sheet, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, NATURAL));
             root.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            search = new EditText(activity);
+            root.addView(search, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             BoardSheet.sheetIdForTests = sheet.getId();
             layout();
         }
@@ -155,6 +160,7 @@ public class BoardSheetTest {
             assertEquals(HEADER + 500, views.sheet.getHeight());
             assertEquals("the box is the screen, so the sheet sits at its bottom", SCREEN, views.box.getHeight());
 
+            views.search.setText("pa");
             views.list.rangeForTests = 300;
             views.layout();
             assertEquals("a search narrowing the list doesn't shrink it", HEADER + 500, views.asked());
@@ -192,6 +198,7 @@ public class BoardSheetTest {
             assertEquals(HEADER + 450, views.sheet.getHeight());
             assertEquals("laying out again keeps it", HEADER + 450, views.asked());
 
+            views.search.setText("pa");
             views.list.rangeForTests = 300;
             views.layout();
             assertEquals("a search narrowing the list still doesn't shrink it", HEADER + 450, views.asked());
@@ -199,6 +206,40 @@ public class BoardSheetTest {
             views.list.rangeForTests = 700;
             views.layout();
             assertEquals("more rows grow it", HEADER + 700, views.asked());
+        });
+    }
+
+    /**
+     * #67: with Fit your boards, a gap showed between the last board and Create board. The sheet
+     * only grew, so once a row went away (the loading row after the last boards came in) it kept
+     * the taller height and the rows no longer reached Create board, which Pinterest pins to the
+     * bottom of the screen. With the search box empty and every row in view, the rows' real height
+     * wins.
+     */
+    @Test public void fitShrinksToTheRowsWhenOneGoesAwayAndNothingIsSearched() throws Exception {
+        onSheet(views -> {
+            Settings.EXPAND_BOARD_LIST.save(true);
+            BoardSheet.SIZE.save(BoardSheet.FIT);
+            views.list.rangeForTests = 600;
+            UiHooks.boardSheetState(new Fragment(views.root), BoardSheet.COLLAPSED);
+            views.layout();
+            assertEquals("the boards and the loading row", HEADER + 600, views.asked());
+
+            views.list.rangeForTests = 450;
+            views.layout();
+            assertEquals("the loading row went: the rows' real height", HEADER + 450, views.asked());
+            views.layout();
+            assertEquals(HEADER + 450, views.sheet.getHeight());
+
+            views.search.setText("pa");
+            views.list.rangeForTests = 200;
+            views.layout();
+            assertEquals("a search narrowing the list doesn't shrink it", HEADER + 450, views.asked());
+
+            views.search.setText("");
+            views.list.rangeForTests = 450;
+            views.layout();
+            assertEquals("clearing the search shows every board at the same height", HEADER + 450, views.asked());
         });
     }
 
@@ -222,6 +263,7 @@ public class BoardSheetTest {
             views.list.rangeForTests = 500;
             UiHooks.boardSheetState(new Fragment(views.root), BoardSheet.COLLAPSED);
             UiHooks.boardSheetState(new Fragment(views.root), BoardSheet.EXPANDED);
+            views.search.setText("pa");
             views.list.rangeForTests = 300;
             views.layout();
             assertEquals("one fitter, which remembers the tallest", HEADER + 500, views.asked());

@@ -107,7 +107,8 @@ public final class MessageMenu {
             copy = copy && forwardable && photo(message) && downloaded(message) != null;
             quick = quick && forwardable && quickable(chat, message);
             text = text && restricted(message) && !copyable(chat, message).isEmpty();
-            save = (save && (restricted(message) || secretSaving(message) || timedSaving(message)) || keptSaving(message))
+            save = keptSaving(message)
+                    || save && (restricted(message) || secretSaving(message) || timedSaving(message))
                     && (downloaded(message) != null || sealedCopy(message) != null);
             again = again && restricted(message) && (!copyable(chat, message).isEmpty() || media(message));
             offer(icons, items, options, repeat, copy, details, quick, text, save, again, forwardOption());
@@ -405,6 +406,23 @@ public final class MessageMenu {
         return mime == null ? "application/octet-stream" : mime;
     }
 
+    /** Saves one kept view-once or timed message selected in the chat's selection bar (#120). */
+    static void saveKeptFromSelection(Object chat, Object message) {
+        Context context = Utils.getContext();
+        try {
+            Context host = activity(chat);
+            if (host != null) context = host;
+            if (message == null || !keptSaving(message)) {
+                feedback(context, L10n.t(context, "Couldn't save that. Try again."));
+                return;
+            }
+            saveToDownloads(context, chat, message);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.MESSAGE_MENU_REPEAT, "selection timed save", failure);
+            feedback(context, L10n.t(context, "Couldn't save that. Try again."));
+        }
+    }
+
     /**
      * Copies the downloaded files into Downloads/Telegram on the copy worker, then says so: the whole
      * album when the message is part of one (#46), since Telegram hands over only one of its messages.
@@ -427,15 +445,20 @@ public final class MessageMenu {
             documents.add(document);
             names.add(SaveDownloads.displayName(documentName(each), document));
         }
+        final boolean kept = keptSaving(message);
         if (files.isEmpty()) {
-            feedback(context, L10n.t(context, "Couldn't save that. Try again."));
+            feedback(context, kept
+                    ? L10n.t(context, "Open it first to download it")
+                    : L10n.t(context, "Couldn't save that. Try again."));
             return;
         }
         SaveDownloads.work.execute(() -> {
             int saved = 0;
             boolean failed = false;
             for (int i = 0; i < files.size(); i++) {
-                String result = SaveDownloads.saveByHand(files.get(i), names.get(i), documents.get(i));
+                String result = kept
+                        ? SaveDownloads.saveKeptByHand(files.get(i), names.get(i), documents.get(i))
+                        : SaveDownloads.saveByHand(files.get(i), names.get(i), documents.get(i));
                 if (SaveDownloads.SAVED.equals(result)) saved++;
                 else if (!SaveDownloads.ALREADY_SAVED.equals(result)) failed = true;
             }
@@ -631,10 +654,13 @@ public final class MessageMenu {
 
     /**
      * Whether Save to Downloads fits view-once or timed media that Keep view-once and timed media
-     * keeps on this phone (#120): outside secret chats, with no other switch needed.
+     * keeps on this phone (#120): outside secret chats, with no other switch needed, and working
+     * whether or not the Save downloaded files patch is installed.
      */
-    private static boolean keptSaving(Object message) {
-        return KeepTimedMedia.on() && SaveDownloads.timedMedia(message) && !secret(dialog(message));
+    static boolean keptSaving(Object message) {
+        return KeepTimedMedia.on()
+                && (SaveDownloads.timedMedia(message) || KeepTimedMedia.telegram.receivedTimedMedia(message))
+                && !secret(dialog(message));
     }
 
     /** The encrypted file Telegram keeps of view-once or timed media, when that can be saved and is there. */

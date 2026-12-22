@@ -65,7 +65,9 @@ public final class HotstarSettingsDialog {
         if (target == null) {
             return;
         }
-        if (isExtendedSettingsButton(newlyFocused)) {
+        View root = target.getRootView();
+        View focused = root != null ? root.findFocus() : null;
+        if (isExtendedSettingsButton(focused) || isExtendedSettingsButton(newlyFocused)) {
             HotstarSettings.logDebug("[SettingsUI] Allowing focus on Aapam Settings");
             return;
         }

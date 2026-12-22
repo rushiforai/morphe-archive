@@ -448,7 +448,8 @@ private const val SETUP_BLOCK = """
  *   constant the port baked for 640 becomes a read of a derived value of
  *   that height (see ADAPTIVE_COMPUTE_BLOCK), so the game adapts to any
  *   screen from 4:3 up through tall phones with no letterbox bars, while a
- *   20:9 screen gets exactly the port's 640 layout and a 16:9 screen gets
+ *   20:9 screen gets the 560-capped layout (not the port's 640) and a
+ *   16:9 screen gets
  *   exactly the stock layout.
  * - On screens shorter than the stock 512 height, the background draw
  *   crops sky off the top of its texture instead of scaling the whole
@@ -521,6 +522,12 @@ val widescreenPatch = bytecodePatch(
         // Tail first so its getDecorView is a real instruction the head's
         // branches can target through an ExternalLabel.
         GameActivityOnCreateFingerprint.method.apply {
+            val paramRegisters = parameterTypes.sumOf {
+                if (it.toString() == "J" || it.toString() == "D") 2 else 1
+            } + 1
+            if (implementation!!.registerCount - paramRegisters < 3) {
+                throw PatchException("GameActivity.onCreate has insufficient local scratch registers")
+            }
             val superCall = requireFirstIndex {
                 it.opcode == Opcode.INVOKE_SUPER &&
                     it.refString() == "Lorg/andengine/ui/activity/SimpleBaseGameActivity;->onCreate(Landroid/os/Bundle;)V"

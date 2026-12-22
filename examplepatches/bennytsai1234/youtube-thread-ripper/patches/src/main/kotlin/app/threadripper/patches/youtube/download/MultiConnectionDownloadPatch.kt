@@ -1,9 +1,9 @@
 package app.threadripper.patches.youtube.download
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.threadripper.patches.youtube.Constants.COMPATIBILITY_YOUTUBE
 import app.threadripper.patches.youtube.settings.settingsResourcePatch
 import com.android.tools.smali.dexlib2.Opcode
@@ -14,7 +14,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 private const val EXTENSION_CLASS = "Lapp/threadripper/extension/youtube/ThreadRipper;"
 
 @Suppress("unused")
-val multiConnectionDownloadPatch = bytecodePatch(
+val multiConnectionDownloadPatch = patch(
     name = "Multi-connection video download",
     description = "Downloads each video byte range over several concurrent connections, like a download " +
         "manager, to work around per-connection throttling of spoofed video streams. " +
@@ -65,7 +65,7 @@ val multiConnectionDownloadPatch = bytecodePatch(
         }
 
         open.requireLocals(6)
-        open.addInstructionsWithLabels(
+        open.addInstructions(
             0,
             """
                 move-object/from16 v0, p0
@@ -87,7 +87,7 @@ val multiConnectionDownloadPatch = bytecodePatch(
 
         UmpDataSourceReadFingerprint.method.apply {
             requireLocals(4)
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     move-object/from16 v0, p0

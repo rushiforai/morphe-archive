@@ -250,7 +250,7 @@ class ChangePackageNameTest {
             ),
         )
 
-        assertEquals(2, context.routeOwnAuthorities("test", PINTEREST_PACKAGE, setOf(fileProvider, credentialsProvider)))
+        assertEquals(2, context.asCurrent { routeOwnAuthorities("test", PINTEREST_PACKAGE, setOf(fileProvider, credentialsProvider)) })
 
         val routed = context.mutableClassDefBy(sharer).methods.single().instructions()
         assertEquals(9, routed.size)

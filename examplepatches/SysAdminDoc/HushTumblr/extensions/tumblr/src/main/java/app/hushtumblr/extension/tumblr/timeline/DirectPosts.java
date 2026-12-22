@@ -53,12 +53,12 @@ public final class DirectPosts {
     }
 
     /** Whether [item] is a post just asked for, using that ask up. */
-    static boolean answers(Object item) {
+    static boolean answers(TimelineFilter.Reading item) {
         if (!any) return false;
-        TimelineFilter.Model model = TimelineFilter.modelFor(item, FamilyNames.HIDE_REBLOGS);
+        TimelineFilter.Model model = item.model(FamilyNames.HIDE_REBLOGS);
         if (model == null) return false;
         try {
-            Object payload = model.data.invoke(item);
+            Object payload = item.payload(model);
             Object id = payload == null ? null : model.id.invoke(payload);
             synchronized (ASKED) {
                 boolean asked = id instanceof String && ASKED.remove(id);

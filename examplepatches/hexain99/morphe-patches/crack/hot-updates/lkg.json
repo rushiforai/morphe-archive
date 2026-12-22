@@ -1,0 +1,13 @@
+{
+  "appVersion": "2.2.12",
+  "channel": "crack-prod",
+  "minBundleId": "01a27e8f-4813-7000-8000-000000000000",
+  "bundleId": "01a29775-d9df-7f3b-8fd6-160f347ddb0f",
+  "message": "feat(crack): 세계관 위키 탭과 채팅 위키 대화 활용을 추가한다 (#2811 → ota(crack)/2.2.12 동기화) [tc:qa] (#3177)",
+  "shouldForceUpdate": true,
+  "fileUrl": "https://hot-updater.wrtn.ai/01a29775-d9df-7f3b-8fd6-160f347ddb0f/bundle.zip",
+  "fileHash": "eda969d3bacd6f6ff4f1a7e5bb6fe5f33a415856ea3d707d41285417c5645dd6",
+  "manifestFileHash": "01546ead7feb96dc75073644f3bbfc20345b60e42d2bd27475691d9eb76fbe62",
+  "hermesBytecodeVersion": 96,
+  "fetchedAt": "2026-12-21T09:54:29.329Z"
+}

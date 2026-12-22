@@ -4,6 +4,7 @@
  */
 package app.czyeru.extension.tiktok.settings.preference;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
@@ -24,17 +25,30 @@ import android.widget.TextView;
 
 @SuppressWarnings("deprecation")
 public final class SettingsMenuPreference extends Preference {
+    /** Glyphs after the Material Symbols of the same name, drawn as outlines. */
     public enum Icon {
-        FILTER,
-        TABS,
-        LAYOUT,
-        COMMENTS,
-        DOWNLOADS,
-        REGION,
-        BEHAVIOR,
-        LAB,
-        DIAGNOSTICS,
-        SHARE
+        FEED, // dynamic_feed
+        ARTICLE,
+        IOS_SHARE,
+        PALETTE,
+        SHIELD,
+        TUNE,
+        FILTER, // filter_alt
+        TABS, // tab
+        PLAY, // play_circle
+        SWIPE,
+        COMMENTS, // chat_bubble
+        TRANSLATE,
+        BOOKMARKS,
+        SEARCH,
+        DOWNLOADS, // download
+        SHARE,
+        CONTRAST,
+        WEB_ASSET_OFF,
+        NOTIFICATIONS,
+        REGION, // public
+        LAB, // science
+        BUG // bug_report
     }
 
     private static final int ACCESSORY_TAG = 0x4D4D454E;
@@ -52,11 +66,13 @@ public final class SettingsMenuPreference extends Preference {
         this.activeCount = activeCount;
         setTitle(title);
         setSummary(summary);
-        setIcon(new MenuIconDrawable(icon));
+        if (icon != null) setIcon(new MenuIconDrawable(icon));
         setOnPreferenceClickListener(listener);
     }
 
     @Override
+    // The view is built in code; super would inflate the stock layout only to discard it.
+    @SuppressLint("MissingSuperCall")
     protected View onCreateView(ViewGroup parent) {
         Context context = getContext();
         LinearLayout row = new LinearLayout(context);
@@ -279,11 +295,15 @@ public final class SettingsMenuPreference extends Preference {
     private static final class MenuIconDrawable extends Drawable {
         private final Icon icon;
         private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
+        private final Path solid = new Path();
         private final RectF oval = new RectF();
 
         MenuIconDrawable(Icon icon) {
             this.icon = icon;
+            fill.setColor(SettingsUi.textPrimary());
+            fill.setStyle(Paint.Style.FILL);
             line.setColor(SettingsUi.textPrimary());
             line.setStyle(Paint.Style.STROKE);
             line.setStrokeWidth(2f);
@@ -299,8 +319,179 @@ public final class SettingsMenuPreference extends Preference {
             canvas.translate(bounds.centerX() - 12f * scale, bounds.centerY() - 12f * scale);
             canvas.scale(scale, scale);
             path.reset();
+            solid.reset();
 
             switch (icon) {
+                case FEED:
+                    path.addRoundRect(new RectF(9f, 9f, 21f, 21f), 2f, 2f, Path.Direction.CW);
+                    path.moveTo(6f, 18f);
+                    path.lineTo(6f, 6f);
+                    path.lineTo(18f, 6f);
+                    path.moveTo(3f, 15f);
+                    path.lineTo(3f, 3f);
+                    path.lineTo(15f, 3f);
+                    break;
+                case ARTICLE:
+                    path.addRoundRect(new RectF(4f, 4f, 20f, 20f), 2.5f, 2.5f, Path.Direction.CW);
+                    path.moveTo(8f, 9f);
+                    path.lineTo(16f, 9f);
+                    path.moveTo(8f, 12.5f);
+                    path.lineTo(16f, 12.5f);
+                    path.moveTo(8f, 16f);
+                    path.lineTo(13f, 16f);
+                    break;
+                case IOS_SHARE:
+                    path.moveTo(9f, 9f);
+                    path.lineTo(7f, 9f);
+                    path.quadTo(5f, 9f, 5f, 11f);
+                    path.lineTo(5f, 19f);
+                    path.quadTo(5f, 21f, 7f, 21f);
+                    path.lineTo(17f, 21f);
+                    path.quadTo(19f, 21f, 19f, 19f);
+                    path.lineTo(19f, 11f);
+                    path.quadTo(19f, 9f, 17f, 9f);
+                    path.lineTo(15f, 9f);
+                    path.moveTo(12f, 3f);
+                    path.lineTo(12f, 14f);
+                    path.moveTo(8.5f, 6.5f);
+                    path.lineTo(12f, 3f);
+                    path.lineTo(15.5f, 6.5f);
+                    break;
+                case PALETTE:
+                    path.moveTo(12f, 3f);
+                    path.quadTo(3f, 3f, 3f, 12f);
+                    path.quadTo(3f, 21f, 12f, 21f);
+                    path.quadTo(14f, 21f, 14f, 19f);
+                    path.quadTo(14f, 16f, 17f, 16f);
+                    path.lineTo(18f, 16f);
+                    path.quadTo(21f, 16f, 21f, 12f);
+                    path.quadTo(21f, 3f, 12f, 3f);
+                    path.close();
+                    solid.addCircle(7.5f, 11.5f, 1.4f, Path.Direction.CW);
+                    solid.addCircle(10f, 7.5f, 1.4f, Path.Direction.CW);
+                    solid.addCircle(14.5f, 7.5f, 1.4f, Path.Direction.CW);
+                    solid.addCircle(17f, 11.5f, 1.4f, Path.Direction.CW);
+                    break;
+                case SHIELD:
+                    path.moveTo(12f, 3f);
+                    path.lineTo(19f, 6f);
+                    path.lineTo(19f, 11f);
+                    path.quadTo(19f, 17.5f, 12f, 21f);
+                    path.quadTo(5f, 17.5f, 5f, 11f);
+                    path.lineTo(5f, 6f);
+                    path.close();
+                    break;
+                case TUNE:
+                    tuneRow(6f, 15f);
+                    tuneRow(12f, 9f);
+                    tuneRow(18f, 13f);
+                    break;
+                case PLAY:
+                    path.addCircle(12f, 12f, 9f, Path.Direction.CW);
+                    path.moveTo(10f, 8.5f);
+                    path.lineTo(15.5f, 12f);
+                    path.lineTo(10f, 15.5f);
+                    path.close();
+                    break;
+                case SWIPE:
+                    path.moveTo(4f, 5f);
+                    path.lineTo(20f, 5f);
+                    path.moveTo(7f, 2.5f);
+                    path.lineTo(4f, 5f);
+                    path.lineTo(7f, 7.5f);
+                    path.moveTo(17f, 2.5f);
+                    path.lineTo(20f, 5f);
+                    path.lineTo(17f, 7.5f);
+                    path.moveTo(9f, 21f);
+                    path.lineTo(9f, 12f);
+                    path.quadTo(9f, 10.5f, 10.5f, 10.5f);
+                    path.quadTo(12f, 10.5f, 12f, 12f);
+                    path.lineTo(12f, 15.5f);
+                    path.lineTo(16f, 16.2f);
+                    path.quadTo(18f, 16.6f, 17.7f, 18.5f);
+                    path.lineTo(17.3f, 21f);
+                    break;
+                case TRANSLATE:
+                    path.moveTo(3f, 6f);
+                    path.lineTo(13f, 6f);
+                    path.moveTo(8f, 3.5f);
+                    path.lineTo(8f, 6f);
+                    path.moveTo(11f, 6f);
+                    path.quadTo(9.5f, 12f, 4f, 15f);
+                    path.moveTo(6.5f, 9f);
+                    path.quadTo(8.5f, 12.5f, 12f, 14f);
+                    path.moveTo(12.5f, 21f);
+                    path.lineTo(16.5f, 11f);
+                    path.lineTo(20.5f, 21f);
+                    path.moveTo(14f, 17.5f);
+                    path.lineTo(19f, 17.5f);
+                    break;
+                case BOOKMARKS:
+                    path.moveTo(5f, 8f);
+                    path.lineTo(5f, 21f);
+                    path.lineTo(10.5f, 17.5f);
+                    path.lineTo(16f, 21f);
+                    path.lineTo(16f, 8f);
+                    path.quadTo(16f, 6f, 14f, 6f);
+                    path.lineTo(7f, 6f);
+                    path.quadTo(5f, 6f, 5f, 8f);
+                    path.close();
+                    path.moveTo(9f, 3f);
+                    path.lineTo(17f, 3f);
+                    path.quadTo(19f, 3f, 19f, 5f);
+                    path.lineTo(19f, 17f);
+                    break;
+                case SEARCH:
+                    path.addCircle(10.5f, 10.5f, 6.5f, Path.Direction.CW);
+                    path.moveTo(15.2f, 15.2f);
+                    path.lineTo(20.5f, 20.5f);
+                    break;
+                case CONTRAST:
+                    path.addCircle(12f, 12f, 9f, Path.Direction.CW);
+                    oval.set(3f, 3f, 21f, 21f);
+                    solid.arcTo(oval, -90f, 180f);
+                    solid.close();
+                    break;
+                case WEB_ASSET_OFF:
+                    path.addRoundRect(new RectF(3f, 5f, 21f, 19f), 2.5f, 2.5f, Path.Direction.CW);
+                    path.moveTo(3f, 9f);
+                    path.lineTo(21f, 9f);
+                    path.moveTo(3f, 3f);
+                    path.lineTo(21f, 21f);
+                    break;
+                case NOTIFICATIONS:
+                    path.moveTo(6f, 17f);
+                    path.lineTo(6f, 11f);
+                    path.quadTo(6f, 5f, 12f, 5f);
+                    path.quadTo(18f, 5f, 18f, 11f);
+                    path.lineTo(18f, 17f);
+                    path.moveTo(4f, 17f);
+                    path.lineTo(20f, 17f);
+                    path.moveTo(10f, 20.5f);
+                    path.lineTo(14f, 20.5f);
+                    path.moveTo(12f, 3f);
+                    path.lineTo(12f, 5f);
+                    break;
+                case BUG:
+                    oval.set(8f, 8f, 16f, 20f);
+                    path.addOval(oval, Path.Direction.CW);
+                    path.moveTo(9.5f, 8.5f);
+                    path.quadTo(12f, 4.5f, 14.5f, 8.5f);
+                    path.moveTo(12f, 11f);
+                    path.lineTo(12f, 19f);
+                    path.moveTo(8f, 13f);
+                    path.lineTo(4f, 13f);
+                    path.moveTo(16f, 13f);
+                    path.lineTo(20f, 13f);
+                    path.moveTo(8.4f, 17f);
+                    path.lineTo(4.5f, 19f);
+                    path.moveTo(15.6f, 17f);
+                    path.lineTo(19.5f, 19f);
+                    path.moveTo(8.7f, 9.8f);
+                    path.lineTo(5f, 7.5f);
+                    path.moveTo(15.3f, 9.8f);
+                    path.lineTo(19f, 7.5f);
+                    break;
                 case FILTER:
                     path.moveTo(4f, 5f);
                     path.lineTo(20f, 5f);
@@ -316,13 +507,6 @@ public final class SettingsMenuPreference extends Preference {
                     path.lineTo(21f, 9.5f);
                     path.moveTo(10f, 5f);
                     path.lineTo(10f, 9.5f);
-                    break;
-                case LAYOUT:
-                    path.addRoundRect(new RectF(4f, 4f, 20f, 20f), 2.5f, 2.5f, Path.Direction.CW);
-                    path.moveTo(4f, 10f);
-                    path.lineTo(20f, 10f);
-                    path.moveTo(10f, 10f);
-                    path.lineTo(10f, 20f);
                     break;
                 case COMMENTS:
                     path.moveTo(7.5f, 17f);
@@ -354,23 +538,6 @@ public final class SettingsMenuPreference extends Preference {
                     oval.set(8f, 3f, 16f, 21f);
                     path.addOval(oval, Path.Direction.CW);
                     break;
-                case BEHAVIOR:
-                    path.moveTo(4f, 7f);
-                    path.lineTo(13f, 7f);
-                    path.moveTo(17f, 7f);
-                    path.lineTo(20f, 7f);
-                    path.addCircle(15f, 7f, 2f, Path.Direction.CW);
-                    path.moveTo(4f, 12f);
-                    path.lineTo(7f, 12f);
-                    path.moveTo(11f, 12f);
-                    path.lineTo(20f, 12f);
-                    path.addCircle(9f, 12f, 2f, Path.Direction.CW);
-                    path.moveTo(4f, 17f);
-                    path.lineTo(12f, 17f);
-                    path.moveTo(16f, 17f);
-                    path.lineTo(20f, 17f);
-                    path.addCircle(14f, 17f, 2f, Path.Direction.CW);
-                    break;
                 case LAB:
                     path.moveTo(8.5f, 3f);
                     path.lineTo(15.5f, 3f);
@@ -385,18 +552,6 @@ public final class SettingsMenuPreference extends Preference {
                     path.moveTo(7f, 15f);
                     path.lineTo(17f, 15f);
                     break;
-                case DIAGNOSTICS:
-                    path.addCircle(12f, 12f, 7f, Path.Direction.CW);
-                    path.addCircle(12f, 12f, 2f, Path.Direction.CW);
-                    path.moveTo(12f, 2.5f);
-                    path.lineTo(12f, 5f);
-                    path.moveTo(12f, 19f);
-                    path.lineTo(12f, 21.5f);
-                    path.moveTo(2.5f, 12f);
-                    path.lineTo(5f, 12f);
-                    path.moveTo(19f, 12f);
-                    path.lineTo(21.5f, 12f);
-                    break;
                 case SHARE:
                     path.addCircle(6f, 12f, 2.5f, Path.Direction.CW);
                     path.addCircle(18f, 5.5f, 2.5f, Path.Direction.CW);
@@ -408,17 +563,27 @@ public final class SettingsMenuPreference extends Preference {
                     break;
             }
             canvas.drawPath(path, line);
+            canvas.drawPath(solid, fill);
             canvas.restoreToCount(save);
+        }
+
+        private void tuneRow(float y, float tickX) {
+            path.moveTo(3f, y);
+            path.lineTo(21f, y);
+            path.moveTo(tickX, y - 2.5f);
+            path.lineTo(tickX, y + 2.5f);
         }
 
         @Override
         public void setAlpha(int alpha) {
             line.setAlpha(alpha);
+            fill.setAlpha(alpha);
         }
 
         @Override
         public void setColorFilter(ColorFilter colorFilter) {
             line.setColorFilter(colorFilter);
+            fill.setColorFilter(colorFilter);
         }
 
         @Override

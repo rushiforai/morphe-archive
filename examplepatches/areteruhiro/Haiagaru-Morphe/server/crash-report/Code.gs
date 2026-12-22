@@ -1,5 +1,6 @@
 const LOG_SHEET_ID = '1cYRQt3Rml1eTL7S04vVy5FpE5Yo48rl6PTohyMtVtA0';
 const LOG_TAB_ID = 1279994134;
+const LOG_HEADER_ROW = 1;
 
 function logResponse(value) {
   return ContentService.createTextOutput(JSON.stringify(value))
@@ -32,9 +33,17 @@ function doPost(event) {
     const reportColumn = logColumn(sheet, 'Haiagaru report');
     const idColumn = logColumn(sheet, 'Haiagaru report ID');
     const lastRow = sheet.getLastRow();
-    if (lastRow > 2 && sheet.getRange(3, idColumn, lastRow - 2, 1)
-        .createTextFinder(item.id).matchEntireCell(true).findNext()) {
-      return logResponse({ok: true, id: item.id});
+    if (lastRow > LOG_HEADER_ROW) {
+      const idColumns = [idColumn];
+      // Older receivers could place the ID header in row two and append into
+      // that column. Continue recognizing their IDs without rewriting old rows.
+      const legacyHeaders = sheet.getRange(LOG_HEADER_ROW + 1, 1, 1, sheet.getLastColumn()).getDisplayValues()[0];
+      const legacyIdColumn = legacyHeaders.indexOf('Haiagaru report ID') + 1;
+      if (legacyIdColumn && legacyIdColumn !== idColumn) idColumns.push(legacyIdColumn);
+      if (idColumns.some(column => sheet.getRange(LOG_HEADER_ROW + 1, column, lastRow - LOG_HEADER_ROW, 1)
+          .createTextFinder(item.id).matchEntireCell(true).findNext())) {
+        return logResponse({ok: true, id: item.id});
+      }
     }
 
     const lines = item.report.split('\n');
@@ -52,7 +61,11 @@ function doPost(event) {
     fields.forEach((value, index) => row[index] = logCell(value));
     row[reportColumn - 1] = logCell(item.report);
     row[idColumn - 1] = item.id;
-    sheet.getRange(Math.max(3, lastRow + 1), 1, 1, row.length).setValues([row]);
+    const nextRow = Math.max(LOG_HEADER_ROW + 1, lastRow + 1);
+    const cells = sheet.getRange(nextRow, 1, 1, row.length);
+    cells.setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
+    sheet.setRowHeightsForced(nextRow, 1, 21);
+    cells.setValues([row]);
     SpreadsheetApp.flush();
     return logResponse({ok: true, id: item.id});
   } finally {
@@ -66,11 +79,11 @@ function logSheet() {
 
 function logColumn(sheet, label) {
   const last = Math.max(8, sheet.getLastColumn());
-  const headers = sheet.getRange(2, 1, 1, last).getDisplayValues()[0];
+  const headers = sheet.getRange(LOG_HEADER_ROW, 1, 1, last).getDisplayValues()[0];
   const index = headers.indexOf(label);
   if (index >= 0) return index + 1;
   if (last >= sheet.getMaxColumns()) sheet.insertColumnAfter(last);
-  sheet.getRange(2, last + 1).setValue(label);
+  sheet.getRange(LOG_HEADER_ROW, last + 1).setValue(label);
   return last + 1;
 }
 

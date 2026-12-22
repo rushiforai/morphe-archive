@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // patches/src/main/kotlin/app/zaxor/patches/locket/shared/LocketHookEngine.kt
-// Kotlin / Morphe Patcher 2.7 / Independent Native 2.6.0 DEX hook engine for Locket
+// Kotlin / Morphe Patcher 2.7 / Native 2.6.x DEX hook engine for Locket
 
 package app.zaxor.patches.locket.shared
 
@@ -17,21 +17,23 @@ import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.zaxor.patches.locket.shared.LocketConstants.APP_CLASS_TYPE
 import app.zaxor.patches.locket.shared.LocketConstants.HOOKS_CLASS
-import app.zaxor.patches.locket.shared.LocketConstants.ORIGINAL_RELEASE_SHA1
-import app.zaxor.patches.locket.shared.LocketConstants.PACKAGE_LOCKET
+import app.zaxor.patches.shared.isParamIntact
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
-private const val HEADER_CERT = "X-Android-Cert"
-private const val HEADER_PKG = "X-Android-Package"
-private const val URL_CONN_TYPE = "Ljava/net/URLConnection;"
 private const val MEDIA_SOUND_TYPE = "Landroid/media/MediaActionSound;"
 private const val BITMAP_TYPE = "Landroid/graphics/Bitmap;"
 private const val VIEW_TYPE = "Landroid/view/View;"
@@ -61,7 +63,7 @@ private fun MutableMethod.indexAfterSuperOnCreate(): Int {
 }
 
 internal fun BytecodePatchContext.ensureLocketBootHook() {
-    val onCreate = resolveLocketAppOnCreate() ?: return
+    val onCreate = checkNotNull(resolveLocketAppOnCreate()) { "LocketApplication.onCreate() not found" }
     val already = onCreate.instructions.any { ins ->
         val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
         ref?.definingClass == HOOKS_CLASS && ref.name == "onApplicationCreate"
@@ -75,10 +77,10 @@ internal fun BytecodePatchContext.ensureLocketBootHook() {
 
 internal fun BytecodePatchContext.markLocketFeatureApplied(featureId: String) {
     ensureLocketBootHook()
-    val onCreate = resolveLocketAppOnCreate() ?: return
-    val impl = onCreate.implementation ?: return
+    val onCreate = checkNotNull(resolveLocketAppOnCreate()) { "LocketApplication.onCreate() not found" }
+    val impl = checkNotNull(onCreate.implementation) { "Missing Locket startup code" }
     val localCount = impl.registerCount - onCreate.parameterTypes.size - 1
-    if (localCount < 1) return
+    check(localCount >= 1) { "No local register for Locket feature registration" }
     val already = onCreate.instructions.any { ins ->
         ((ins as? ReferenceInstruction)?.reference as? StringReference)?.string == featureId
     }
@@ -112,70 +114,6 @@ internal fun MutableMethod.injectVoidGuard(booleanHookMethod: String) {
         """.trimIndent(),
         ExternalLabel("kx_continue", firstInsn),
     )
-}
-
-internal fun BytecodePatchContext.installFirebaseReleaseCertBridge(certSha1: String = ORIGINAL_RELEASE_SHA1) {
-    val targetMethods = linkedSetOf<Pair<String, String>>()
-    classDefForEach { classDef ->
-        for (method in classDef.methods) {
-            val insns = method.implementation?.instructions ?: continue
-            var hasHeader = false
-            var hasUrlConn = false
-            for (ins in insns) {
-                val ref = (ins as? ReferenceInstruction)?.reference
-                if (ref is StringReference && (ref.string == HEADER_CERT || ref.string == HEADER_PKG)) {
-                    hasHeader = true
-                } else if (ref is MethodReference &&
-                    ref.definingClass == URL_CONN_TYPE &&
-                    (ref.name == "setRequestProperty" || ref.name == "addRequestProperty") &&
-                    ref.parameterTypes.size == 2
-                ) {
-                    hasUrlConn = true
-                }
-            }
-            if (hasHeader && hasUrlConn) {
-                targetMethods += classDef.type to method.name
-            }
-        }
-    }
-
-    for ((ownerType, methodName) in targetMethods) {
-        val mutableClass = mutableClassDefBy(ownerType)
-        for (method in mutableClass.methods) {
-            if (method.name != methodName) continue
-            val insns = method.implementation?.instructions?.toList() ?: continue
-            val replacements = mutableListOf<Triple<Int, Int, String>>()
-            for (i in insns.indices) {
-                val key = ((insns[i] as? ReferenceInstruction)?.reference as? StringReference)?.string
-                val desired = when (key) {
-                    HEADER_CERT -> certSha1
-                    HEADER_PKG -> PACKAGE_LOCKET
-                    else -> continue
-                }
-                for (j in (i + 1) until minOf(i + 8, insns.size)) {
-                    val call = insns[j]
-                    val ref = (call as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-                    if (ref.definingClass == URL_CONN_TYPE &&
-                        (ref.name == "setRequestProperty" || ref.name == "addRequestProperty") &&
-                        ref.parameterTypes.size == 2
-                    ) {
-                        val valueReg = when (call.opcode) {
-                            Opcode.INVOKE_VIRTUAL -> (call as FiveRegisterInstruction).registerE
-                            Opcode.INVOKE_VIRTUAL_RANGE -> (call as RegisterRangeInstruction).startRegister + 2
-                            else -> -1
-                        }
-                        if (valueReg in 0..255) {
-                            replacements += Triple(j, valueReg, desired)
-                        }
-                        break
-                    }
-                }
-            }
-            for ((idx, reg, value) in replacements.sortedByDescending { it.first }) {
-                method.addInstructions(idx, """const-string v$reg, "$value"""")
-            }
-        }
-    }
 }
 
 internal fun BytecodePatchContext.installNimbusAdShieldHook() {
@@ -398,29 +336,145 @@ internal fun BytecodePatchContext.installNotificationPrivacyHook() {
     }
 }
 
-internal fun BytecodePatchContext.installMainActivityInputHook() {
-    val cls = mutableClassDefByOrNull(MAIN_ACTIVITY_TYPE) ?: return
-    cls.methods.firstOrNull {
-        it.name == "dispatchKeyEvent" && it.parameterTypes == listOf("Landroid/view/KeyEvent;") && it.returnType == "Z"
-    }?.let { m ->
-        val impl = m.implementation ?: return@let
-        val localCount = impl.registerCount - 2
-        val first = m.instructions.firstOrNull() ?: return@let
-        val already = m.instructions.take(4).any {
-            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "onDispatchKeyEvent"
+private val cameraSettingsFingerprint = Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    strings = listOf("android_camera_selfie_setting_enabled", "android_camera_quality_setting_enabled"),
+)
+
+internal fun BytecodePatchContext.installLocketUiFlags() {
+    // Chỉ nhận hàm đọc chuỗi được cả hai cài đặt camera gọi, không phụ thuộc tên lớp R8.
+    val calls = cameraSettingsFingerprint.method.instructions.toList()
+    val readers = calls.zipWithNext().mapNotNull { (literal, call) ->
+        val key = ((literal as? ReferenceInstruction)?.reference as? StringReference)?.string
+        if (key != "android_camera_selfie_setting_enabled" && key != "android_camera_quality_setting_enabled") {
+            return@mapNotNull null
         }
-        if (localCount >= 1 && !already) {
-            m.addInstructionsWithLabels(
-                0,
-                """
-                    invoke-static {p0, p1}, $HOOKS_CLASS->onDispatchKeyEvent(Landroid/app/Activity;Landroid/view/KeyEvent;)Z
-                    move-result v0
-                    if-eqz v0, :kx_key_pass
-                    const/4 v0, 0x1
-                    return v0
-                """.trimIndent(),
-                ExternalLabel("kx_key_pass", first),
-            )
+        val ref = (call as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
+        if (call.opcode != Opcode.INVOKE_VIRTUAL || ref.parameterTypes != listOf("Ljava/lang/String;") ||
+            ref.returnType != "Ljava/lang/String;" ||
+            (call as FiveRegisterInstruction).registerD != (literal as OneRegisterInstruction).registerA
+        ) return@mapNotNull null
+        key to ref
+    }
+    check(readers.map { it.first }.distinct().size == 2) { "Locket camera configuration readers not found" }
+    val reader = readers.map { it.second }.distinct().single()
+    val method = mutableClassDefBy(reader.definingClass).methods.single {
+        it.name == reader.name && it.parameterTypes == reader.parameterTypes && it.returnType == reader.returnType
+    }
+    val body = method.instructions.toList()
+    check(body.any {
+        val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
+        ref?.definingClass == "Ljava/util/Map;" && ref.name == "get"
+    })
+    val end = body.indices.single { body[it].opcode == Opcode.RETURN_OBJECT }
+    val result = (body[end] as OneRegisterInstruction).registerA
+    val key = checkNotNull(method.implementation).registerCount - 1
+    check(method.isParamIntact(1)) { "Locket display setting key clobbered before return" }
+    check(result != key && key <= 15 && result <= 15)
+    method.addInstructions(
+        end,
+        """
+            invoke-static {v$key, v$result}, $HOOKS_CLASS->resolveUiFlag(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+            move-result-object v$result
+        """.trimIndent(),
+    )
+}
+
+internal fun BytecodePatchContext.installMainActivityInputHook() {
+    val cls = mutableClassDefBy(MAIN_ACTIVITY_TYPE)
+    val event = "Landroid/view/KeyEvent;"
+    val hook = "invoke-static/range {p0 .. p1}, $HOOKS_CLASS->onDispatchKeyEvent(Landroid/app/Activity;$event)Z"
+    val method = cls.methods.firstOrNull {
+        it.name == "dispatchKeyEvent" && it.parameterTypes == listOf(event) && it.returnType == "Z"
+    }
+    if (method == null) {
+        // Bản 688 kế thừa hàm này. Chỉ ghi đè ở MainActivity và giữ đường đi mặc định.
+        val parent = checkNotNull(cls.superclass)
+        val override = ImmutableMethod(
+            cls.type, "dispatchKeyEvent", listOf(ImmutableMethodParameter(event, null, null)),
+            "Z", AccessFlags.PUBLIC.value, null, null, MutableMethodImplementation(3),
+        ).toMutable()
+        override.addInstructions(
+            0,
+            """
+                $hook
+                move-result v0
+                if-nez v0, :kx_key_done
+                invoke-super {p0, p1}, $parent->dispatchKeyEvent($event)Z
+                move-result v0
+                :kx_key_done
+                return v0
+            """.trimIndent(),
+        )
+        cls.methods.add(override)
+        return
+    }
+    if (method.instructions.any {
+            val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
+            ref?.definingClass == HOOKS_CLASS && ref.name == "onDispatchKeyEvent"
+        }
+    ) return
+    check(checkNotNull(method.implementation).registerCount >= 3) { "No local for dispatchKeyEvent" }
+    method.addInstructionsWithLabels(
+        0,
+        """
+            $hook
+            move-result v0
+            if-eqz v0, :kx_key_pass
+            return v0
+        """.trimIndent(),
+        ExternalLabel("kx_key_pass", method.instructions.first()),
+    )
+}
+
+private val profileContent = Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    strings = listOf("profile-avatar", "username-banner"),
+)
+
+internal fun BytecodePatchContext.installProfileEntry() {
+    profileContent.method.addInstructions(0, "invoke-static {}, $HOOKS_CLASS->onProfileContent()V")
+}
+
+private const val WIDGET_MANAGER = "Landroid/appwidget/AppWidgetManager;"
+private const val REMOTE_VIEWS = "Landroid/widget/RemoteViews;"
+
+private fun MethodReference.isWidgetUpdate() = definingClass == WIDGET_MANAGER &&
+    name == "updateAppWidget" && parameterTypes == listOf("I", REMOTE_VIEWS) && returnType == "V"
+
+internal fun BytecodePatchContext.installWidgetUpdates() {
+    val targets = mutableListOf<Triple<String, String, List<CharSequence>>>()
+    classDefForEach { cls ->
+        if (!cls.type.startsWith("Lapp/zaxor/")) {
+            for (method in cls.methods) {
+                if (method.implementation?.instructions?.any {
+                        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.isWidgetUpdate() == true
+                    } == true
+                ) targets += Triple(cls.type, method.name, method.parameterTypes)
+            }
         }
     }
+    var count = 0
+    for ((owner, name, params) in targets.distinct()) {
+        val methods = mutableClassDefBy(owner).methods.filter { it.name == name && it.parameterTypes == params }
+        for (method in methods) {
+            val instructions = method.implementation?.instructions?.toList() ?: continue
+            for ((i, ins) in instructions.withIndex()) {
+                val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if (!ref.isWidgetUpdate()) continue
+                val call = when (ins.opcode) {
+                    Opcode.INVOKE_VIRTUAL -> with(ins as FiveRegisterInstruction) {
+                        "invoke-static {v$registerC, v$registerD, v$registerE}"
+                    }
+                    Opcode.INVOKE_VIRTUAL_RANGE -> with(ins as RegisterRangeInstruction) {
+                        "invoke-static/range {v$startRegister .. v${startRegister + 2}}"
+                    }
+                    else -> continue
+                }
+                method.replaceInstruction(i, "$call, $HOOKS_CLASS->updateWidget(${WIDGET_MANAGER}I$REMOTE_VIEWS)V")
+                count++
+            }
+        }
+    }
+    check(count > 0) { "No Locket widget updates found" }
 }

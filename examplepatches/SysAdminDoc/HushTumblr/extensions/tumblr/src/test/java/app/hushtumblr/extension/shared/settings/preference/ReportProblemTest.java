@@ -110,6 +110,73 @@ public class ReportProblemTest {
         assertTrue(query(cut).get("bug_description").startsWith("What happened:"));
     }
 
+    /**
+     * The list is cut to the same length as trying every length from the whole list down would
+     * cut it, with and without a form, for short and long titles, emoji among them, and for a
+     * whole list a short last title leaves shorter than the one that names how many are left.
+     */
+    @Test
+    public void theListIsCutWhereTryingEveryLengthFromTheTopWouldCutIt() {
+        ReportProblem.Form plain = new ReportProblem.Form("owner/app", null, null, null, null, null);
+        java.util.Random random = new java.util.Random(47);
+        String emoji = new String(Character.toChars(0x1F600));
+        for (int round = 0; round < 40; round++) {
+            List<String> titles = new ArrayList<>();
+            int count = random.nextInt(300);
+            for (int i = 0; i < count; i++) {
+                StringBuilder title = new StringBuilder("Switch " + i + " ");
+                int extra = random.nextInt(round % 3 == 0 ? 8 : 90);
+                for (int c = 0; c < extra; c++) title.append(c % 7 == 0 ? emoji : "x");
+                titles.add(title.toString());
+            }
+            for (ReportProblem.Form form : Arrays.asList(FORM, plain)) {
+                ReportProblem.Facts facts = facts(titles);
+                assertEquals("round " + round, everyLengthFromTheTop(form, facts), ReportProblem.issueUrl(form, facts));
+            }
+        }
+        // A whole list ending in a one-letter title is shorter than the list that says "and 1 more".
+        List<String> edge = new ArrayList<>();
+        for (int i = 0; edge.size() < 1000; i++) {
+            edge.add("A switch title of some length " + i);
+            List<String> whole = new ArrayList<>(edge);
+            whole.add("Z");
+            if (ReportProblem.url(FORM, ReportProblem.fields(FORM, facts(whole), whole.size())).length()
+                    > ReportProblem.MAX_LENGTH - 4) {
+                assertEquals(everyLengthFromTheTop(FORM, facts(whole)), ReportProblem.issueUrl(FORM, facts(whole)));
+                break;
+            }
+        }
+    }
+
+    /** What the link was before it was found by halving: every length tried from the whole list down. */
+    private static String everyLengthFromTheTop(ReportProblem.Form form, ReportProblem.Facts facts) {
+        for (int shown = facts.switchesOn.size(); shown >= 0; shown--) {
+            String url = ReportProblem.url(form, ReportProblem.fields(form, facts, shown));
+            if (url.length() <= ReportProblem.MAX_LENGTH) return url;
+        }
+        return null;
+    }
+
+    /** A part cut short to fit never ends in half of a character, which would go out as a question mark. */
+    @Test
+    public void aCutNeverSplitsACharacterInTwo() throws Exception {
+        String emoji = new String(Character.toChars(0x1F600));
+        StringBuilder model = new StringBuilder();
+        for (int i = 0; i < 3500; i++) model.append(emoji);
+        ReportProblem.Facts odd = new ReportProblem.Facts("HushTumblr", "0.0.5", "Tumblr", "46.5.0.109", 1,
+                "Acme", model.toString(), "16", 36, null);
+        String url = ReportProblem.issueUrl(FORM, odd);
+        assertTrue(url.length() <= ReportProblem.MAX_LENGTH);
+        String device = query(url).get("device");
+        assertTrue(device, device.startsWith("Acme " + emoji));
+        assertFalse(device, device.contains("?"));
+        assertFalse(device, Character.isHighSurrogate(device.charAt(device.length() - 1)));
+
+        assertEquals("ab", ReportProblem.head("ab" + emoji, 3));
+        assertEquals("ab" + emoji, ReportProblem.head("ab" + emoji + "c", 4));
+        assertEquals("abc", ReportProblem.head("abc", 5));
+    }
+
     /** The query's parameters in order, decoded. */
     private static Map<String, String> query(String url) throws UnsupportedEncodingException {
         Map<String, String> fields = new LinkedHashMap<>();

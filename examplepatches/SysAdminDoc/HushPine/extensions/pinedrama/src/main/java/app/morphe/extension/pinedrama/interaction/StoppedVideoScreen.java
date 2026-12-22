@@ -26,7 +26,7 @@ import java.util.Objects;
  *
  * <p>TikTok keeps the screen on for as long as the feed's window is up, playing or not: the
  * window carries {@link WindowManager.LayoutParams#FLAG_KEEP_SCREEN_ON} with a video paused as
- * well, and PineDrama shares its player (a phone check of 48.2.4's window flags is still owed).
+ * well, and PineDrama shares its player (a phone check of 48.3.3's window flags is still owed).
  * Only what was actually set is taken off, so a window that never held the screen is left
  * alone. That never mattered while every video looped. With Stop video looping on, a video that
  * reaches its end just sits there, and the screen stays lit until someone locks the phone.

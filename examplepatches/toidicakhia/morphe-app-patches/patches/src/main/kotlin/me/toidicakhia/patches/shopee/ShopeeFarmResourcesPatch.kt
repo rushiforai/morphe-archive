@@ -19,8 +19,9 @@
  */
 package me.toidicakhia.patches.shopee
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.resourcePatch
 import me.toidicakhia.patches.shared.Constants
 import me.toidicakhia.patches.util.addPermission
 import org.w3c.dom.Document
@@ -39,7 +40,7 @@ private fun Document.hasComponent(tagName: String, className: String): Boolean {
     }
 }
 
-internal val shopeeFarmResourcesPatch = resourcePatch {
+internal val shopeeFarmResourcesPatch = patch {
     compatibleWith(Constants.SHOPEE_COMPATIBILITY)
 
     execute {
@@ -83,7 +84,7 @@ internal val shopeeFarmResourcesPatch = resourcePatch {
 
         val runnerStream = ShopeeFarmResourceMarker::class.java.getResourceAsStream(FARM_RUNNER_RESOURCE)
             ?: throw PatchException("Missing bundled resource: $FARM_RUNNER_RESOURCE")
-        val runnerFile = get("assets/shopee-farm/shopee-farm-runner.js", copy = false)
+        val runnerFile = resourceFile("assets/shopee-farm/shopee-farm-runner.js", copy = false)
         runnerFile.parentFile?.mkdirs()
         runnerStream.use { input ->
             runnerFile.outputStream().use { output ->
@@ -91,7 +92,7 @@ internal val shopeeFarmResourcesPatch = resourcePatch {
             }
         }
 
-        get("assets/shopee-farm/enabled", copy = false).apply {
+        resourceFile("assets/shopee-farm/enabled", copy = false).apply {
             parentFile?.mkdirs()
             writeText("1")
         }

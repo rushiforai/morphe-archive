@@ -139,10 +139,16 @@ public final class MessageMenuTools {
                     : option == BOOKMARK ? Bookmarks.icon(message)
                     : option == EDIT_COPY ? PhotoEdit.icon()
                     : option == VIEW_JSON ? MessageMenu.detailsIcon()
-                    : option == READ || option == OPENED ? ReadsMenu.icon() : MessageMenu.quickIcon());
+                    : option == READ || option == OPENED ? openedIcon() : MessageMenu.quickIcon());
             items.add(position, option == BOOKMARK ? Bookmarks.label(message) : option == HIDE_MEDIA ? PickedFilters.mediaLabel(picked) : label(option));
             options.add(position, option);
         }
+    }
+
+    /** Mark-as-read icon, falling back to detailsIcon when Disable analytics isn't installed. */
+    static int openedIcon() {
+        int icon = ReadsMenu.icon();
+        return icon != 0 ? icon : MessageMenu.detailsIcon();
     }
 
     private static String label(int option) {

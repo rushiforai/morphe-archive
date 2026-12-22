@@ -18,7 +18,7 @@ private object DiagnosticResources
 @Suppress("unused")
 val diagnosticsPatch = patch(
     name = "Patch diagnostics",
-    description = "Adds optional recording and a shareable report under Extra features. Recording starts off.",
+    description = "Adds optional in-memory diagnostics recording and a shareable report under Extra features. Recording starts off.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_REDDIT)

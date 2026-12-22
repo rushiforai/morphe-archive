@@ -20,10 +20,15 @@ import android.os.RemoteException;
 import android.os.SystemClock;
 import android.util.Log;
 import android.util.SparseArray;
+import android.view.Gravity;
+import android.view.InputDevice;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.view.inputmethod.InputConnection;
 
 import androidx.annotation.NonNull;
@@ -52,7 +57,9 @@ final class ProjectionHost implements ServiceConnection {
     private static final int SET_HOST = 1;
     private static final int NEW_INTENT = 3;
     private static final int RESUME_ACTIVITY = 4;
-    private static final int TOUCH = 7;
+    private static final int MOTION = 7;
+    private static final int KEY = 8;
+    private static final int INPUT_FOCUS = 10;
     private static final int INPUT_FINISHED = 12;
     private static final long SPEC_DELAY_MS = 100;
     private static final int CONFIGURATION_CHANGED = 6;
@@ -64,7 +71,7 @@ final class ProjectionHost implements ServiceConnection {
 
     private final Context app;
     private final CarContext carContext;
-    private IBinder projection;
+    private volatile IBinder projection;
     private View carMicrophone;
     private boolean binding;
     private boolean started;
@@ -77,12 +84,13 @@ final class ProjectionHost implements ServiceConnection {
     private int specWidth, specHeight;   // of Maps' car display
     private boolean projectedDark;
     private boolean panMode;
+    private boolean moveSelected;
     private long focusSearchUntil;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final HandlerThread inputThread = new HandlerThread("UA-touch");
     private final Handler input;
-    private final MapsTouch touch = new MapsTouch(this::sendTouch, this::dragArea);
+    private final MapsTouch touch = new MapsTouch(this::sendMotion, this::dragArea);
 
     /** Shows the host's keyboard for a text field of Maps' car UI. */
     interface Keyboard {
@@ -106,7 +114,10 @@ final class ProjectionHost implements ServiceConnection {
             .answer(2, reply -> writeParcelable(reply, carUiInfo()))
             .answer(1, reply -> writeParcelable(reply, carInfo()));
 
-    ProjectionHost(CarContext context) {
+    private final boolean nativeRotary;
+
+    ProjectionHost(CarContext context, boolean nativeRotary) {
+        this.nativeRotary = nativeRotary;
         carContext = context;
         this.app = context.getApplicationContext();
         inputThread.start();
@@ -128,7 +139,7 @@ final class ProjectionHost implements ServiceConnection {
         }
     }
 
-    /** The car's input devices: a touchscreen and nothing else (as a Car App Library host reports it). */
+    /** Maps chooses its focus and zoom widgets when the projection starts. */
     private Parcelable carUiInfo() {
         try {
             // hasRotaryController, b, hasSearchButton, hasTouchpadForUiNavigation, touchpad size (none), hasDpad,
@@ -136,7 +147,8 @@ final class ProjectionHost implements ServiceConnection {
             return (Parcelable) Class.forName("com.google.android.gms.car.CarUiInfo", true, app.getClassLoader())
                     .getConstructor(boolean.class, boolean.class, boolean.class, boolean.class, int[].class,
                             boolean.class, int.class, boolean.class, int.class, int.class)
-                    .newInstance(false, true, false, false, (int[]) null, false, 1, false, 0, 0);
+                    .newInstance(nativeRotary, !nativeRotary, false, false, (int[]) null,
+                            nativeRotary, nativeRotary ? 0 : 1, false, 0, 0);
         } catch (ReflectiveOperationException | RuntimeException e) {
             Log.e(TAG, "cannot build a CarUiInfo", e);
             return null;
@@ -215,14 +227,67 @@ final class ProjectionHost implements ServiceConnection {
     }
 
     void scroll(float dx, float dy) {
+        if (nativeRotary) {
+            if (!Float.isFinite(dx) || !Float.isFinite(dy) || (dx == 0 && dy == 0)) return;
+            boolean horizontal = Math.abs(dx) > Math.abs(dy);
+            boolean zoom = zoomOpen();
+            if (zoom) {
+                // The host chooses the pixel distance of a nudge. Send one detent, not one per pixel.
+                rotate(horizontal ? (dx > 0 ? 1 : -1) : (dy < 0 ? 1 : -1));
+                return;
+            }
+            if (moveOpen()) {
+                moveMap(horizontal ? (dx > 0 ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT)
+                        : (dy > 0 ? KeyEvent.KEYCODE_DPAD_DOWN : KeyEvent.KEYCODE_DPAD_UP));
+                return;
+            }
+        }
         // A direction press can arrive as a single scroll. Maps needs more than one move to start a drag.
         int steps = panMode ? 3 : 1;
         for (int i = 0; i < steps; i++) touch.scroll(dx / steps, dy / steps);
     }
 
+    // Raw direction keys can focus the zoom slider. Drag inside the map pane instead.
+    void moveMap(int direction) {
+        if (!moveOpen()) return;
+        Rect pane = safe();
+        float step = Math.min(pane.width(), pane.height()) / 6f;
+        float dx = 0, dy = 0;
+        switch (direction) {
+            case KeyEvent.KEYCODE_DPAD_LEFT: dx = -step; break;
+            case KeyEvent.KEYCODE_DPAD_RIGHT: dx = step; break;
+            case KeyEvent.KEYCODE_DPAD_UP: dy = -step; break;
+            case KeyEvent.KEYCODE_DPAD_DOWN: dy = step; break;
+            default: return;
+        }
+        touch.nudge(pane, dx, dy);
+    }
+
     void panModeChanged(boolean inPanMode) {
         panMode = inPanMode;
         touch.end();
+    }
+
+    @SuppressWarnings("deprecation")
+    void openNativeControl(boolean move) {
+        if (!nativeRotary) return;
+        if (zoomOpen() || moveOpen()) {
+            key(KeyEvent.KEYCODE_BACK);
+            return;
+        }
+        String id = move ? "map_buttons_view_map_interaction" : "zoom_widget_view";
+        View target = control(id);
+        if (target == null) return;
+        // Leaving touch mode can asynchronously restore Maps' previous selection.
+        // Wait for that change before focusing and activating the actual widget.
+        target.requestFocusFromTouch();
+        target.postDelayed(() -> {
+            if (target != control(id) || !target.hasWindowFocus() || zoomOpen() || moveOpen()) return;
+            if (target.isInTouchMode()) target.setFocusableInTouchMode(true);
+            if (target.requestFocus() && target.getRootView().findFocus() == target) {
+                key(KeyEvent.KEYCODE_DPAD_CENTER);
+            }
+        }, 180);
     }
 
     void zoom(boolean in) {
@@ -234,7 +299,24 @@ final class ProjectionHost implements ServiceConnection {
         activateControl(MapsViews.visibleControl(root, name));
     }
 
+    private boolean sidebarOpen() {
+        View zoom = nativeRotary ? control("zoom_widget_view") : null;
+        return zoom != null && zoom.getHeight() > zoom.getWidth();
+    }
+
+    boolean zoomOpen() {
+        return !moveSelected && sidebarOpen();
+    }
+
+    boolean moveOpen() {
+        return moveSelected && sidebarOpen();
+    }
+
     void scale(float x, float y, float factor) {
+        if (nativeRotary && (x < 0 || y < 0) && Float.isFinite(factor) && factor > 0 && factor != 1 && (zoomOpen() || moveOpen())) {
+            rotate(factor > 1 ? 1 : -1);
+            return;
+        }
         Rect area = area();
         if (!Float.isFinite(x) || !Float.isFinite(y) || x < 0 || y < 0) {
             Rect visibleArea = safe();
@@ -306,11 +388,94 @@ final class ProjectionHost implements ServiceConnection {
         relay.redraw();
     }
 
+    private View preview;
+    private FrameLayout.LayoutParams originalPreview, splitPreview;
+    private int originalLimit, appliedLimit;
+    private View previewTitle;
+    private LinearLayout.LayoutParams originalTitle, splitTitle;
+
+    private void layoutTitle(View title) {
+        if (previewTitle != null && (title != previewTitle || previewTitle.getLayoutParams() != splitTitle)) {
+            if (previewTitle.getLayoutParams() == splitTitle) previewTitle.setLayoutParams(originalTitle);
+            previewTitle = null;
+            originalTitle = splitTitle = null;
+        }
+        if (title == null || title == previewTitle || !(title.getParent() instanceof LinearLayout)
+                || !(title.getLayoutParams() instanceof LinearLayout.LayoutParams)
+                || ((LinearLayout) title.getParent()).getOrientation() != LinearLayout.HORIZONTAL) return;
+        previewTitle = title;
+        originalTitle = (LinearLayout.LayoutParams) title.getLayoutParams();
+        splitTitle = new LinearLayout.LayoutParams(originalTitle);
+        // Use the remaining row width after Maps measures the disclosure arrow.
+        splitTitle.width = 0;
+        splitTitle.weight = 1;
+        title.setLayoutParams(splitTitle);
+    }
+
+    // Maps 26.44 caps menu_frame_view even for an EXACTLY width. Only change
+    // that cap while it still belongs to this sheet, never a replacement scene.
+    private void previewLimit(int target) {
+        try {
+            Class<?> type = preview.getClass();
+            if (!type.getName().endsWith(".MaxSizeLayout")) return;
+            java.lang.reflect.Field limit = type.getDeclaredField("b");
+            limit.setAccessible(true);
+            int current = limit.getInt(preview);
+            if (appliedLimit == 0) {
+                if (current <= 0 || current >= target || current != preview.getWidth()) return;
+                originalLimit = current;
+            } else if (current != appliedLimit) {
+                appliedLimit = 0;
+                return;
+            }
+            type.getMethod("setMaxWidth", int.class).invoke(preview, target);
+            appliedLimit = target;
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // Other versions can still use the native width with the new gravity.
+        }
+    }
+
+    // The compact place sheet is bottom-centred. Its parent already excludes the
+    // host's action strips, so lay it out in that frame without adding insets again.
+    private void layoutPreview(View root) {
+        View menu = nativeRotary && !visible.isEmpty() && visible.width() < width * 0.8f
+                ? MapsViews.findControl(root, "menu_frame_view") : null;
+        if (menu == null || !menu.isShown() || !(menu.getParent() instanceof FrameLayout)
+                || MapsViews.findControl(menu, "place_details_card_scrollable") == null) menu = null;
+        if (preview != null && (preview != menu || preview.getLayoutParams() != splitPreview)) {
+            if (appliedLimit != 0) previewLimit(originalLimit);
+            appliedLimit = 0;
+            if (preview.getLayoutParams() == splitPreview) preview.setLayoutParams(originalPreview);
+            preview = null;
+            originalPreview = splitPreview = null;
+        }
+        layoutTitle(menu == null ? null : MapsViews.findControl(menu, "place_details_title"));
+        if (menu == null || !(menu.getLayoutParams() instanceof FrameLayout.LayoutParams)) return;
+        FrameLayout parent = (FrameLayout) menu.getParent();
+        if (parent.getWidth() <= 0 || parent.getHeight() <= 0) return;
+        if (preview == null) {
+            preview = menu;
+            originalPreview = (FrameLayout.LayoutParams) menu.getLayoutParams();
+            splitPreview = new FrameLayout.LayoutParams(originalPreview);
+        }
+        float density = dpi > 0 ? dpi / 160f : 1f;
+        int gap = Math.round(10 * density);
+        int target = Math.min(Math.round(480 * density), Math.round(parent.getWidth() * 0.72f));
+        if (menu.getLayoutParams() == splitPreview && splitPreview.width == target) return;
+        if (menu.getWidth() > 0 && menu.getWidth() < target && appliedLimit != target) previewLimit(target);
+        splitPreview.gravity = Gravity.TOP | Gravity.START;
+        splitPreview.setMargins(gap, gap, gap, gap);
+        splitPreview.width = target;
+        splitPreview.height = FrameLayout.LayoutParams.WRAP_CONTENT;
+        menu.setLayoutParams(splitPreview);
+    }
+
     /** Snapshot of the cards in Maps' display coordinates. Main thread. */
     java.util.List<Rect> overlayCards() {
         if (projection == null) return java.util.Collections.emptyList();
         try {
             View root = MapsViews.root(projection);
+            layoutPreview(root);
             if (carMicrophone == null || !carMicrophone.isAttachedToWindow() || carMicrophone.getRootView() != root) {
                 carMicrophone = MapsViews.carMicrophone(root);
             }
@@ -399,13 +564,15 @@ final class ProjectionHost implements ServiceConnection {
         return list;
     }
 
-    /** A touch for Maps' car UI. Maps waits for it to be handled, so it is never sent from the main thread. */
-    private void sendTouch(MotionEvent event) {
+    /** Maps waits for touch handling. Keep motion and keys ordered on the input thread. */
+    private void sendMotion(MotionEvent event) {
         if (projection == null || !started) return;
+        IBinder owner = projection;
         MotionEvent copy = MotionEvent.obtain(event);
         input.post(() -> {
             try {
-                transact(TOUCH, data -> {
+                if (projection != owner) return;
+                transact(MOTION, data -> {
                     data.writeInt(0);
                     writeParcelable(data, copy);
                 });
@@ -413,6 +580,63 @@ final class ProjectionHost implements ServiceConnection {
                 copy.recycle();
             }
         });
+    }
+
+    // The virtual display can still be in touch mode even after INPUT_FOCUS.
+    // Do not steal focus from an active editor or a destination list.
+    @SuppressWarnings("deprecation")
+    boolean focusNativeControl() {
+        if (!nativeRotary || !started || projection == null) return false;
+        View root = MapsViews.root(projection);
+        if (root == null || !root.hasWindowFocus()) return false;
+        if (root.findFocus() != null) return true;
+        View first = MapsViews.visibleControl(root, "main_suggested_destinations_search_box");
+        if (first == null) {
+            first = MapsViews.visibleControl(root, "zoom_widget_view");
+            // In move mode Maps handles directions itself; focusing the sidebar steals them.
+            if (first != null && first.getHeight() > first.getWidth()) return true;
+        }
+        return first != null && first.requestFocusFromTouch();
+    }
+
+    void key(int keyCode) {
+        if (!nativeRotary || !started || projection == null) return;
+        if (keyCode != KeyEvent.KEYCODE_BACK && !focusNativeControl()) return;
+        // Both modes expand the same sidebar. Maps can focus it while moving too.
+        if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER && !sidebarOpen()) {
+            View move = control("map_buttons_view_map_interaction");
+            moveSelected = move != null && move.hasFocus();
+        }
+        long time = SystemClock.uptimeMillis();
+        IBinder owner = projection;
+        input.post(() -> {
+            if (projection != owner) return;
+            sendKey(time, KeyEvent.ACTION_DOWN, keyCode);
+            sendKey(time, KeyEvent.ACTION_UP, keyCode);
+        });
+    }
+
+    private void sendKey(long time, int action, int keyCode) {
+        KeyEvent event = new KeyEvent(time, time, action, keyCode, 0, 0, -1, 0, 0, InputDevice.SOURCE_DPAD);
+        transact(KEY, data -> {
+            data.writeInt(0);
+            writeParcelable(data, event);
+        });
+    }
+
+    // Maps 26.44 converts mouse VSCROLL to AXIS_SCROLL for its focused rotary widget.
+    void rotate(int steps) {
+        if (!focusNativeControl()) return;
+        MotionEvent.PointerProperties pointer = new MotionEvent.PointerProperties();
+        pointer.id = 0;
+        MotionEvent.PointerCoords coords = new MotionEvent.PointerCoords();
+        coords.setAxisValue(MotionEvent.AXIS_VSCROLL, steps);
+        long time = SystemClock.uptimeMillis();
+        MotionEvent event = MotionEvent.obtain(time, time, MotionEvent.ACTION_SCROLL, 1,
+                new MotionEvent.PointerProperties[] {pointer}, new MotionEvent.PointerCoords[] {coords},
+                0, 0, 1, 1, -1, 0, InputDevice.SOURCE_MOUSE, 0);
+        sendMotion(event);
+        event.recycle();
     }
 
     private void sendDrawingSpec() {
@@ -451,6 +675,7 @@ final class ProjectionHost implements ServiceConnection {
                 });
                 // Started is not shown: the car UI's presentation is shown when the activity resumes.
                 transact(RESUME_ACTIVITY, data -> { });
+                if (nativeRotary) transact(INPUT_FOCUS, data -> data.writeInt(1));
                 sendPendingNavigation();
             } else {
                 // When resizing, UPDATE_DRAWING_SPEC moves the car activity's views to a new presentation, where
@@ -482,6 +707,7 @@ final class ProjectionHost implements ServiceConnection {
     }
 
     void close() {
+        layoutPreview(null);
         main.removeCallbacks(sendSpec);
         main.removeCallbacks(focusSearch);
         finishInput(projection);

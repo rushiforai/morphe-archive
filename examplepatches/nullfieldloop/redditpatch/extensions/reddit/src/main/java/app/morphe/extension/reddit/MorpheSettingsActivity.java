@@ -166,6 +166,23 @@ public class MorpheSettingsActivity extends Activity {
         root.addView(returnSwitch);
         addSwitch(root, pad, "r/all in the sidebar", RAllFeedHelper.isSidebarRowEnabled(),
             RAllFeedHelper::setSidebarRowEnabled);
+        addSwitch(root, pad, "r/random in the sidebar", RAllFeedHelper.isSidebarRandomEnabled(),
+            RAllFeedHelper::setSidebarRandomEnabled);
+        addSwitch(root, pad, "Add r/all visits to Recently visited", RAllFeedHelper.isShareRecentEnabled(),
+            RAllFeedHelper::setShareRecentEnabled);
+        Button randomSourceBtn = new Button(this);
+        randomSourceBtn.setAllCaps(false);
+        randomSourceBtn.setText("Random subreddit source: "
+            + MorpheSettingsBridge.randomSourceLabel(RAllFeedHelper.getRandomSource()));
+        randomSourceBtn.setOnClickListener(v -> {
+            String next = RAllRandom.SOURCE_REDDIT_SEARCH.equals(RAllFeedHelper.getRandomSource())
+                ? RAllRandom.SOURCE_REDDIT_RAND : RAllRandom.SOURCE_REDDIT_SEARCH;
+            RAllFeedHelper.setRandomSource(next);
+            randomSourceBtn.setText("Random subreddit source: " + MorpheSettingsBridge.randomSourceLabel(next));
+        });
+        root.addView(randomSourceBtn);
+        addSwitch(root, pad, "Allow Random NSFW", RAllFeedHelper.isRandomNsfwEnabled(),
+            RAllFeedHelper::setRandomNsfwEnabled);
         addSwitch(root, pad, "Open user profiles inside r/all", RAllFeedHelper.isProfilesInsideEnabled(),
             RAllFeedHelper::setProfilesInsideEnabled);
         addSwitch(root, pad, "Video sound in r/all", RAllFeedHelper.isVideoSoundEnabled(),
@@ -196,6 +213,20 @@ public class MorpheSettingsActivity extends Activity {
         filterBtn.setOnClickListener(v -> SubredditFilterEditor.show(this,
             () -> filterBtn.setText("Filtered subreddits: " + SubredditFilterEditor.summary())));
         root.addView(filterBtn);
+        addSwitch(root, pad, "Filter keywords in r/all", RAllFeedHelper.isKeywordFilterEnabled(),
+            RAllFeedHelper::setKeywordFilterEnabled);
+        Button keywordBtn = new Button(this);
+        keywordBtn.setAllCaps(false);
+        keywordBtn.setText("Filtered keywords: " + KeywordFilterEditor.summary());
+        keywordBtn.setOnClickListener(v -> KeywordFilterEditor.show(this,
+            () -> keywordBtn.setText("Filtered keywords: " + KeywordFilterEditor.summary())));
+        root.addView(keywordBtn);
+        if (MorpheDefaults.isMorpheInstalled()) {
+            addSwitch(root, pad, "Use Morphe's filters in r/all", RAllFeedHelper.isUseMorpheFiltersEnabled(),
+                RAllFeedHelper::setUseMorpheFiltersEnabled);
+        }
+        addSwitch(root, pad, "Show NSFW media uncovered in r/all", RAllFeedHelper.isShowNsfwMediaEnabled(),
+            RAllFeedHelper::setShowNsfwMediaEnabled);
         addSwitch(root, pad, "Dim read posts in r/all", RAllFeedHelper.isDimReadEnabled(),
             RAllFeedHelper::setDimReadEnabled);
         addSwitch(root, pad, "Hide read posts in r/all", RAllFeedHelper.isHideReadEnabled(),
@@ -225,6 +256,20 @@ public class MorpheSettingsActivity extends Activity {
             distanceBtn.setText("Scroll distance before they hide: " + RAllFeedHelper.forwardHideScrollLabel(next));
         });
         root.addView(distanceBtn);
+        Button themeBtn = new Button(this);
+        themeBtn.setAllCaps(false);
+        themeBtn.setText("r/all theme: " + RAllFeedHelper.getRAllThemeMode().label);
+        themeBtn.setOnClickListener(v -> {
+            RAllTheme.Mode[] modes = RAllTheme.Mode.values();
+            RAllTheme.Mode next = modes[(RAllFeedHelper.getRAllThemeMode().ordinal() + 1) % modes.length];
+            RAllFeedHelper.setRAllThemeMode(next);
+            themeBtn.setText("r/all theme: " + next.label);
+        });
+        root.addView(themeBtn);
+        if (RAllTheme.MorpheTheme.isAvailable()) {
+            addSwitch(root, pad, "Use Morphe's theme colors in r/all", RAllFeedHelper.isUseMorpheThemeEnabled(),
+                RAllFeedHelper::setUseMorpheThemeEnabled);
+        }
 
         TextView logsHeader = new TextView(this);
         logsHeader.setText("Crash & Exception Logs");

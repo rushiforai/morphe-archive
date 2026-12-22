@@ -6,7 +6,33 @@ import { logger } from "./logger.ts";
 const log = logger.child({ component: "public-proxy" });
 
 export class PublicNetworkProxy {
+  private checkedHosts = new Map<
+    string,
+    { addresses: Address[]; until: number }
+  >();
   private constructor(private server: ReturnType<typeof createServer>) {}
+
+  /** Carry an audio link's validated addresses over to the very next
+   * connection. Both HTTP and CONNECT dial these numeric addresses. */
+  async checkAudioLink(url: URL) {
+    this.checkedHosts.delete(url.hostname);
+    const addresses = await assertPublicUrl(url);
+    if (this.checkedHosts.size >= 64)
+      this.checkedHosts.delete(this.checkedHosts.keys().next().value!);
+    this.checkedHosts.set(url.hostname, {
+      addresses,
+      until: performance.now() + 1_000,
+    });
+  }
+
+  private async connectionAddresses(hostname: string) {
+    const checked = this.checkedHosts.get(hostname);
+    if (checked) {
+      this.checkedHosts.delete(hostname);
+      if (performance.now() < checked.until) return checked.addresses;
+    }
+    return publicAddresses(hostname);
+  }
 
   static async start() {
     const server = createServer(async (request, response) => {
@@ -14,7 +40,7 @@ export class PublicNetworkProxy {
         const url = new URL(request.url!);
         if (url.protocol !== "http:")
           throw new Error("Unsupported proxy protocol");
-        const target = await publicAddress(url.hostname);
+        const target = (await proxy.connectionAddresses(url.hostname))[0]!;
         const upstream = httpRequest(
           {
             host: target.address,
@@ -44,7 +70,7 @@ export class PublicNetworkProxy {
         const gone = new AbortController();
         client.on("error", () => gone.abort());
         client.on("close", () => gone.abort());
-        const addresses = await publicAddresses(url.hostname);
+        const addresses = await proxy.connectionAddresses(url.hostname);
         const upstream = await connectFirst(
           addresses,
           Number(url.port || 443),
@@ -65,6 +91,7 @@ export class PublicNetworkProxy {
         client.end("HTTP/1.1 403 Forbidden\r\n\r\n");
       }
     });
+    const proxy = new PublicNetworkProxy(server);
     await new Promise<void>((resolve, reject) => {
       server.once("error", reject);
       server.listen(0, "127.0.0.1", resolve);
@@ -77,7 +104,7 @@ export class PublicNetworkProxy {
       },
       "Public network proxy started",
     );
-    return new PublicNetworkProxy(server);
+    return proxy;
   }
 
   get url() {
@@ -98,18 +125,14 @@ export class PublicNetworkProxy {
   }
 }
 
+type Address = { address: string; family: number };
+
 export async function assertPublicUrl(url: URL) {
   if (url.username || url.password)
     throw new Error("Credentials in URLs are not allowed");
   if (url.protocol !== "http:" && url.protocol !== "https:")
     throw new Error("Only HTTP and HTTPS URLs are allowed");
-  await publicAddress(url.hostname);
-}
-
-type Address = { address: string; family: number };
-
-async function publicAddress(hostname: string) {
-  return (await publicAddresses(hostname))[0]!;
+  return publicAddresses(url.hostname);
 }
 
 async function publicAddresses(hostname: string): Promise<Address[]> {

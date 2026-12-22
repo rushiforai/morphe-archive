@@ -9,28 +9,52 @@ final class ReadingAuthRules {
     static boolean isReadingRequest(String url, String method) {
         try {
             URI uri = URI.create(url);
-            return isEdge(uri) && ViewingUserAgentRules.reading(url, method);
+            if (isEdge(uri)) return ViewingUserAgentRules.reading(url, method);
+            return secure(uri) && subjectListPath(uri.getRawPath())
+                    && ("GET".equalsIgnoreCase(method) || "HEAD".equalsIgnoreCase(method));
         } catch (IllegalArgumentException | NullPointerException invalid) {
             return false;
         }
+    }
+
+    static boolean eligible(String url) {
+        return isReadingRequest(url, "GET");
     }
 
     private static boolean isEdge(URI uri) {
         // ChMate 191 can ask its native Cloudflare dialog to open the original
         // HTTP subject.txt URL. Accept that exact Edge host here, then promote
         // it to BOARD_PAGE (HTTPS) before it reaches the WebView.
-        return ("https".equals(uri.getScheme()) || "http".equals(uri.getScheme()))
-                && "bbs.eddibb.cc".equals(uri.getHost())
-                && uri.getUserInfo() == null && uri.getPort() == -1;
+        return ("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))
+                && "bbs.eddibb.cc".equalsIgnoreCase(uri.getHost())
+                && uri.getUserInfo() == null && uri.getPort() == -1 && uri.getRawFragment() == null;
+    }
+
+    private static boolean secure(URI uri) {
+        return uri != null && "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null
+                && uri.getUserInfo() == null && (uri.getPort() == -1 || uri.getPort() == 443)
+                && uri.getRawFragment() == null;
+    }
+
+    /** Siki and several boards keep their list at /subject.txt or a nested board path. */
+    private static boolean subjectListPath(String path) {
+        return path != null && path.matches("/(?:[^/?#]+/)*subject\\.txt");
     }
 
     static String page(String url){
-        return isPage(url) || isReadingRequest(url, "GET") ? BOARD_PAGE : url;
+        try {
+            URI uri = URI.create(url);
+            if (isEdge(uri) && ("/liveedge".equals(uri.getPath()) || "/liveedge/".equals(uri.getPath())
+                    || ViewingUserAgentRules.reading(url, "GET"))) return BOARD_PAGE;
+        } catch (IllegalArgumentException | NullPointerException invalid) { /* Preserve unknown URLs. */ }
+        return url;
     }
     static boolean isPage(String url){
         try{
             URI uri=URI.create(url);
-            return isEdge(uri) && ("/liveedge/".equals(uri.getPath()) || "/liveedge".equals(uri.getPath()));
+            if ("bbs.eddibb.cc".equalsIgnoreCase(uri.getHost()) && secure(uri))
+                return "/liveedge/".equals(uri.getPath()) || "/liveedge".equals(uri.getPath());
+            return secure(uri) && subjectListPath(uri.getRawPath());
         }catch(IllegalArgumentException|NullPointerException invalid){return false;}
     }
     static boolean challengeTitle(String title){

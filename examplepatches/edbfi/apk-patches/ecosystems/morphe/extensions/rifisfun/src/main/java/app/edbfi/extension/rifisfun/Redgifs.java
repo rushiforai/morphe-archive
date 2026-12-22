@@ -4,6 +4,7 @@ package app.edbfi.extension.rifisfun;
 import android.util.Log;
 import app.edbfi.behaviour.redgifs.api.RedgifsApi;
 import app.edbfi.behaviour.redgifs.api.RedgifsGifs;
+import app.edbfi.runtime.redgifs.api.RedgifsClient;
 
 /**
  * Lets the app's own Redgifs lookup, {@code GET https://api.redgifs.com/v2/gifs/<id>}, work again with Redgifs'
@@ -11,11 +12,7 @@ import app.edbfi.behaviour.redgifs.api.RedgifsGifs;
  * the app gave it.
  */
 public final class Redgifs {
-    private static final RedgifsApi API = new RedgifsApi(
-            (url, headers, followRedirects) -> {
-                Http.Reply reply = Http.send("GET", url, headers, null, followRedirects);
-                return new RedgifsApi.Reply(reply.status, reply.body, reply.headers);
-            });
+    private static final RedgifsApi API = new RedgifsApi(new RedgifsClient(App.TIMEOUT_MS));
 
     private Redgifs() {}
 

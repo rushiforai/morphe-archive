@@ -8,6 +8,18 @@ import org.junit.Test;
 public class ChatJumpTest {
     private static ChatJump jump(int newer) { return new ChatJump("!room", "$target", newer); }
 
+    @Test public void finalFullPageStillOwnsItsDelayedNativeAnchor() {
+        ChatJump jump = jump(30);
+        long now = System.currentTimeMillis();
+        assertFalse(jump.count(0, now));
+        assertTrue(jump.count(30, now + 10));
+        assertTrue(jump.over());
+        assertTrue(jump.centers("$target", now + 100));
+        assertFalse(jump.centers("$other", now + 100));
+        assertFalse(jump.centers("$target", now + 2000));
+        assertFalse(jump(30).centers("$target", now + 20000));
+    }
+
     @Test public void sendsAgainWhenLaterMessagesArrive() {
         ChatJump jump = jump(100);
         assertFalse(jump.count(-1, 1000));

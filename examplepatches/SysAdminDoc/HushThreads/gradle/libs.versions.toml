@@ -1,8 +1,11 @@
 [versions]
 # Align with morphe-patches-template (Compatibility / Manager display names). Hold the patcher
 # at the version the stable Morphe Manager bundles: a newer pin trips the manager's
-# Patcher-Version gate and it refuses the bundle. Stable Manager 2.11.0 bundles 2.9.0 (stable
-# 2026-12-11), and so do desktop 2.7.0 and CLI 2.7.0, which the fixture gates run. 2.9.0 keeps
+# Patcher-Version gate and it refuses the bundle. Stable Manager 2.12.0 bundles 2.9.1 (stable
+# 2026-12-20), and so do desktop 2.8.0 and CLI 2.8.0, which the fixture gates run. 2.9.1 moves
+# ARSCLib to 07bc67108b (parallel-safe APK reads), fixes overlapping zip entries (#351) and
+# 32-bit ARM math (a4e0ae7), and keeps smali at a68ae1212f and Kotlin at 2.4.21. Stable Manager
+# 2.11.0 bundled 2.9.0 (stable 2026-12-11), and so did desktop 2.7.0 and CLI 2.7.0. 2.9.0 kept
 # 2.8.2's smali, ARSCLib, Kotlin and every other dependency. It fails a patch whose added registers
 # would split explicit ones, and leaves a method untouched when adding instructions with temporary
 # registers fails, where 2.8.2 could write a broken method. Stable Manager 2.10.2 and desktop 2.6.3
@@ -27,10 +30,10 @@
 # matches a fingerprint string against the whole literal, decodes only the resources a patch asks
 # for, and hides compatiblePackages behind compatibility (PatchListGenerator rebuilds the old
 # field). Manager 2.5.0 and older refuse a bundle built on 2.4.0 with their update prompt.
-morphe-patcher = "2.9.0"
+morphe-patcher = "2.9.1"
 # First stable Manager release that bundled the patcher above. The release fact check holds the
 # README's stated floor to this value.
-manager-floor = "2.11.0"
+manager-floor = "2.12.0"
 # Read by the software.morphe.patches settings plugin, not by anything in this repo: remove it and
 # configuration fails with "Library or version with alias smali not found in version catalog"
 # (plugin 2.3.0 takes a library entry first and falls back to a bare version like this one). The commit
@@ -79,12 +82,12 @@ robolectric = "4.18.1"
 # The patcher asks for apksig 9.1.1 at run time; the patch tests read fixture certificates with the
 # build tools' own release, which Gradle picks over the patcher's older request on that classpath.
 apksig = "9.5.3"
-# The ARSCLib commit the patcher above brings (2.9.0, 2.8.2 and 2.7.0 pin e016e76dcc; 2.6.0 pinned
-# 6435903152, 2.5.0 and 2.4.0 50418a07a8). Gradle keeps whichever of two commits sorts higher, so
-# this moves with the patcher. REAndroid's own arsclib is a different module sharing most of its
-# com.reandroid classes: beside the patcher's copy it won, and the resource coder then failed on
-# ApkModule.setTableReadProgress.
-arsclib = "e016e76dcc"
+# The ARSCLib commit the patcher above brings (2.9.1 pins 07bc67108b; 2.9.0, 2.8.2 and 2.7.0 pinned
+# e016e76dcc; 2.6.0 pinned 6435903152, 2.5.0 and 2.4.0 50418a07a8). Gradle keeps whichever of two
+# commits sorts higher, so this moves with the patcher. REAndroid's own arsclib is a different module
+# sharing most of its com.reandroid classes: beside the patcher's copy it won, and the resource coder
+# then failed on ApkModule.setTableReadProgress.
+arsclib = "07bc67108b"
 
 [libraries]
 morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }

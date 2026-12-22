@@ -32,6 +32,7 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.List;
 
 /**
  * Helper for surfacing and routing to true r/all in Reddit's Home feed pager tab bar.
@@ -68,7 +69,18 @@ public final class RAllFeedHelper {
     static final String KEY_FORWARD_HIDE_SCROLL_DP = "rall_forward_hide_scroll_dp";
     static final String KEY_SUBREDDIT_FILTER_ENABLED = "rall_subreddit_filter_enabled";
     static final String KEY_SUBREDDIT_FILTER_LIST = "rall_subreddit_filter_list";
+    static final String KEY_KEYWORD_FILTER_ENABLED = "rall_keyword_filter_enabled";
+    static final String KEY_KEYWORD_FILTER_LIST = "rall_keyword_filter_list";
+    static final String KEY_USE_MORPHE_FILTERS = "rall_use_morphe_filters";
+    static final String KEY_RALL_THEME = "rall_theme";
+    static final String KEY_USE_MORPHE_THEME = "rall_use_morphe_theme";
+    static final String KEY_RANDOM_SOURCE = "rall_random_source";
+    static final String KEY_RANDOM_NSFW = "rall_random_nsfw";
+    static final String KEY_SIDEBAR_RANDOM = "rall_sidebar_random";
+    static final String KEY_SHARE_RECENT = "rall_share_recent_visits";
+    static final String KEY_RECENT_PATHS = "rall_recent_paths";
     static final String KEY_DIM_READ = "rall_dim_read_posts";
+    static final String KEY_SHOW_NSFW_MEDIA = "rall_show_nsfw_media";
     static final String KEY_HIDE_READ = "rall_hide_read_posts";
     static final String KEY_READ_IDS = "rall_read_post_ids";
     static final String KEY_COMMENT_NAV = "rall_comment_nav_button";
@@ -134,6 +146,7 @@ public final class RAllFeedHelper {
                     if (!(activity instanceof RAllActivity)) {
                         currentActivityRef = new WeakReference<>(activity);
                         if (MAIN_ACTIVITY.equals(activity.getClass().getName())) {
+                            RAllTheme.recordRedditTheme(activity);
                             maybeReopenAfterSessionSwitch();
                             updateForwardBar(activity);
                         }
@@ -224,9 +237,158 @@ public final class RAllFeedHelper {
         return f.isEmpty() ? null : f;
     }
 
+    /** Hide r/all posts whose title or text matches the keyword list. */
+    public static boolean isKeywordFilterEnabled() { return flag(KEY_KEYWORD_FILTER_ENABLED, true); }
+    public static void setKeywordFilterEnabled(boolean v) { setFlag(KEY_KEYWORD_FILTER_ENABLED, v); }
+
+    public static KeywordFilter getKeywordFilter() {
+        SharedPreferences sp = navPrefs();
+        return KeywordFilter.parse(sp == null ? null : sp.getString(KEY_KEYWORD_FILTER_LIST, ""));
+    }
+
+    public static void setKeywordFilter(KeywordFilter filter) {
+        SharedPreferences sp = navPrefs();
+        if (sp != null) sp.edit().putString(KEY_KEYWORD_FILTER_LIST, filter.serialize()).apply();
+    }
+
+    /** Also apply MorpheApp's keyword, subreddit and flair filters in r/all. */
+    public static boolean isUseMorpheFiltersEnabled() { return flag(KEY_USE_MORPHE_FILTERS, true); }
+    public static void setUseMorpheFiltersEnabled(boolean v) { setFlag(KEY_USE_MORPHE_FILTERS, v); }
+
+    static final String MORPHE_KEYWORD_FILTERS = "morphe_keyword_filters";
+    static final String MORPHE_SUBREDDIT_FILTERS = "morphe_subreddit_filters";
+    static final String MORPHE_FLAIR_FILTERS = "morphe_flair_filters";
+
+    /** Compiled MorpheApp lists, kept until the stored text changes. */
+    private static final class MorpheLists {
+        final String keywordsRaw, subredditsRaw, flairsRaw;
+        final java.util.List<java.util.regex.Pattern> keywords, subreddits;
+        final java.util.Set<String> flairs;
+
+        MorpheLists(String k, String s, String f) {
+            keywordsRaw = k; subredditsRaw = s; flairsRaw = f;
+            keywords = KeywordFilter.compileRegexLines(k);
+            subreddits = KeywordFilter.compileRegexLines(s);
+            flairs = RAllPostFilter.parseFlairRules(f);
+        }
+
+        boolean same(String k, String s, String f) {
+            return keywordsRaw.equals(k) && subredditsRaw.equals(s) && flairsRaw.equals(f);
+        }
+
+        int count() { return keywords.size() + subreddits.size() + flairs.size(); }
+    }
+
+    private static volatile MorpheLists morpheLists = new MorpheLists("", "", "");
+
+    /** MorpheApp's filter lists. They are only read, never written: MorpheApp's own screen owns them. */
+    private static MorpheLists morpheLists() {
+        Context ctx = appContext;
+        if (ctx == null) return morpheLists;
+        SharedPreferences sp = ctx.getSharedPreferences(MorpheDefaults.MORPHE_PREFS, Context.MODE_PRIVATE);
+        String k = readString(sp, MORPHE_KEYWORD_FILTERS);
+        String s = readString(sp, MORPHE_SUBREDDIT_FILTERS);
+        String f = readString(sp, MORPHE_FLAIR_FILTERS);
+        MorpheLists current = morpheLists;
+        if (!current.same(k, s, f)) morpheLists = current = new MorpheLists(k, s, f);
+        return current;
+    }
+
+    private static String readString(SharedPreferences sp, String key) {
+        try {
+            String v = sp.getString(key, "");
+            return v == null ? "" : v;
+        } catch (ClassCastException e) {
+            return "";
+        }
+    }
+
+    /** Number of MorpheApp filter rules r/all can use, for the settings summary. */
+    public static int morpheFilterCount() {
+        return morpheLists().count();
+    }
+
+    /**
+     * Everything that hides posts on a listing path, or null when nothing is hidden there. Subreddit lists apply to
+     * mixed feeds only; keywords and flairs apply everywhere except user profiles.
+     */
+    public static RAllPostFilter activePostFilter(String path) {
+        boolean mixed = SubredditFilter.appliesToPath(path);
+        boolean content = KeywordFilter.appliesToPath(path);
+        SubredditFilter subs = mixed ? activeSubredditFilter(path) : null;
+        KeywordFilter kw = null;
+        if (content && isKeywordFilterEnabled()) {
+            KeywordFilter k = getKeywordFilter();
+            if (!k.isEmpty()) kw = k;
+        }
+        java.util.List<java.util.regex.Pattern> mk = null, ms = null;
+        java.util.Set<String> mf = null;
+        if (isUseMorpheFiltersEnabled()) {
+            MorpheLists m = morpheLists();
+            if (content) { mk = m.keywords; mf = m.flairs; }
+            if (mixed) ms = m.subreddits;
+        }
+        ReadPostStore read = isHideReadEnabled() ? readPosts() : null;
+        RAllPostFilter f = new RAllPostFilter(subs, kw, mk, ms, mf, read);
+        return f.isEmpty() ? null : f;
+    }
+    /** Theme of the r/all screens: follow Reddit (default), light, dark or pitch black. */
+    public static RAllTheme.Mode getRAllThemeMode() {
+        SharedPreferences sp = navPrefs();
+        return RAllTheme.Mode.fromKey(sp == null ? null : sp.getString(KEY_RALL_THEME, RAllTheme.Mode.FOLLOW.key));
+    }
+
+    public static void setRAllThemeMode(RAllTheme.Mode mode) {
+        SharedPreferences sp = navPrefs();
+        if (sp != null) sp.edit().putString(KEY_RALL_THEME, mode.key).apply();
+    }
+
+    /** Use MorpheApp's Theme colors in r/all when the user set them there. */
+    public static boolean isUseMorpheThemeEnabled() { return flag(KEY_USE_MORPHE_THEME, true); }
+    public static void setUseMorpheThemeEnabled(boolean v) { setFlag(KEY_USE_MORPHE_THEME, v); }
+
+    /** Where Random looks: {@link RAllRandom#SOURCE_REDDIT_RAND} or {@link RAllRandom#SOURCE_REDDIT_SEARCH}. */
+    public static String getRandomSource() {
+        SharedPreferences sp = navPrefs();
+        String v = sp == null ? null : sp.getString(KEY_RANDOM_SOURCE, RAllRandom.DEFAULT_SOURCE);
+        return RAllRandom.SOURCE_REDDIT_SEARCH.equals(v) ? v : RAllRandom.SOURCE_REDDIT_RAND;
+    }
+
+    public static void setRandomSource(String source) {
+        SharedPreferences sp = navPrefs();
+        if (sp != null) sp.edit().putString(KEY_RANDOM_SOURCE, source).apply();
+    }
+
+    /** Offer Random NSFW in r/all, and follow r/randnsfw links. Off by default. */
+    public static boolean isRandomNsfwEnabled() { return flag(KEY_RANDOM_NSFW, false); }
+    public static void setRandomNsfwEnabled(boolean v) { setFlag(KEY_RANDOM_NSFW, v); }
+
+    /** An r/random row under the r/all row in Reddit's sidebar, and r/randnsfw when Random NSFW is allowed. */
+    public static boolean isSidebarRandomEnabled() { return flag(KEY_SIDEBAR_RANDOM, true); }
+    public static void setSidebarRandomEnabled(boolean v) { setFlag(KEY_SIDEBAR_RANDOM, v); }
+
+    /** Add subreddits opened in r/all to Reddit's "Recently visited" list in the sidebar (never in Incognito). */
+    public static boolean isShareRecentEnabled() { return flag(KEY_SHARE_RECENT, true); }
+    public static void setShareRecentEnabled(boolean v) { setFlag(KEY_SHARE_RECENT, v); }
+
+    /** The places last opened from r/all's "Go to" box, newest first. */
+    public static List<String> getRecentPaths() {
+        SharedPreferences sp = navPrefs();
+        return RAllGoTo.parseRecent(sp == null ? null : sp.getString(KEY_RECENT_PATHS, null));
+    }
+
+    public static void setRecentPaths(List<String> paths) {
+        SharedPreferences sp = navPrefs();
+        if (sp != null) sp.edit().putString(KEY_RECENT_PATHS, RAllGoTo.serializeRecent(paths)).apply();
+    }
+
     /** Dim the titles of posts already opened in r/all. */
     public static boolean isDimReadEnabled() { return flag(KEY_DIM_READ, true); }
     public static void setDimReadEnabled(boolean v) { setFlag(KEY_DIM_READ, v); }
+
+    /** Show NSFW images and videos in r/all without the tap-to-view cover. Off by default; spoilers stay covered. */
+    public static boolean isShowNsfwMediaEnabled() { return flag(KEY_SHOW_NSFW_MEDIA, false); }
+    public static void setShowNsfwMediaEnabled(boolean v) { setFlag(KEY_SHOW_NSFW_MEDIA, v); }
 
     /** Leave posts already opened out of r/all listings when they load. */
     public static boolean isHideReadEnabled() { return flag(KEY_HIDE_READ, false); }
@@ -440,7 +602,9 @@ public final class RAllFeedHelper {
         long since = pendingReturnSinceMs;
         if (since == 0L) return;
         pendingReturnSinceMs = 0L;
-        if (!isReturnToRAllEnabled() || System.currentTimeMillis() - since > RETURN_WINDOW_MS) return;
+        boolean forced = pendingReturnForced;
+        pendingReturnForced = false;
+        if (!(forced || isReturnToRAllEnabled()) || System.currentTimeMillis() - since > RETURN_WINDOW_MS) return;
         // Let the pop transition finish before covering Home with r/all again.
         main().postDelayed(() -> launchRAll(true), 150L);
     }
@@ -451,9 +615,18 @@ public final class RAllFeedHelper {
 
     /** Called right before RAllActivity opens a post/subreddit in Reddit. */
     static void markOpeningFromRAll() {
-        reopenSinceMs = 0L;
-        pendingReturnSinceMs = isReturnToRAllEnabled() ? System.currentTimeMillis() : 0L;
+        markOpeningFromRAll(false);
     }
+
+    /** @param alwaysReturn come back to r/all afterwards even if "Return to r/all after posts" is off. */
+    static void markOpeningFromRAll(boolean alwaysReturn) {
+        reopenSinceMs = 0L;
+        pendingReturnForced = alwaysReturn;
+        pendingReturnSinceMs = alwaysReturn || isReturnToRAllEnabled() ? System.currentTimeMillis() : 0L;
+    }
+
+    /** The pending return was asked for regardless of the "Return to r/all after posts" setting. */
+    private static volatile boolean pendingReturnForced;
 
     /** Called when the user leaves r/all on purpose (back / ←): return Home's pager to the previous tab. */
     static void onExplicitExit() {
@@ -504,10 +677,20 @@ public final class RAllFeedHelper {
 
     /** Opens r/all from the "r/all" row in Reddit's sidebar. */
     static void openFromSidebar() {
-        launchRAll(false);
+        launchRAll(false, 0);
+    }
+
+    /** Opens r/all on a random subreddit, from the "r/random" or "r/randnsfw" row in Reddit's sidebar. */
+    static void openRandomFromSidebar(boolean nsfw) {
+        launchRAll(false, nsfw ? RAllActivity.RANDOM_NSFW : RAllActivity.RANDOM_SAFE);
     }
 
     private static void launchRAll(boolean returning) {
+        launchRAll(returning, 0);
+    }
+
+    /** @param random 0, {@link RAllActivity#RANDOM_SAFE} or {@link RAllActivity#RANDOM_NSFW}. */
+    private static void launchRAll(boolean returning, int random) {
         long now = System.currentTimeMillis();
         if (now - lastLaunchMs < 600L) return;
         lastLaunchMs = now;
@@ -521,6 +704,7 @@ public final class RAllFeedHelper {
                 intent = new Intent(activity, RAllActivity.class);
                 intent.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
                 intent.putExtra(RAllActivity.EXTRA_RETURNING, returning);
+                if (random != 0) intent.putExtra(RAllActivity.EXTRA_RANDOM, random);
                 activity.startActivity(intent);
                 activity.overridePendingTransition(0, 0);
                 return;
@@ -530,6 +714,7 @@ public final class RAllFeedHelper {
                 intent = new Intent(ctx, RAllActivity.class);
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
                 intent.putExtra(RAllActivity.EXTRA_RETURNING, returning);
+                if (random != 0) intent.putExtra(RAllActivity.EXTRA_RANDOM, random);
                 ctx.startActivity(intent);
             }
         } catch (Throwable t) {

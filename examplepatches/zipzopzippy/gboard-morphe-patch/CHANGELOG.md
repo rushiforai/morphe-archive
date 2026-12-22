@@ -1,3 +1,9 @@
+## [1.5.0](https://github.com/zipzopzippy/gboard-morphe-patch/compare/v1.4.0...v1.5.0) (2026-12-22)
+
+### ✨ New Features
+
+* Allow blocked requests with checkboxes, unblock GIFs and stickers, support Gboard 18.8.4 ([496c220](https://github.com/zipzopzippy/gboard-morphe-patch/commit/496c220cf8c593b514259523e17ddf9fc02c0d4e))
+
 ## [1.4.0](https://github.com/zipzopzippy/gboard-morphe-patch/compare/v1.3.1...v1.4.0) (2026-11-26)
 
 ### ✨ New Features

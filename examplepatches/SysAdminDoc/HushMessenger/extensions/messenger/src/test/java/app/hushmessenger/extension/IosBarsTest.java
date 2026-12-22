@@ -867,4 +867,75 @@ public class IosBarsTest {
         assertTrue(Settings.installed.contains(IosBars.KEY));
         assertFalse(Settings.preferences.getBoolean(IosBars.KEY, false));
     }
+
+    /** #364: in themed chats Messenger can paint the opaque theme colour on a spanning child inside the top bar. */
+    @Config(sdk = 36)
+    @Test public void themedBarWithOpaqueSpanningChildFadesChildAndRestoresIt() {
+        on();
+        buildChat(true);
+        // Bar holds a default dark background while a spanning child paints the visible chat theme on top.
+        bar.setBackground(new ColorDrawable(0xFF000000));
+        View inner = new View(activity);
+        ColorDrawable themePurple = new ColorDrawable(0xFF28114B);
+        inner.setBackground(themePurple);
+        bar.addView(inner, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        FrameLayout content = new FrameLayout(activity);
+        View strip = new View(activity);
+        strip.setBackground(new ColorDrawable(0xFF000000));
+        content.addView(strip, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, STRIP));
+        FrameLayout.LayoutParams below = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        below.topMargin = STRIP;
+        content.addView(chat, below);
+        activity.setContentView(content);
+        showChat(true);
+        idle();
+
+        assertTrue("Spanning opaque child is cleared via ChildTint so bar's single Frost tint shows through",
+            inner.getBackground() instanceof IosBars.ChildTint);
+        assertSame(themePurple, ((IosBars.ChildTint) inner.getBackground()).own);
+        assertEquals("Bar adopts the visible theme colour in one single TINT layer", 0x28114B,
+            ((ColorDrawable) ((LayerDrawable) bar.getBackground()).getDrawable(1)).getColor() & 0xFFFFFF);
+        assertEquals(IosBars.TINT, ((LayerDrawable) bar.getBackground()).getDrawable(1).getAlpha());
+        assertEquals("Status strip adopts the themed child colour", 0x28114B,
+            ((ColorDrawable) ((LayerDrawable) strip.getBackground()).getDrawable(1)).getColor() & 0xFFFFFF);
+
+        // Changing theme replaces the child's drawable: upkeep refreshes both bar and strip to the new theme.
+        ColorDrawable themeGreen = new ColorDrawable(0xFF0A4B28);
+        inner.setBackground(themeGreen);
+        IosBars.upkeep(chat);
+        assertEquals(0x0A4B28, ((ColorDrawable) ((LayerDrawable) bar.getBackground()).getDrawable(1)).getColor() & 0xFFFFFF);
+        assertEquals(0x0A4B28, ((ColorDrawable) ((LayerDrawable) strip.getBackground()).getDrawable(1)).getColor() & 0xFFFFFF);
+
+        // Detaching a Litho-recycled child restores its own drawable on the next upkeep frame.
+        bar.removeView(inner);
+        IosBars.upkeep(chat);
+        assertSame("Recycled child gets its own drawable back immediately", themeGreen, inner.getBackground());
+        assertEquals(255, themeGreen.getAlpha());
+
+        Settings.preferences.edit().putBoolean(IosBars.KEY, false).commit();
+        IosBars.look(chat, true);
+        assertFalse(Settings.hookErrors.containsKey(IosBars.KEY));
+    }
+
+    /** #364: themed chat wallpaper sibling behind the list is discovered and edge-clamped into both bars. */
+    @Config(sdk = 36)
+    @Test public void themeWallpaperSiblingBehindListIsDetected() {
+        buildChat(true, true);
+        FrameLayout frame = (FrameLayout) list.getParent();
+        android.widget.ImageView wallpaper = new android.widget.ImageView(activity);
+        wallpaper.setImageDrawable(new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0xFF1A0B2E, 0xFF4A1942}));
+        frame.addView(wallpaper, 0, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        activity.setContentView(chat);
+        idle();
+
+        assertSame(wallpaper, IosBars.themeWallpaper(list, composer));
+        assertSame(wallpaper, IosBars.themeWallpaper(list, bar));
+        // Framed wallpaper between bar (0..60) and composer (710..800): top bar clamps to top edge (0), bottom bar to bottom edge.
+        assertEquals(0, IosBars.wallpaperOffsetY(60, 650, 0, 60));
+        assertEquals(90 - 650, IosBars.wallpaperOffsetY(60, 650, 710, 90));
+        // Full-screen wallpaper spanning behind bars keeps exact 1:1 alignment.
+        assertEquals(-710, IosBars.wallpaperOffsetY(0, 800, 710, 90));
+    }
 }

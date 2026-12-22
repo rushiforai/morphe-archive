@@ -7,9 +7,11 @@
 package app.morphe.patches.pinterest.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.pinterest.misc.extension.enableCapability
@@ -114,7 +116,7 @@ internal class TopicSuggestions(val binder: MutableMethod, val view: String, val
  * child like any other, so hiding the row takes a zero measure as well as GONE. No declared build
  * gives that class an onMeasure of its own.
  */
-internal fun BytecodePatchContext.topicSuggestions(): TopicSuggestions {
+internal fun topicSuggestions(): TopicSuggestions {
     val found = methodsWithString(TOPIC_BINDER_ANCHOR).filter { it.isTopicBinder() }
     val binder = mutable(found.one("$PATCH: topic row binder"))
     val instructions = binder.implementation!!.instructions
@@ -175,7 +177,7 @@ internal fun ControlFlow.armsReaching(starts: List<Int>, anchors: Set<Int>): Lis
 }
 
 /** True when the class's first ancestor outside the APK is one of Android's view classes. */
-internal fun BytecodePatchContext.isFrameworkView(type: ClassDef): Boolean {
+internal fun isFrameworkView(type: ClassDef): Boolean {
     val visited = mutableSetOf<String>()
     var ancestor = type.superclass
     while (ancestor != null && visited.add(ancestor)) {
@@ -187,7 +189,7 @@ internal fun BytecodePatchContext.isFrameworkView(type: ClassDef): Boolean {
 }
 
 @Suppress("unused")
-val hideTopicSuggestionsPatch = bytecodePatch(
+val hideTopicSuggestionsPatch = patch(
     name = PATCH,
     description = "Hides the Ideas you might love row of topic bubbles under pins, without leaving a gap. Comments " +
         "and related pins stay. Starts off. Turn it on in HushPinterest settings > Interface.",

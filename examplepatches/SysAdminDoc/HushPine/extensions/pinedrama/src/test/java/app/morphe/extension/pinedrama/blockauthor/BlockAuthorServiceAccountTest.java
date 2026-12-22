@@ -85,14 +85,20 @@ public class BlockAuthorServiceAccountTest {
         assertEquals(0, service.call.executions);
     }
 
+    /**
+     * The pairs PineDrama's profile menu sends on 48.2.3: block_type 1 with source 4 for Block,
+     * block_type 0 with source 0 for Unblock. A source of 0 on a block is a request the stock app
+     * never makes.
+     */
     @Test public void boundBlockAndUndoUseTheExistingNativeParameters() throws Exception {
         assertEquals(BlockAuthorService.Result.CONFIRMED, request(1, "100"));
         assertEquals("200", service.uid);
         assertEquals("sec200", service.secUid);
         assertEquals(1, service.blockType);
-        assertEquals(0, service.source);
+        assertEquals(4, service.source);
         assertEquals(BlockAuthorService.Result.CONFIRMED, request(0, "100"));
         assertEquals(0, service.blockType);
+        assertEquals(0, service.source);
         assertEquals(2, service.call.executions);
     }
 

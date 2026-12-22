@@ -224,7 +224,7 @@ private fun Method.unsendSenderRead(byType: Map<String, ClassDef>): UnsendSender
  * Messenger's can-unsend check. Every field, class and method the stubs name must be public.
  */
 internal fun resolveUnsendMore(classes: Iterable<ClassDef>, log: MessageLogContract? = resolveMessageLogContract(classes)): UnsendMoreRecipe? {
-    val byType = classes.associateBy { it.type }
+    val byType = classes.classesByType()
     val dialog = byType[UNSEND_DIALOG]?.takeIf { it.superclass == CONFIRM_DIALOG } ?: return null
     val confirm = byType[CONFIRM_DIALOG] ?: return null
     val params = byType[CONFIRM_PARAMS] ?: return null

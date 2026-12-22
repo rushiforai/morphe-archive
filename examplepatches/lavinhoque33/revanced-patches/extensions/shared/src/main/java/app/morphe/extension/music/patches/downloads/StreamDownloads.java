@@ -12,6 +12,8 @@
  */
 package app.morphe.extension.music.patches.downloads;
 
+import androidx.annotation.Nullable;
+
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
@@ -56,6 +58,21 @@ public final class StreamDownloads {
     /** Whether playback has a private audio/alias or playlist video copy. A worker thread only. */
     public static boolean hasStreamCopy(String videoId) throws Exception {
         return VideoCopyStore.find(videoId) != null || RawAudioStore.find(videoId) != null;
+    }
+
+    /**
+     * The id of the stream copy that plays for the video: the video's own, or the song's when the video is its
+     * music video. Null when the video has no copy. A worker thread only.
+     */
+    @Nullable
+    public static String copyIdOf(String videoId) {
+        if (!StreamSwap.supported()) return null;
+
+        OfflineCopyStore.loadPlaybackData();
+        VideoCopyStore.loadPlaybackData();
+        String songId = VideoCopyStore.songOf(videoId);
+        String copyId = OfflineReplay.canonicalCopyId(songId == null ? videoId : songId);
+        return OfflineCopyStore.has(copyId) ? copyId : null;
     }
 
     public static Summary summary() {
@@ -238,6 +255,7 @@ public final class StreamDownloads {
                 }
             }
             StreamTransfers.played.remove(videoId);
+            MixHistory.forget(videoId);
             RawAudioStore.delete(videoId);
             readinessChanged();
         }

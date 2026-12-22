@@ -19,9 +19,11 @@ import app.morphe.patches.tumblr.lookup.requireExtensionHook
 import app.morphe.patches.tumblr.lookup.requireShape
 import app.morphe.patches.tumblr.lookup.strings
 import app.morphe.patches.tumblr.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.tumblr.misc.extension.localRegisterCount
 import app.morphe.patches.tumblr.misc.extension.requireLocals
 import app.morphe.patches.tumblr.misc.extension.requireThisIntact
 import app.morphe.patches.tumblr.misc.settings.EXTENSION_ROOT
+import app.morphe.util.isJumpTarget
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 
@@ -131,6 +133,8 @@ internal fun BytecodePatchContext.resolveCommunityFooterBind(
         body.count { it.opcode == Opcode.RETURN_VOID } == 1, "the community footer's bind doesn't end in its one return")
     requireShape(patch, !bind.isJumpTarget(at), "something in the community footer's bind jumps straight to its return")
     bind.requireThisIntact(patch, listOf(at))
+    val self = bind.localRegisterCount()
+    requireShape(patch, self <= 15, "the community footer's bind keeps the footer in v$self, past what the added call can name")
     return CommunityFooterSite(mutableOf(bind), at)
 }
 

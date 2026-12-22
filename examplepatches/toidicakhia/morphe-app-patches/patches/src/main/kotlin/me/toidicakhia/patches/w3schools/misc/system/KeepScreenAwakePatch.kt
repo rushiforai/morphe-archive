@@ -1,9 +1,10 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/system/KeepScreenAwakePatch.kt
 package me.toidicakhia.patches.w3schools.misc.system
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_SYSTEM
@@ -33,7 +34,7 @@ internal fun applyKeepScreenAwake(target: MutableMethod) {
 }
 
 @Suppress("unused")
-val keepScreenAwakePatch = bytecodePatch(
+val keepScreenAwakePatch = patch(
     name = "Keep screen awake",
     description = "Adds WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON in BridgeActivity.onResume so the screen stays awake while reading lessons and code examples. Applied at APK build time (not runtime-toggleable).",
     default = false,

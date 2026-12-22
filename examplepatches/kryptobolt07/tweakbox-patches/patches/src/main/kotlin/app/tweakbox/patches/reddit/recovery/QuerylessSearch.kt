@@ -11,7 +11,9 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.literal
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
+import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -163,6 +165,7 @@ private fun patchSearchFieldImeAction() {
         "Expected 1 KeyboardOptions.Default sget-object in $method, found ${sgetMatches.size}"
     }
     val (sgetIndex, sgetInsn) = sgetMatches.single()
+    val sgetField = (sgetInsn as ReferenceInstruction).reference as FieldReference
     val destReg = (sgetInsn as OneRegisterInstruction).registerA
 
     val helperName = "tweakboxSearchKeyboardOptions"
@@ -182,6 +185,9 @@ private fun patchSearchFieldImeAction() {
     helper.addInstructions(
         0,
         """
+            invoke-static {}, Lapp/tweakbox/extension/reddit/ProfileSearchTab;->allowEmptySearch()Z
+            move-result v0
+            if-eqz v0, :tweakbox_default_ime
             new-instance v0, $keyboardOptionsType
             const/4 v1, 0x0
             const/4 v2, 0x0
@@ -189,6 +195,9 @@ private fun patchSearchFieldImeAction() {
             const/4 v4, 0x$IME_ACTION_SEARCH
             const/16 v5, 0x${KEYBOARD_OPTIONS_DEFAULT_MASK.toString(16)}
             invoke-direct/range {v0 .. v5}, $ctor
+            return-object v0
+            :tweakbox_default_ime
+            sget-object v0, $sgetField
             return-object v0
         """.trimIndent(),
     )
@@ -201,8 +210,24 @@ private fun patchSearchFieldImeAction() {
 
 private fun patchSearchFieldBlankSubmit() {
     val match = SearchFieldSubmitFingerprint.match()
+    val method = match.method
+    val instructions = method.instructions.toList()
     val returnVoidIndex = match.instructionMatches[6].index
-    match.method.replaceInstruction(returnVoidIndex, "nop")
+    val probeIndex = if (returnVoidIndex + 1 < instructions.size) returnVoidIndex + 1 else returnVoidIndex
+    val freeReg = method.findFreeRegister(probeIndex)
+    check(freeReg < 16) { "Expected low free register in $method, got v$freeReg" }
+    method.replaceInstruction(returnVoidIndex, "nop")
+    method.addInstructions(
+        returnVoidIndex + 1,
+        """
+            invoke-static {}, Lapp/tweakbox/extension/reddit/ProfileSearchTab;->allowEmptySearch()Z
+            move-result v$freeReg
+            if-nez v$freeReg, :tweakbox_allow_blank
+            return-void
+            :tweakbox_allow_blank
+            nop
+        """.trimIndent(),
+    )
 }
 
 private fun patchExpandedSearchBlankSubmit() {
@@ -240,7 +265,25 @@ private fun patchExpandedSearchBlankSubmit() {
             nop
         """.trimIndent(),
     )
-    method.replaceInstruction(isBlankIfNezIdx, "nop")
+
+    // Keep the native blank-query skip branch untouched when Empty search is disabled.
+    val scratch = method.findFreeRegister(isBlankIfNezIdx)
+    check(scratch < 16 && scratch != isBlankReg) {
+        "Expected low free register in $method, got v$scratch (blank=v$isBlankReg)"
+    }
+    val afterBranchInsn = method.instructions.toList()[isBlankIfNezIdx + 1]
+    method.addInstructions(
+        isBlankIfNezIdx,
+        """
+            if-eqz v$isBlankReg, :tweakbox_not_blank
+            invoke-static {}, Lapp/tweakbox/extension/reddit/ProfileSearchTab;->allowEmptySearch()Z
+            move-result v$scratch
+            if-nez v$scratch, :tweakbox_allow_blank_check
+            :tweakbox_not_blank
+            nop
+        """.trimIndent(),
+        ExternalLabel("tweakbox_allow_blank_check", afterBranchInsn),
+    )
 }
 
 private fun patchScopedDisplayQuery() {

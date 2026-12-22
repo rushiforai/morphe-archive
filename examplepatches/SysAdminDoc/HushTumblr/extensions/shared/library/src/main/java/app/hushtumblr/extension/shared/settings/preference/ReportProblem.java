@@ -18,6 +18,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import app.hushtumblr.extension.shared.Utils;
 
@@ -43,6 +44,9 @@ public final class ReportProblem {
     static final String WHAT_HAPPENED = "What happened:";
     static final String WHAT_EXPECTED = "What I expected:";
     static final String SWITCHES_ON = "Switches on:";
+
+    /** Control and format characters, and runs of space, as {@link #clean} folds them. */
+    private static final Pattern CONTROLS = Pattern.compile("[\\p{Cc}\\p{Cf}]+"), SPACES = Pattern.compile("\\s+");
 
     private ReportProblem() {
     }
@@ -72,7 +76,10 @@ public final class ReportProblem {
             this.androidRelease = clean(androidRelease);
             this.sdk = sdk;
             List<String> titles = new ArrayList<>();
-            if (switchesOn != null) for (String title : switchesOn) if (!clean(title).isEmpty()) titles.add(clean(title));
+            if (switchesOn != null) for (String title : switchesOn) {
+                String line = clean(title);
+                if (!line.isEmpty()) titles.add(line);
+            }
             this.switchesOn = Collections.unmodifiableList(titles);
         }
     }
@@ -184,21 +191,40 @@ public final class ReportProblem {
      * fit, with names nobody has, gets each part cut short.
      */
     public static String issueUrl(Form form, Facts facts) {
-        for (int shown = facts.switchesOn.size(); shown >= 0; shown--) {
+        int all = facts.switchesOn.size();
+        String whole = url(form, fields(form, facts, all));
+        if (whole.length() <= MAX_LENGTH) return whole;
+        // Short of the whole list, each title shown adds more to the address than the count it
+        // takes off, so the address only grows with the titles shown and the most that fit are
+        // found by halving. The whole list drops the count, so it was tried on its own.
+        String best = null;
+        for (int low = 0, high = all - 1; low <= high; ) {
+            int shown = (low + high) >>> 1;
             String url = url(form, fields(form, facts, shown));
-            if (url.length() <= MAX_LENGTH) return url;
+            if (url.length() <= MAX_LENGTH) {
+                best = url;
+                low = shown + 1;
+            } else {
+                high = shown - 1;
+            }
         }
+        if (best != null) return best;
         Map<String, String> cut = new LinkedHashMap<>();
-        int share = Math.max(40, MAX_LENGTH / 3 / Math.max(1, fields(form, facts, 0).size()));
-        for (Map.Entry<String, String> field : fields(form, facts, 0).entrySet()) {
-            String value = field.getValue();
-            cut.put(field.getKey(), value.length() > share ? value.substring(0, share) : value);
-        }
+        Map<String, String> fewest = fields(form, facts, 0);
+        int share = Math.max(40, MAX_LENGTH / 3 / Math.max(1, fewest.size()));
+        for (Map.Entry<String, String> field : fewest.entrySet()) cut.put(field.getKey(), head(field.getValue(), share));
         String url = url(form, cut);
         return url.length() <= MAX_LENGTH ? url : url(form, new LinkedHashMap<>());
     }
 
-    private static String url(Form form, Map<String, String> fields) {
+    /** The first [length] characters of [value], one fewer when the cut would split a character in two. */
+    static String head(String value, int length) {
+        if (value.length() <= length) return value;
+        int end = length > 0 && Character.isHighSurrogate(value.charAt(length - 1)) ? length - 1 : length;
+        return value.substring(0, end);
+    }
+
+    static String url(Form form, Map<String, String> fields) {
         StringBuilder url = new StringBuilder("https://github.com/").append(form.repository).append("/issues/new");
         char next = '?';
         if (form.template != null && !form.template.isEmpty()) {
@@ -232,6 +258,6 @@ public final class ReportProblem {
     /** One line, no control characters: a title or a model name can't add lines of its own to the report. */
     private static String clean(String value) {
         if (value == null) return "";
-        return value.replaceAll("[\\p{Cc}\\p{Cf}]+", " ").replaceAll("\\s+", " ").trim();
+        return SPACES.matcher(CONTROLS.matcher(value).replaceAll(" ")).replaceAll(" ").trim();
     }
 }

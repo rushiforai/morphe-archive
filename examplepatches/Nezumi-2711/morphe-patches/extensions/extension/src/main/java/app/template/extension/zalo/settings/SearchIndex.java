@@ -228,6 +228,10 @@ public final class SearchIndex {
         add(80, "long_text_as_file", "Gửi tin nhắn dài dưới dạng tệp", "Send long text as file", NezumiSettingsPage.FEATURE_SEND_LONG_TEXT_AS_FILE, Location.MAIN);
         add(81, "confirm_before_calling", "Xác nhận trước khi gọi", "Confirm before calling", NezumiSettingsPage.FEATURE_CONFIRM_BEFORE_CALLING, Location.MAIN);
         add(82, "group_notifications", "Nhóm thông báo theo cuộc trò chuyện", "Group notifications by conversation", NezumiSettingsPage.FEATURE_GROUP_NOTIFICATIONS, Location.MAIN);
+        add(83, "chat_header_auto_collapse", "Tự thu gọn nút trên thanh tiêu đề", "Auto-collapse header buttons", NezumiSettingsPage.FEATURE_COLLAPSE_CHAT_HEADER, Location.MAIN);
+        add(84, "me_tab_zbusiness", "Ẩn zBusiness", "Hide zBusiness", NezumiSettingsPage.FEATURE_ME_TAB, Location.MAIN);
+        add(85, "me_tab_zcloud", "Ẩn zCloud", "Hide zCloud", NezumiSettingsPage.FEATURE_ME_TAB, Location.MAIN);
+        add(86, "me_tab_zstyle", "Ẩn zStyle", "Hide zStyle", NezumiSettingsPage.FEATURE_ME_TAB, Location.MAIN);
         add(79, "feed_zalo_video", "Ẩn Zalo Video trong Nhật ký", "Hide Zalo Video in feed", NezumiSettingsPage.FEATURE_FEED_ZALO_VIDEO, Location.MAIN);
     }
 

@@ -1,3 +1,38 @@
+## 1.14.0 (2026-12-21)
+
+### New Features
+- **Gemini:** Add hidden screen launchers inside native Jigar Morphe dialog.
+
+**99 patches for 18 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
+## 1.13.1 (2026-12-21)
+
+### Fixes
+- **Gemini:** Open native in-app toggle dialog from Jigar Morphe row.
+
+**99 patches for 18 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
+## 1.13.0 (2026-12-21)
+
+### New Features
+- **Gemini:** Inject native Jigar Morphe row into real Gemini Settings.
+
+**99 patches for 18 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
+## 1.12.1 (2026-12-21)
+
+### Fixes
+- **Gemini:** Avoid clobbering  register in zero-local capability helpers.
+
+**99 patches for 18 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
+## 1.12.0 (2026-12-21)
+
+### New Features
+- **Gemini:** Unlock web, all-region, media tools & native settings.
+
+**99 patches for 18 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.11.0 (2026-12-20)
 
 ### New Features

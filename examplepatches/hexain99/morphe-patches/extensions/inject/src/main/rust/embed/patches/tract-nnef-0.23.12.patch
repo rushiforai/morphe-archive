@@ -1,0 +1,105 @@
+--- a/src/ops/core.rs
++++ b/src/ops/core.rs
+@@ -7,39 +7,27 @@
+ #[cfg(feature = "complex")]
+ mod complex;
+ mod cumsum;
+-mod downsample;
+ mod dyn_slice;
+ mod einsum;
+-mod fft;
+ mod gather;
+ mod gelu_approximate;
+ mod gelu_exact;
+-mod grid_sample;
+ mod group_norm;
+-mod gru_cell;
+-mod gru_seq;
+ mod is_inf;
+ mod layer_norm;
+-mod lstm_cell;
+-mod lstm_seq;
+ mod matmul;
+ mod named_weight;
+ mod one_hot;
+-mod pool;
+ mod pow_const;
+-mod qconv;
+ mod qmatmul;
+ mod range;
+ mod reduce;
+-mod resize;
+ mod rms_norm;
+-mod scan;
+ mod scatter;
+ mod shape_of;
+ mod silu;
+ mod softmax;
+ mod source;
+-mod submodel;
+ mod topk;
+ mod trilu;
+ 
+@@ -64,37 +52,25 @@
+     #[cfg(feature = "complex")]
+     complex::register(registry);
+     cumsum::register(registry);
+-    downsample::register(registry);
+     dyn_slice::register(registry);
+     einsum::register(registry);
+-    fft::register(registry);
+     gather::register(registry);
+     gelu_approximate::register(registry);
+     gelu_exact::register(registry);
+     group_norm::register(registry);
+     layer_norm::register(registry);
+     pow_const::register(registry);
+-    grid_sample::register(registry);
+-    gru_cell::register(registry);
+-    gru_seq::register(registry);
+-    lstm_seq::register(registry);
+-    lstm_cell::register(registry);
+     matmul::register(registry);
+     one_hot::register(registry);
+-    pool::register(registry);
+-    qconv::register(registry);
+     qmatmul::register(registry);
+     reduce::register(registry);
+-    resize::register(registry);
+     rms_norm::register(registry);
+-    scan::register(registry);
+     scatter::register(registry);
+     shape_of::register(registry);
+     silu::register(registry);
+     softmax::register(registry);
+     named_weight::register(registry);
+     source::register(registry);
+-    submodel::register(registry);
+     range::register(registry);
+     topk::register(registry);
+     trilu::register(registry);
+--- a/src/ops/nnef/mod.rs
++++ b/src/ops/nnef/mod.rs
+@@ -113,10 +113,6 @@
+     primitive(&mut registry, "matmul", deser::matmul);
+     //    registry.register_dumper(ser::matmul);
+ 
+-    primitive(&mut registry, "conv", deser::conv);
+-    registry.register_dumper(ser::conv);
+-    primitive(&mut registry, "deconv", deser::deconv);
+-    registry.register_dumper(ser::deconv);
+ 
+     primitive(&mut registry, "sum_reduce", deser::reduce);
+     primitive(&mut registry, "max_reduce", deser::reduce);
+@@ -130,11 +126,6 @@
+     primitive(&mut registry, "softmax", deser::softmax);
+     registry.register_dumper(ser::softmax);
+ 
+-    primitive(&mut registry, "max_pool_with_index", deser::max_pool_with_index);
+-    registry.register_dumper(ser::max_pool);
+-    primitive(&mut registry, "box", deser::sum_pool);
+-    primitive(&mut registry, "debox", deser::debox);
+-    registry.register_dumper(ser::sum_pool);
+ 
+     registry.register_dumper(ser::basic_matmul);
+ 

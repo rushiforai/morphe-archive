@@ -101,6 +101,7 @@ final class StreamLibrary {
     String subtitle(SourceRow row, String count) {
         String id = row.sourceId();
         if (OfflineReplay.SONGS.equals(id)) return count;
+        if (OfflineReplay.MIXES.equals(id)) return str("morphe_music_mixes_row_summary");
         var job = StreamTransfers.list(id);
         if (job != null) return PREFIX + job.detail();
         int total = totals.getOrDefault(id, row.songCount());

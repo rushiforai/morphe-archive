@@ -1,6 +1,7 @@
 package me.toidicakhia.patches.azota
 
-import app.morphe.patcher.patch.ApkFileType
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.Constants
 import me.toidicakhia.patches.shared.gms.CERT_SHA1_HEX
 import me.toidicakhia.patches.shared.gms.isValidSha1Hex
@@ -13,7 +14,7 @@ import kotlin.test.assertTrue
 
 class AzotaCompatibilityTest {
     @Test
-    fun `AZOTA_COMPATIBILITY matches verified Azota Student 9_7_2 XAPK metadata`() {
+    fun `AZOTA_COMPATIBILITY matches verified Azota Student 9_7_3 and 9_7_2 XAPK metadata`() {
         val compat = Constants.AZOTA_COMPATIBILITY
 
         assertEquals("Azota Student", compat.name)
@@ -25,14 +26,19 @@ class AzotaCompatibilityTest {
             compat.signatures,
         )
 
-        val target = compat.targets.single()
-        assertEquals("9.7.2", target.version)
-        assertEquals(27, target.minSdk)
-        assertEquals("Requires Android 8.1+.", target.description)
-        assertFalse(target.isExperimental)
+        assertEquals(listOf("9.7.3", "9.7.2"), compat.targets.map { it.version })
 
-        val versionCodes = assertNotNull(target.versionCodes)
-        assertTrue(versionCodes.values.contains(124))
+        val target973 = compat.targets[0]
+        assertEquals(27, target973.minSdk)
+        assertEquals("Requires Android 8.1+.", target973.description)
+        assertFalse(target973.isExperimental)
+        assertTrue(assertNotNull(target973.versionCodes).values.contains(125))
+
+        val target972 = compat.targets[1]
+        assertEquals(27, target972.minSdk)
+        assertEquals("Requires Android 8.1+.", target972.description)
+        assertFalse(target972.isExperimental)
+        assertTrue(assertNotNull(target972.versionCodes).values.contains(124))
     }
 
     @Test

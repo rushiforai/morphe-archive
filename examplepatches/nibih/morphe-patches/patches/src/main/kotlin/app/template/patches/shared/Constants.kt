@@ -17,6 +17,10 @@ object Constants {
                 isExperimental = true
             ),
             AppTarget(
+                version = "283.0",
+                versionCode = 3203
+            ),
+            AppTarget(
                 version = "282.0",
                 versionCode = 3202
             ),
@@ -27,6 +31,29 @@ object Constants {
             AppTarget(
                 version = "275.0",
                 versionCode = 3195
+            )
+        )
+    )
+
+    val READERA_COMPATIBILITY = Compatibility(
+        name = "ReadEra",
+        packageName = "org.readera",
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x0061BD,
+        targets = listOf(
+            AppTarget(
+                version = null,
+                isExperimental = true
+            ),
+            AppTarget(
+                version = "26.12.04+2380",
+                versionCode = 2380,
+                minSdk = 23
+            ),
+            AppTarget(
+                version = "26.11.06+2360",
+                versionCode = 2360,
+                minSdk = 23
             )
         )
     )

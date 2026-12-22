@@ -61,16 +61,25 @@ final class LimitSign {
 
     /** Makes {@code limit} (a TextView whose background is the round sign) match the current sign style. */
     static void apply(TextView limit) {
+        apply(limit, false);
+    }
+
+    static void apply(TextView limit, boolean night) {
         if (limit == null) return;
         boolean wantSquare = square();
         boolean isSquare = limit.getBackground() instanceof SquareDrawable;
-        if (wantSquare == isSquare) return;
+        if (wantSquare == isSquare) {
+            if (isSquare) ((SquareDrawable) limit.getBackground()).setNight(night);
+            return;
+        }
         if (wantSquare) {
             ViewGroup.LayoutParams lp = limit.getLayoutParams();
             int height = lp != null && lp.height > 0 ? lp.height : limit.getHeight();
             if (height <= 0) return;   // not laid out yet: try again on the next tick
             SAVED.put(limit, new Saved(limit));
-            limit.setBackground(new SquareDrawable());
+            SquareDrawable sign = new SquareDrawable();
+            sign.setNight(night);
+            limit.setBackground(sign);
             limit.setPadding(limit.getPaddingLeft(), Math.round(height * NUMBER_TOP), limit.getPaddingRight(), 0);
         } else {
             Saved saved = SAVED.remove(limit);
@@ -147,9 +156,16 @@ final class LimitSign {
         canvas.drawText(number, cx, cy - (metrics.ascent + metrics.descent) / 2f, paint);
     }
 
-    /** White rounded square with a black border. The number is drawn by the host. */
+    /** Rounded square with a contrasting border. The number is drawn by the host. */
     static final class SquareDrawable extends Drawable {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private boolean night;
+
+        void setNight(boolean value) {
+            if (night == value) return;
+            night = value;
+            invalidateSelf();
+        }
 
         @Override public void draw(Canvas canvas) {
             android.graphics.Rect bounds = getBounds();
@@ -157,18 +173,18 @@ final class LimitSign {
         }
 
         void drawAt(Canvas canvas, float left, float top, float size) {
-            // Like Waze's own sign: a white plate, a dark ring set in from its edge, white face inside.
+            // Keep the ring inset from the plate edge.
             float margin = size * 0.035f;
             float stroke = Math.max(2f, size * 0.07f);
             float radius = size * 0.18f;
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0xFFFFFFFF);
+            paint.setColor(night ? 0xFF000000 : 0xFFFFFFFF);
             canvas.drawRoundRect(new RectF(left, top, left + size, top + size), radius, radius, paint);
             float inset = margin + stroke / 2f;
             RectF ring = new RectF(left + inset, top + inset, left + size - inset, top + size - inset);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(stroke);
-            paint.setColor(0xFF2B2B2B);
+            paint.setColor(night ? 0xFFFFFFFF : 0xFF2B2B2B);
             canvas.drawRoundRect(ring, radius - inset, radius - inset, paint);
         }
 

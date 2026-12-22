@@ -69,7 +69,8 @@ import java.util.WeakHashMap
  * initializers and init blocks in declaration order, so state set by
  * [install] must not be overwritten by later property initializers).
  */
-class SignatureHookApp : Application() {
+// OperaApplication is reparented to this class. ART rejects a final superclass before onCreate.
+open class SignatureHookApp : Application() {
 
     companion object {
         // ---- state (declared before the init block; see class comment) -----

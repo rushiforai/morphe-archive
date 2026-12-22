@@ -6,9 +6,11 @@
  */
 package app.morphe.patches.pinterest.privacy
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.enableCapability
@@ -21,8 +23,10 @@ import app.morphe.patches.pinterest.misc.extension.requireParameterIntact
 import app.morphe.patches.pinterest.misc.extension.requireStatusMethod
 import app.morphe.patches.pinterest.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.pinterest.misc.settings.settingsPatch
+import app.morphe.patches.pinterest.ui.PIN_CLOSEUP_BASE_MODULE
 import app.morphe.patches.pinterest.ui.instructions
 import app.morphe.patches.pinterest.ui.one
+import app.morphe.patches.pinterest.ui.optionalTarget
 import app.morphe.patches.pinterest.ui.passed
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
@@ -44,6 +48,7 @@ internal const val LIKE_SENT_HOOK = "$ACTIVITY_HISTORY->likeSent(Ljava/lang/Obje
 internal const val LIKE_REMOVED_HOOK = "$ACTIVITY_HISTORY->likeRemoved(Ljava/lang/String;)V"
 internal const val COMMENT_POSTED_HOOK = "$ACTIVITY_HISTORY->commentPosted(Ljava/lang/String;Ljava/lang/String;)V"
 internal const val REPLY_POSTED_HOOK = "$ACTIVITY_HISTORY->replyPosted(Ljava/lang/String;Ljava/lang/String;)V"
+internal const val PIN_OPENED_HOOK = "$ACTIVITY_HISTORY->pinOpened(Ljava/lang/Object;)V"
 
 /** Pinterest's API path for a reaction on a pin. A POST there sends one and a DELETE takes it back. */
 internal const val REACT_PATH = "pins/{pinUid}/react/"
@@ -106,7 +111,7 @@ private fun Annotation.historyValue(): String? =
  * library keeps on them: the path on the method and each request value's name on its parameter.
  * Both survive obfuscation, since the server reads them.
  */
-internal fun BytecodePatchContext.historyEndpoints(): HistoryEndpoints {
+internal fun historyEndpoints(): HistoryEndpoints {
     val react = mutableListOf<HistoryEndpoint>()
     val unreact = mutableListOf<HistoryEndpoint>()
     val comments = mutableListOf<HistoryEndpoint>()
@@ -134,7 +139,7 @@ internal fun BytecodePatchContext.historyEndpoints(): HistoryEndpoints {
 }
 
 /** Every call outside the extension to one of [endpoints]. */
-internal fun BytecodePatchContext.historySites(endpoints: List<HistoryEndpoint>): List<HistorySite> {
+internal fun historySites(endpoints: List<HistoryEndpoint>): List<HistorySite> {
     val byIdentity = endpoints.associateBy { it.method.identity() }
     val sites = mutableListOf<HistorySite>()
     classDefForEach { owner ->
@@ -233,9 +238,9 @@ internal fun commentInserts(sites: List<HistorySite>): List<HistoryInsert> {
 }
 
 /** Throws unless the extension has each hook as a public static method Pinterest's code can call. */
-private fun BytecodePatchContext.requireHistoryHooks() {
+private fun requireHistoryHooks() {
     val owner = classDefByOrNull(ACTIVITY_HISTORY) ?: throw PatchException("$PATCH: the extension has no $ACTIVITY_HISTORY")
-    for (hook in listOf(LIKE_SENT_HOOK, LIKE_REMOVED_HOOK, COMMENT_POSTED_HOOK, REPLY_POSTED_HOOK)) {
+    for (hook in listOf(LIKE_SENT_HOOK, LIKE_REMOVED_HOOK, COMMENT_POSTED_HOOK, REPLY_POSTED_HOOK, PIN_OPENED_HOOK)) {
         val method = owner.methods.singleOrNull { it.identity() == hook }
         if (method == null || !AccessFlags.PUBLIC.isSet(method.accessFlags) || !AccessFlags.STATIC.isSet(method.accessFlags)) {
             throw PatchException("$PATCH: no callable hook $hook")
@@ -243,7 +248,20 @@ private fun BytecodePatchContext.requireHistoryHooks() {
     }
 }
 
-private fun BytecodePatchContext.historyMutable(method: Method): MutableMethod =
+/**
+ * The method every part of Pinterest's pin page takes its pin in: updatePin of the class they all
+ * come from, with the pin that class's own getPin answers.
+ */
+internal fun pinPageTaker(): Method {
+    val base = classDefByOrNull(PIN_CLOSEUP_BASE_MODULE) ?: throw PatchException("$PATCH: no $PIN_CLOSEUP_BASE_MODULE")
+    val pin = base.methods.filter { it.name == "getPin" && it.parameterTypes.isEmpty() }.one("$PATCH: the pin page's getPin").returnType
+    return base.methods.filter { method ->
+        method.name == "updatePin" && method.returnType == "V" && !AccessFlags.STATIC.isSet(method.accessFlags) &&
+            method.implementation != null && method.parameterTypes.map(CharSequence::toString) == listOf(pin)
+    }.one("$PATCH: the pin page's updatePin")
+}
+
+private fun historyMutable(method: Method): MutableMethod =
     mutableClassDefBy(method.definingClass).methods.single {
         it.name == method.name && it.returnType == method.returnType &&
             it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
@@ -254,15 +272,18 @@ private fun BytecodePatchContext.historyMutable(method: Method): MutableMethod =
  * Pinterest has no such list of its own. Hooks in front of its API calls for a reaction sent, a
  * reaction taken back, a comment and a reply hand the extension what each sends, and the extension
  * notes it while the switch is on. Likes and comments go in apart, so a build where one of them
- * moved still gets the other.
+ * moved still gets the other. Pinterest's pin page also shows the extension each pin it opens,
+ * which says whether you had liked it before.
  */
 @Suppress("unused")
-val likeCommentHistoryPatch = bytecodePatch(
+val likeCommentHistoryPatch = patch(
     name = PATCH,
     description = "Keeps a list on your phone of the pins you like and the comments and replies you post. Find it " +
         "under Your likes and comments in HushPinterest settings > Privacy, where you can show only likes or only " +
         "comments. Tapping a like opens its pin, and tapping a comment or reply opens the pin with its comments. " +
-        "Unliking a pin takes it off the list. Starts off. Turn it on in HushPinterest settings > Privacy.",
+        "Go back from that pin and the list opens again where you left it. " +
+        "Unliking a pin takes it off the list. A pin you liked before joins it the next time you open that pin. " +
+        "Starts off. Turn it on in HushPinterest settings > Privacy.",
 ) {
     category("Privacy")
     dependsOn(settingsPatch, pinterestExtensionPatch)
@@ -271,7 +292,9 @@ val likeCommentHistoryPatch = bytecodePatch(
     execute {
         requireStatusMethod("likeCommentHistory")
         requireStatusMethod("likeHistory")
+        requireStatusMethod("earlierLikes")
         requireStatusMethod("commentHistory")
+        requireStatusMethod("historyReturn")
         requireHistoryHooks()
         val endpoints = historyEndpoints()
         val sites = historySites(endpoints.all())
@@ -304,6 +327,12 @@ val likeCommentHistoryPatch = bytecodePatch(
         }
         if (likes != null) enableCapability("likeHistory")
         if (comments != null) enableCapability("commentHistory")
+        if (likes != null) optionalTarget(PATCH, "likes from before") {
+            historyMutable(pinPageTaker())
+                .addInstructionsAtControlFlowLabel(0, "invoke-static/range { p1 .. p1 }, $PIN_OPENED_HOOK")
+            enableCapability("earlierLikes")
+        }
+        optionalTarget(PATCH, "Back from a pin to the list") { installHistoryReturn(PATCH, "historyReturn") }
         enableStatus("likeCommentHistory")
     }
 }

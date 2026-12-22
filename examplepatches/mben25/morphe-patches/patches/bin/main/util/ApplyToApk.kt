@@ -3,52 +3,29 @@
  * it only applies the patches in this project to an APK on disk and prints the result,
  * so fingerprint regressions are caught without going through Manager or the CLI.
  *
- * Usage: ./gradlew :patches:applyToApk --args "<apk> [outputDexDir] [--patches=mtcapsule|masareef|deviceinfo|stayfree|salaat|windy|aliexpress|speedtest]"
+ * Usage: ./gradlew :patches:applyToApk --args "<apk> [outputDexDir] [--patches=mtcapsule|deviceinfo|stayfree|salaat|windy|speedtest|gcontacts|sigstick|packagename]"
  */
 
 package util
 
 import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
-import app.aliexpress.patches.ads.hideSponsoredItemsPatch
-import app.aliexpress.patches.ads.removeAdsPatch as aliexpressRemoveAdsPatch
-import app.aliexpress.patches.analytics.disableAnalyticsPatch as aliexpressDisableAnalyticsPatch
-import app.aliexpress.patches.coupons.removeCouponsPopupPatch
-import app.aliexpress.patches.media.enableImageSavingPatch
-import app.aliexpress.patches.notifications.disablePromotionsNotificationsPatch
-import app.aliexpress.patches.splash.disableSplashScreenPatch
-import app.aliexpress.patches.theme.amoledDarkModePatch
-import app.aliexpress.patches.tracking.removeAffiliateTrackingPatch
-import app.aliexpress.patches.updates.disableForcedUpdatesPatch
 import app.deviceinfo.patches.ads.removeAllAdsPatch
+import app.gcontacts.patches.microg.microgSupportPatch as gcontactsMicrogSupportPatch
+import app.gcontacts.patches.theme.amoledDarkThemePatch as gcontactsAmoledDarkThemePatch
 import app.deviceinfo.patches.ads.removeFacebookAudienceNetworkInitPatch
+import app.deviceinfo.patches.settings.hidePrivacyPolicyLinkPatch
+import app.deviceinfo.patches.settings.hideRemoveAdsButtonPatch
 import app.deviceinfo.patches.settings.hideSupportUsSectionPatch
+import app.deviceinfo.patches.settings.removeDonateScreenPatch
+import app.deviceinfo.patches.theme.amoledDarkThemePatch as deviceinfoAmoledDarkThemePatch
 import app.deviceinfo.patches.telemetry.disableAllTelemetryPatch as deviceinfoDisableAllTelemetryPatch
 import app.deviceinfo.patches.telemetry.removeAdServicesAttributionPatch
 import app.deviceinfo.patches.telemetry.removeAdvertisingIdPatch as deviceinfoRemoveAdvertisingIdPatch
 import app.deviceinfo.patches.telemetry.removeFirebaseComponentDiscoveryPatch
-import app.masareef.patches.ads.removeAdsPatch
-import app.masareef.patches.branding.amoledDarkThemePatch
-import app.masareef.patches.branding.fillAdaptiveIconPatch
-import app.masareef.patches.integrity.bypassLicenseCheckPatch
-import app.masareef.patches.subscription.unlockProPatch as masareefUnlockProPatch
-import app.masareef.patches.telemetry.deactivateFirebaseAnalyticsPatch
-import app.masareef.patches.telemetry.deactivateFirebaseCrashlyticsPatch
-import app.masareef.patches.telemetry.deactivateFirebasePerfPatch
-import app.masareef.patches.telemetry.disableAllTelemetryPatch
-import app.masareef.patches.telemetry.disableFacebookAdsPatch
-import app.masareef.patches.telemetry.disableFacebookAnalyticsPatch
-import app.masareef.patches.telemetry.disableFirebaseMessagingAnalyticsPatch
-import app.masareef.patches.telemetry.disableFirebaseSessionsPatch
-import app.masareef.patches.telemetry.disableGoogleAdsTrackingPatch
-import app.masareef.patches.telemetry.removeAdsServicesPatch
-import app.masareef.patches.telemetry.removeAdvertisingIdPatch
-import app.masareef.patches.telemetry.removeAppMeasurementPatch
-import app.masareef.patches.telemetry.removeCrashlyticsServicesPatch
-import app.masareef.patches.telemetry.removeFacebookServicesPatch
-import app.masareef.patches.telemetry.removeGoogleAnalyticsPatch
 import app.mtcapsule.patches.mtisland.unlockProPatch
 import app.salaat.patches.integrity.neutralizeSignatureCheckPatch
+import app.salaat.patches.location.fixMicrogLocationPatch
 import app.salaat.patches.rating.disableAppRatingPatch
 import app.salaat.patches.remoteconfig.ignoreRemoteConfigOverridesPatch
 import app.salaat.patches.telemetry.disableAllTelemetryPatch as salaatDisableAllTelemetryPatch
@@ -72,6 +49,12 @@ import app.stayfree.patches.settings.removeGetHelpPatch
 import app.stayfree.patches.sync.assumeInternetConnectionPatch
 import app.stayfree.patches.sync.inAppQrScannerPatch
 import app.stayfree.patches.sync.localDeviceSyncPatch
+import app.sigstick.patches.login.removeGoogleLoginPatch
+import app.sigstick.patches.premium.unlockPremiumPatch as sigstickUnlockPremiumPatch
+import app.sigstick.patches.settings.disableSendLogsPatch
+import app.sigstick.patches.settings.removeSettingsLinksPatch
+import app.sigstick.patches.telemetry.disableAllTelemetryPatch as sigstickDisableAllTelemetryPatch
+import app.sigstick.patches.theme.amoledDarkThemePatch as sigstickAmoledDarkThemePatch
 import app.stayfree.patches.sync.miuiBackgroundPopupCheckPatch
 import app.stayfree.patches.sync.qrPairingProbePatch
 import app.stayfree.patches.sync.refreshPairedDevicesPatch
@@ -79,6 +62,7 @@ import app.stayfree.patches.telemetry.disableAllTelemetryPatch as stayfreeDisabl
 import app.stayfree.patches.ui.hideTextsPatch
 import app.windy.patches.premium.unlockPremiumPatch as windyUnlockPremiumPatch
 import kotlinx.coroutines.flow.collect
+import app.universal.patches.packagename.changePackageNamePatch
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import kotlin.system.exitProcess
@@ -97,24 +81,14 @@ fun main(args: Array<String>) {
 
     Patcher(PatcherConfig(apkFile = apk, temporaryFilesPath = temporaryFiles)).use { patcher ->
         patcher += when (patchSet) {
-            "masareef" -> setOf(
-                bypassLicenseCheckPatch,
-                removeAdsPatch,
-                amoledDarkThemePatch,
-                fillAdaptiveIconPatch,
-                masareefUnlockProPatch,
-                disableAllTelemetryPatch,
-                removeAdvertisingIdPatch,
-                removeAppMeasurementPatch,
-                removeGoogleAnalyticsPatch,
-                removeCrashlyticsServicesPatch,
-                removeAdsServicesPatch,
-            )
-
             "deviceinfo" -> setOf(
                 removeAllAdsPatch,
                 removeFacebookAudienceNetworkInitPatch,
                 hideSupportUsSectionPatch,
+                hidePrivacyPolicyLinkPatch,
+                hideRemoveAdsButtonPatch,
+                removeDonateScreenPatch,
+                deviceinfoAmoledDarkThemePatch,
                 deviceinfoDisableAllTelemetryPatch,
                 deviceinfoRemoveAdvertisingIdPatch,
                 removeAdServicesAttributionPatch,
@@ -152,9 +126,31 @@ fun main(args: Array<String>) {
                 deactivateFirebaseTelemetryPatch,
                 disableAppRatingPatch,
                 ignoreRemoteConfigOverridesPatch,
+                fixMicrogLocationPatch,
             )
 
+
+            // Universal; Manager prompts for the name. Override with --package-name=<name>.
+            "packagename" -> {
+                changePackageNamePatch.options["packageName"] = args
+                    .firstOrNull { it.startsWith("--package-name=") }
+                    ?.substringAfter('=')
+                    ?: "com.example.renamed"
+                setOf(changePackageNamePatch)
+            }
+
+            "gcontacts" -> setOf(gcontactsMicrogSupportPatch, gcontactsAmoledDarkThemePatch)
+
             "windy" -> setOf(windyUnlockPremiumPatch)
+
+            "sigstick" -> setOf(
+                sigstickUnlockPremiumPatch,
+                removeGoogleLoginPatch,
+                disableSendLogsPatch,
+                removeSettingsLinksPatch,
+                sigstickAmoledDarkThemePatch,
+                sigstickDisableAllTelemetryPatch,
+            )
 
             "speedtest" -> setOf(
                 unlockAdFreePatch,
@@ -162,18 +158,6 @@ fun main(args: Array<String>) {
                 speedtestDisableAllTelemetryPatch,
             )
 
-            "aliexpress" -> setOf(
-                amoledDarkModePatch,
-                aliexpressRemoveAdsPatch,
-                hideSponsoredItemsPatch,
-                disableSplashScreenPatch,
-                removeCouponsPopupPatch,
-                disableForcedUpdatesPatch,
-                disablePromotionsNotificationsPatch,
-                aliexpressDisableAnalyticsPatch,
-                removeAffiliateTrackingPatch,
-                enableImageSavingPatch,
-            )
 
             else -> setOf(unlockProPatch)
         }

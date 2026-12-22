@@ -1,9 +1,9 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/debug/EnableDeveloperToolsPatch.kt
 package me.toidicakhia.patches.w3schools.misc.debug
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
@@ -69,7 +69,7 @@ internal fun enableDeveloperToolsRules(mapDebugDefault: Boolean = false): List<C
 }
 
 @Suppress("unused")
-val enableDeveloperToolsPatch = bytecodePatch(
+val enableDeveloperToolsPatch = patch(
     name = PATCH_NAME,
     description = "Unlocks the hidden Billing Debug and Developer Console screens in Settings, adds an opt-in Phaser map debug overlay, and enables Android WebView remote debugging (chrome://inspect) without switching away from production APIs. Settings screens can be toggled on/off in Settings -> W3Schools patches.",
     default = false,

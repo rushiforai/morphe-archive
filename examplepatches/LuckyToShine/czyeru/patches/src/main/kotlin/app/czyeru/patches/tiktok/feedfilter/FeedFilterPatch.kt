@@ -342,24 +342,12 @@ private val feedListHooksPatch = bytecodePatch {
 
         // Golden-house and offline-mode cold-start cache hits each store one FeedItemList into a static field.
         listOf(
-            ColdStartGoldenCachedFeedFingerprint.method to "filterCachedFeedList",
-            ColdStartOfflineCachedFeedFingerprint.method to "filterOfflineFeedList",
-        ).forEachIndexed { ordinal, (method, filterMethod) ->
-            val storeIndices = method.implementation!!.instructions.withIndex()
-                .filter {
-                    it.value.opcode == Opcode.SPUT_OBJECT &&
-                        it.value.getReference<FieldReference>()?.type ==
-                        "Lcom/ss/android/ugc/aweme/feed/model/FeedItemList;"
-                }
-                .map { it.index }
-                .toList()
-            if (storeIndices.size != 1) {
-                throw PatchException(
-                    "Expected one cold-start cached FeedItemList store in ${method.name}, " +
-                        "found ${storeIndices.size}",
-                )
-            }
-            val storeIndex = storeIndices.single()
+            Triple(ColdStartGoldenCachedFeedFingerprint.method, "filterCachedFeedList", GOLDEN_CACHE_LOG),
+            Triple(ColdStartOfflineCachedFeedFingerprint.method, "filterOfflineFeedList", OFFLINE_CACHE_LOG),
+        ).forEachIndexed { ordinal, (method, filterMethod, anchor) ->
+            val storeIndex = coldStartCacheStore(method, anchor) ?: throw PatchException(
+                "Expected one cold-start cached FeedItemList store in ${method.name}",
+            )
             val listRegister = (method.implementation!!.instructions[storeIndex] as OneRegisterInstruction).registerA
             method.addInstructionsWithLabels(
                 storeIndex,

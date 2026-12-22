@@ -68,6 +68,19 @@ class ObfuscatedIdentityTest {
     }
 
     @Test
+    fun `a short renamed AndroidX class is inventoried, an inner one too`() {
+        // Kotlin writes the inner class's dollar escaped and Java plainly; both are the same name.
+        assertEquals(setOf("Landroidx/recyclerview/widget/RecyclerView\$a0;"),
+            identitiesIn("listOf(VIEW, \"Landroidx/recyclerview/widget/RecyclerView\\\$a0;\")"))
+        assertEquals(setOf("Landroidx/recyclerview/widget/RecyclerView\$h;"),
+            identitiesIn("\"Landroidx/recyclerview/widget/RecyclerView\$h;\""))
+        assertEquals(setOf("Landroidx/compose/foundation/b;"), identitiesIn("\"Landroidx/compose/foundation/b;\""))
+        assertTrue(identitiesIn("\"Landroidx/recyclerview/widget/RecyclerView;\"").isEmpty())
+        assertTrue(identitiesIn("\"Landroidx/recyclerview/widget/RecyclerView\\\$ViewHolder;\"").isEmpty())
+        assertTrue(identitiesIn("\"Landroidx/recyclerview/widget/RecyclerView\$LayoutParams;\"").isEmpty())
+    }
+
+    @Test
     fun `a kept, descriptive class name of any length is not`() {
         assertTrue(identitiesIn("""MAIN_ACTIVITY = "Lcom/tumblr/ui/activity/JumpoffActivity;"""").isEmpty())
         assertTrue(identitiesIn(""""Lcom/tumblr/App;"""").isEmpty())
@@ -107,10 +120,10 @@ class ObfuscatedIdentityTest {
     }
 
     private fun scan(): Set<String> {
-        val repo = if (File("src/main/kotlin").isDirectory) File("..") else File(".")
+        val repo = RepoFiles.root
         val patches = File(repo, "patches/src/main/kotlin")
         val extension = File(repo, "extensions/tumblr/src/main/java")
-        assertTrue("could not find the sources from ${File(".").absolutePath}", patches.isDirectory && extension.isDirectory)
+        assertTrue("could not find the sources under $repo", patches.isDirectory && extension.isDirectory)
 
         val found = sortedSetOf<String>()
         for (root in listOf(patches, extension)) {
@@ -131,6 +144,7 @@ class ObfuscatedIdentityTest {
         UI_SHORT_CLASS.findAll(line).forEach { names.add(it.value) }
         TOP_LEVEL_SHORT_PACKAGE.findAll(line).forEach { names.add(it.value) }
         NO_PACKAGE_SHORT_CLASS.findAll(line).forEach { names.add(it.value) }
+        ANDROIDX_SHORT_CLASS.findAll(line).forEach { names.add(it.value.replace("\\$", "$")) }
         return names - REAL_NAMES
     }
 
@@ -147,6 +161,15 @@ class ObfuscatedIdentityTest {
          * (`Ljava/util/List;`, `import java.util.List;`) doesn't count.
          */
         val NO_PACKAGE_SHORT_CLASS = Regex("""(?<![A-Za-z0-9_/$.])L[a-z][a-z0-9]{1,3};""")
+
+        /**
+         * An AndroidX class, or a class inside one, that R8 renamed to one to three characters
+         * starting lowercase, such as `RecyclerView$a0` for the list's per-layout state. AndroidX
+         * keeps the names of what it documents (`RecyclerView$ViewHolder`), and those start uppercase.
+         * The dollar may be escaped, the way a Kotlin string writes it.
+         */
+        val ANDROIDX_SHORT_CLASS =
+            Regex("""Landroidx/(?:[A-Za-z0-9_]+/)+(?:[A-Za-z0-9_]+(?:\\?\$[A-Za-z0-9_]+)*\\?\$)?[a-z][0-9a-z]{0,2};""")
 
         /**
          * Kept class names that happen to be short, so they are nobody's per-build invention. The

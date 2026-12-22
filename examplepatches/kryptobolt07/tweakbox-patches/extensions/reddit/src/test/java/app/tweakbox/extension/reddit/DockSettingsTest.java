@@ -69,7 +69,8 @@ public class DockSettingsTest {
 
     @Test public void everyTabHasDisplayMetadataAndShortcutsHaveIconAndAction() {
         List<String> expectedShortcuts = Arrays.asList(
-                "Settings", "Search", "Popular", "Latest", "News", "Explore", "History", "CustomFeeds", "Drafts");
+                "Settings", "Search", "Popular", "Latest", "News", "Explore",
+                "Saved", "History", "Hidden", "Upvoted", "Downvoted", "CustomFeeds", "Drafts");
         assertEquals(8 + expectedShortcuts.size(), DockSettings.TABS.size());
 
         for (String name : DockSettings.TABS) {

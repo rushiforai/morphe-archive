@@ -8,7 +8,6 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -55,7 +54,7 @@ internal fun Method.messageLogPrefetchSite(): MessageLogPrefetchSite? {
     val constructor = (code[built] as ReferenceInstruction).reference as MethodReference
     val task = (code[built] as FiveRegisterInstruction).registerC
     if (task > 15) return null
-    val made = code.subList(0, built).indexOfLast { it.opcode.setsRegister() && (it as OneRegisterInstruction).registerA == task }
+    val made = code.subList(0, built).indexOfLast { it.writesRegister(task) }
     if (made < 0 || code[made].opcode != Opcode.NEW_INSTANCE ||
         ((code[made] as ReferenceInstruction).reference as TypeReference).type != constructor.definingClass) return null
     val queued = code.drop(built + 1).any {

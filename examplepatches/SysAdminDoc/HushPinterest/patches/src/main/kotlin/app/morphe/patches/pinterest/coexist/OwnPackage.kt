@@ -12,8 +12,11 @@ import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.settings.EXTENSION_ROOT
@@ -177,7 +180,7 @@ internal fun MutableMethod.routeLiterals(call: String, owner: String, literal: S
  * which answers the running app's. Answers how many it handed over. Every one is under
  * [packageName], which the string index finds with a prefix, and the extension is left alone.
  */
-internal fun BytecodePatchContext.routeOwnAuthorities(owner: String, packageName: String, authorities: Set<String>): Int {
+internal fun routeOwnAuthorities(owner: String, packageName: String, authorities: Set<String>): Int {
     val owners = listOf("$packageName.", "$CONTENT$packageName.")
         .flatMap { classDefByStrings(it, StringComparisonType.STARTS_WITH) }
         .map { it.type }
@@ -257,7 +260,7 @@ private fun Instruction.sendsToRecaptcha(value: Int, owner: String, isRecaptcha:
  * `c3u0`, which names `internal/zzals`, and the signals holder `zmu0` names `internal/zzhm`.
  * Remembered per class, since a send is checked once per package read that reaches one.
  */
-private fun BytecodePatchContext.recaptchaClasses(): (String) -> Boolean {
+private fun recaptchaClasses(): (String) -> Boolean {
     val known = HashMap<String, Boolean>()
     fun namesSdk(owner: ClassDef) = owner.methods.any { method ->
         method.implementation?.instructions?.any { (it as? ReferenceInstruction)?.reference?.toString()?.contains(RECAPTCHA_SDK) == true } == true
@@ -279,7 +282,7 @@ private fun BytecodePatchContext.recaptchaClasses(): (String) -> Boolean {
  * fails with "Something went wrong". The call takes the same register the SDK asked, in a 4-bit
  * form like the call it replaces. Answers how many it replaced.
  */
-internal fun BytecodePatchContext.reportPinterestToRecaptcha(): Int {
+internal fun reportPinterestToRecaptcha(): Int {
     val recaptcha = recaptchaClasses()
     val found = mutableListOf<Method>()
     classDefForEach { owner ->

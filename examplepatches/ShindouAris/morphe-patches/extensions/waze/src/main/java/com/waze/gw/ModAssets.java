@@ -9,22 +9,29 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 
 /**
  * Waze extracts assets/res into its private data directory and only does it again when the app's versionCode
  * grows, so a mod build that edits a packaged image or the map scenes would keep running the stock ones. This copies
- * the mod-edited files (see PINS, SKIN_VARIANTS, MAP_SCENES) into that cache after Waze has prepared it (hooked at the end of
+ * the day and selected night skins, pins and map scenes into that cache after Waze has prepared it (hooked at the end of
  * com.waze.resources.g.a()).
  */
 public final class ModAssets {
     private static final String TAG = "WazeModAssets";
+    static final String OLED = "oled_map";
+    static final boolean OLED_DEFAULT = true;
+    private static final String[] DAY_FILES = {
+            "skin_values.day.lua", "skin_values.editor.day.lua",
+            "experiment/skin_values.day.lua", "experiment/skin_values.editor.day.lua"};
+    private static final String[] NIGHT_FILES = {
+            "skin_values.night.lua", "skin_values.editor.night.lua",
+            "experiment/skin_values.night.lua", "experiment/skin_values.editor.night.lua"};
     /** Round speed-limit pins for 100/110/120 km/h, named by the native pin patch (segment_native.c, limit_pin_*). */
     private static final String[] PINS = {
             "bigpin_speed_limit_world_100", "bigpin_speed_limit_world_110", "bigpin_speed_limit_world_120"};
     private static final String[] SUFFIXES = {"", "@2x", "@3x"};
-    /** Lua skins whose colours the patch edits: the skin and the experiment skin next to it, day and night, map editor too. */
-    private static final String[] SKIN_DIRECTORIES = {"", "experiment/"};
-    private static final String[] SKIN_VARIANTS = {"day", "night", "editor.day", "editor.night"};
     /** Godot scenes of the map; the mod swaps the speedometer's speed and speed-limit positions (tools/patch_pck_speedometer.py). */
     private static final String MAP_SCENES = "waze_map_scenes.pck";
 
@@ -40,18 +47,20 @@ public final class ModAssets {
             int refreshed = 0;
             File skins = new File(dataRoot, "waze/skins/default");
             if (skins.isDirectory()) {
+                try {
+                    refreshed += refreshNightSkins(context, skins);
+                } catch (IOException e) {
+                    Log.w(TAG, "Night skin refresh failed", e);
+                }
+                // Morphe also recolors the stock day skins at patch time.
+                for (String name : DAY_FILES) {
+                    File target = new File(skins, name);
+                    if (target.isFile() && refresh(context, "res/skins/default/" + name, target)) refreshed++;
+                }
                 for (String pin : PINS) {
                     for (String suffix : SUFFIXES) {
                         String file = pin + suffix + ".png";
                         if (refresh(context, "res/skins/default/" + file, new File(skins, file))) refreshed++;
-                    }
-                }
-                // The map colours the patch writes into the lua skins.
-                for (String directory : SKIN_DIRECTORIES) {
-                    for (String variant : SKIN_VARIANTS) {
-                        String file = directory + "skin_values." + variant + ".lua";
-                        if (new File(skins, file).isFile()
-                                && refresh(context, "res/skins/default/" + file, new File(skins, file))) refreshed++;
                     }
                 }
             }
@@ -62,6 +71,21 @@ public final class ModAssets {
         } catch (Throwable t) {
             Log.w(TAG, "cache refresh failed", t);
         }
+    }
+
+    // Waze keeps both palettes in memory. Select the files before the renderer loads them.
+    private static int refreshNightSkins(Context context, File skins) throws IOException {
+        boolean oled = context.getSharedPreferences("waze_hud_gw", Context.MODE_PRIVATE)
+                .getBoolean(OLED, OLED_DEFAULT);
+        String source = oled ? "res/skins/default/" : "gw_stock_night/";
+        int count = 0;
+        for (String name : NIGHT_FILES) {
+            File target = new File(skins, name);
+            if (!target.getParentFile().isDirectory()) continue;
+            if (refresh(context, source + name, target)) count++;
+        }
+        if (count > 0) Log.i(TAG, "Updated " + count + " night skins, OLED=" + oled);
+        return count;
     }
 
     /** Copies the packaged asset over the cached file when their bytes differ. */
@@ -75,13 +99,12 @@ public final class ModAssets {
             while ((read = in.read(buffer)) >= 0) out.write(buffer, 0, read);
             out.flush();
         }
-        if (destination.exists() && !destination.delete()) {
+        // Never leave a gap where the renderer could see a missing skin.
+        try {
+            Files.move(temporary.toPath(), destination.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
             temporary.delete();
-            throw new IOException("Cannot replace " + destination);
-        }
-        if (!temporary.renameTo(destination)) {
-            temporary.delete();
-            throw new IOException("Cannot install " + destination);
         }
         return true;
     }

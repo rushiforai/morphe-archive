@@ -1,5 +1,7 @@
 package me.toidicakhia.patches.vtvgo
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
 import java.io.File
 import java.nio.file.Files

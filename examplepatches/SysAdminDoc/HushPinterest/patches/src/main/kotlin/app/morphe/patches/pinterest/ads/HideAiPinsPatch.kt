@@ -7,9 +7,12 @@
 package app.morphe.patches.pinterest.ads
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.enableCapability
@@ -66,7 +69,7 @@ internal const val AI_LABEL_FIRST_HOOK = "$EXTENSION_PACKAGE/ads/AiPins;->labelF
  * separate accessor, so the hook changes what's shown and never what's saved. Throws when any
  * part isn't there in that shape.
  */
-internal fun BytecodePatchContext.aiLabelGetter(): Method {
+internal fun aiLabelGetter(): Method {
     val owners = classDefByStrings(AI_LABEL).map { it.type.substringBefore('$').removeSuffix(";") + ";" }.distinct()
     val field = owners.mapNotNull { classDefByOrNull(it) }.flatMap { model ->
         model.fields.filter { it.type == "Ljava/lang/String;" && it.isJson(AI_LABEL) }
@@ -82,7 +85,7 @@ internal fun BytecodePatchContext.aiLabelGetter(): Method {
 }
 
 /** Hands the getter's answer to [AI_LABEL_HOOK] on its way out, on the return's label. Goes in once. */
-private fun BytecodePatchContext.installAiLabel(getter: Method) {
+private fun installAiLabel(getter: Method) {
     val body = getter.instructions()
     val returnAt = body.indices.filter { body[it].opcode == Opcode.RETURN_OBJECT }.one("$PATCH: the $AI_LABEL getter's return")
     val register = (body[returnAt] as OneRegisterInstruction).registerA
@@ -105,7 +108,7 @@ internal class AiLabelFields(val method: Method, val returnAt: Int, val list: In
  * comes back with the likes. It adds the type with one call on the list, answers once, and nothing
  * writes the list on the way there. Throws when any part isn't there in that shape.
  */
-internal fun BytecodePatchContext.aiLabelFields(): AiLabelFields {
+internal fun aiLabelFields(): AiLabelFields {
     val adders = methodsWithString(AI_TYPE_FIELD).filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
             method.parameterTypes.size == 1 && method.parameterTypes[0].toString().startsWith("L")
@@ -151,7 +154,7 @@ internal class AiLabelModule(val method: Method, val labelAt: Int, val view: Str
  * module itself stay in their parameter registers up to the label. Throws when any part isn't
  * there in that shape.
  */
-internal fun BytecodePatchContext.aiLabelModule(getter: Method): AiLabelModule {
+internal fun aiLabelModule(getter: Method): AiLabelModule {
     val pin = getter.definingClass
     val read = "$pin->${getter.name}()${getter.returnType}"
     val base = "$PIN_CLOSEUP_BASE_MODULE->updatePin($pin)V"
@@ -198,7 +201,7 @@ internal fun BytecodePatchContext.aiLabelModule(getter: Method): AiLabelModule {
  * would right after, when nothing has made the view yet and the pin page shows the module. Both ask
  * [AI_LABEL_FIRST_HOOK] each time and do nothing on no.
  */
-internal fun BytecodePatchContext.installAiLabelFirst(getter: Method) {
+internal fun installAiLabelFirst(getter: Method) {
     val fields = aiLabelFields()
     val module = aiLabelModule(getter)
     val list = mutable(fields.method)
@@ -251,7 +254,7 @@ internal fun BytecodePatchContext.installAiLabelFirst(getter: Method) {
  * shows the pin. A build without such a cell leaves just that switch out.
  */
 @Suppress("unused")
-val hideAiPinsPatch = bytecodePatch(
+val hideAiPinsPatch = patch(
     name = PATCH,
     description = "Removes pins that Pinterest labels as made or changed with AI from your home feed, search, " +
         "related pins and other people's boards. A second switch also takes unlabeled pins whose title or description calls " +

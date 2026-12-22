@@ -52,8 +52,9 @@ The script that names a downloaded Threads bundle by its checksum,
 scripts/identify-apkm.py, was contributed by kuro1337WStuff in pull
 request #40.
 The text file a saved video can take, with the poster, the post's text and
-the replies Threads already loaded, was contributed by kuro1337WStuff in pull
-request #41.
+the replies Threads already loaded (including later pages loaded as you scroll),
+was contributed by kuro1337WStuff in pull requests #41 and #44.
+Skip analytics batch alarm was contributed by johnjheejin in pull request #47.
 The Copy username and Copy bio buttons on a full size profile picture take
 their idea from gnadgnaoh's NexAlloy-XES, which offers both next to its own
 full size view. None of its code is used.

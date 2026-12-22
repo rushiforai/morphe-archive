@@ -22,8 +22,10 @@ private const val ICON = "Lcom/blinkit/consumerapp/appicon/a;"
 private const val EXT = "Ldev/vtsal/blinkitlit/extension/"
 private const val NS = "http://schemas.android.com/apk/res/android"
 private object GalleryAssets {
-    val names = listOf("midnight", "grocery", "rose", "festive")
-    private val backgrounds = listOf("#121216", "#FFCF00", "#E4BEB3", "#19100C")
+    val names = listOf("midnight", "grocery", "rose", "festive",
+        "emerald_speed", "electric_black", "winking_b", "wordmark_3d", "emerald_glow")
+    private val backgrounds = listOf("#121216", "#FFCF00", "#E4BEB3", "#19100C",
+        "#00371C", "#000000", "#FFE000", "#003F24", "#001F0C")
     private fun copyAsset(sourcePath: String, targetPath: String) {
         checkNotNull(GalleryAssets::class.java.getResourceAsStream(sourcePath)) {
             "Missing approved icon artwork: $sourcePath"
@@ -42,6 +44,7 @@ private object GalleryAssets {
         // Use file-based drawable backgrounds rather than new values declarations.
         // The 2.8.2 resource ID processor enumerates every file-based drawable,
         // including when the encoder falls back to a full resource-table rebuild.
+        check(names.size == backgrounds.size && names.distinct().size == names.size)
         names.zip(backgrounds).forEach { (name, color) ->
             writeResource("res/drawable/community_icon_${name}_bg.xml", """
                 <shape xmlns:android="http://schemas.android.com/apk/res/android"
@@ -215,7 +218,7 @@ val inAppIconPicker = patch(
             settings.setAttributeNS(NS, "android:label", "Patches Settings")
             settings.setAttributeNS(NS, "android:theme", "@android:style/Theme.Material.NoActionBar")
             app.appendChild(settings)
-            // Add only the four approved community icons; keep all official aliases intact.
+            // Add only the approved community icons; keep all official aliases intact.
             val gallery = GalleryAssets.names.map { "PATCH_" + it.uppercase(java.util.Locale.ROOT) to "@drawable/community_icon_$it" }
             gallery.forEach { (id, iconResource) ->
                 check(originals.none { it.getAttributeNS(NS, "name") == "$PKG.$id" })

@@ -7,7 +7,7 @@
 package app.morphe.patches.pinterest.privacy
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
@@ -32,7 +32,7 @@ internal val OUTGOING_LINK_CALLS = mapOf(
 )
 
 @Suppress("unused")
-val stripLinkTrackingPatch = bytecodePatch(
+val stripLinkTrackingPatch = patch(
     name = PATCH,
     description = "Removes tracking tags from links you copy or share from Pinterest. The link still goes to the " +
         "same place. Its Plain pin links switch also turns short pin.it links into the pin's own pinterest.com " +

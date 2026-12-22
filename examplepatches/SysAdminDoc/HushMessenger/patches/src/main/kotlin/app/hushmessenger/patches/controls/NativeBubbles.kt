@@ -212,7 +212,7 @@ private fun List<Instruction>.namesThreadShortcut(byType: Map<String, ClassDef>)
 
 /** Discover only existing, connected host routes; these methods are inspected, never rewritten. */
 internal fun findNativeBubbleRoutes(classes: List<ClassDef>, gate: String): String? {
-    val byType = classes.associateBy { it.type }
+    val byType = classes.classesByType()
     val activity = byType["L${BUBBLE_ACTIVITY.replace('.', '/')};"] ?: return null
     if (activity.superclass != "Lcom/facebook/messaging/msys/thread/fragment/MsysThreadViewActivity;" ||
         activity.methods.none { it.name == "onPostResume" && it.bubbleCode().any { i -> i.bubbleRef() == gate } }) return null
@@ -239,7 +239,7 @@ internal fun findNativeBubbleRoutes(classes: List<ClassDef>, gate: String): Stri
             val set = c.indexOfFirst { it.bubbleRef() == "$SHORTCUT_BUILDER->setLongLived(Z)$SHORTCUT_BUILDER" }
             val call = c.getOrNull(set) as? FiveRegisterInstruction
             if (call != null && call.registerCount == 2 && m.implementation?.tryBlocks?.isEmpty() == true) {
-                val write = c.take(set).indexOfLast { it.opcode.setsRegister() && it.bubbleRegister() == call.registerD }
+                val write = c.take(set).indexOfLast { it.writesRegister(call.registerD) }
                 if (write in 0..2 && c[write].opcode == Opcode.CONST_4 &&
                     (c[write] as? NarrowLiteralInstruction)?.narrowLiteral == 1) shortcuts.add(m)
             }
@@ -375,8 +375,11 @@ private class BubbleValues(val method: Method) {
                     continue
                 }
                 val i = code[previous]
-                if (!i.opcode.setsRegister() || i.bubbleRegister() != r) {
+                if (!i.writesRegister(r)) {
                     pending.add(previous to r)
+                } else if (i.opcode.setsWideRegister()) {
+                    // Half of a long or double: a definition, and never the object the caller is after.
+                    result.add(previous)
                 } else if (i.opcode.toString().startsWith("MOVE") && i is TwoRegisterInstruction) {
                     pending.add(previous to i.registerB)
                 } else if (i.opcode == Opcode.CHECK_CAST) {
@@ -518,7 +521,7 @@ private fun bubbleHolderField(shortcut: Method, s: BubbleValues, build: Int, tar
 
 private fun connectedBubbleValues(classes: List<ClassDef>, shortcut: Method, attachment: Method,
                                   conversation: Method, metadata: FieldReference): Boolean {
-    val byType = classes.associateBy { it.type }
+    val byType = classes.classesByType()
     fun target(ref: MethodReference?) = ref?.let { byType[it.definingClass]?.methods?.singleOrNull { m -> m.hookId() == it.toString() } }
     fun flow(m: Method) = BubbleValues(m)
     fun resultField(f: BubbleValues, at: Int, r: Int, type: String) =

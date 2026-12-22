@@ -3,6 +3,8 @@ package app.edbfi.extension.rifisfun;
 
 import android.util.Log;
 import app.edbfi.behaviour.reddit.api.AppToken;
+import app.edbfi.runtime.net.http.Http;
+import app.edbfi.runtime.reddit.api.RedditApi;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -10,6 +12,7 @@ import java.net.URISyntaxException;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 
 /**
  * Lets feature patches change the Reddit API requests the app sends through its request engine, and their replies.
@@ -36,7 +39,10 @@ public final class RequestHook {
 
     private RequestHook() {}
 
-    /** What a feature changes. Its methods run for the requests it {@link #handles}; exceptions are logged. */
+    /**
+     * What a feature changes. Its methods run for the requests it {@link #handles}; exceptions are logged, except when
+     * {@link #response} says the app gave up.
+     */
     public abstract static class Handler {
         /** Whether the feature's patch turned it on, usually the feature class's {@code isEnabled()}. */
         protected abstract boolean isOn();
@@ -52,7 +58,8 @@ public final class RequestHook {
 
         /**
          * The body the app parses instead of a successful reply's. May read {@code body} and return a new stream, or
-         * send more requests, such as with {@link Request#get}. Should it throw, the app treats the request as failed.
+         * send more requests, such as with {@link Request#get}. Should it throw, the app treats the request as failed;
+         * a {@link CancellationException} or {@link InterruptedException} says the app gave up, and isn't logged.
          */
         protected InputStream response(Request request, InputStream body) throws Exception {
             return body;
@@ -69,9 +76,11 @@ public final class RequestHook {
         public final Map<String, String> form;
         /** The URL to send instead; {@link #appUrl} until a handler changes it. */
         public String url;
+        private final Object engine;
         private boolean withoutForm;
 
-        Request(String appUrl, String token, Map<String, String> form) {
+        Request(Object engine, String appUrl, String token, Map<String, String> form) {
+            this.engine = engine;
             this.appUrl = appUrl;
             this.token = token;
             this.form = form;
@@ -87,12 +96,17 @@ public final class RequestHook {
             return !withoutForm;
         }
 
+        /** Whether the app gave up on the request, such as when its screen closed. Safe from any thread. */
+        public boolean isCancelled() {
+            return RequestHook.isCancelled(engine);
+        }
+
         /**
-         * A GET of another Reddit API URL with this request's token and Reddit's User-Agent. Throws for any other URL,
-         * and for a redirect to one, so the token never goes elsewhere.
+         * A GET of another Reddit API URL on this request's host with its token and Reddit's User-Agent. Throws for any
+         * other URL, and for a redirect to one, so the token never goes elsewhere ({@link RedditApi}).
          */
         public Http.Reply get(String url) throws IOException {
-            return get(url, Http.TIMEOUT_MS);
+            return get(url, App.TIMEOUT_MS);
         }
 
         /** As {@link #get(String)}, with {@code timeoutMs} for each hop's connection and reads. */
@@ -100,29 +114,16 @@ public final class RequestHook {
             Map<String, String> headers = new LinkedHashMap<>();
             if (token != null) headers.put("Authorization", "bearer " + token);
             headers.put("User-Agent", App.redditUserAgent());
-            for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
-                if (!isRedditApi(url)) throw new IOException("Not a Reddit API URL: " + url);
-                Http.Reply reply = Http.send("GET", url, headers, null, false, timeoutMs);
-                String target = redirectTarget(url, reply);
-                if (target == null) return reply;
-                url = target;
-            }
-            throw new IOException("Too many redirects, last to " + url);
+            return RedditApi.get(Http.NETWORK, url, host(appUrl), headers, timeoutMs);
         }
     }
 
-    static final int MAX_REDIRECTS = 5;
-
-    /** Where a redirect reply to {@code url} points, or null for a reply that isn't a redirect. */
-    static String redirectTarget(String url, Http.Reply reply) throws IOException {
-        String location = reply.headers.get("Location");
-        boolean redirect = reply.status == 301 || reply.status == 302 || reply.status == 303
-                || reply.status == 307 || reply.status == 308;
-        if (!redirect || location == null) return null;
+    /** The host of {@code url}, or null for none. */
+    static String host(String url) {
         try {
-            return new URI(url).resolve(location.trim()).toString();
-        } catch (URISyntaxException | IllegalArgumentException error) {
-            throw new IOException("Bad redirect from " + url, error);
+            return url == null ? null : new URI(url).getHost();
+        } catch (URISyntaxException error) {
+            return null;
         }
     }
 
@@ -153,16 +154,24 @@ public final class RequestHook {
      * POST as the app's own pair objects (or null). Returns the URL to send.
      */
     public static String request(Object engine, String url, String token, Object[] form) {
-        return dispatch(HANDLERS, url, token, form);
+        return dispatch(HANDLERS, engine, url, token, form);
     }
 
-    static String dispatch(Handler[] handlers, String url, String token, Object[] form) {
+    /**
+     * Whether the app cancelled the engine's task, which it does without interrupting its thread. False as built;
+     * RequestHookPatch.kt makes it call the app's renamed method.
+     */
+    private static boolean isCancelled(Object engine) {
+        return false;
+    }
+
+    static String dispatch(Handler[] handlers, Object engine, String url, String token, Object[] form) {
         CURRENT.remove();
         Request request = null;
         for (Handler handler : handlers) {
             try {
                 if (!handler.isOn()) continue;
-                if (request == null) request = new Request(url, token, form(form));
+                if (request == null) request = new Request(engine, url, token, form(form));
                 if (!handler.handles(request)) continue;
                 handler.rewrite(request);
                 CURRENT.set(new Claim(handler, request));
@@ -191,6 +200,12 @@ public final class RequestHook {
         } catch (IOException error) {
             Log.w(App.TAG, "Response hook failed for " + claim.request.url, error);
             throw error;
+        } catch (InterruptedException error) {
+            // The app stopped the request's thread: no failure to log.
+            Thread.currentThread().interrupt();
+            throw new IOException("Request canceled", error);
+        } catch (CancellationException error) {
+            throw new IOException("Request canceled", error);
         } catch (Exception error) {
             Log.w(App.TAG, "Response hook failed for " + claim.request.url, error);
             throw new IOException("Response hook failed for " + claim.request.url, error);

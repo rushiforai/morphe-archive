@@ -55,6 +55,18 @@ import app.hushtumblr.extension.tumblr.settings.Settings;
  * comment there writes its own reply and like counts through {@link #commentCount}. Those two
  * buttons also tell TalkBack their counts, which {@link #commentRepliesDescription} and
  * {@link #commentLikesDescription} keep it from saying.
+ *
+ * <p>One notes count, the switch beside Hide note counts, shows a post's notes as one count where
+ * the footer had three. Tumblr builds the comment, reblog and like buttons' states one method each,
+ * and each of those hands {@link #footerNotes} the post first thing, which keeps the post's note
+ * count on this thread. Each then hands its count's text to {@link #commentCountText},
+ * {@link #reblogCountText} or {@link #likeCountText}: the comment button's becomes the note count
+ * with {@link #NOTES_MARK} in front, "+467", and the other two go blank. When the comment button is
+ * hidden, the count moves to the next button along that isn't. The function that draws each count
+ * reads its text back as a whole number (which takes the mark as a plus sign) and shortens it the
+ * way Tumblr shows counts, "1.2K", and {@link #engagementCount} then writes a marked one in the
+ * plural Tumblr titles a post's notes with, "467 notes". That's only text too, so it shows on the
+ * next post that scrolls in.
  */
 public final class PostFooter {
     private PostFooter() {}
@@ -84,6 +96,26 @@ public final class PostFooter {
 
     /** Whether the last count text on this thread went to a word, for {@link #textCount}. */
     private static final ThreadLocal<Boolean> SWAPPED = new ThreadLocal<>();
+
+    /** Tumblr's plural for "12 notes", which it titles a post's notes with, by its name. */
+    static final String NOTES_PLURAL = "note_count_show";
+
+    /**
+     * What sets the notes count apart from the counts Tumblr writes, which never start with it.
+     * Tumblr's footer reads every count back as a whole number, and a plus sign in front still reads.
+     */
+    static final String NOTES_MARK = "+";
+
+    /** The footer's buttons, in the order the one notes count looks for one that's shown. */
+    static final int COMMENT = 0;
+    static final int REBLOG = 1;
+    static final int LIKE = 2;
+
+    /**
+     * The note count of the post whose footer button is being built on this thread, set by
+     * {@link #footerNotes} while One notes count is on and gone otherwise.
+     */
+    private static final ThreadLocal<Integer> TOTAL = new ThreadLocal<>();
 
     /**
      * Injected at the start of the method that turns a like, reblog or comment count into its text.
@@ -191,15 +223,20 @@ public final class PostFooter {
      * word. The count itself otherwise. Never throws.
      */
     public static String textCount(String count) {
-        return Boolean.TRUE.equals(SWAPPED.get()) ? "" : count;
+        // Taken once: the answer belongs to the one text just written, not to whatever bolds next.
+        boolean swapped = Boolean.TRUE.equals(SWAPPED.get());
+        SWAPPED.remove();
+        return swapped ? "" : count;
     }
 
     /**
      * Injected where a post's notes screen has written its "12 notes" title. Tumblr's own "Notes" in
-     * its place while Hide note counts is on. The title itself otherwise. Never throws.
+     * its place while Hide note counts is on. The title itself otherwise. Nothing bolds a count in the
+     * title, so unlike {@link #communityCommentsText} it leaves {@link #textCount} alone. Never throws.
      */
     public static String notesTitle(String title) {
-        return countFree(title, NOTES_LABEL, () -> L10n.t("Notes"), "notes count hidden");
+        String word = wordFor(title, NOTES_LABEL, () -> L10n.t("Notes"), "notes count hidden");
+        return word != null ? word : title;
     }
 
     /**
@@ -220,6 +257,142 @@ public final class PostFooter {
             HookStatus.threw(FamilyNames.HIDE_NOTE_COUNTS, "notes tab count", failure);
             return false;
         }
+    }
+
+    /**
+     * Injected first thing in each of the three methods that build the footer's comment, reblog and
+     * like buttons, with the post the footer is under and, for a footer under one entry of a reblog
+     * trail, that entry (null otherwise). While One notes count is on, keeps the note count of the
+     * entry, or of the post when there's none, on this thread for the count's text to read. Forgets
+     * it with the switch off, paused, before HushTumblr has its settings, or when anything here
+     * fails. Never throws.
+     */
+    public static void footerNotes(@Nullable Object post, @Nullable Object trail) {
+        TOTAL.remove();
+        if (!Utils.settingsReady()) return;
+        try {
+            if (!PatchFamily.Capability.NOTES_TOTAL.installed()) return;
+            HookStatus.invoked(FamilyNames.HIDE_NOTE_COUNTS);
+            if (!Settings.ONE_NOTES_COUNT.get()) return;
+            keepTotal(noteTotal(post, trail));
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.HIDE_NOTE_COUNTS, "notes total", failure);
+        }
+    }
+
+    /**
+     * The note count of [trail], one entry of a post's reblog trail, or of [post] when [trail] is
+     * null. The patch writes this stub's body from the getters Tumblr reads the note count with;
+     * until then it answers -1, which keeps the footer's counts as Tumblr wrote them.
+     */
+    public static int noteTotal(@Nullable Object post, @Nullable Object trail) {
+        return -1;
+    }
+
+    /** Keeps [total] for this thread's footer, unless it's the stub's -1. */
+    static void keepTotal(int total) {
+        if (total >= 0) TOTAL.set(total);
+    }
+
+    /** Clears the thread-local note count kept for tests. */
+    static void forgetNotesForTests() {
+        TOTAL.remove();
+    }
+
+    /**
+     * Injected right after the footer's comment button has its count's text. The post's notes as
+     * one marked count, "+467", while One notes count is on and this is the button that shows it;
+     * blank when another button shows it. The text itself otherwise. Never throws.
+     */
+    public static String commentCountText(String text) {
+        return oneCount(text, COMMENT);
+    }
+
+    /** {@link #commentCountText} for the footer's reblog button. */
+    public static String reblogCountText(String text) {
+        return oneCount(text, REBLOG);
+    }
+
+    /** {@link #commentCountText} for the footer's like button. */
+    public static String likeCountText(String text) {
+        return oneCount(text, LIKE);
+    }
+
+    /**
+     * [text] for [button] while its footer's counts show as one: the notes count on the first of
+     * the comment, reblog and like buttons that isn't hidden, nothing on the rest. Hide note counts
+     * wins, so with it on every count stays as that switch left it. [text] unchanged with no note
+     * count kept for this thread, which is every footer while One notes count is off.
+     */
+    private static String oneCount(String text, int button) {
+        Integer total = TOTAL.get();
+        if (total == null || text == null || !Utils.settingsReady()) return text;
+        try {
+            if (!Settings.ONE_NOTES_COUNT.get()) return text;
+            if (PatchFamily.Capability.NOTE_COUNTS.installed() && Settings.HIDE_NOTE_COUNTS.get()) return text;
+            if (button != shownButton()) {
+                HookStatus.counted(FamilyNames.HIDE_NOTE_COUNTS, "count folded into the notes count");
+                return "";
+            }
+            HookStatus.counted(FamilyNames.HIDE_NOTE_COUNTS, "notes count shown");
+            return total == 0 ? "" : NOTES_MARK + total;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.HIDE_NOTE_COUNTS, "notes count", failure);
+            return text;
+        }
+    }
+
+    /**
+     * The first of the comment, reblog and like buttons the footer draws, by the same fixed answers
+     * the buttons themselves get, or -1 when all three are hidden.
+     */
+    private static int shownButton() {
+        if (!answer(PatchFamily.Capability.COMMENT_BUTTON, FamilyNames.HIDE_COMMENT_BUTTON, Settings.HIDE_COMMENT_BUTTON)) {
+            return COMMENT;
+        }
+        if (!answer(PatchFamily.Capability.REBLOG_BUTTON, FamilyNames.HIDE_REBLOG_BUTTON, Settings.HIDE_REBLOG_BUTTON)) {
+            return REBLOG;
+        }
+        if (!answer(PatchFamily.Capability.LIKE_BUTTON, FamilyNames.HIDE_LIKE_BUTTON, Settings.HIDE_LIKE_BUTTON)) {
+            return LIKE;
+        }
+        return -1;
+    }
+
+    /**
+     * Injected in the function that draws a footer button's count, right after Tumblr shortens the
+     * count's text to the number it shows: [shown] is that number, "1.2K", and [count] the text it
+     * came from. For the notes count, which {@link #oneCount} marked, [shown] in Tumblr's plural for
+     * a post's notes, "1.2K notes"; [shown] as it is for every other count. Never throws.
+     */
+    public static String engagementCount(@Nullable String shown, @Nullable String count) {
+        if (shown == null || count == null || !count.startsWith(NOTES_MARK) || !Utils.settingsReady()) return shown;
+        try {
+            if (!PatchFamily.Capability.NOTES_TOTAL.installed()) return shown;
+            int total = Integer.parseInt(count.substring(NOTES_MARK.length()));
+            HookStatus.counted(FamilyNames.HIDE_NOTE_COUNTS, "notes count written");
+            return notesText(Utils.getContext(), total, shown);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.HIDE_NOTE_COUNTS, "notes count text", failure);
+            return shown;
+        }
+    }
+
+    /**
+     * [total] notes the way Tumblr titles a post's notes, its {@link #NOTES_PLURAL} plural, around
+     * [shown], the count as the footer writes it: "1.2K notes". Just [shown] when this build has no
+     * such plural.
+     */
+    static String notesText(@Nullable Context context, int total, String shown) {
+        int id = context == null ? 0 : ResourceUtils.getIdentifier(context, ResourceType.PLURALS, NOTES_PLURAL);
+        if (id == 0) return shown;
+        try {
+            String text = context.getResources().getQuantityString(id, total, shown);
+            if (!text.trim().isEmpty()) return text;
+        } catch (RuntimeException unusable) {
+            // A plural with no value here, or one that doesn't take a count: the count alone.
+        }
+        return shown;
     }
 
     /**
@@ -380,8 +553,9 @@ public final class PostFooter {
         return Collections.unmodifiableSet(new HashSet<>(Arrays.asList(names)));
     }
 
-    /** Forgets every fixed answer, as a new run of Tumblr would. */
+    /** Forgets every fixed answer and this thread's note count, as a new run of Tumblr would. */
     static void forgetAnswersForTests() {
         FIXED.clear();
+        TOTAL.remove();
     }
 }

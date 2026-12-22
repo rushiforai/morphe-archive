@@ -35,7 +35,8 @@ public final class ApiConsentActivity extends Activity {
             finishWith(RESULT_CANCELED);
             return;
         }
-        if (DataApiGrants.isGranted(this, caller)) {
+        boolean control = getIntent().getBooleanExtra("com.wazemod.api.extra.BACKGROUND_SESSION", false);
+        if (control ? DataApiGrants.canControl(this, caller) : DataApiGrants.isGranted(this, caller)) {
             finishWith(RESULT_OK);
             return;
         }
@@ -50,14 +51,14 @@ public final class ApiConsentActivity extends Activity {
             finishWith(RESULT_CANCELED);
             return;
         }
-        setContentView(buildSheet(caller, label, icon));
+        setContentView(buildSheet(caller, label, icon, control));
     }
 
     @Override public void onBackPressed() {
         finishWith(RESULT_CANCELED);
     }
 
-    private View buildSheet(final String caller, CharSequence label, Drawable icon) {
+    private View buildSheet(final String caller, CharSequence label, Drawable icon, final boolean control) {
         FrameLayout scrim = new FrameLayout(this);
         scrim.setBackgroundColor(0x99000000);
         scrim.setOnClickListener(new View.OnClickListener() {
@@ -93,6 +94,7 @@ public final class ApiConsentActivity extends Activity {
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
         titles.addView(text(label.toString(), 20, COLOR_TEXT, true));
+        titles.addView(text(caller, 12, COLOR_MUTED, false));
         titles.addView(text(I18n.tr("api.wants_to_connect_to_wazemod_to"), 14, COLOR_MUTED, false));
         LinearLayout.LayoutParams titlesLp = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -117,6 +119,11 @@ public final class ApiConsentActivity extends Activity {
         TextView shared = text(I18n.tr("api.speed_speed_limit_turn_direction_and"), 14, COLOR_TEXT, false);
         shared.setPadding(0, dp(4), 0, dp(6));
         card.addView(shared);
+        if (control) {
+            TextView details = text(I18n.tr("api.background_session"), 14, COLOR_TEXT, true);
+            details.setPadding(0, dp(4), 0, dp(8));
+            card.addView(details);
+        }
         card.addView(text(I18n.tr("api.does_not_include_gps_location_you"), 13, COLOR_MUTED, false));
         sheet.addView(card);
 
@@ -133,12 +140,13 @@ public final class ApiConsentActivity extends Activity {
         actions.addView(deny, new LinearLayout.LayoutParams(0, dp(52), 1f));
 
         final TextView allow = button(I18n.tr("api.allow"), 0xFF1687C9, 0xFF55C7FF);
+        allow.setFilterTouchesWhenObscured(true);
         allow.setEnabled(false);
         allow.setAlpha(0.45f);
         allow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                DataApiGrants.grant(ApiConsentActivity.this, caller);
-                finishWith(RESULT_OK);
+                finishWith(DataApiGrants.grant(ApiConsentActivity.this, caller, control)
+                        ? RESULT_OK : RESULT_CANCELED);
             }
         });
         allow.postDelayed(new Runnable() {
@@ -153,7 +161,9 @@ public final class ApiConsentActivity extends Activity {
         FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(width,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         sheetLp.bottomMargin = dp(8);
-        scrim.addView(sheet, sheetLp);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(sheet);
+        scrim.addView(scroll, sheetLp);
         // targetSdk 35+ is edge-to-edge: keep the sheet above the navigation/gesture bar.
         scrim.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override public android.view.WindowInsets onApplyWindowInsets(View v,

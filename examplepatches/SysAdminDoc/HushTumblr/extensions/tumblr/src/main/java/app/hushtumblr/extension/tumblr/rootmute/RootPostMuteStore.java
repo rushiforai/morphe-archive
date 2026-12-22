@@ -9,6 +9,8 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -16,11 +18,18 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
+import app.hushtumblr.extension.shared.settings.SettingsJson;
+
 /** A bounded private document. It is never registered as a setting or included in a report. */
 final class RootPostMuteStore {
     static final int MAX_ROOTS = 500;
     static final int MAX_ACCOUNTS = 8;
     static final int MAX_BYTES = 256 * 1024;
+    static final String BACKUP_FORMAT = "hushtumblr-muted-posts";
+    static final int BACKUP_SCHEMA = 1;
+    static final int MAX_BACKUP_BYTES = 64 * 1024;
+    private static final SettingsJson.Limits BACKUP_LIMITS = new SettingsJson.Limits(
+            4, MAX_ROOTS + 16, 128, MAX_ROOTS, MAX_BACKUP_BYTES);
     private final LinkedHashMap<String, Set<String>> accounts;
 
     RootPostMuteStore() { accounts = new LinkedHashMap<>(); }
@@ -28,7 +37,8 @@ final class RootPostMuteStore {
 
     static final String REBLOGS = "reblogs:", ORIGINALS = "originals:";
 
-    static boolean validRoot(String id) { return id != null && id.matches("[1-9][0-9]{0,29}"); }
+    static boolean validRoot(String id) { return id != null && ROOT.matcher(id).matches(); }
+    private static final Pattern ROOT = Pattern.compile("[1-9][0-9]{0,29}"), ACCOUNT = Pattern.compile("[0-9a-f]{64}");
     /** One blog's reblogs or its originals. Blog names are stored lowercased, as Tumblr sends them. */
     static boolean validBlogRule(String entry) { return entry != null && BLOG_RULE.matcher(entry).matches(); }
     private static final Pattern BLOG_RULE = Pattern.compile("(reblogs|originals):[a-z0-9-]{1,64}");
@@ -41,7 +51,7 @@ final class RootPostMuteStore {
     static boolean validEntry(String entry) { return validRoot(entry) || validBlogRule(entry); }
     static boolean reblogRule(String rule) { return rule.startsWith(REBLOGS); }
     static String ruleBlog(String rule) { return rule.substring(rule.indexOf(':') + 1); }
-    private static boolean validAccount(String key) { return key != null && key.matches("[0-9a-f]{64}"); }
+    private static boolean validAccount(String key) { return key != null && ACCOUNT.matcher(key).matches(); }
 
     Set<String> roots(String account) {
         Set<String> roots = accounts.get(account);
@@ -89,6 +99,60 @@ final class RootPostMuteStore {
             accounts.put((String) key, Collections.unmodifiableSet(roots));
         }
         return new RootPostMuteStore(accounts);
+    }
+
+    /**
+     * Encodes one verified account's entries into an account-scoped JSON backup. No account key or
+     * other account's list ever enters this document.
+     */
+    static String encodeAccountBackup(Set<String> entries) throws JSONException {
+        if (entries == null || entries.size() > MAX_ROOTS || !entries.stream().allMatch(RootPostMuteStore::validEntry)) {
+            throw invalid();
+        }
+        JSONArray array = new JSONArray();
+        for (String entry : entries) array.put(entry);
+        String json = new JSONObject()
+                .put("format", BACKUP_FORMAT)
+                .put("schema", BACKUP_SCHEMA)
+                .put("entries", array)
+                .toString();
+        if (json.getBytes(StandardCharsets.UTF_8).length > MAX_BACKUP_BYTES) throw invalid();
+        return json;
+    }
+
+    /**
+     * Validates an account-scoped JSON backup before anything touches storage: size envelope, strict
+     * bounded JSON syntax (no duplicate keys, trailing data, or deep nesting), exact format and
+     * schema version, bounded entry count, valid root IDs / blog rules, and no duplicates.
+     */
+    static Set<String> decodeAccountBackup(String text) throws JSONException {
+        if (text == null || text.trim().isEmpty()) throw invalid();
+        byte[] utf8 = text.getBytes(StandardCharsets.UTF_8);
+        if (utf8.length > MAX_BACKUP_BYTES) throw invalid();
+        JSONObject document;
+        try {
+            document = SettingsJson.parseObject(utf8, BACKUP_LIMITS);
+        } catch (IOException malformed) {
+            throw invalid();
+        }
+        if (document.length() != 3) throw invalid();
+        Object format = document.opt("format");
+        Object schema = document.opt("schema");
+        Object rawEntries = document.opt("entries");
+        if (!BACKUP_FORMAT.equals(format) || !(schema instanceof Integer) || ((Integer) schema) != BACKUP_SCHEMA
+                || !(rawEntries instanceof JSONArray)) {
+            throw invalid();
+        }
+        JSONArray array = (JSONArray) rawEntries;
+        if (array.length() > MAX_ROOTS) throw invalid();
+        LinkedHashSet<String> entries = new LinkedHashSet<>();
+        for (int i = 0; i < array.length(); i++) {
+            Object item = array.get(i);
+            if (!(item instanceof String) || !validEntry((String) item) || !entries.add((String) item)) {
+                throw invalid();
+            }
+        }
+        return Collections.unmodifiableSet(entries);
     }
 
     private static JSONException invalid() { return new JSONException("Invalid private mute document"); }

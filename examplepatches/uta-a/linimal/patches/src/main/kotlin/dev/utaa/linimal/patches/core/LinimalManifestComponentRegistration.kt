@@ -37,6 +37,17 @@ object LinimalManifestComponentRegistration {
             else -> throw ManifestComponentRegistrationException("ApplicationMultiple")
         }
 
+        // 中継プロセスだけで Application を分ける前提。既存の LINE コンポーネントを巻き込まないようにします。
+        if (application.getAttribute("android:name") != "jp.naver.line.android.LineApplication" ||
+            application.getAttribute("android:appComponentFactory") != "androidx.core.app.CoreComponentFactory"
+        ) {
+            throw ManifestComponentRegistrationException("RestartApplicationFactoryMismatch")
+        }
+        val restartNames = setOf(RESTART_PROCESS, "jp.naver.line.android$RESTART_PROCESS")
+        if ((directElements(application) + application).any { it.getAttribute("android:process") in restartNames }) {
+            throw ManifestComponentRegistrationException("RestartProcessAlreadyUsed")
+        }
+
         if (hasComponentNamed(application, SETTINGS_ACTIVITY)) {
             throw ManifestComponentRegistrationException("SettingsActivityAlreadyRegistered")
         }

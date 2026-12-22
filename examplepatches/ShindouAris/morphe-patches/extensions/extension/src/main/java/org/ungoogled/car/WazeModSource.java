@@ -42,7 +42,7 @@ public final class WazeModSource {
         return packages;
     }
 
-    static String host(Context context) {
+    public static String host(Context context) {
         String selected = selected(context);
         if (VIETMAP.equals(selected)) return VietmapWidget.available(context) ? VIETMAP : null;
         if (!selected.isEmpty()) return offersDataApi(context, selected) ? selected : null;
@@ -66,7 +66,14 @@ public final class WazeModSource {
 
     static Intent requestAccess(String pkg) {
         String action = isWyn(pkg) ? pkg + ".sharealerts.REQUEST_ACCESS" : "com.wazemod.api.action.REQUEST_ACCESS";
-        return new Intent(action).setPackage(pkg);
+        Intent request = new Intent(action).setPackage(pkg);
+        if (isWaze(pkg)) request.putExtra("com.wazemod.api.extra.BACKGROUND_SESSION", true);
+        return request;
+    }
+
+    public static boolean isWaze(String pkg) {
+        for (String candidate : PACKAGES) if (candidate.equals(pkg)) return true;
+        return false;
     }
 
     public static boolean isWyn(String pkg) {

@@ -5,7 +5,6 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.resourceLiteral
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.ClassDef
 
 /**
  * Matches a use of a resource id. theScore's feature modules read ids from their (unobfuscated)
@@ -21,10 +20,3 @@ internal fun resourceReference(type: ResourceType, name: String) = anyInstructio
     ),
     resourceLiteral(type, name),
 )
-
-/**
- * theScore is obfuscated with R8, but classes keep their Kotlin SourceFile attribute
- * (e.g. "MastheadAdManagerDelegate.kt"). Matching on it is far more stable across
- * app versions than obfuscated class names.
- */
-internal fun ClassDef.isFrom(sourceFileName: String) = sourceFile == sourceFileName

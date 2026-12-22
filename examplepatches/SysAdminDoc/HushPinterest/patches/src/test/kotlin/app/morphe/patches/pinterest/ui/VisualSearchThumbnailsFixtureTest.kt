@@ -11,6 +11,7 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -67,7 +68,7 @@ class VisualSearchThumbnailsFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val classes = read(build)
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
-            val reads = context.visualSearchCropReads()
+            val reads = context.asCurrent { visualSearchCropReads() }
             assertEquals("${build.name}: both pin pages", 2, reads.map { it.method.definingClass + it.method.name }.toSet().size)
             hideVisualSearchThumbnailsPatch.execute(context)
             for (flag in listOf("hideVisualSearchThumbnails", "visualSearchThumbnails")) {

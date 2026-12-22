@@ -60,6 +60,9 @@ public final class DownloadLedger {
     static final String EARLIER = "earlier_v1";
     /** One earlier history line: a request ID, then the pin ID. */
     private static final Pattern EARLIER_LINE = Pattern.compile("([0-9]{1,19}),([0-9]{1,30})");
+    /** A history line's request ID or time; a local outcome's ID is the same with a minus. */
+    private static final Pattern NUMBER = Pattern.compile("[0-9]{1,19}");
+    private static final Pattern LOCAL_ID = Pattern.compile("-[0-9]{1,19}");
     /**
      * The saves HushPinterest made itself ({@link InAppDownloads}), keyed by the history entry's ID:
      * `id,STATE,type,address` lines, where the address is the MediaStore entry it wrote, or empty.
@@ -218,7 +221,7 @@ public final class DownloadLedger {
      */
     public static boolean record(Context context, long id, String pinId, String folder) {
         if (context == null || !Utils.isMainProcess() ||
-                id < 0 || pinId == null || !pinId.matches("[0-9]{1,30}")) return false;
+                id < 0 || !PinMedia.isNumericId(pinId)) return false;
         try {
             DownloadLedger ledger = new DownloadLedger(context);
             synchronized (LOCK) {
@@ -236,7 +239,7 @@ public final class DownloadLedger {
      * as being written. Returns its history ID, or -1 when the history couldn't be written.
      */
     static long recordInApp(Context context, String pinId, @Nullable String folder, String mime) {
-        if (context == null || !Utils.isMainProcess() || pinId == null || !pinId.matches("[0-9]{1,30}")) return -1;
+        if (context == null || !Utils.isMainProcess() || !PinMedia.isNumericId(pinId)) return -1;
         try {
             DownloadLedger ledger = new DownloadLedger(context);
             synchronized (LOCK) {
@@ -258,7 +261,7 @@ public final class DownloadLedger {
 
     /** Records a terminal batch outcome without inventing a native download ID or retaining its URL. */
     static boolean recordResult(Context context, String pinId, State state) {
-        if (context == null || !Utils.isMainProcess() || pinId == null || !pinId.matches("[0-9]{1,30}") ||
+        if (context == null || !Utils.isMainProcess() || !PinMedia.isNumericId(pinId) ||
                 !(state == State.SKIPPED || state == State.UNSUPPORTED || state == State.FAILED)) return false;
         try {
             DownloadLedger ledger = new DownloadLedger(context);
@@ -697,12 +700,12 @@ public final class DownloadLedger {
             String[] fields = line.split(",", -1);
             // A local outcome ends in its state. A native request saved outside Download ends in its
             // folder: ",P" for Pinterest's, ",F:" and the path for another.
-            boolean local = fields.length == 4 && fields[0].matches("-[0-9]{1,19}");
+            boolean local = fields.length == 4 && LOCAL_ID.matcher(fields[0]).matches();
             String folder = local || fields.length != 4 ? null
                     : fields[3].equals("P") ? DownloadFolder.PINTEREST
                     : fields[3].startsWith("F:") ? DownloadFolder.decode(fields[3].substring(2)) : null;
-            if ((!local && (fields.length != (folder != null ? 4 : 3) || !fields[0].matches("[0-9]{1,19}"))) ||
-                    !fields[1].matches("[0-9]{1,30}") || !fields[2].matches("[0-9]{1,19}")) continue;
+            if ((!local && (fields.length != (folder != null ? 4 : 3) || !NUMBER.matcher(fields[0]).matches())) ||
+                    !PinMedia.isNumericId(fields[1]) || !NUMBER.matcher(fields[2]).matches()) continue;
             try {
                 long id = Long.parseLong(fields[0]);
                 long time = Long.parseLong(fields[2]);

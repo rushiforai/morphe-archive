@@ -20,9 +20,10 @@
 
 package me.toidicakhia.patches.locket.network
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketCertDigestFingerprint
@@ -34,7 +35,7 @@ private const val CERT_SPOOF = "Lme/toidicakhia/extension/shared/CertSpoof;"
 private const val ORIGINAL_CERT_SHA1 = "187A27D3D7364A044307F56E66230F973DCCD5B7"
 
 @Suppress("unused")
-val locketSpoofFirebaseCertPatch = bytecodePatch(name = "Spoof Firebase signing certificate",
+val locketSpoofFirebaseCertPatch = patch(name = "Spoof Firebase signing certificate",
     description = "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.",
     default = true) {
     compatibleWith(LOCKET_COMPATIBILITY)

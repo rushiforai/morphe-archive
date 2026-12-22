@@ -116,7 +116,7 @@
   "about_installed": "Nainštalované",
   "about_changelog_heading": "Integrovaný zoznam zmien",
   "about_oss_heading": "Open-source licencie",
-  "about_oss_body": "Postavené na Morphe Patcher (GPL-3.0). Aurora X0R Design System je originálny UI engine 100 % bez Rootu. Repozitár: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · Projekt GitHub a vydania: %1$s",
   "lang_title": "Jazyk a región",
   "lang_subtitle": "%1$d overených jazykov • Podpora RTL",
   "lang_search_hint": "Hľadať jazyk, písmo alebo kód...",

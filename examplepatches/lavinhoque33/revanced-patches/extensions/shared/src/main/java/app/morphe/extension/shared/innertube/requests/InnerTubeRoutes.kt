@@ -10,6 +10,7 @@
  *
  * Licensed under the GNU General Public License v3.0.
  * Modified by lavinhoque33, 2026-11-06.
+ * Modified by lavin33, 2026-12-04.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -46,6 +47,28 @@ import app.morphe.extension.shared.requests.Route
 import app.morphe.extension.shared.requests.Route.CompiledRoute
 
 object InnerTubeRoutes {
+
+    private const val PLAYLIST_VIDEO_FIELDS =
+        "contents.playlistVideoRenderer(videoId,title,thumbnail,lengthText,shortBylineText.runs.text,videoInfo)" +
+                ",continuations"
+
+    private const val PLAYLIST_VIDEO_LIST_FIELDS = "playlistVideoListRenderer($PLAYLIST_VIDEO_FIELDS)"
+
+    /**
+     * The title of a playlist, and its videos with what is shown of them in the playlist.
+     * Without the mask, a page of 20 videos is about 2 MB.
+     */
+    @JvmField
+    val BROWSE_PLAYLIST_VIDEOS = compileRoute(
+        endpoint = "browse",
+        params = arrayOf(
+            "fields=header.pageHeaderRenderer.pageTitle" +
+                    ",contents.singleColumnBrowseResultsRenderer.tabs.tabRenderer.content.sectionListRenderer" +
+                    ".contents($PLAYLIST_VIDEO_LIST_FIELDS" +
+                    ",itemSectionRenderer.contents.$PLAYLIST_VIDEO_LIST_FIELDS)" +
+                    ",continuationContents.playlistVideoListContinuation($PLAYLIST_VIDEO_FIELDS)"
+        ),
+    )
 
     @JvmField
     val CREATE_PLAYLIST = compileRoute(

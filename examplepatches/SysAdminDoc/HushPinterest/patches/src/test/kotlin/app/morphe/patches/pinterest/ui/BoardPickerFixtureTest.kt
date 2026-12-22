@@ -11,7 +11,8 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
 import com.android.tools.smali.dexlib2.Opcode
@@ -45,8 +46,8 @@ class BoardPickerFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val classes = boardPickerClasses(build).values.toList()
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
-            val add = context.suggestedBoardAdd("test")
-            val height = context.boardPickerHeight("test")
+            val add = context.asCurrent { suggestedBoardAdd("test") }
+            val height = context.asCurrent { boardPickerHeight("test") }
             val addBefore = original(classes, add.method)
             val heightBefore = original(classes, height)
             hideSuggestedBoardsPatch.execute(context)
@@ -91,10 +92,10 @@ class BoardPickerFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val classes = boardPickerClasses(build).values.toList()
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
-            val names = context.legacySuggestions("test")
-            val state = context.legacySheetState("test")
-            val (fragment, _) = context.legacyBoardSheet("test")
-            val pause = context.legacySavePause("test")
+            val names = context.asCurrent { legacySuggestions("test") }
+            val state = context.asCurrent { legacySheetState("test") }
+            val (fragment, _) = context.asCurrent { legacyBoardSheet("test") }
+            val pause = context.asCurrent { legacySavePause("test") }
             val namesBefore = original(classes, names.method)
             val stateBefore = original(classes, state.method)
             val pauseBefore = original(classes, pause.method)
@@ -168,7 +169,7 @@ class BoardPickerFixtureTest {
     fun `without the pause the sheet still expands and Save right away stays off`() {
         val build = Fixtures.declaredBuilds().last()
         val classes = boardPickerClasses(build)
-        val pause = PatchContexts.of(ExtensionDex.classes() + classes.values).legacySavePause("test")
+        val pause = PatchContexts.of(ExtensionDex.classes() + classes.values).asCurrent { legacySavePause("test") }
         val input = ExtensionDex.classes() + classes.values.map { owner -> if (owner.type != pause.method.definingClass) owner else
             ImmutableClassDef(owner.type, owner.accessFlags, owner.superclass, owner.interfaces, owner.sourceFile,
                 owner.annotations, owner.fields, owner.methods.filterNot { it.name == pause.method.name && it.parameterTypes == pause.method.parameterTypes }) }
@@ -185,13 +186,13 @@ class BoardPickerFixtureTest {
         val classes = boardPickerClasses(build)
         val extension = ExtensionDex.classes()
         val probe = PatchContexts.of(extension + classes.values)
-        val model = probe.suggestedBoardModel("test")
-        val picker = probe.boardPicker("test").type
-        val loader = probe.suggestedBoardAdd("test").method.definingClass
-        val rows = probe.legacyBoardRows("test").definingClass
-        val names = probe.legacySuggestions("test").method.definingClass
-        val (fragment, _) = probe.legacyBoardSheet("test")
-        val opener = probe.legacySheetState("test").method.definingClass
+        val model = probe.asCurrent { suggestedBoardModel("test") }
+        val picker = probe.asCurrent { boardPicker("test") }.type
+        val loader = probe.asCurrent { suggestedBoardAdd("test") }.method.definingClass
+        val rows = probe.asCurrent { legacyBoardRows("test") }.definingClass
+        val names = probe.asCurrent { legacySuggestions("test") }.method.definingClass
+        val (fragment, _) = probe.asCurrent { legacyBoardSheet("test") }
+        val opener = probe.asCurrent { legacySheetState("test") }.method.definingClass
         fun without(stub: String) = classes.values + extension.map { owner -> if (owner.type != SETTINGS_STATUS) owner else
             ImmutableClassDef(owner.type, owner.accessFlags, owner.superclass, owner.interfaces, owner.sourceFile,
                 owner.annotations, owner.fields, owner.methods.filterNot { it.name == stub }) }
@@ -228,14 +229,14 @@ class BoardPickerFixtureTest {
         }
     }
 
-    private fun flag(context: BytecodePatchContext, name: String) =
+    private fun flag(context: TestPatchContext, name: String) =
         (context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.implementation!!.instructions.first() as NarrowLiteralInstruction).narrowLiteral
 
     private fun original(classes: List<ClassDef>, method: Method) = classes.single { it.type == method.definingClass }.methods.single {
         it.name == method.name && it.parameterTypes == method.parameterTypes && it.returnType == method.returnType
     }
 
-    private fun patched(context: BytecodePatchContext, method: Method) = context.mutable(method).implementation!!.instructions.toList()
+    private fun patched(context: TestPatchContext, method: Method) = context.mutable(method).implementation!!.instructions.toList()
 
     /** An instruction without its branch offsets, a widened goto read as a goto. */
     private fun render(instruction: Instruction): String = buildString {
@@ -288,7 +289,7 @@ internal fun boardPickerClasses(build: File): Map<String, ClassDef> {
     // already-saved flag (#48), then whatever writes the count of suggested names its row types read.
     val legacy = setOf(COLLAGE_ROW, FULL_SCREEN_EXTRA, OPEN_EXPANDED_EXTRA, ALREADY_SAVED)
     FixtureDex.classesWhere(build, { true }) { method -> method.strings().any { it in legacy } }.forEach { found[it.type] = it }
-    val count = legacySuggestedCount(PatchContexts.of(found.values.toList()).legacyBoardRows(build.name), build.name).toString()
+    val count = legacySuggestedCount(PatchContexts.of(found.values.toList()).asCurrent { legacyBoardRows(build.name) }, build.name).toString()
     FixtureDex.classesWhere(build, { true }) { method ->
         method.instructions().any { it.opcode == Opcode.IPUT && (it as ReferenceInstruction).reference.toString() == count }
     }.forEach { found[it.type] = it }

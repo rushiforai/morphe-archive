@@ -1,6 +1,42 @@
 # フォントの解析
 
-## 対象
+## LINE 26.19.2 での再確認と設定入口
+
+公式のフォント設定と Linimal のファイル選択は別の画面です。26.19.2 では選択状態の管理が `SelectedFontRepository` から `FontConfigurationRepository` に変わりましたが、`res/font/premium_font.xml` と Compose の要求はともに `-1` です。`PremiumFontProvider.query` は要求値をそのまま `_id` に使い、400 と 700 の 2 行を返します。既存の適用経路は変更していません。
+
+`FontSettingFragment.onCreateView(LayoutInflater, ViewGroup, Bundle)` は `IS_RESTARTED_KEY` と `ENTRY_TYPE_KEY` を読み、末尾で `ComposeView.setContent` の受け手を `View` として返します。`FontSettingsEntryPatch` は一意なこの形と分岐先を確認して、返す直前のレジスタだけを `(View)View` の hook に通します。`FontSettingsEntryHooks` は親のない生成直後の View を縦に並べるレイアウトに入れ、下端に「カスタムフォント」を追加します。公式の一覧やプレビューに重ねません。
+
+- 入口は `linimal.font-settings-entry`（既定 ON）として独立させました。入口の一致に失敗しても `linimal.custom-font` の必須 3 パッチや従来の「Linimal → 外観」は影響を受けません。適用スイッチが OFF でも入口から取り込めます。
+- 入口から開いた外観画面は、戻る操作で公式の画面に直接戻ります。取り込んだ書体は見本だけに使い、取り込み中や起動停止ガードが働いているときには読み込みません。
+- 「再起動して反映」は設定値の変更だけでなく、適用中のファイルの入れ替えでも表示します。中継画面は起動先を確認してから `Messenger` で依頼元に応答し、依頼元の Binder の終了通知を受けて LINE を開きます。中継できなかった場合に設定画面を先に閉じたり、保存済みの PID を使って別のプロセスを終了したりしません。
+
+### 加入案内を非表示にする範囲
+
+「広告 → フォントの Premium 案内を非表示」（既定 OFF）では、次の 3 パッチがすべて OK の場合だけ表示を変えます。
+
+- `font-premium-promotion`：`SlimBannerState` の表示フラグを読み出した直後、文言が `line_fontsettings_banner_exclusivefontforlyp` または `line_fontsettings_banner_exclusivefontforlinep` のときだけ、Compose の元の非表示経路に進みます。モデルには書き戻しません。
+- `font-premium-dialog`：公式の「適用」で加入を求められた後の案内を短い通知に置き換えます。`dismissOverlay()V` と、2 種のプランに対応するタイトル・説明の 4 リソース、オーバーレイのコンストラクタで対象を絞ります。通知の依頼に失敗した場合は通常のダイアログへ戻ります。
+- `font-premium-cms`：`FontSettingViewModel` が一覧を作った後、`PremiumFontConfiguration` の `isPremiumFontCmsPopupEnabled` を読む 1 か所で、公式の配信ポップアップ非表示経路に進みます。`FONT_SETTING_ENTER` 向けの配信枠全体が対象で、配信本文では判定しません。「設定画面に移動」は期限通知とも共通のため、ボタンの文言は使いません。
+
+一覧での見本表示、新着バッジ、容量・期限の通知、契約とフォント配信の判定はそのままです。加入案内を隠しても、使えるフォントは増えません。
+
+### 再起動後に起動画面が閉じる条件
+
+CPH2797 の `SplashActivity.onCreate` は `FLAG_ACTIVITY_BROUGHT_TO_FRONT` が付いていると `finish()` します。背景に既存タスクがある場合は `NEW_TASK | CLEAR_TASK` だけでは起動画面がすぐ閉じ、直前のアプリに戻る現象を再現しました。中継先の準備完了後、依頼元の現在のタスク ID と起点のパッケージ名を照合して、該当する自分のタスクだけを `AppTask.finishAndRemoveTask()` で閉じます。照合できない場合は `finishAffinity()` に留めます。プロセスの終了通知を受けてから `MULTIPLE_TASK` を加えて起動します。`finishAffinity()` だけでは、再起動のたびに空の履歴が増えることも実機で確認しました。
+
+### 再起動中のアプリアイコンの初期化（#40）
+
+26.19.2 では、公式のフォント変更と Linimal の中継画面はどちらも `getLaunchIntentForPackage` で起動先を取得します。違いは、Linimal が再起動のためだけに別プロセスで Activity を開いて閉じる点です。
+
+- `SubscribeApplicationForegroundStatusTask`（`th8.x`）の対象プロセス一覧は空で、`LineInitializationTask.a` はこれを全プロセス対象として扱います。登録先の `vt0.e.onApplicationForegroundEvent` は `BACKGROUND` で `rj5.e.d()` を呼びます。
+- `rk5.q$b` は利用条件（`rk5.q.c()`、プロフィールの地域など）を満たさない場合や対象アイコンの期限が切れた場合、`bl5.b.r()` で `BASIC_DEFAULT` に戻します。`bl5.b.a()` は `PackageManager` で各アイコンの有効状態を変更するため、影響はプロセス内に留まりません。中継側の判定が実際に失敗したかは実機未確認です。
+- `LinimalBootstrapPatch` は `CoreComponentFactory.instantiateApplication` の先頭で、`jp.naver.line.android:linimal_restart` に対して `LineApplication` を生成する場合だけ標準の `android.app.Application` を指定します。中継側では LINE の監視処理を登録せず、メイン・`:remote`・`:transcoding` の初期化や公式の利用条件、アイコンの設定値は変更しません。起動先とタスクの扱いも従来どおりです。
+
+Android 17 の一時エミュレーター（未ログイン）では、中継からの `READY` とメイン側の `LineApplication` を確認しました。`basic_1` を有効にして中継画面のタイムアウトを待つ試験では、修正前後ともアイコンは変わらず、報告の現象は再現していません。別の試験で依頼元の Binder 終了を模擬すると、中継画面は `basic_1` を起動しました。その後、未ログイン時は公式の `SplashActivity.x4` の `NOT_LOGGED_IN` 分岐で既定に戻り、LINE が再起動します。この処理は変更していません。
+
+ログイン済みの CPH2797 では、取り込み済みのフォントを OFF → ON → OFF と切り替え、再起動を 2 回行いました。書体が変わり、起動先と公式の設定画面の選択は黒いベーシックアイコン（`basic_1`）のままでした。詳しくは[実機検証結果](../testing/baseline-matrix.md)を参照してください。ファイル交換時や他のアイコンでの動作は未確認です。
+
+## 初回解析の対象
 
 - LINE 26.16.0
 - versionCode 261600106

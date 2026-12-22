@@ -229,6 +229,17 @@ public class OfflineQueueActionsTest {
                 new Queue(List.of(nowPlaying, firstAdd, new Row("repeatedAdd")), 2), ordered, 2));
     }
 
+    @Test public void songOnlyReplyKeepsOnlyAQueueOfSeveralSongsThatIsOnThatSong() {
+        List<Row> restored = List.of(new Row("first"), new Row("stoppedOn"), new Row("last"));
+
+        assertTrue(OfflineQueueActions.playsAmongOthers(new Queue(restored, 1), "stoppedOn"));
+        assertFalse(OfflineQueueActions.playsAmongOthers(new Queue(restored, 0), "stoppedOn"));
+        assertFalse(OfflineQueueActions.playsAmongOthers(new Queue(restored, -1), "stoppedOn"));
+        assertFalse(OfflineQueueActions.playsAmongOthers(new Queue(restored, 3), "stoppedOn"));
+        assertFalse(OfflineQueueActions.playsAmongOthers(new Queue(List.of(new Row("stoppedOn")), 0), "stoppedOn"));
+        assertFalse(OfflineQueueActions.playsAmongOthers(new Queue(List.of(), -1), "stoppedOn"));
+    }
+
     private static final String SONG = "abcdefghijk";
     private static final String OTHER_SONG = "lmnopqrstuv";
     private static final int QUEUE_ENDPOINT = 163_162_354;

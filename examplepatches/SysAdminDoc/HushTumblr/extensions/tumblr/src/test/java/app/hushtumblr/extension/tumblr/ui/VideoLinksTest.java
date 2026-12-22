@@ -17,6 +17,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.Intent;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -124,6 +125,20 @@ public class VideoLinksTest {
         assertEquals(ADDRESS, clipboard.getPrimaryClip().getItemAt(0).getText().toString());
         ShadowLooper.idleMainLooper();
         assertEquals("Video link copied", ShadowToast.getTextOfLatestToast());
+    }
+
+    /** A phone with no clipboard to hand says the copy failed instead of crashing Tumblr's menu. */
+    @Test public void aCopyWithNoClipboardSaysSoAndKeepsTumblrRunning() {
+        Context noClipboard = new ContextWrapper(activity) {
+            @Override public Object getSystemService(String name) {
+                return Context.CLIPBOARD_SERVICE.equals(name) ? null : super.getSystemService(name);
+            }
+        };
+        VideoLinks.copy(noClipboard, ADDRESS);
+        ShadowLooper.idleMainLooper();
+        assertEquals("Couldn't copy the link. Try again.", ShadowToast.getTextOfLatestToast());
+        String report = String.join("\n", HookStatus.report(""));
+        assertTrue(report, report.contains("link copy"));
     }
 
     @Test public void aViewWithNoVideoAForgottenVideoAndPauseLeaveThePressToTumblr() {

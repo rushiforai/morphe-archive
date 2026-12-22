@@ -44,6 +44,11 @@ public final class BubbleKeepAliveService extends Service implements LocationLis
                     stopSelf();
                     return;
                 }
+                // The background session already owns the fallback GPS listener and recovery probe.
+                if (BackgroundSession.isApiOwned()) {
+                    stopFallbackLocation();
+                    return;
+                }
                 boolean activityForeground = isAppActivityForeground();
                 if (!fallbackLocationActive
                         && (!activityForeground
@@ -179,7 +184,7 @@ public final class BubbleKeepAliveService extends Service implements LocationLis
     }
 
     @Override public void onLocationChanged(Location location) {
-        if (location == null || !fallbackLocationActive || !requested(this)) return;
+        if (location == null || !fallbackLocationActive || BackgroundSession.isApiOwned() || !requested(this)) return;
         boolean forwarded = WazeLocationBridge.publish(location);
         // A successful bridge delivery re-enters Gateway through Waze's native location hook.
         // Calling the direct fallback path as well delivered the same speed frame on main and

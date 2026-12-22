@@ -1,3 +1,15 @@
+## [1.1.0](https://github.com/AbShaheen184/Media-Patches/compare/v1.0.0...v1.1.0) (2026-12-21)
+
+### ✨ New Features
+
+* add Monet 1.1.9 premium unlock patch ([a5c5717](https://github.com/AbShaheen184/Media-Patches/commit/a5c5717de25d998009b38a680829ca45aec8ef58))
+* add MovieBox 4.0.05 support ([0ee014b](https://github.com/AbShaheen184/Media-Patches/commit/0ee014bc7dd454f5bb7437bfc9bf67f0e5d8dbe4))
+* add MovieBox TV 1.2.4.1214.03 support ([8a244f4](https://github.com/AbShaheen184/Media-Patches/commit/8a244f4bc44eb6117297de5beaf7174d510ca3c4))
+
+### 🐛 Bug Fixes
+
+* **monet:** d43.s() computed entitlement uses .locals 1+v0 to fix VerifyError on TV ([0d4e41f](https://github.com/AbShaheen184/Media-Patches/commit/0d4e41f9655443cb5a7f753f804df838c35dec95))
+
 ## [1.3.0](https://github.com/AbShaheen184/Media-Patches/compare/v1.2.0...v1.3.0) (2026-12-18)
 
 ### ✨ New Features

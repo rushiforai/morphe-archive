@@ -42,6 +42,7 @@ import org.robolectric.shadows.ShadowToast;
 
 import app.hushpinterest.extension.pinterest.NativeDialogCapture;
 import app.hushpinterest.extension.pinterest.ui.SaveSound;
+import app.hushpinterest.extension.shared.L10n;
 import app.hushpinterest.extension.shared.SettingsContextRule;
 
 /** #41: Pick a save sound, through Android's file picker and back, and #48's sound for saves into a board. */
@@ -134,11 +135,11 @@ public class SaveSoundPreferenceTest {
             assertEquals("chime.mp3", SaveSound.name());
             assertTrue("the sound just picked is the one people expect to hear", Settings.CUSTOM_SAVE_SOUND.savedValue());
             assertEquals("the grant is kept for after a restart", List.of(chime), granted());
-            assertEquals("Saving a pin will play chime.mp3.", ShadowToast.getTextOfLatestToast());
-            assertEquals("Saving a pin plays chime.mp3. Tap to pick another sound or use Pinterest's again.", row.getSummary());
+            assertEquals("Saving a pin will play " + L10n.isolate("chime.mp3") + ".", ShadowToast.getTextOfLatestToast());
+            assertEquals("Saving a pin plays " + L10n.isolate("chime.mp3") + ". Tap to pick another sound or use Pinterest's again.", row.getSummary());
 
             Settings.CUSTOM_SAVE_SOUND.save(false);
-            assertEquals("chime.mp3 is picked, but Custom save sound is off, so Pinterest's sound plays.", row.getSummary());
+            assertEquals(L10n.isolate("chime.mp3") + " is picked, but Custom save sound is off, so Pinterest's sound plays.", row.getSummary());
         });
     }
 
@@ -213,13 +214,13 @@ public class SaveSoundPreferenceTest {
             assertNull("the save sound stays as it was", SaveSound.picked());
             assertTrue("a sound just picked is meant to be heard", Settings.CUSTOM_SAVE_SOUND.savedValue());
             assertEquals(List.of(bell), granted());
-            assertEquals("Saving into a board will play bell.ogg.", ShadowToast.getTextOfLatestToast());
-            assertEquals("Saving a pin into a board plays bell.ogg. Tap to pick another sound or use the sound above again.",
+            assertEquals("Saving into a board will play " + L10n.isolate("bell.ogg") + ".", ShadowToast.getTextOfLatestToast());
+            assertEquals("Saving a pin into a board plays " + L10n.isolate("bell.ogg") + ". Tap to pick another sound or use the sound above again.",
                     board.getSummary());
             assertEquals("the save sound's row still offers its first pick", FIRST_PICK, main.getSummary());
 
             Settings.CUSTOM_SAVE_SOUND.save(false);
-            assertEquals("bell.ogg is picked, but Custom save sound is off, so Pinterest's sound plays.", board.getSummary());
+            assertEquals(L10n.isolate("bell.ogg") + " is picked, but Custom save sound is off, so Pinterest's sound plays.", board.getSummary());
         });
     }
 

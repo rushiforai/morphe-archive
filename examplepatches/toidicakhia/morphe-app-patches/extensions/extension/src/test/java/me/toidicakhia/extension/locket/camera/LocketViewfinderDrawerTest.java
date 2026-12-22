@@ -45,19 +45,22 @@ class LocketViewfinderDrawerTest {
                 true,  // showGrid
                 true,  // timerApplied
                 true,  // showTimer
+                true,  // micApplied
+                true,  // showMic
                 true,  // draftsActive
                 true   // showDrafts
         );
         assertArrayEquals(new int[]{
                 LocketViewfinderDrawer.BTN_GRID,
                 LocketViewfinderDrawer.BTN_TIMER,
+                LocketViewfinderDrawer.BTN_MIC,
                 LocketViewfinderDrawer.BTN_DRAFTS
         }, icons);
     }
 
     @Test
     void visibleToolsRespectPerIconTogglesAndPatchAppliedGates() {
-        // Timer patch not applied -> only Grid & Drafts remain.
+        // Disable Mic toggle; Timer patch not applied -> only Grid & Drafts remain.
         int[] icons = LocketViewfinderDrawer.resolveVisibleIcons(
                 true,  // drawerApplied
                 false, // paused
@@ -66,6 +69,8 @@ class LocketViewfinderDrawerTest {
                 true,  // showGrid
                 false, // timerApplied
                 true,  // showTimer
+                true,  // micApplied
+                false, // showMic
                 true,  // draftsActive
                 true   // showDrafts
         );
@@ -77,24 +82,25 @@ class LocketViewfinderDrawerTest {
         // Drafts inactive hides Drafts even when toggle is true.
         int[] withoutDrafts = LocketViewfinderDrawer.resolveVisibleIcons(
                 true, false, true,
-                true, true, true, true, false, true
+                true, true, true, true, true, true, false, true
         );
         assertArrayEquals(new int[]{
                 LocketViewfinderDrawer.BTN_GRID,
-                LocketViewfinderDrawer.BTN_TIMER
+                LocketViewfinderDrawer.BTN_TIMER,
+                LocketViewfinderDrawer.BTN_MIC
         }, withoutDrafts);
     }
 
     @Test
     void visibleToolsEmptyWhenPausedOrMasterHiddenOrUnapplied() {
         assertEquals(0, LocketViewfinderDrawer.resolveVisibleIcons(
-                false, false, true, true, true, true, true, true, true).length);
+                false, false, true, true, true, true, true, true, true, true, true).length);
         assertEquals(0, LocketViewfinderDrawer.resolveVisibleIcons(
-                true, true, true, true, true, true, true, true, true).length);
+                true, true, true, true, true, true, true, true, true, true, true).length);
         assertEquals(0, LocketViewfinderDrawer.resolveVisibleIcons(
-                true, false, false, true, true, true, true, true, true).length);
+                true, false, false, true, true, true, true, true, true, true, true).length);
         assertEquals(0, LocketViewfinderDrawer.resolveVisibleIcons(
-                true, false, true, true, false, true, false, true, false).length);
+                true, false, true, true, false, true, false, true, false, true, false).length);
     }
 
     @Test
@@ -194,20 +200,22 @@ class LocketViewfinderDrawerTest {
         int[] all = {
                 LocketViewfinderDrawer.BTN_GRID,
                 LocketViewfinderDrawer.BTN_TIMER,
+                LocketViewfinderDrawer.BTN_MIC,
                 LocketViewfinderDrawer.BTN_DRAFTS
         };
         // Completely idle -> false
-        assertFalse(LocketViewfinderDrawer.hasAnyActiveTool(all, false, 0, 0));
+        assertFalse(LocketViewfinderDrawer.hasAnyActiveTool(all, false, 0, false, 0));
 
         // Each active tool individually triggers gold badge
-        assertTrue(LocketViewfinderDrawer.hasAnyActiveTool(all, true, 0, 0));
-        assertTrue(LocketViewfinderDrawer.hasAnyActiveTool(all, false, 3, 0));
-        assertTrue(LocketViewfinderDrawer.hasAnyActiveTool(all, false, 0, 2));
+        assertTrue(LocketViewfinderDrawer.hasAnyActiveTool(all, true, 0, false, 0));
+        assertTrue(LocketViewfinderDrawer.hasAnyActiveTool(all, false, 3, false, 0));
+        assertTrue(LocketViewfinderDrawer.hasAnyActiveTool(all, false, 0, true, 0));
+        assertTrue(LocketViewfinderDrawer.hasAnyActiveTool(all, false, 0, false, 2));
 
         // Active state on hidden tool must NOT trigger collapsed badge
         int[] onlyGrid = {LocketViewfinderDrawer.BTN_GRID};
-        assertFalse(LocketViewfinderDrawer.hasAnyActiveTool(onlyGrid, false, 10, 4));
-        assertTrue(LocketViewfinderDrawer.hasAnyActiveTool(onlyGrid, true, 0, 0));
+        assertFalse(LocketViewfinderDrawer.hasAnyActiveTool(onlyGrid, false, 10, true, 4));
+        assertTrue(LocketViewfinderDrawer.hasAnyActiveTool(onlyGrid, true, 0, false, 0));
     }
 
     // ------------------------------------------------------------------

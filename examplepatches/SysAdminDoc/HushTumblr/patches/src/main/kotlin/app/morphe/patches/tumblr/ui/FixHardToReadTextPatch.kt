@@ -7,7 +7,6 @@ package app.morphe.patches.tumblr.ui
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -36,9 +35,9 @@ import app.morphe.patches.tumblr.misc.extension.requireStatusMethod
 import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
 import app.morphe.patches.tumblr.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.tumblr.misc.settings.settingsPatch
+import app.morphe.util.isJumpTarget
 import app.morphe.util.writesRegister
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -174,7 +173,7 @@ val fixHardToReadTextPatch = bytecodePatch(
         " words show over a bright header. On by default. Turn it off in Tumblr settings > HushTumblr > Interface.",
     default = true,
 ) {
-    category("Interface")
+    category("Appearance")
     dependsOn(settingsPatch, tumblrExtensionPatch)
     compatibleWith(*AppCompatibilities.tumblr())
 
@@ -217,7 +216,7 @@ internal fun BytecodePatchContext.keepCountsOnOneLine(): Boolean {
     val count = plan.count
     count.method.addInstructions(count.at, "invoke-static { v${count.count} }, $ENGAGEMENT_COUNT_HOOK")
     val text = plan.text
-    text.method.addInstructionsWithLabels(
+    text.method.addInstructions(
         text.at,
         """
             sget-object v${text.sizes}, ${text.companion}->${text.companionField}:${text.companion}
@@ -245,7 +244,7 @@ private fun Instruction.loadsTagHeight(): Boolean =
 
 private fun MutableMethod.requireNoJumpTo(at: Int, what: String) = requireShape(
     PATCH,
-    (implementation!!.instructions[at] as BuilderInstruction).location.labels.isEmpty(),
+    !isJumpTarget(at),
     "Tumblr's code jumps to $what",
 )
 
@@ -444,6 +443,9 @@ internal fun BytecodePatchContext.resolveReadableCounts(): ReadableCountsPlan {
     val defaults = start + sizedTypes.lastIndex
     val text = start
     requireShape(PATCH, text < 16 && style < 16, "BasicText's text or style sits past what the added calls can name")
+    // The added code sets these with const/16 and move-object/from16, which name a register in 8 bits.
+    requireShape(PATCH, maxOf(softWrap, autoSize, defaults) <= 255,
+        "BasicText's soft wrap, auto size or defaults sit past what the added constants can name")
 
     val method = mutableOf(plain)
     fun lastConstant(register: Int, value: Int, what: String) {

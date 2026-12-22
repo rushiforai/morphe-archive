@@ -177,10 +177,15 @@ public final class SettingsBackup {
 
     public static String create(boolean defaults) throws JSONException, IOException {
         Settings.REGION_SPOOF.get(); // Initialize the complete settings registry.
+        List<Setting<?>> ordered = new ArrayList<>();
+        for (Setting<?> setting : Setting.allLoadedSettings()) {
+            if (included(setting)) ordered.add(setting);
+        }
+        // Sort canonically by key so exported backups do not depend on Settings.java field order.
+        Collections.sort(ordered, (a, b) -> a.key.compareTo(b.key));
         JSONObject values = new JSONObject();
         JSONArray keys = new JSONArray();
-        for (Setting<?> setting : Setting.allLoadedSettings()) {
-            if (!included(setting)) continue;
+        for (Setting<?> setting : ordered) {
             Object value = defaults ? setting.defaultValue : setting.savedValue();
             values.put(setting.key, value instanceof Enum<?> ? ((Enum<?>) value).name() : value);
             keys.put(setting.key);

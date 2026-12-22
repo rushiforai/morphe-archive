@@ -12,6 +12,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import twitchster.patches.twitch.Constants.ORIENTATION
+import twitchster.patches.twitch.Constants.PURPLETV
 import twitchster.patches.twitch.Constants.TWITCH
 
 /** Classes that are certainly activities, so the receiver can be passed as android.app.Activity. */
@@ -42,7 +43,7 @@ val homeLandscapePatch = patch(
     description = "Lets the home screen (browsing, following, mini player) turn to landscape with the " +
         "system's auto-rotate instead of being locked to portrait.",
 ) {
-    compatibleWith(TWITCH)
+    compatibleWith(TWITCH, PURPLETV)
 
     dependsOn(applicationHookPatch)
 

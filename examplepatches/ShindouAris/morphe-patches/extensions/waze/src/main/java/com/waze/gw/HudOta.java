@@ -1,7 +1,6 @@
 package com.waze.gw;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.os.SystemClock;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -78,7 +77,7 @@ final class HudOta {
      String description="UNSIGNED: SHA-256 detects corruption, not publisher authenticity. A compromised source can replace metadata and image.\n\nCurrent firmware: "+pinned.fw
       +"\nSource: "+pinned.source+"\nManifest asset: "+found.manifestUrl+"\nManifest image URL: "+r.url+"\nResolved image: "+found.imageUrl
       +"\nTarget: "+pinned.board+" / "+pinned.variant+" / "+pinned.layout+"\nVersion: "+r.version+" ("+r.fw+")\nBytes: "+r.size+"\nSHA-256: "+r.sha256;
-     new AlertDialog.Builder(activity).setTitle("Confirm unsigned HUD OTA").setMessage(description)
+     new SettingsDialog(activity).setTitle("Confirm unsigned HUD OTA").setMessage(description)
       .setNegativeButton("Cancel",(dialog,which)->{cancelled=true;prepared=null;label.setText("OTA cancelled");})
       .setOnCancelListener(dialog->{cancelled=true;prepared=null;})
       .setPositiveButton("Approve update",(dialog,which)->worker.execute(()->{

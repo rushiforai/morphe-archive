@@ -116,7 +116,7 @@
   "about_installed": "Instalēts",
   "about_changelog_heading": "Integrētais izmaiņu žurnāls",
   "about_oss_heading": "Atvērtā koda licences",
-  "about_oss_body": "Veidots uz Morphe Patcher (GPL-3.0). Aurora X0R Design System ir oriģināls 100% bez Root lietotāja saskarnes dzinis. Repozitorijs: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · GitHub projekts un laidieni: %1$s",
   "lang_title": "Valoda un reģions",
   "lang_subtitle": "%1$d pārbaudītas valodas • RTL atbalsts",
   "lang_search_hint": "Meklēt valodu, rakstību vai kodu...",

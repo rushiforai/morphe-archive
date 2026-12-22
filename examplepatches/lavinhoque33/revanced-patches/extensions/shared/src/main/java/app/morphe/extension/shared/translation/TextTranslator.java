@@ -2,6 +2,7 @@
  * Copyright 2026 Morphe.
  * https://github.com/MorpheApp/morphe-patches/pull/2269
  * Modified by lavinhoque33, 2026-11-17.
+ * Modified by lavin33, 2026-12-04.
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  */
@@ -103,7 +104,7 @@ public final class TextTranslator {
     private static final int MAXIMUM_ERROR_CHARACTERS = 200;
 
     /** Language setting value for the language of the device. */
-    private static final String DEVICE_LANGUAGE = "default";
+    public static final String DEVICE_LANGUAGE = "default";
 
     private TextTranslator() {
     }

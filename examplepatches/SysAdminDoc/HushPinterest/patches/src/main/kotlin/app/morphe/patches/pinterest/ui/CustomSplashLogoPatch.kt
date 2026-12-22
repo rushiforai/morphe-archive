@@ -6,14 +6,14 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.ImageSize
 import app.morphe.patcher.patch.Option
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.imageOption
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.resourceFile
 import app.morphe.patches.pinterest.misc.extension.enableStatus
 import app.morphe.patches.pinterest.misc.extension.patchLog
 import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
@@ -250,7 +250,7 @@ internal const val HOLIDAY_LAUNCH_HOOK = "Lapp/hushpinterest/extension/pinterest
  * static method answering a boolean that loads [HOLIDAY_EXPERIMENT]. Its main screen plays the
  * animation over the launch screen when it answers true.
  */
-internal fun BytecodePatchContext.holidayLaunchGate(): Method =
+internal fun holidayLaunchGate(): Method =
     methodsWithString(HOLIDAY_EXPERIMENT).filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" && method.implementation != null
     }.one("$PATCH: holiday launch check")
@@ -267,7 +267,7 @@ internal fun bundledLogo(): ByteArray =
  * drawable placing it. Refuses a file that isn't a PNG, JPEG or WebP picture, or one over
  * [LOGO_MAX_SIDE] pixels a side, before anything changes.
  */
-internal fun ResourcePatchContext.addSplashLogo(picked: String?) {
+internal fun addSplashLogo(picked: String?) {
     val path = picked?.trim().orEmpty()
     val bytes = if (path.isEmpty()) bundledLogo() else File(path).let { file ->
         if (!file.isFile) refuse("can't find the picked logo, $path")
@@ -280,7 +280,7 @@ internal fun ResourcePatchContext.addSplashLogo(picked: String?) {
     // Patcher 2 decodes only the files a patch asks for. The two names are asked for so a build
     // that already has either shows up here and is refused.
     decode("res/values/styles.xml", "res/drawable*/$SPLASH_LOGO.*", "res/drawable*/$SPLASH_MARK.*")
-    val res = get("res")
+    val res = resourceFile("res")
     val taken = res.listFiles { file -> file.isDirectory && file.name.startsWith("drawable") }.orEmpty()
         .flatMap { it.listFiles().orEmpty().asList() }
         .filter { it.nameWithoutExtension == SPLASH_LOGO || it.nameWithoutExtension == SPLASH_MARK }
@@ -302,7 +302,7 @@ internal fun ResourcePatchContext.addSplashLogo(picked: String?) {
 /** The picture picked when patching, which the resource patch below reads as it runs. */
 private var logoOption: Option<String>? = null
 
-private val splashLogoResourcesPatch = resourcePatch {
+private val splashLogoResourcesPatch = patch {
     execute {
         addSplashLogo(logoOption?.value)
     }
@@ -326,7 +326,7 @@ private val splashLogoResourcesPatch = resourcePatch {
  * starts; its check answers no through the extension while the switch is on.
  */
 @Suppress("unused")
-val customSplashLogoPatch = bytecodePatch(
+val customSplashLogoPatch = patch(
     name = PATCH,
     description = "Shows a logo you pick on the screen you see while Pinterest starts, in place of Pinterest's " +
         "logo and its holiday animation. Pick the picture in the patch's Logo option when you patch. A picked " +

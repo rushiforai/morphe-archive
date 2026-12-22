@@ -65,7 +65,7 @@ public class ArchiveTest {
     }
 
     @Test public void settingsSearchNeedsEveryWord() {
-        assertTrue(SettingsCategories.matches(new String[]{"deleted", "comm"}, "Deleted comments in threads"));
-        assertFalse(SettingsCategories.matches(new String[]{"deleted", "chat"}, "Deleted comments in threads"));
+        assertTrue(SettingsFinder.matches(new String[]{"deleted", "comm"}, SettingsFinder.normalize("Deleted comments in threads")));
+        assertFalse(SettingsFinder.matches(new String[]{"deleted", "chat"}, SettingsFinder.normalize("Deleted comments in threads")));
     }
 }

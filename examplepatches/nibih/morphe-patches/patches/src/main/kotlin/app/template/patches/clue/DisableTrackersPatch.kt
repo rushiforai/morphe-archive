@@ -74,15 +74,40 @@ private val DatadogRumProviderOnCreateFingerprint = Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
 )
 
+private val FirebaseCurrentScreenFingerprint = Fingerprint(
+    definingClass = "Lcom/google/firebase/analytics/FirebaseAnalytics;",
+    name = "setCurrentScreen",
+    returnType = "V",
+    parameters = listOf("Landroid/app/Activity;", "Ljava/lang/String;", "Ljava/lang/String;"),
+    accessFlags = listOf(AccessFlags.PUBLIC),
+)
+
+private val AppMeasurementLogEventFingerprint = Fingerprint(
+    definingClass = "Lcom/google/android/gms/measurement/AppMeasurement;",
+    name = "logEventInternal",
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Landroid/os/Bundle;"),
+    accessFlags = listOf(AccessFlags.PUBLIC),
+)
+
+private val AppMeasurementUserPropertyFingerprint = Fingerprint(
+    definingClass = "Lcom/google/android/gms/measurement/AppMeasurement;",
+    name = "setConditionalUserProperty",
+    returnType = "V",
+    parameters = listOf("Lcom/google/android/gms/measurement/AppMeasurement\$ConditionalUserProperty;"),
+    accessFlags = listOf(AccessFlags.PUBLIC),
+)
+
 /**
  * Disables third-party ad attribution and telemetry SDKs bundled in Clue:
- * Adjust, Braze, Datadog RUM, Firebase Analytics consent flags, and AD_ID permission.
- * Verified against Clue 275.0 (3195), 281.0 (3201), and 282.0 (3202).
+ * Adjust, Braze, Datadog RUM, Firebase Analytics/AppMeasurement event forwarding,
+ * consent flags, and AD_ID permission.
+ * Verified against Clue 275.0 (3195), 281.0 (3201), 282.0 (3202), and 283.0 (3203).
  */
 @Suppress("unused")
 val clueDisableTrackersPatch = bytecodePatch(
     name = "Disable trackers and analytics",
-    description = "Disables Adjust, Braze telemetry, Datadog RUM, Firebase Analytics collection, and strips the AD_ID permission.",
+    description = "Disables Adjust, Braze telemetry, Datadog RUM, Firebase Analytics/AppMeasurement event forwarding, and strips the AD_ID permission.",
     default = false,
 ) {
     compatibleWith(CLUE_COMPATIBILITY)
@@ -135,6 +160,9 @@ val clueDisableTrackersPatch = bytecodePatch(
             AdjustTrackAdRevenueFingerprint,
             AdjustOnResumeFingerprint,
             BrazeFlushFingerprint,
+            FirebaseCurrentScreenFingerprint,
+            AppMeasurementLogEventFingerprint,
+            AppMeasurementUserPropertyFingerprint,
         ).forEach { fp ->
             fp.methodOrNull?.addInstruction(0, "return-void")
         }

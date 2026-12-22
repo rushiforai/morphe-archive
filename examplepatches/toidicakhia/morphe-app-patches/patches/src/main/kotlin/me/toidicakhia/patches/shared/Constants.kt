@@ -1,12 +1,13 @@
 package me.toidicakhia.patches.shared
 
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.Compatibility
 
 object Constants {
     const val LOCKET_PACKAGE_NAME = "com.locket.Locket"
     const val GNAV_PACKAGE_NAME = "com.gnavigation.mobile"
+    const val TDTU_PACKAGE_NAME = "tdtu.edu.vn.apptdtsinhvien"
 
     // NetMonster 5.5.0 (version code 289), distributed as an APKM bundle with
     // a base APK plus ABI/density splits (Android 12L+). Keep the version
@@ -388,8 +389,8 @@ object Constants {
         ),
     )
 
-    // G Navigation 2.9 (version code 2148), 2.8 (version code 2130), & 2.7 (version code 2106),
-    // distributed as APKS bundles with a base APK plus arm64-v8a and xxxhdpi splits (Android 12L+).
+    // G Navigation 3.0 (version code 2173), 2.9 (version code 2148), 2.8 (version code 2130), & 2.7 (version code 2106),
+    // distributed as APKS bundles with a base APK plus arm64-v8a and density splits.
     val GNAV_COMPATIBILITY = Compatibility(
         name = "G Navigation",
         packageName = GNAV_PACKAGE_NAME,
@@ -400,6 +401,11 @@ object Constants {
             "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07",
         ),
         targets = listOf(
+            AppTarget(
+                version = "3.0",
+                versionCode = 2173,
+                minSdk = 29,
+            ),
             AppTarget(
                 version = "2.9",
                 versionCode = 2148,
@@ -442,10 +448,10 @@ object Constants {
         ),
     )
 
-    // Shopee 3.87.12 (version code 38712), distributed as an APKM bundle with
+    // Shopee 3.88.15 (version code 38815), distributed as an APKM bundle with
     // a base APK plus ABI, density and locale splits (Android 6.0+). All
     // fingerprints were verified against this exact build (base APK SHA-256
-    // 826d0da418d0c220d6b78fa13f352588d387aba2b2a96c11ed10c0fa2fb331f5).
+    // 53c2aedd389baccb479b059430e584408bc243da3bc16c03362909bb1e827c57).
     val SHOPEE_COMPATIBILITY = Compatibility(
         name = "Shopee",
         packageName = "com.shopee.vn",
@@ -457,18 +463,19 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
-                version = "3.87.12",
-                versionCode = 38712,
+                version = "3.88.15",
+                versionCode = 38815,
                 minSdk = 23,
             ),
         ),
     )
 
-    // Azota Student 9.7.2 (version code 124), distributed as an XAPK bundle
-    // with a base APK (azt.azt.apk) plus config.arm64_v8a, config.xxhdpi,
-    // config.en and config.vi splits (Android 8.1+). Verified against base
-    // APK SHA-256
-    // d31b28bfa4f3142a7d3777d6d882a1826dcd43bf737a2ad74ec0b2d87bf92d52.
+    // Azota Student 9.7.3 (version code 125) and 9.7.2 (version code 124),
+    // distributed as XAPK bundles with a base APK (azt.azt.apk) plus
+    // config.arm64_v8a, config.xxhdpi, config.en and config.vi splits
+    // (Android 8.1+). Verified against base APK SHA-256:
+    // 9.7.3: 3e6f84fdb9b7297e13012b1cb6996f7a345d5b62a216fe3af0ef21671feb136d
+    // 9.7.2: d31b28bfa4f3142a7d3777d6d882a1826dcd43bf737a2ad74ec0b2d87bf92d52
     val AZOTA_COMPATIBILITY = Compatibility(
         name = "Azota Student",
         packageName = "azt.azt",
@@ -479,10 +486,35 @@ object Constants {
         ),
         targets = listOf(
             AppTarget(
+                version = "9.7.3",
+                versionCode = 125,
+                minSdk = 27,
+                description = "Requires Android 8.1+."
+            ),
+            AppTarget(
                 version = "9.7.2",
                 versionCode = 124,
                 minSdk = 27,
                 description = "Requires Android 8.1+."
+            )
+        )
+    )
+
+    // TDTU Student 2.0.21 (version code 52), distributed as an APKS bundle
+    // (Android 6.0+).
+    val TDTU_COMPATIBILITY = Compatibility(
+        name = "TDTU Student",
+        packageName = TDTU_PACKAGE_NAME,
+        apkFileType = ApkFileType.APKS,
+        appIconColor = 0x1D4ED8,
+        signatures = setOf(
+            "dd7f6b02906960d2e8a6246156b562131377439245ba9f77b1bdae76802825be"
+        ),
+        targets = listOf(
+            AppTarget(
+                version = "2.0.21",
+                versionCode = 52,
+                minSdk = 23
             )
         )
     )

@@ -10,6 +10,8 @@ Fixes for Bing's daily live wallpaper:
 - **Center wallpaper**: centers the image horizontally instead of aligning it to the left edge.
 - **Always show today's image**: shows Bing's image of the day, instead of cycling back through
   the past week's images.
+- **Morphe Settings**: adds Morphe Settings to Bing's settings, under Advanced, with an on/off
+  switch for each of the patches above, so you can turn them off without patching again.
 
 After patching, set Bing as your live wallpaper again so it downloads a fresh image.
 
@@ -24,11 +26,11 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.1.0](https://github.com/Ezorith/ezorith-patches/releases/tag/v1.1.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**3 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.2.0](https://github.com/Ezorith/ezorith-patches/releases/tag/v1.2.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**4 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Microsoft Bing**](PATCHES.md#microsoft-bing-commicrosoftbing) | 3 | `34.7.441217022` | [`com.microsoft.bing`](https://play.google.com/store/apps/details?id=com.microsoft.bing) |
+| 1 | [**Microsoft Bing**](PATCHES.md#microsoft-bing-commicrosoftbing) | 4 | `34.7.441217022` | [`com.microsoft.bing`](https://play.google.com/store/apps/details?id=com.microsoft.bing) |
 <!-- PATCHES_END -->
 
 ## 🧑‍💻 Development

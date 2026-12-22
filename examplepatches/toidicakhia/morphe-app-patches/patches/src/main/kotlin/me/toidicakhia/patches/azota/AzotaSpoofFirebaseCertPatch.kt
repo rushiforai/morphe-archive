@@ -1,7 +1,8 @@
 package me.toidicakhia.patches.azota
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import me.toidicakhia.patches.shared.gms.FirebaseCertDigestFingerprint
 import me.toidicakhia.patches.shared.gms.injectFirebaseCertSpoof
 import me.toidicakhia.patches.shared.gms.isValidSha1Hex
@@ -15,7 +16,7 @@ import me.toidicakhia.patches.shared.option.certSha1Option
  * packages continue through the stock implementation.
  */
 @Suppress("unused")
-val azotaSpoofFirebaseCertPatch = bytecodePatch(
+val azotaSpoofFirebaseCertPatch = patch(
     name = "Spoof Firebase signing certificate",
     description = "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so Firebase Auth, FCM, and Remote Config keep working.",
     default = true,

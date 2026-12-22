@@ -140,7 +140,7 @@ internal fun BytecodePatchContext.inlineMediaForPatcheddit() {
 // works on tables, and from 1.11.0 Hide poll links: poll blocks stay ours); all others in its category are images
 // and videos. The settings screen's live greying (RevancedSettingsFragment) skips the preferences that are gone.
 private val TABLE_SETTINGS = setOf(
-    "INLINE_TABLES", "INLINE_POLLS_HIDE_URL", "INLINE_IMAGES_LONG_PRESS_SELECT", "INLINE_IMAGES_LONG_PRESS_DELAY",
+    "INLINE_TABLES", "INLINE_TABLES_SCROLL", "INLINE_POLLS_HIDE_URL", "INLINE_IMAGES_LONG_PRESS_SELECT", "INLINE_IMAGES_LONG_PRESS_DELAY",
 )
 
 /**

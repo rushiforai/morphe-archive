@@ -6,11 +6,12 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.enableCapability
@@ -109,7 +110,7 @@ internal class SurveyPrompt(val launcher: MutableMethod, val at: Int, val alert:
  * own notifier, so Pinterest runs exactly what follows Maybe later, and returns before the alert
  * is posted. Off or paused, the launcher carries on as it always did.
  */
-internal fun BytecodePatchContext.surveyPrompt(): SurveyPrompt {
+internal fun surveyPrompt(): SurveyPrompt {
     val declines = methodsWithString(SURVEY_DECLINE_COUNTER)
         .filter { method -> method.fields().any { it.name == SURVEY_DECLINE && it.type == it.definingClass } }
         .map { it.definingClass }.distinct()
@@ -224,7 +225,7 @@ internal fun Method.sponsoredPollArms(): List<Pair<Int, Int>> {
  * switch on it returns before anything is built or shown, the same way the method returns when a
  * poll is already open. Every other survey goes on to the invite launcher and [surveyPrompt].
  */
-internal fun BytecodePatchContext.sponsoredPoll(launcher: MethodReference): SponsoredPoll {
+internal fun sponsoredPoll(launcher: MethodReference): SponsoredPoll {
     fun launches(call: MethodReference) = call.definingClass == launcher.definingClass && call.name == launcher.name &&
         call.parameters() == launcher.parameters() && call.returnType == launcher.returnType
 
@@ -274,7 +275,7 @@ internal fun sponsoredPollSmali(found: SponsoredPoll) = """
 """
 
 @Suppress("unused")
-val hideSurveyPromptsPatch = bytecodePatch(
+val hideSurveyPromptsPatch = patch(
     name = PATCH,
     description = "Turns down Pinterest's \"Got a minute?\" survey invite before it pops up, the same way tapping Maybe later does, " +
         "so the same survey doesn't come back. Advertiser-sponsored polls don't pop up either. " +
@@ -290,9 +291,9 @@ val hideSurveyPromptsPatch = bytecodePatch(
         // Both places are found and checked before either changes.
         val invite = surveyPrompt()
         val poll = sponsoredPoll(invite.launcher)
-        invite.launcher.addInstructionsWithLabels(invite.at, surveyPromptSmali(invite),
+        invite.launcher.addInstructions(invite.at, surveyPromptSmali(invite),
             ExternalLabel("hush_keep_survey", invite.launcher.getInstruction(invite.at)))
-        poll.runner.addInstructionsWithLabels(poll.at, sponsoredPollSmali(poll),
+        poll.runner.addInstructions(poll.at, sponsoredPollSmali(poll),
             ExternalLabel("hush_keep_poll", poll.runner.getInstruction(poll.at)))
         enableCapability("surveyPrompts")
         enableStatus("hideSurveyPrompts")

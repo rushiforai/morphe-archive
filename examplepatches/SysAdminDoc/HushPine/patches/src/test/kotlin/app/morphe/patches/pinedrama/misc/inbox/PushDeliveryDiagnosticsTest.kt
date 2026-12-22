@@ -33,7 +33,7 @@ import java.util.zip.ZipFile
 class PushDeliveryDiagnosticsTest {
     private val classes: List<ClassDef> by lazy {
         val owners = PUSH_NATIVE_METHODS.map { it.substringBefore("->") }.toSet()
-        ZipFile(Fixtures.apkOf("48.2.4")).use { apk ->
+        ZipFile(Fixtures.apkOf("48.3.3")).use { apk ->
             apk.entries().toList().map { it.name }
                 .filter { it.matches(Regex("classes\\d*\\.dex")) }
                 .sortedBy { it.removePrefix("classes").removeSuffix(".dex").toIntOrNull() ?: 1 }
@@ -54,10 +54,10 @@ class PushDeliveryDiagnosticsTest {
     }
 
     @Test fun onlyTheExactPineDramaProfileUsesNativeAnchors() {
-        assertTrue(supportsNativePushProfile("com.ss.android.ttmd.video", "48.2.4"))
-        assertFalse(supportsNativePushProfile("com.zhiliaoapp.musically", "48.2.4"))
+        assertTrue(supportsNativePushProfile("com.ss.android.ttmd.video", "48.3.3"))
+        assertFalse(supportsNativePushProfile("com.zhiliaoapp.musically", "48.3.3"))
         assertFalse(supportsNativePushProfile("com.ss.android.ttmd.video", "48.0.3"))
-        assertFalse(supportsNativePushProfile(null, "48.2.4"))
+        assertFalse(supportsNativePushProfile(null, "48.3.3"))
         assertFalse(supportsNativePushProfile("com.ss.android.ttmd.video", null))
     }
 

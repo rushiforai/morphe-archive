@@ -6,8 +6,9 @@
  */
 package app.morphe.patches.pinterest.privacy
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.pinterest.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.pinterest.misc.settings.sendToStandIn
@@ -34,8 +35,8 @@ private val INVOKES = setOf(
 
 /** Prepared outside the class pool, including parsed instructions and preserved method metadata. */
 internal data class PrivacyMethodEdit(val original: String, val replacement: ImmutableMethod) {
-    fun apply(context: BytecodePatchContext) {
-        val owner = context.mutableClassDefBy(replacement.definingClass)
+    fun apply() {
+        val owner = mutableClassDefBy(replacement.definingClass)
         val method = owner.methods.single { it.identity() == original }
         owner.methods.remove(method)
         owner.methods.add(replacement.toMutable())
@@ -45,7 +46,7 @@ internal data class PrivacyMethodEdit(val original: String, val replacement: Imm
 internal data class PrivacyCallPlan(val edits: List<PrivacyMethodEdit>, val counts: Map<String, Int>)
 
 /** Resolves and assembles every replacement without changing a class in the APK. */
-internal fun BytecodePatchContext.planPrivacyCalls(
+internal fun planPrivacyCalls(
     targets: Map<String, String>,
     callerAllowed: (String) -> Boolean = { true },
 ): PrivacyCallPlan {
@@ -87,9 +88,9 @@ internal fun BytecodePatchContext.planPrivacyCalls(
 }
 
 /** Replaces calls without borrowing registers or disturbing their following move-result. */
-internal fun BytecodePatchContext.redirectPrivacyCalls(
+internal fun redirectPrivacyCalls(
     targets: Map<String, String>,
     callerAllowed: (String) -> Boolean = { true },
 ): Map<String, Int> = planPrivacyCalls(targets, callerAllowed).also { plan ->
-    plan.edits.forEach { it.apply(this) }
+    plan.edits.forEach { it.apply() }
 }.counts

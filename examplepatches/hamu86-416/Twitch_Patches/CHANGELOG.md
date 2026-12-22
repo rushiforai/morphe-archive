@@ -1,3 +1,9 @@
+## [1.1.1](https://github.com/hamu86-416/Twitch_Patches/compare/v1.1.0...v1.1.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Log VOD playlists to analyze VOD ads ([2c12314](https://github.com/hamu86-416/Twitch_Patches/commit/2c123148b26739206ead5786ba2fd3958149c1b0))
+
 ## [1.1.0](https://github.com/hamu86-416/Twitch_Patches/compare/v1.0.0...v1.1.0) (2026-12-19)
 
 ### ✨ New Features

@@ -2,5 +2,5 @@
 <resources>
     <string name="tweakbox_reddit_updates_settings_section">App updates</string>
     <string name="tweakbox_reddit_settings_hide_update_prompt">Hide update prompts</string>
-    <string name="tweakbox_reddit_settings_hide_update_prompt_summary">Stops Google Play’s update page from opening when Reddit starts</string>
+    <string name="tweakbox_reddit_settings_hide_update_prompt_summary">Keep Google Play’s update page from opening when Reddit starts</string>
 </resources>

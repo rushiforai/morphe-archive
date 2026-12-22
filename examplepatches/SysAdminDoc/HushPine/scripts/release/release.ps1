@@ -37,6 +37,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../common.ps1')
 . (Join-Path $PSScriptRoot '../patch-target.ps1')
+. (Join-Path $PSScriptRoot '../Resolve-Python.ps1')
 
 # What differs from repo to repo.
 $Repo = @{
@@ -98,11 +99,26 @@ function Invoke-Program {
     if ($LASTEXITCODE -ne 0) { throw "$($args -join ' ') failed (exit $LASTEXITCODE)" }
 }
 function Invoke-Git { Invoke-Program git.exe -C $work @args }
-function Invoke-ReleaseText { Invoke-Program py.exe '-3.13' -X utf8 (Join-Path $work 'tools/release_text.py') @args }
+$script:ResolvedPython = $null
+function Invoke-PythonScript {
+    param([Parameter(Mandatory = $true)][string]$ScriptPath, [string[]]$Arguments = @())
+    if (-not $script:ResolvedPython) { $script:ResolvedPython = Resolve-Python }
+    $pyArgs = @($script:ResolvedPython.PrefixArgs) + @('-X', 'utf8', $ScriptPath) + @($Arguments)
+    Invoke-Program $script:ResolvedPython.Executable @pyArgs
+}
+function Invoke-ReleaseText { Invoke-PythonScript -ScriptPath (Join-Path $work 'tools/release_text.py') -Arguments @($args) }
 
 function Invoke-Gradle([string[]]$Tasks) {
     $wrapper = Get-RepoEnv 'BUILD_WRAPPER'
-    Invoke-Checked "Gradle $($Tasks -join ' ')" { & $wrapper -ProjectDir $work -Tasks $Tasks }
+    if ($wrapper) {
+        Invoke-Checked "Gradle $($Tasks -join ' ')" { & $wrapper -ProjectDir $work -Tasks $Tasks }
+        return
+    }
+    $gradleExe = if ($IsWindows -or $env:OS -eq 'Windows_NT') { Join-Path $work 'gradlew.bat' } else { Join-Path $work 'gradlew' }
+    Invoke-Checked "Gradle $($Tasks -join ' ')" {
+        Push-Location -LiteralPath $work
+        try { & $gradleExe @Tasks } finally { Pop-Location }
+    }
 }
 
 function Invoke-Queued([string]$Label, [scriptblock]$Command) {
@@ -165,7 +181,7 @@ function Step-cut {
     [IO.File]::WriteAllText($readme, ([IO.File]::ReadAllText($readme) -replace 'badge/version-\d+\.\d+\.\d+-', "badge/version-$Version-"))
     Invoke-Gradle @(':patches:generatePatchesList')
     Invoke-ReleaseText guide
-    Invoke-Program py.exe '-3.13' -X utf8 (Join-Path $work 'tools/gen-release-notes.py')
+    Invoke-PythonScript -ScriptPath (Join-Path $work 'tools/gen-release-notes.py')
     Invoke-Git add -A
     Invoke-Git commit -q -m "chore(release): prepare $Version for publication"
     Push-Main
@@ -360,7 +376,7 @@ if ($NeedsMatt) { Set-Status 'hold' 'needs-matt' $NeedsMatt; Say "held: $NeedsMa
 if ($Abandon) { Remove-ReleaseWork; Say "dropped the $Version worktree and state"; exit 0 }
 
 $problems = [Collections.Generic.List[string]]::new()
-foreach ($needed in 'BUILD_WRAPPER', 'DESKTOP_JAR', 'DEVICE_LEASE_DIR', 'BUNDLE_SIGNING_KEY') {
+foreach ($needed in 'DESKTOP_JAR', 'DEVICE_LEASE_DIR', 'BUNDLE_SIGNING_KEY') {
     if (-not (Get-RepoEnv $needed)) { $problems.Add("$($Repo.Prefix)_$needed isn't set") }
 }
 if (-not $env:JAVA_HOME) { $problems.Add('JAVA_HOME isn''t set (a JDK 21 or newer)') }

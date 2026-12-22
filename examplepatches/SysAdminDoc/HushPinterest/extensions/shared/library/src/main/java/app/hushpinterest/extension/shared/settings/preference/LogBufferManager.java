@@ -95,8 +95,14 @@ public final class LogBufferManager {
     private static final String CRASH_FILE = "morphe_java_crash_report_v1.txt";
     private static final String NPTH_CRASH_FILE = "morphe_npth_crash_report_v1.txt";
 
+    /** Written only under {@link #CLEAR_UNDO_LOCK}; reports and the crash snapshot copy it without the lock. */
     private static final Deque<DiagnosticEvent> logBuffer = new ConcurrentLinkedDeque<>();
     private static final AtomicInteger logBufferCharSize = new AtomicInteger();
+    /**
+     * How many events {@link #logBuffer} holds, kept beside it under {@link #CLEAR_UNDO_LOCK}: the
+     * deque's own size() walks every node, and the bound checked it on every append.
+     */
+    private static int logBufferCount;
     private static final Object CRASH_FILE_LOCK = new Object();
     private static final Object CLEAR_UNDO_LOCK = new Object();
     private static final AtomicBoolean FILE_EXPORT_RUNNING = new AtomicBoolean();
@@ -158,11 +164,13 @@ public final class LogBufferManager {
         int eventSize = event.format().length();
         synchronized (CLEAR_UNDO_LOCK) {
             logBuffer.addLast(event);
+            logBufferCount++;
             int newSize = logBufferCharSize.addAndGet(eventSize);
 
-            while (newSize > BUFFER_MAX_CHARS || logBuffer.size() > BUFFER_MAX_SIZE) {
+            while (newSize > BUFFER_MAX_CHARS || logBufferCount > BUFFER_MAX_SIZE) {
                 DiagnosticEvent removed = logBuffer.pollFirst();
                 if (removed == null) return;
+                logBufferCount--;
                 newSize = logBufferCharSize.addAndGet(-removed.format().length());
             }
         }
@@ -796,6 +804,7 @@ public final class LogBufferManager {
             DiagnosticEvent removed = logBuffer.pollFirst();
             if (removed != null) logBufferCharSize.addAndGet(-removed.format().length());
         }
+        logBufferCount = 0;
     }
 
     private static void restoreLogBufferData(List<DiagnosticEvent> saved) {
@@ -804,12 +813,21 @@ public final class LogBufferManager {
         for (int index = saved.size() - 1; index >= 0; index--) {
             DiagnosticEvent event = saved.get(index);
             logBuffer.addFirst(event);
+            logBufferCount++;
             logBufferCharSize.addAndGet(event.format().length());
         }
-        while (logBufferCharSize.get() > BUFFER_MAX_CHARS || logBuffer.size() > BUFFER_MAX_SIZE) {
+        while (logBufferCharSize.get() > BUFFER_MAX_CHARS || logBufferCount > BUFFER_MAX_SIZE) {
             DiagnosticEvent removed = logBuffer.pollFirst();
             if (removed == null) break;
+            logBufferCount--;
             logBufferCharSize.addAndGet(-removed.format().length());
+        }
+    }
+
+    /** The kept count, the deque's own walked size, and the kept character total, for tests. */
+    static int[] bufferCountsForTests() {
+        synchronized (CLEAR_UNDO_LOCK) {
+            return new int[] {logBufferCount, logBuffer.size(), logBufferCharSize.get()};
         }
     }
 

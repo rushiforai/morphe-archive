@@ -1,0 +1,3 @@
+kind: fix
+body: '**Crack:** Encode the chat the player opens first after the semantic search model changes so it recalls memories sooner'
+time: 2026-12-22T03:13:49.745126406Z

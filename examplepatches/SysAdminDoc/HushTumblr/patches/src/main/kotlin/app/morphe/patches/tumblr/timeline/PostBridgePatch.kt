@@ -14,7 +14,7 @@ import app.morphe.patches.tumblr.lookup.fieldRef
 import app.morphe.patches.tumblr.lookup.instructionList
 import app.morphe.patches.tumblr.lookup.isStatic
 import app.morphe.patches.tumblr.lookup.methodRef
-import app.morphe.patches.tumblr.lookup.stringRef
+import app.morphe.patches.tumblr.lookup.moshiGetter
 import app.morphe.patches.tumblr.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -27,6 +27,8 @@ private const val PATCH = "Post bridge"
 
 /** Tumblr's post, the trail entry of a reblog and a text block. Model classes, so R8 keeps their names. */
 internal const val POST = "Lcom/tumblr/rumblr/model/post/Post;"
+internal const val POST_STATE = "Lcom/tumblr/rumblr/model/post/PostState;"
+internal const val POST_REPLY_PREVIEW = "Lcom/tumblr/rumblr/model/post/PostReplyPreview;"
 internal const val REBLOG_TRAIL = "Lcom/tumblr/rumblr/model/post/ReblogTrail;"
 internal const val TEXT_BLOCK = "Lcom/tumblr/rumblr/model/post/blocks/TextBlock;"
 internal const val POST_HEADER_CONTEXT = "Lcom/tumblr/rumblr/model/post/PostHeaderContext;"
@@ -35,6 +37,7 @@ internal const val FILTERED = "Lcom/tumblr/rumblr/model/post/asset/Filtered;"
 
 /** The extension's interfaces the bridge makes them implement. */
 internal const val HUSH_POST = "$EXTENSION_PACKAGE/timeline/HushPost;"
+internal const val HUSH_POST_STATE = "$EXTENSION_PACKAGE/timeline/HushPostState;"
 internal const val HUSH_TRAIL = "$EXTENSION_PACKAGE/timeline/HushTrail;"
 internal const val HUSH_TEXT = "$EXTENSION_PACKAGE/timeline/HushText;"
 internal const val HUSH_PAID_POST = "$EXTENSION_PACKAGE/timeline/HushPaidPost;"
@@ -89,6 +92,15 @@ internal val POST_BRIDGES = listOf(
     ),
     ModelBridge(REBLOG_TRAIL, HUSH_TRAIL, listOf(BridgeGetter("hushContent", "content", LIST))),
     ModelBridge(TEXT_BLOCK, HUSH_TEXT, listOf(BridgeGetter("hushText", "text", STRING))),
+)
+
+/** The post's state enum and blog-Comments-tab reply preview, so feed post filters leave drafts, queued posts, submissions and blog Comments tab items alone. */
+internal val POST_STATE_BRIDGE = ModelBridge(
+    POST, HUSH_POST_STATE,
+    listOf(
+        BridgeGetter("hushState", "state", OBJECT, POST_STATE),
+        BridgeGetter("hushReplyPreview", "reply_preview", OBJECT, POST_REPLY_PREVIEW),
+    ),
 )
 
 internal val PAID_POST_BRIDGE = ModelBridge(
@@ -159,6 +171,20 @@ internal val postBridgePatch = bytecodePatch {
         // Every getter is found before the first class changes, so a refusal leaves the APK as it was.
         val resolved = resolvePostBridges()
         resolved.forEach { addBridge(it) }
+    }
+}
+
+/**
+ * Makes Tumblr's `Post` implement the extension's `HushPostState`, so every feed post filter
+ * (including Hide filtered posts, Hide Featured posts and Mute posts locally when installed
+ * without the full post bridge) leaves drafts, queued posts, inbox submissions, processing videos
+ * and posts under review alone.
+ */
+internal val postStateBridgePatch = bytecodePatch {
+    dependsOn(tumblrExtensionPatch)
+
+    execute {
+        resolveBridges(listOf(POST_STATE_BRIDGE)).forEach { addBridge(it) }
     }
 }
 
@@ -346,24 +372,15 @@ internal fun BytecodePatchContext.resolveBridges(bridges: List<ModelBridge>): Li
 /** A model's public getter, located by the JSON key in its generated adapter. */
 private fun BytecodePatchContext.resolveGetter(type: String, getter: BridgeGetter): String {
     val model = classDefByOrNull(type) ?: throw PatchException("$PATCH: Tumblr's $type wasn't found")
-    val adapterType = type.removeSuffix(";") + "JsonAdapter;"
-    val adapter = classDefByOrNull(adapterType) ?: throw PatchException("$PATCH: Tumblr's $adapterType wasn't found")
-    val toJson = adapter.methods.singleOrNull { it.name == "toJson" && it.parameterTypes.size == 2 && it.returnType == "V" }
-        ?: throw PatchException("$PATCH: $adapterType has no single toJson")
-    val body = toJson.instructionList()
     if (model.methods.any { it.name == getter.name && it.parameterTypes.isEmpty() }) {
         throw PatchException("$PATCH: $type already has a method named ${getter.name}")
     }
-    val key = body.indexOfFirst { it.stringRef() == getter.key }
-    if (key < 0) throw PatchException("$PATCH: $adapterType doesn't write \"${getter.key}\"")
-    val call = body.drop(key + 1).takeWhile { it.stringRef() == null }.firstNotNullOfOrNull { instruction ->
-        instruction.methodRef()?.takeIf { instruction.opcode == Opcode.INVOKE_VIRTUAL && it.definingClass == type }
-    } ?: throw PatchException("$PATCH: no call on $type follows \"${getter.key}\"")
+    val call = moshiGetter(PATCH, type, getter.key, getter.nativeType)
     val declared = model.methods.any {
         it.name == call.name && it.parameterTypes.isEmpty() && it.returnType == getter.nativeType && !it.isStatic() &&
             AccessFlags.PUBLIC.isSet(it.accessFlags)
     }
-    if (call.name in OBJECT_METHODS || call.parameterTypes.isNotEmpty() || call.returnType != getter.nativeType || !declared) {
+    if (call.name in OBJECT_METHODS || !declared) {
         throw PatchException("$PATCH: $type->${call.name} isn't a public getter of ${getter.nativeType}")
     }
     return "$type->${call.name}()${getter.nativeType}"

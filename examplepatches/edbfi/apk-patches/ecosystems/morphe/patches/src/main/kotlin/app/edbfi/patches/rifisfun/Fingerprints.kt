@@ -17,7 +17,7 @@ internal object OkHttpClientFactoryFingerprint : Fingerprint(
 )
 
 /**
- * The User-Agent of every request the app sends, `reddit is fun (Android) <version>` from a string resource. It sits
+ * The app's User-Agent for API requests, `reddit is fun (Android) <version>` from a string resource. It sits
  * in the class that builds the app's OkHttp clients.
  */
 internal object UserAgentFingerprint : Fingerprint(

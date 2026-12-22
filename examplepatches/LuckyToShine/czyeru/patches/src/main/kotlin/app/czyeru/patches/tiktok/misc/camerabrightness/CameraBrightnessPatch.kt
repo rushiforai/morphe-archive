@@ -99,7 +99,9 @@ internal object FillLightFullBrightnessFingerprint : Fingerprint(
 
 /**
  * The record screen's front flash (`LX/1Swl;->LLLLLLL()V`), another scene. Its first instruction
- * reads its own "already raised" flag, which tells it from the fill light above.
+ * reads its own "already raised" flag, which tells it from the fill light above. On 48.3.2
+ * (`LX/1UaS;->LLLLJ()V`) a brightness experiment is asked first, and the flag is the first of
+ * the scene's own fields it reads; the fill light there reads its config instead.
  */
 internal object FrontFlashSceneFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -107,10 +109,35 @@ internal object FrontFlashSceneFingerprint : Fingerprint(
     parameters = listOf(),
     filters = listOf(fieldAccess(definingClass = SCENE, name = "mActivity")) + savesThenRaises(),
     custom = { method, _ ->
-        val first = method.implementation?.instructions?.firstOrNull()
-        first != null && first.opcode == Opcode.IGET_BOOLEAN &&
+        val code = method.implementation?.instructions?.toList().orEmpty()
+        val ownsFirstRead = code.firstOrNull { instruction ->
+            (instruction.opcode == Opcode.IGET_BOOLEAN || instruction.opcode == Opcode.IGET_OBJECT ||
+                instruction.opcode == Opcode.IGET) &&
+                instruction.getReference<FieldReference>()?.definingClass == method.definingClass
+        }?.opcode == Opcode.IGET_BOOLEAN
+        val first = code.firstOrNull()
+        val startsWithFlag = first?.opcode == Opcode.IGET_BOOLEAN &&
             first.getReference<FieldReference>()?.definingClass == method.definingClass
+        val startsWithExperiment = first?.opcode == Opcode.INVOKE_STATIC && ownsFirstRead &&
+            code.none { it.getReference<FieldReference>()?.definingClass == FILL_LIGHT_CONFIG }
+        startsWithFlag || startsWithExperiment
     },
+)
+
+/**
+ * 48.3.2's window brightness helper (`LX/1TbR;->LIZJ(Activity, Z)V`): with its brightness
+ * experiment on, the front flash and fill light hand the window to it instead of storing full
+ * brightness themselves. It keeps each window's state in a static WeakHashMap and sets 1.0. Its
+ * restore (`LIZIZ(Window)V`) returns at once for a window it never raised.
+ */
+internal object FlashBrightnessHelperFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "V",
+    parameters = listOf("Landroid/app/Activity;", "Z"),
+    filters = listOf(
+        fieldAccess(type = "Ljava/util/WeakHashMap;", opcode = Opcode.SGET_OBJECT),
+        literal(FULL_BRIGHTNESS),
+    ),
 )
 
 /**
@@ -207,6 +234,9 @@ val cameraBrightnessPatch = bytecodePatch(
         // The front flash and fill light write full brightness on their own (#200: "extreme"
         // brightness as the camera opens). Only their store is handed over; the flash itself stays.
         flashFingerprints.forEach { it.method.keepFlashBrightness(PATCH) }
+        // 48.3.2 only: the same flashes' route through the window brightness helper. A plain
+        // skip, like the boost starts.
+        FlashBrightnessHelperFingerprint.methodOrNull?.guardAtEntry(PATCH, ask, "return-void")
 
         SettingsStatusLoadFingerprint.method.addInstruction(
             0,

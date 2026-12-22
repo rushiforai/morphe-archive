@@ -97,7 +97,7 @@ final class HistoryProjection {
             if (avatar != null) meta.put("tbx_avatar", avatar);
         }
         JSONObject sub = node.optJSONObject("subreddit");
-        String community = sub == null ? ActivityFilters.community(node) : sub.optString("name", "");
+        String community = sub == null ? ActivityMatching.community(node) : sub.optString("name", "");
         meta.put("subreddit", community);
         if (sub != null) {
             if (sub.optString("id", "").startsWith("t5_")) meta.put("subreddit_id", sub.optString("id"));

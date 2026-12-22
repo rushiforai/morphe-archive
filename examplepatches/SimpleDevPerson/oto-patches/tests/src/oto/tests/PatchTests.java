@@ -28,6 +28,7 @@ import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import oto.album.TracklistTests;
+import oto.audiotools.AudioToolsTests;
 import oto.lastfm.DeliveryQueue;
 import oto.lastfm.LastFmClient;
 import oto.lastfm.Listening;
@@ -64,7 +65,8 @@ public final class PatchTests {
         assertions += TracklistTests.run();
         assertions += OnlineTrackTests.run();
         assertions += LyricsTests.run();
-        System.out.println("PASS: " + assertions + " checks (queue, Last.fm, album tracklists, track sources, lyrics)");
+        assertions += AudioToolsTests.run();
+        System.out.println("PASS: " + assertions + " checks (queue, Last.fm, album tracklists, track sources, lyrics, audio tools)");
     }
 
     private static void promoteUpcomingThrough() {

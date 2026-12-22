@@ -36,8 +36,8 @@ private object SignedOutResources
 @Suppress("unused")
 val signedOutViewPatch = patch(
     name = "View posts signed out",
-    description = "Loads eligible mature posts, communities and profiles from Reddit's public signed-out view, view only and inside their normal screens, and hides the mature banner.",
-    default = false,
+    description = "Loads mature posts, communities and profiles from Reddit's public signed-out view (read-only) inside native screens and hides the mature banner.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_REDDIT)
     extendWith("extensions/reddit.mpe")

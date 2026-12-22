@@ -15,8 +15,8 @@ import app.morphe.patches.tumblr.lookup.methodRef
 import app.morphe.patches.tumblr.lookup.mutableOf
 import app.morphe.patches.tumblr.lookup.requireExtensionHook
 import app.morphe.patches.tumblr.misc.extension.patchLog
+import app.morphe.util.isJumpTarget
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 
@@ -87,7 +87,7 @@ internal fun BytecodePatchContext.hookLogoLongPress(): Boolean {
     // a label there can only be a branch target, which is also what the release check refuses.
     val implementation = method.implementation!!
     if (implementation.tryBlocks.isNotEmpty() ||
-        (implementation.instructions[index] as BuilderInstruction).location.labels.isNotEmpty()
+        method.isJumpTarget(index)
     ) {
         patchLog.warning("HushTumblr settings: $where branches past the dashboard logo's tap or catches around it, so a long press on the logo doesn't open the settings")
         return false

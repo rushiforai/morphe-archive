@@ -4002,6 +4002,17 @@
     "Reset dashboard background": "Reset dashboard background",
     "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.": "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.",
     "Fifix storage is unavailable; background changes may not persist.": "Fifix storage is unavailable; background changes may not persist.",
-    "Selected": "Selected"
+    "Selected": "Selected",
+    "Sharp emoji corners": "Μιτιά ζώνες emoji",
+    "Draws custom and animated (Nitro) emojis in chat with sharp corners instead of rounded ones. Thanks to @itserenx for the report (#23).": "Σχεδιάζει τα προσαρμοσμένα και κινούμενα (Nitro) emoji στη συνομιλία με ίσιες γωνίες αντί για στρογγυλεμένες. Ευχαριστούμε τον @itserenx για την αναφορά (#23).",
+    "Animated emojis only": "Μόνο κινούμενα emoji",
+    "Leaves non-animated custom emojis rounded, the way Discord draws them.": "Τα μη κινούμενα προσαρμοσμένα emoji παραμένουν στρογγυλεμένα, όπως τα σχεδιάζει το Discord.",
+    "Applies to": "Ισχύει για",
+    "Changes only how this phone draws emojis in chat. Server emoji images are never modified.": "Αλλάζει μόνο πώς σχεδιάζει αυτό το τηλέφωνο τα emoji στη συνομιλία. Οι εικόνες emoji δεν τροποποιούνται ποτέ.",
+    "Tools": "Εργαλεία",
+    "Copy settings snapshot (JSON)": "Αντιγραφή στιγμιότυπου ρυθμίσεων (JSON)",
+    "Copies exactly what this viewer shows: roles, permissions, cached members and the overview. No tokens, no account data.": "Αντιγράφει ακριβώς όσα εμφανίζει αυτός ο προβολέας: ρόλους, δικαιώματα, μέλη από την προσωρινή μνήμη και τη σύνοψη. Χωρίς token, χωρίς δεδομένα λογαριασμού.",
+    "Copying is unavailable here": "Η αντιγραφή δεν είναι διαθέσιμη εδώ",
+    "Snapshot copied: {n} roles": "Το στιγμιότυπο αντιγράφηκε: {n} ρόλοι"
   }
 }

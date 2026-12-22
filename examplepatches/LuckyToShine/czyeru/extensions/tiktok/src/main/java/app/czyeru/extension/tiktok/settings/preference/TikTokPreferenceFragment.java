@@ -19,66 +19,39 @@ import android.preference.PreferenceCategory;
 import android.preference.PreferenceScreen;
 import android.provider.DocumentsContract;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.view.Window;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.ListAdapter;
 import android.widget.ListView;
 
 import androidx.annotation.NonNull;
 
 import app.czyeru.extension.shared.Utils;
-import app.czyeru.extension.shared.settings.BaseSettings;
 import app.czyeru.extension.shared.settings.Setting;
 import app.czyeru.extension.shared.settings.preference.AbstractPreferenceFragment;
-import app.czyeru.extension.tiktok.featuregatelab.FeatureGateLabFragment;
-import app.czyeru.extension.tiktok.featuregatelab.FeatureGateLabRuntime;
-import app.czyeru.extension.tiktok.settings.Settings;
-import app.czyeru.extension.tiktok.settings.SettingsStatus;
-import app.czyeru.extension.tiktok.settings.preference.categories.CommentsPreferenceCategory;
-import app.czyeru.extension.tiktok.settings.preference.categories.DebugPreferenceCategory;
-import app.czyeru.extension.tiktok.settings.preference.categories.HushfeedPreferenceCategory;
-import app.czyeru.extension.tiktok.settings.preference.categories.InboxPreferenceCategory;
-import app.czyeru.extension.tiktok.settings.preference.categories.PlaybackPreferenceCategory;
-import app.czyeru.extension.tiktok.settings.preference.categories.PrivacyPreferenceCategory;
-import app.czyeru.extension.tiktok.settings.preference.categories.DownloadsPreferenceCategory;
-import app.czyeru.extension.tiktok.settings.preference.categories.EruditePreferenceCategory;
-import app.czyeru.extension.tiktok.settings.preference.categories.ExtensionPreferenceCategory;
-import app.czyeru.extension.tiktok.settings.preference.categories.FeedFilterPreferenceCategory;
-import app.czyeru.extension.tiktok.settings.preference.categories.FeedNavigationPreferenceCategory;
-import app.czyeru.extension.tiktok.settings.preference.categories.InterfacePreferenceCategory;
-import app.czyeru.extension.tiktok.settings.preference.categories.ShareSheetPreferenceCategory;
-import app.czyeru.extension.tiktok.settings.preference.categories.SimSpoofPreferenceCategory;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 @SuppressWarnings("deprecation")
 public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
     private static final int REQUEST_DOWNLOAD_PATH_FOLDER = 8841;
-    private static final String ARG_SECTION = "morphe_settings_section";
+    private static final String ARG_MENU = "morphe_settings_menu";
+    private static final String ARG_SUBMENU = "morphe_settings_submenu";
+    private static final String ARG_HIGHLIGHT = "morphe_settings_highlight";
     private static TikTokPreferenceFragment activeFragment;
     private static DownloadPathPreference pendingDownloadPathPreference;
 
-    private enum Section {
-        FEED_FILTER("Feed controls", "Choose which posts appear in your feeds."),
-        FEED_NAVIGATION("Feed navigation", "Feed tabs, bottom tabs, and Tako AI."),
-        INTERFACE("Interface", "Promotions, popups, and publish dates."),
-        COMMENTS("Comments and translation", "Translation, reactions, copy options, and split view."),
-        DOWNLOADS("Downloads", "Path, watermark, and offline videos."),
-        REGION("Region spoof", "Change the region TikTok reads."),
-        SHARE_SHEET("Share sheet", "Send to, share via app, and video actions."),
-        BEHAVIOR("App behavior", "Sharing, playback, and gestures."),
-        ERUDITE("Erudite Patches", "Collections, playlists and search."),
-        PLAYBACK("Playback", "Video formats, sounds and the screen while a video plays."),
-        PRIVACY("Privacy", "History, permissions, tracking and device details."),
-        INBOX("Inbox", "Read receipts and notifications."),
-        HUSHFEED("Hushfeed features", "Block buttons, gestures, comment tools and more."),
-        DIAGNOSTICS("Diagnostics", "Logging, crash capture, and report export.");
-
-        final String title;
-        final String description;
-
-        Section(String title, String description) {
-            this.title = title;
-            this.description = description;
-        }
-    }
+    private List<SettingsMenus.Entry> entries;
+    /** The rows the main screen shows while the search field is empty. */
+    private final List<Preference> menuRows = new ArrayList<>();
+    /** The rows the main screen shows now: the menu rows or the search results. */
+    private final List<Preference> shownRows = new ArrayList<>();
+    /** The option a search result opened this screen for, to bring into view once. */
+    private Preference highlight;
 
     private static boolean isDarkModeEnabled(Context context) {
         final int currentNightMode = context.getResources().getConfiguration().uiMode
@@ -200,11 +173,19 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
         PreferenceScreen preferenceScreen = getPreferenceManager().createPreferenceScreen(context);
         setPreferenceScreen(preferenceScreen);
 
-        Section section = getRequestedSection();
-        if (section == null) {
-            createMasterMenu(context, preferenceScreen);
+        entries = SettingsMenus.build(context, getPreferenceManager());
+        SettingsMenus.Submenu submenu = argument(ARG_SUBMENU, SettingsMenus.Submenu.class);
+        SettingsMenus.Menu menu = argument(ARG_MENU, SettingsMenus.Menu.class);
+        if (submenu != null) {
+            createSubmenu(context, preferenceScreen, entries, submenu);
+        } else if (menu != null) {
+            createMenu(context, preferenceScreen, entries, menu);
         } else {
-            createSectionMenu(context, preferenceScreen, section);
+            createMasterMenu(context, preferenceScreen, entries);
+        }
+        String highlightId = getArguments() == null ? null : getArguments().getString(ARG_HIGHLIGHT);
+        for (SettingsMenus.Entry entry : entries) {
+            if (entry.id().equals(highlightId)) highlight = entry.preference;
         }
     }
 
@@ -220,6 +201,8 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
             list.setDividerHeight(1);
             list.setClipToPadding(false);
             list.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
+            // Lets the search field in the main screen's header keep the focus.
+            list.setItemsCanFocus(!menuRows.isEmpty());
         }
 
         Activity activity = getActivity();
@@ -246,268 +229,142 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
         decor.setSystemUiVisibility(visibility);
     }
 
-    private Section getRequestedSection() {
+    private <T extends Enum<T>> T argument(String name, Class<T> type) {
         Bundle arguments = getArguments();
-        if (arguments == null) {
-            return null;
-        }
-        String name = arguments.getString(ARG_SECTION);
-        if (name == null) {
+        String value = arguments == null ? null : arguments.getString(name);
+        if (value == null) {
             return null;
         }
         try {
-            return Section.valueOf(name);
+            return Enum.valueOf(type, value);
         } catch (IllegalArgumentException ignored) {
             return null;
         }
     }
 
-    private void createMasterMenu(Context context, PreferenceScreen screen) {
-        screen.addPreference(SettingsHeaderPreference.master(context, this::closeSettings));
-
-        if (SettingsStatus.feedFilterEnabled || SettingsStatus.hideAiContentEnabled
-                || SettingsStatus.hideFypSlopEnabled) {
-            addMenu(screen, Section.FEED_FILTER, SettingsMenuPreference.Icon.FILTER, countEnabled(
-                    SettingsStatus.feedFilterEnabled && Settings.REMOVE_ADS.get(),
-                    SettingsStatus.feedFilterEnabled && Settings.HIDE_SHOP.get(),
-                    SettingsStatus.feedFilterEnabled && Settings.HIDE_LIVE.get(),
-                    SettingsStatus.feedFilterEnabled && Settings.HIDE_STORY.get(),
-                    SettingsStatus.feedFilterEnabled && Settings.HIDE_IMAGE.get(),
-                    SettingsStatus.hideAiContentEnabled && Settings.HIDE_AI_CONTENT.get(),
-                    SettingsStatus.hideFypSlopEnabled && Settings.HIDE_ALTERNATE_FOR_YOU_BATCHES.get()
-            ));
-        }
-        if (SettingsStatus.feedNavigationEnabled) {
-            addMenu(screen, Section.FEED_NAVIGATION, SettingsMenuPreference.Icon.TABS, countEnabled(
-                    Settings.FEED_NAVIGATION.get(),
-                    Settings.FEED_NAVIGATION_BLOCK_NEW_TABS.get(),
-                    Settings.BOTTOM_NAVIGATION.get(),
-                    Settings.BOTTOM_NAVIGATION_BLOCK_NEW_TABS.get(),
-                    Settings.HIDE_TAKO_AI.get()
-            ));
-        }
-        if (SettingsStatus.captchaPopupSuppressionEnabled
-                || SettingsStatus.promotionalBannersEnabled
-                || SettingsStatus.alwaysShowPublishDateEnabled) {
-            addMenu(screen, Section.INTERFACE, SettingsMenuPreference.Icon.LAYOUT, countEnabled(
-                    SettingsStatus.promotionalBannersEnabled && Settings.HIDE_HOMEPAGE_COIN.get(),
-                    SettingsStatus.captchaPopupSuppressionEnabled && Settings.HIDE_CAPTCHA_POPUPS.get(),
-                    SettingsStatus.alwaysShowPublishDateEnabled && Settings.ALWAYS_SHOW_PUBLISH_DATE.get()
-            ));
-        }
-        if (SettingsStatus.commentTranslationEnabled
-                || SettingsStatus.hideCommentQuickReactionsEnabled
-                || SettingsStatus.copyCommentsWithoutUsernameEnabled
-                || SettingsStatus.commentSortControlsEnabled
-                || SettingsStatus.foldableSplitViewEnabled) {
-            addMenu(screen, Section.COMMENTS, SettingsMenuPreference.Icon.COMMENTS, countEnabled(
-                    SettingsStatus.commentTranslationEnabled && Settings.COMMENT_BATCH_TRANSLATION.get(),
-                    SettingsStatus.hideCommentQuickReactionsEnabled && Settings.HIDE_COMMENT_QUICK_REACTIONS.get(),
-                    SettingsStatus.copyCommentsWithoutUsernameEnabled && Settings.COPY_COMMENTS_WITHOUT_USERNAME.get(),
-                    SettingsStatus.commentSortControlsEnabled && Settings.COMMENT_SORT_FORCE_SHOW.get(),
-                    SettingsStatus.foldableSplitViewEnabled && Settings.FOLDABLE_SPLIT_VIEW.get()
-            ));
-        }
-        if (SettingsStatus.downloadEnabled) {
-            addMenu(screen, Section.DOWNLOADS, SettingsMenuPreference.Icon.DOWNLOADS, countEnabled(
-                    Settings.DOWNLOAD_WATERMARK.get(),
-                    Settings.CUSTOM_OFFLINE_VIDEOS.get()
-            ));
-        }
-        if (SettingsStatus.simSpoofEnabled) {
-            addMenu(screen, Section.REGION, SettingsMenuPreference.Icon.REGION, countEnabled(
-                    Settings.SIM_SPOOF.get()
-            ));
-        }
-        if (SettingsStatus.shareSheetEnabled) {
-            addMenu(screen, Section.SHARE_SHEET, SettingsMenuPreference.Icon.SHARE, countEnabled(
-                    Settings.SHARE_SHEET_SEND_TO.get(),
-                    Settings.SHARE_SHEET_CHANNELS.get(),
-                    Settings.SHARE_SHEET_ACTIONS.get()
-            ));
-        }
-
-        addMenu(screen, Section.BEHAVIOR, SettingsMenuPreference.Icon.BEHAVIOR, countBehaviorSettings());
-
-        if (SettingsStatus.favoritePlaylistGridEnabled
-                || SettingsStatus.favoritePlaylistSearchEnabled
-                || SettingsStatus.likedVideosSearchEnabled
-                || SettingsStatus.chooseCollectionSearchEnabled
-                || SettingsStatus.collectionCardCountEnabled
-                || SettingsStatus.collectionCoversEnabled
-                || SettingsStatus.defaultCollectionEnabled
-                || SettingsStatus.downloadCollectionEnabled
-                || SettingsStatus.removeUnavailableEnabled
-                || SettingsStatus.favoritesSearchEnabled
-                || SettingsStatus.favoritesLibraryEnabled
-                || SettingsStatus.collectionTotalsEnabled
-                || SettingsStatus.alreadySavedEnabled
-                || SettingsStatus.exportFavoritesEnabled
-                || SettingsStatus.findDuplicatesEnabled
-                || SettingsStatus.collectionVideoSortEnabled
-                || SettingsStatus.randomCollectionVideoEnabled
-                || SettingsStatus.pinCollectionsEnabled
-                || SettingsStatus.quickSaveTenEnabled
-                || SettingsStatus.keepCollectionsLoadedEnabled
-                || SettingsStatus.collectionSortEnabled
-                || SettingsStatus.collectionVideosSearchEnabled
-                || SettingsStatus.inboxActivitySearchEnabled
-                || SettingsStatus.favoritesRetryEnabled) {
-            addMenu(screen, Section.ERUDITE, SettingsMenuPreference.Icon.LAYOUT, countEnabled(
-                    SettingsStatus.favoritePlaylistGridEnabled && Settings.FAVORITE_PLAYLIST_GRID.get(),
-                    SettingsStatus.favoritePlaylistSearchEnabled && Settings.FAVORITE_PLAYLIST_SEARCH.get(),
-                    SettingsStatus.likedVideosSearchEnabled && Settings.LIKED_VIDEOS_SEARCH.get(),
-                    SettingsStatus.likedVideosServerSearchEnabled && Settings.LIKED_VIDEOS_SERVER_SEARCH.get(),
-                    SettingsStatus.chooseCollectionSearchEnabled && Settings.CHOOSE_COLLECTION_SEARCH.get(),
-                    SettingsStatus.collectionCardCountEnabled && Settings.COLLECTION_CARD_COUNT.get(),
-                    SettingsStatus.collectionTotalsEnabled && Settings.COLLECTION_TOTALS.get(),
-                    SettingsStatus.alreadySavedEnabled && Settings.ALREADY_SAVED.get(),
-                    SettingsStatus.collectionCoversEnabled && Settings.COLLECTION_COVERS.get(),
-                    SettingsStatus.defaultCollectionEnabled && Settings.DEFAULT_COLLECTION.get(),
-                    SettingsStatus.downloadCollectionEnabled && Settings.DOWNLOAD_COLLECTION.get(),
-                    SettingsStatus.favoritesSearchEnabled && Settings.FAVORITES_SEARCH.get(),
-                    SettingsStatus.collectionVideoSortEnabled && !"normal".equals(Settings.COLLECTION_VIDEO_SORT.get()),
-                    SettingsStatus.randomCollectionVideoEnabled && Settings.RANDOM_COLLECTION_VIDEO.get(),
-                    SettingsStatus.pinCollectionsEnabled && Settings.PIN_COLLECTIONS.get(),
-                    SettingsStatus.quickSaveTenEnabled && Settings.QUICK_SAVE_TEN.get(),
-                    SettingsStatus.keepCollectionsLoadedEnabled && Settings.KEEP_COLLECTIONS_LOADED.get(),
-                    SettingsStatus.collectionSortEnabled && !"normal".equals(Settings.COLLECTION_SORT.get()),
-                    SettingsStatus.collectionVideosSearchEnabled && Settings.COLLECTION_VIDEOS_SEARCH.get(),
-                    SettingsStatus.inboxActivitySearchEnabled && Settings.INBOX_ACTIVITY_SEARCH.get(),
-                    SettingsStatus.favoritesRetryEnabled && Settings.FAVORITES_RETRY.get()
-            ));
-        }
-
-        if (PlaybackPreferenceCategory.anyIncluded()) {
-            addMenu(screen, Section.PLAYBACK, SettingsMenuPreference.Icon.BEHAVIOR, PlaybackPreferenceCategory.countOn());
-        }
-        if (PrivacyPreferenceCategory.anyIncluded()) {
-            addMenu(screen, Section.PRIVACY, SettingsMenuPreference.Icon.FILTER, PrivacyPreferenceCategory.countOn());
-        }
-        if (InboxPreferenceCategory.anyIncluded()) {
-            addMenu(screen, Section.INBOX, SettingsMenuPreference.Icon.COMMENTS, InboxPreferenceCategory.countOn());
-        }
-        if (HushfeedPreferenceCategory.anyIncluded()) {
-            addMenu(screen, Section.HUSHFEED, SettingsMenuPreference.Icon.LAYOUT, HushfeedPreferenceCategory.countOn());
-        }
-
-        if (FeatureGateLabRuntime.isInstalled()) {
-            screen.addPreference(new SettingsMenuPreference(
+    private void createMasterMenu(Context context, PreferenceScreen screen, List<SettingsMenus.Entry> entries) {
+        screen.addPreference(SettingsHeaderPreference.master(context, this::closeSettings, this::search));
+        for (SettingsMenus.Menu menu : SettingsMenus.Menu.values()) {
+            if (!hasOptions(entries, menu)) continue;
+            menuRows.add(new SettingsMenuPreference(
                     context,
-                    "Feature Gate Lab",
-                    "Search and override gate flags",
-                    SettingsMenuPreference.Icon.LAB,
-                    0,
+                    menu.title,
+                    null,
+                    menu.icon,
+                    SettingsMenus.countOn(entries, menu, null),
                     preference -> {
-                        FeatureGateLabFragment.open(getActivity());
+                        open(ARG_MENU, menu.name(), null);
                         return true;
                     }
             ));
         }
-
-        if (SettingsStatus.diagnosticsEnabled) {
-            addMenu(screen, Section.DIAGNOSTICS, SettingsMenuPreference.Icon.DIAGNOSTICS, countEnabled(
-                    BaseSettings.DEBUG.get(),
-                    BaseSettings.CAPTURE_JAVA_CRASHES.get()
-            ));
-        }
-
-        screen.addPreference(new MorpheTikTokAboutPreference(context));
+        menuRows.add(new MorpheTikTokAboutPreference(context));
+        show(screen, menuRows);
     }
 
-    private void addMenu(
-            PreferenceScreen screen,
-            Section section,
-            SettingsMenuPreference.Icon icon,
-            int activeCount
-    ) {
-        screen.addPreference(new SettingsMenuPreference(
-                getActivity(),
-                section.title,
-                section.description.substring(0, section.description.length() - 1),
-                icon,
-                activeCount,
-                preference -> {
-                    openSection(section);
-                    return true;
-                }
-        ));
-    }
-
-    private void createSectionMenu(Context context, PreferenceScreen screen, Section section) {
-        screen.addPreference(SettingsHeaderPreference.section(context, section.title, this::navigateBack));
-        screen.addPreference(SettingsHeaderPreference.caption(context, section.description));
-
-        PreferenceCategory category;
-        switch (section) {
-            case FEED_FILTER:
-                category = new FeedFilterPreferenceCategory(context, screen);
-                break;
-            case FEED_NAVIGATION:
-                category = new FeedNavigationPreferenceCategory(context, screen);
-                break;
-            case INTERFACE:
-                category = new InterfacePreferenceCategory(context, screen);
-                break;
-            case COMMENTS:
-                category = new CommentsPreferenceCategory(context, screen);
-                break;
-            case DOWNLOADS:
-                category = new DownloadsPreferenceCategory(context, screen);
-                break;
-            case REGION:
-                category = new SimSpoofPreferenceCategory(context, screen);
-                break;
-            case SHARE_SHEET:
-                category = new ShareSheetPreferenceCategory(context, screen);
-                break;
-            case DIAGNOSTICS:
-                category = new DebugPreferenceCategory(context, screen);
-                break;
-            case ERUDITE:
-                category = new EruditePreferenceCategory(context, screen);
-                break;
-            case PLAYBACK:
-                category = new PlaybackPreferenceCategory(context, screen);
-                break;
-            case PRIVACY:
-                category = new PrivacyPreferenceCategory(context, screen);
-                break;
-            case INBOX:
-                category = new InboxPreferenceCategory(context, screen);
-                break;
-            case HUSHFEED:
-                category = new HushfeedPreferenceCategory(context, screen);
-                break;
-            case BEHAVIOR:
-            default:
-                category = new ExtensionPreferenceCategory(context, screen);
-                break;
-        }
-        flattenCategory(screen, category);
-    }
-
-    private static void flattenCategory(PreferenceScreen screen, PreferenceCategory category) {
-        if (category == null) {
+    private void search(String query) {
+        Context context = getActivity();
+        PreferenceScreen screen = getPreferenceScreen();
+        if (context == null || screen == null) return;
+        if (query.trim().isEmpty()) {
+            show(screen, menuRows);
             return;
         }
-        int count = category.getPreferenceCount();
-        Preference[] children = new Preference[count];
-        for (int index = 0; index < count; index++) {
-            children[index] = category.getPreference(index);
+        List<Preference> results = new ArrayList<>();
+        for (SettingsMenus.Entry entry : SettingsMenus.search(entries, query)) {
+            results.add(new SettingsMenuPreference(
+                    context,
+                    String.valueOf(entry.preference.getTitle()),
+                    entry.submenu.path(),
+                    null,
+                    0,
+                    preference -> {
+                        openResult(entry);
+                        return true;
+                    }
+            ));
         }
-        for (Preference child : children) {
-            category.removePreference(child);
+        if (results.isEmpty()) {
+            results.add(SettingsHeaderPreference.caption(context, "No results"));
         }
-        screen.removePreference(category);
-        for (int index = 0; index < children.length; index++) {
-            Preference child = children[index];
-            child.setOrder(index);
-            screen.addPreference(child);
+        show(screen, results);
+    }
+
+    private void show(PreferenceScreen screen, List<Preference> rows) {
+        for (Preference row : shownRows) {
+            screen.removePreference(row);
+        }
+        shownRows.clear();
+        shownRows.addAll(rows);
+        for (Preference row : rows) {
+            screen.addPreference(row);
         }
     }
 
-    private void openSection(Section section) {
+    private void openResult(SettingsMenus.Entry entry) {
+        View view = getView();
+        if (view != null) {
+            InputMethodManager input = (InputMethodManager) view.getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (input != null) input.hideSoftInputFromWindow(view.getWindowToken(), 0);
+        }
+        SettingsMenus.Submenu submenu = entry.submenu;
+        if (SettingsMenus.of(entries, submenu).size() <= SettingsMenus.INLINE_MAX) {
+            open(ARG_MENU, submenu.menu.name(), entry.id());
+        } else {
+            open(ARG_SUBMENU, submenu.name(), entry.id());
+        }
+    }
+
+    private void createMenu(Context context, PreferenceScreen screen,
+                            List<SettingsMenus.Entry> entries, SettingsMenus.Menu menu) {
+        screen.addPreference(SettingsHeaderPreference.section(context, menu.title, this::navigateBack));
+        for (SettingsMenus.Submenu submenu : SettingsMenus.Submenu.values()) {
+            if (submenu.menu != menu) continue;
+            List<SettingsMenus.Entry> options = SettingsMenus.of(entries, submenu);
+            if (options.isEmpty()) continue;
+            if (options.size() <= SettingsMenus.INLINE_MAX) {
+                screen.addPreference(new SettingsGroupPreference(context, submenu.title));
+                for (SettingsMenus.Entry entry : options) {
+                    screen.addPreference(entry.preference);
+                }
+                continue;
+            }
+            screen.addPreference(new SettingsMenuPreference(
+                    context,
+                    submenu.title,
+                    null,
+                    submenu.icon,
+                    SettingsMenus.countOn(entries, null, submenu),
+                    preference -> {
+                        open(ARG_SUBMENU, submenu.name(), null);
+                        return true;
+                    }
+            ));
+        }
+    }
+
+    private void createSubmenu(Context context, PreferenceScreen screen,
+                               List<SettingsMenus.Entry> entries, SettingsMenus.Submenu submenu) {
+        screen.addPreference(SettingsHeaderPreference.section(context, submenu.title, this::navigateBack));
+        for (Map.Entry<String, List<SettingsMenus.Entry>> group : SettingsMenus.grouped(entries, submenu).entrySet()) {
+            if (group.getValue().isEmpty()) continue;
+            if (group.getKey() != null) {
+                screen.addPreference(new SettingsGroupPreference(context, group.getKey()));
+            }
+            for (SettingsMenus.Entry entry : group.getValue()) {
+                screen.addPreference(entry.preference);
+            }
+        }
+    }
+
+    private static boolean hasOptions(List<SettingsMenus.Entry> entries, SettingsMenus.Menu menu) {
+        for (SettingsMenus.Entry entry : entries) {
+            if (entry.submenu.menu == menu) return true;
+        }
+        return false;
+    }
+
+    private void open(String argument, String value, String highlightId) {
         FragmentManager manager = getFragmentManager();
         if (manager == null || getId() == 0) {
             Utils.showToastShort("Could not open settings section");
@@ -516,7 +373,8 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
 
         TikTokPreferenceFragment fragment = new TikTokPreferenceFragment();
         Bundle arguments = new Bundle();
-        arguments.putString(ARG_SECTION, section.name());
+        arguments.putString(argument, value);
+        arguments.putString(ARG_HIGHLIGHT, highlightId);
         fragment.setArguments(arguments);
 
         manager.beginTransaction()
@@ -527,7 +385,7 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
                         android.R.animator.fade_out
                 )
                 .replace(getId(), fragment)
-                .addToBackStack(section.name())
+                .addToBackStack(value)
                 .commit();
     }
 
@@ -545,51 +403,36 @@ public class TikTokPreferenceFragment extends AbstractPreferenceFragment {
         }
     }
 
-    private int countBehaviorSettings() {
-        int count = countEnabled(
-                BaseSettings.SANITIZE_SHARING_LINKS.get(),
-                Settings.SHOW_SEEKBAR.get()
-        );
-        if (SettingsStatus.externalBrowserEnabled && Settings.OPEN_EXTERNAL_LINKS.get()) {
-            count++;
-        }
-        if (SettingsStatus.stopVideoLoopingEnabled && Settings.STOP_VIDEO_LOOPING.get()) {
-            count++;
-        }
-        if (SettingsStatus.resumeVideoAfterScrollEnabled && Settings.RESUME_VIDEO_AFTER_SCROLL.get()) {
-            count++;
-        }
-        if (SettingsStatus.longPressSpeedLockEnabled && Settings.ENABLE_LONG_PRESS_SPEED_LOCK.get()) {
-            count++;
-        }
-        if (SettingsStatus.disableLongPressQuickShareEnabled
-                && Settings.DISABLE_LONG_PRESS_QUICK_SHARE.get()) {
-            count++;
-        }
-        if (SettingsStatus.disableLongPressRepostEnabled
-                && Settings.DISABLE_LONG_PRESS_REPOST.get()) {
-            count++;
-        }
-        if (SettingsStatus.autoScrollEnabled && Settings.FORCE_SHOW_AUTO_SCROLL.get()) {
-            count++;
-        }
-        return count;
-    }
-
-    private static int countEnabled(boolean... values) {
-        int count = 0;
-        for (boolean value : values) {
-            if (value) {
-                count++;
-            }
-        }
-        return count;
-    }
-
     @Override
     public void onResume() {
         super.onResume();
         activeFragment = this;
+        Preference target = highlight;
+        highlight = null;
+        View view = getView();
+        ListView list = view == null ? null : view.findViewById(android.R.id.list);
+        if (target != null && list != null) {
+            list.post(() -> bringIntoView(list, target));
+        }
+    }
+
+    private static void bringIntoView(ListView list, Preference target) {
+        ListAdapter adapter = list.getAdapter();
+        if (adapter == null) return;
+        int position = -1;
+        for (int index = 0; index < adapter.getCount(); index++) {
+            if (adapter.getItem(index) == target) position = index;
+        }
+        if (position < 0) return;
+        list.setSelectionFromTop(position, SettingsUi.dp(list.getContext(), 96));
+        final int row = position;
+        list.postDelayed(() -> {
+            View child = list.getChildAt(row - list.getFirstVisiblePosition());
+            if (child == null) return;
+            Drawable before = child.getBackground();
+            child.setBackgroundColor((SettingsUi.accent() & 0x00FFFFFF) | 0x33000000);
+            child.postDelayed(() -> child.setBackground(before), 1600);
+        }, 200);
     }
 
     @Override

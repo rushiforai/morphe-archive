@@ -48,6 +48,7 @@ final class SavedProjection {
             }
             meta.put("author", prefix(author));
             meta.put("is_self", true);
+            if (!node.isNull("voteState")) meta.put(FeedFilter.VOTE, node.optString("voteState"));
             meta.put("over_18", hasIndicator(node, "NSFW"));
             return meta;
         }
@@ -85,6 +86,7 @@ final class SavedProjection {
             } else if ("ActionCell".equals(kind)) {
                 if (cell.has("score")) score = cell.optInt("score", 0);
                 if (cell.has("commentCount")) comments = cell.optInt("commentCount", 0);
+                if (!cell.isNull("voteState")) meta.put(FeedFilter.VOTE, cell.optString("voteState"));
                 meta.put("tbx_score_hidden", cell.optBoolean("isScoreHidden"));
             } else if ("TextCell".equals(kind) || "PreviewTextCell".equals(kind)) {
                 String text = cell.optString("text", cell.optString("preview", ""));

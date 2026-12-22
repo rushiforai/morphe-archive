@@ -55,11 +55,11 @@ Decompile the pinned version into `analysis/<package>/<version>/` (`scripts/deco
 
 ## 3. Fast inner loop (L1 → L2)
 
-The helper builds the bundle and requests fingerprint validation by default. For an opt-in patch, apply it by name. Reuse that same bundle for the default control.
+The helper builds the bundle and requests fingerprint validation by default. All stable Reddit patches are selected by default; pass `-d "<Patch name>"` when building a disabled control, or `-e "<Patch name>"` for an opt-in patch.
 
 ```bash
-scripts/patch-apk.sh --quiet <apk> -- -e "<Patch name>"
-scripts/patch-apk.sh --quiet --no-build <apk>
+scripts/patch-apk.sh --quiet <apk>
+scripts/patch-apk.sh --quiet --no-build <apk> -- -d "<Patch name>"
 ```
 
 - Keep patches minimal: fingerprint + one hook, with logic in the extension (`patches/AGENTS.md`, `extensions/AGENTS.md`).
@@ -75,7 +75,7 @@ scripts/patch-apk.sh --quiet --no-build <apk>
 
 1. Install the exact output from L2 with `adb -s <serial> install -r <patched.apk>`. For a combined run, pass `--install=<serial>` to the helper, retaining the same patch selection and ABI. If the stock app is installed with another signature, ask the user before uninstalling it.
 2. Filter logcat by the extension tag and run time. Confirm hook behaviour in the UI. Keep raw captures local and omit messages, queries, account IDs and credentials from evidence summaries.
-3. Check each expectation and walk each contract row in the UI, in table order. Install the default control for an opt-in patch, or explicitly disable a default-on patch with `-d "<Patch name>"`. Check original behaviour and extension log activity.
+3. Check each expectation and walk each contract row in the UI, in table order. Install a control build with `-d "<Patch name>"` (or default control for an opt-in patch) and check original behaviour and extension log activity.
 4. Keep in-app actions read-only. The user signs in; never enter credentials, post, buy, message or change account settings.
 
 ## 5. Commit / PR gate (L0 + minimal doc updates)

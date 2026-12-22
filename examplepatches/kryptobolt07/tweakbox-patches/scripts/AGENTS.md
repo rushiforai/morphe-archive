@@ -14,6 +14,9 @@ Apply the [repository responsibility rule](../AGENTS.md#responsibilities-across-
 
 ## Script Map
 
+- `scripts/file-sizes.mjs` — full size inventory and advisory growth against HEAD. Keep growth separate from correctness checks.
+- `scripts/check-spec-tables.mjs` — validates execution plans, contracts and dead ends.
+
 - `scripts/brief.mjs` (`npm run brief [feature]`) — single-call <30-line startup brief.
 - `scripts/apk-slice.mjs` (`npm run apk:slice`) — slices one method + callers/callees from local `analysis/` with inline `anchors.mjs` and `local-note.mjs` (`DEAD_END`) annotations.
 - `scripts/anchors-lib.mjs` / `scripts/anchors.mjs` (`npm run anchors`, `npm run anchors:check`) — parses Kotlin fingerprints/hooks and verifies anchor counts against local decompiles.

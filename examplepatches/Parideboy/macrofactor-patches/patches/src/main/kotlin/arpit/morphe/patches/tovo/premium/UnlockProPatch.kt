@@ -115,14 +115,14 @@ val unlockProPatch = bytecodePatch(
                     .contains("SharedPreferences;->getString")
         } ?: throw PatchException("stats cache loader no longer reads a JSON string from prefs")
 
-        // The loop has already reused `p0` for its map, so the context comes from `fi6`'s own
-        // static field, which this method assigns a few instructions earlier.
+        // The loop keeps the period in `v1` (passed to `j17.f` right above) and the loaded JSON in
+        // the move-result register; `j17.g` is the Context the method stored a few instructions in.
         val jsonRegister = (instructions[cachedJson] as OneRegisterInstruction).registerA
-        val contextRegister = if (jsonRegister == 5) 4 else 5
+        val contextRegister = if (jsonRegister == 4) 5 else 4
         statsLoader.addInstructions(
             cachedJson + 1,
             """
-                sget-object v$contextRegister, Lfi6;->g:Landroid/content/Context;
+                sget-object v$contextRegister, Lj17;->g:Landroid/content/Context;
                 invoke-static {v$contextRegister, v1, v$jsonRegister}, Larpit/morphe/extension/tovo/DriveStats;->json(Landroid/content/Context;Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
                 move-result-object v$jsonRegister
             """.trimIndent(),
@@ -144,7 +144,7 @@ val unlockProPatch = bytecodePatch(
             instruction.opcode == Opcode.INVOKE_STATIC &&
                 (instruction as ReferenceInstruction).reference
                     .toString()
-                    .contains("Lgz3;->Y(Ljava/util/Map;Lrw4;)Ljava/util/Map;")
+                    .contains("Leg4;->e0(Ljava/util/Map;Log5;)Ljava/util/Map;")
         } ?: throw PatchException("stats refresh no longer merges a single entry into the state")
         merge.replaceInstructions(
             mergeIndex,
@@ -158,10 +158,14 @@ val unlockProPatch = bytecodePatch(
             ?: throw PatchException("stats state collector has no body to patch")
         val resetIndex = resetInstructions.indices.firstOrNull { index ->
             val instruction = resetInstructions[index]
+            val target = (resetInstructions.getOrNull(index - 1) as? ReferenceInstruction)
+                ?.reference
+                ?.toString()
             instruction.opcode == Opcode.INVOKE_VIRTUAL &&
                 (instruction as ReferenceInstruction).reference
                     .toString()
-                    .contains("Lkx4;->setValue(Ljava/lang/Object;)V")
+                    .contains("Lhh5;->setValue(Ljava/lang/Object;)V") &&
+                target?.contains("Lj17;->b:Lhh5;") == true
         } ?: throw PatchException("stats state collector no longer clears the state")
         reset.replaceInstructions(resetIndex, "nop")
 
@@ -177,7 +181,7 @@ val unlockProPatch = bytecodePatch(
                 (periodInstructions.getOrNull(index - 1) as? ReferenceInstruction)
                     ?.reference
                     ?.toString()
-                    ?.contains("Lt13;->g(Ljava/lang/Object;Ljava/lang/Object;)Z") == true
+                    ?.contains("Lj17;->e(Lcom/worldexia/convoy/main/ServerStats;Lq17;)Z") == true
         } ?: throw PatchException("stats accessor no longer compares the payload against the period")
         val resultRegister = (periodInstructions[resultIndex] as OneRegisterInstruction).registerA
         forPeriod.replaceInstructions(resultIndex, "const/4 v$resultRegister, 0x1")

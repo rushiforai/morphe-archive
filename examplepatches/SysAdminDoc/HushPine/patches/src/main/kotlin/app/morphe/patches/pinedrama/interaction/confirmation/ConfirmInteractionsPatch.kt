@@ -34,7 +34,7 @@ internal const val TAP_CONFIRMATION = "Lapp/morphe/extension/pinedrama/interacti
 
 /**
  * The feed's Follow button. Its click names the report and DM guide events it may raise, which
- * no other click does (`LX/0BM0` on 48.2.4, the listener FeedAvatarDefaultAssem sets).
+ * no other click does (`LX/0EG3` on 48.3.3, the listener FeedAvatarDefaultAssem sets).
  */
 internal object FollowClickFingerprint : Fingerprint(
     strings = listOf("VIDEO_CANCEL_REPORT_SKIP_BEHAVIOR", "click_add", "guide_dm"),
@@ -59,7 +59,7 @@ internal const val COMMENT_MODEL = "Lcom/ss/android/ugc/aweme/comment/model/Comm
 internal val COMMENT_LIKE_PARAMETERS = listOf(listOf("Ljava/lang/String;"), emptyList())
 
 /**
- * The comment list's like and dislike view, a FrameLayout of its own (`LX/0K71` on 48.2.4). Up to
+ * The comment list's like and dislike view, a FrameLayout of its own (`LX/0WYH` on 48.3.3). Up to
  * 48.1.5 its like handler took where the like came from, a tap on the heart or a double tap on the
  * comment. 48.2.3 dropped that argument (`LJFF()V`), and the tap and both double tap animations
  * still call it.

@@ -123,6 +123,19 @@ final class MapsTouch {
         main.postDelayed(idle, IDLE_MS);
     }
 
+    /** A rotary step ends without fling, even if the input queue drains in a single frame. */
+    void nudge(Rect pane, float dx, float dy) {
+        end();
+        long now = SystemClock.uptimeMillis();
+        long start = now - 64;
+        float cx = pane.exactCenterX(), cy = pane.exactCenterY();
+        send(start, start, MotionEvent.ACTION_DOWN, cx, cy);
+        for (int i = 1; i <= 3; i++) {
+            send(start, start + i * 16, MotionEvent.ACTION_MOVE, cx - dx * i / 3, cy - dy * i / 3);
+        }
+        send(start, now, MotionEvent.ACTION_CANCEL, cx - dx, cy - dy);
+    }
+
     /** Lifts every finger. */
     void end() {
         main.removeCallbacks(idle);

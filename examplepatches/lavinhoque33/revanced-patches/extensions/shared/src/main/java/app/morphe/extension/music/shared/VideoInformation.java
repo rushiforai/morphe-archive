@@ -1,3 +1,4 @@
+// Modified by lavin33, 2026-12-04
 package app.morphe.extension.music.shared;
 
 import static app.morphe.extension.shared.utils.Utils.getFormattedTimeStamp;
@@ -270,6 +271,27 @@ public final class VideoInformation {
      */
     public static void setVideoTime(final long currentPlaybackTime) {
         videoTime = currentPlaybackTime;
+
+        // Indexed, so the report of every second allocates no iterator.
+        for (int i = 0, count = videoTimeListeners.size(); i < count; i++) {
+            try {
+                videoTimeListeners.get(i).newVideoTime(currentPlaybackTime);
+            } catch (Exception ex) {
+                Logger.printException(() -> "newVideoTime failure", ex);
+            }
+        }
+    }
+
+    public interface VideoTimeListener {
+        void newVideoTime(long currentPlaybackTime);
+    }
+
+    private static final java.util.List<VideoTimeListener> videoTimeListeners =
+            new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Listeners are never removed, and are called on the main thread with every playback time report. */
+    public static void addVideoTimeListener(@NonNull VideoTimeListener listener) {
+        videoTimeListeners.add(listener);
     }
 
     /**

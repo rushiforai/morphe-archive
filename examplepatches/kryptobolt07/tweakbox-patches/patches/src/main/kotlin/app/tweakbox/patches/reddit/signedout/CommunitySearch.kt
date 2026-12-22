@@ -76,6 +76,18 @@ internal fun wireCommunitySearch() {
             return-object v0
         """
     }
+    replaceSignedOutBridge(SEARCH, "searchFilters", 1) {
+        """
+            instance-of v0, p0, ${query.definingClass}
+            if-eqz v0, :other
+            check-cast p0, ${query.definingClass}
+            iget-object v0, p0, $filters
+            return-object v0
+            :other
+            const/4 v0, 0x0
+            return-object v0
+        """
+    }
     val inputs = SearchFilterInputFingerprint.match().instructionMatches
     val unwrap = Fingerprint(
         definingClass = inputs[1].fieldReference.type, parameters = emptyList(), returnType = "Ljava/lang/Object;",

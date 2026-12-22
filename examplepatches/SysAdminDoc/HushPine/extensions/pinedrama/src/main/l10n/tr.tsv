@@ -3,10 +3,8 @@ Adds Save cover next to Download when you share a video, so you save the cover o
 Applies to Save the sound as well. Opus makes a smaller file. Opus and MP3 are encoded again from PineDrama's copy, unless it's an MP3 already.	Sesi de kaydet için geçerlidir. Opus daha küçük bir dosya oluşturur. Opus ve MP3, PineDrama'nın kopyasından yeniden kodlanır, ama kopya zaten MP3 ise olduğu gibi kaydedilir.
 As PineDrama sent it (M4A or MP3)	PineDrama'nın gönderdiği gibi (M4A veya MP3)
 Couldn't add the caption. Saving without it.	Açıklama eklenemedi. Açıklamasız kaydediliyor.
-Importing new history ended Undo for the earlier clear. You can clear the imported history.	Yeni geçmişi içe aktarmak önceki temizlemeyi geri alma seçeneğini sonlandırdı. İçe aktarılan geçmişi temizleyebilirsiniz.
 %1$d setting in that file can't be restored here and was skipped	Dosyadaki %1$d ayar burada geri yüklenemedi ve atlandı
 %1$d settings in that file can't be restored here and were skipped	Dosyadaki %1$d ayar burada geri yüklenemedi ve atlandı
-Import watch history	İzleme geçmişini içe aktar
 Keep the language picked in PineDrama	PineDrama'da seçilen dili koru
 Nothing is playing to speed up	Hızlandırılacak bir şey oynatılmıyor
 One language code, like en or es. Comments and captions PineDrama translates come out in this language instead of the app's. Leave it empty to keep PineDrama's choice.	Tek bir dil kodu, örneğin en veya es. PineDrama'nın çevirdiği yorumlar ve açıklamalar uygulamanın dili yerine bu dilde çıkar. PineDrama'nın seçimini korumak için boş bırak.
@@ -25,30 +23,13 @@ Translate button in comments	Yorumlarda çeviri düğmesi
 Adds PineDrama's translate button next to the comment count. One tap translates every comment, and another shows the originals again.	PineDrama'nın çeviri düğmesini yorum sayısının yanına ekler. Bir dokunuş tüm yorumları çevirir, bir dokunuş daha orijinalleri yeniden gösterir.
 Translate into	Şu dile çevir
 Type one language code here, like en.	Buraya tek bir dil kodu yaz, örneğin en.
-Use this account's PineDrama JSON export, up to %1$s MB and %2$s entries. Dates without a time zone use this phone's time zone.	Bu hesabın en fazla %1$s MB ve %2$s kayıt içeren PineDrama JSON dışa aktarımını kullanın. Saat dilimi olmayan tarihler için bu telefonun saat dilimi kullanılır.
-Sign in to PineDrama before importing watch history.	İzleme geçmişini içe aktarmadan önce PineDrama'ya giriş yapın.
 When PineDrama starts and decides the phone's language changed, it forgets the language you picked in its settings and follows the phone. With this on, your pick stays. Counts from PineDrama's next start.	PineDrama açılırken telefonun dilinin değiştiğine karar verirse, ayarlarında seçtiğin dili bırakır ve telefona uyar. Bu açıkken seçimin kalır. PineDrama'nın bir sonraki açılışından itibaren geçerlidir.
 Write the username and caption on the video	Kullanıcı adını ve açıklamayı videonun üzerine yaz
 Writing the caption on the video	Açıklama videonun üzerine yazılıyor
 Writing the caption on the video: %1$s	Açıklama videonun üzerine yazılıyor: %1$s
-Your PineDrama account changed. Choose the file again for this account.	PineDrama hesabınız değişti. Bu hesap için dosyayı yeniden seçin.
-Reading watch history	İzleme geçmişi okunuyor
-Importing watch history	İzleme geçmişi içe aktarılıyor
 Reopen HushPine settings, then choose the file	HushPine ayarlarını yeniden açıp dosyayı seçin
 Couldn't start the import. Try again in a moment.	İçe aktarma başlatılamadı. Biraz sonra yeniden deneyin.
-Your seen history changed before the import finished. Choose the file again.	İçe aktarma bitmeden izleme geçmişiniz değişti. Dosyayı yeniden seçin.
-Couldn't import watch history. Your saved history is unchanged.	İzleme geçmişi içe aktarılamadı. Kayıtlı geçmişiniz değişmedi.
-%1$s watched video added.	%1$s izlenen video eklendi.
-%1$s watched videos added.	%1$s izlenen video eklendi.
-%1$s entry skipped.	%1$s kayıt atlandı.
-%1$s entries skipped.	%1$s kayıt atlandı.
-Skipped entries are invalid, expired, already recorded, or older than the newest %1$s videos.	Atlanan kayıtlar geçersizdir, süresi dolmuştur, zaten kayıtlıdır veya en yeni %1$s videodan eskidir.
-Watch history was imported for the account that chose the file. Switch back to see it.	İzleme geçmişi dosyayı seçen hesap için içe aktarıldı. Görmek için o hesaba geri dönün.
 Couldn't read that file. Choose it again.	Dosya okunamadı. Yeniden seçin.
-That file is larger than %1$s MB. Choose a smaller watch-history export.	Dosya %1$s MB'tan büyük. Daha küçük bir izleme geçmişi dışa aktarımı seçin.
-That file has more than %1$s watch-history entries.	Dosyada %1$s'den fazla izleme geçmişi kaydı var.
-That JSON file doesn't contain the supported PineDrama watch history.	Bu JSON dosyası desteklenen PineDrama izleme geçmişini içermiyor.
-That watch-history file is damaged. Nothing was imported.	İzleme geçmişi dosyası bozuk. Hiçbir şey içe aktarılmadı.
 %1$d already matched	%1$d tanesi zaten eşleşiyor
 %1$d areas were checked and everything they need is here.	%1$d alan kontrol edildi ve ihtiyaç duydukları her şey burada.
 %1$d fields overridden	%1$d alan geçersiz kılındı
@@ -165,6 +146,19 @@ All	Tümü
 All events	Tüm olaylar
 All loaded tabs	Yüklenen tüm sekmeler
 Allow Duet and Stitch anyway	Yine de Düet ve Stitch'e izin ver
+Hide sharing apps	Paylaşım uygulamalarını gizle
+Hide the Share via row.	Şununla paylaş satırını gizle.
+# context: Share sheet page: a switch under Hide sharing apps that keeps PineDrama's Repost button in the hidden Share via row (#622)
+Keep Repost	Yeniden gönder kalsın
+With Hide sharing apps on, Repost stays in the Share via row and only the apps go.	Paylaşım uygulamalarını gizle açıkken Yeniden gönder, Şununla paylaş satırında kalır ve yalnızca uygulamalar gider.
+Hide video actions	Video eylemlerini gizle
+Hide the actions row of the share sheet.	Paylaşım menüsündeki eylemler satırını gizle.
+# context: Share sheet settings row; hides PineDrama's Not interested button from the share sheet's actions row (#580). Not interested is PineDrama's label on that button
+Hide Not interested	İlgilenmiyorum düğmesini gizle
+# context: Summary of Hide Not interested; For You is PineDrama's main feed tab
+Removes Not interested from the share sheet, so a stray press can't change what the feed shows you.	İlgilenmiyorum düğmesini paylaşım menüsünden kaldırır, böylece yanlışlıkla yapılan bir dokunuş akışın sana gösterdiklerini değiştirmez.
+Hide the Send to row	Şuraya gönder satırını gizle
+Hide the row of friends at the top of the share sheet.	Paylaşım menüsünün üstündeki arkadaşlar satırını gizle.
 Allow Add to Story anyway	Yine de Hikâyeye Ekle'ye izin ver
 Allow screenshots and Circle to Search	Ekran görüntüsüne ve Circle to Search'e izin ver
 Allow storage for PineDrama to save profile pictures	Profil fotoğrafları için depolama izni ver
@@ -551,6 +545,12 @@ Hide the rewards button on your profile, if PineDrama shows you one.	PineDrama g
 Hide the rewards shortcut	Ödül kısayolunu gizle
 Hide the save button on the feed	Akıştaki kaydet düğmesini gizle
 Hide the save button in the right column.	Sağ sütundaki kaydet düğmesini gizle.
+Remove story rings	Hikâye halkalarını kaldır
+Take the story ring off the creator's picture in the feed's right column. Tapping the picture opens the profile instead of the story.	Akışın sağ sütununda içerik üreticisinin fotoğrafındaki hikâye halkasını kaldır. Fotoğrafa dokunmak hikâye yerine profili açar.
+Remove the LIVE ring	LIVE halkasını kaldır
+Take the pulsing LIVE ring off the creator's picture in the feed's right column. Tapping the picture of a creator who's live opens their profile instead of the LIVE.	Akışın sağ sütununda içerik üreticisinin fotoğrafındaki yanıp sönen LIVE halkasını kaldır. Canlı yayındaki bir üreticinin fotoğrafına dokunmak LIVE yerine profilini açar.
+Open the Story when a creator is LIVE	Üretici LIVE'dayken hikâyeyi aç
+When a creator who's LIVE also has a Story, tapping the picture at the top of their profile opens the Story. Tap the picture again to join the LIVE.	LIVE'daki bir üreticinin hikâyesi de varsa, profilinin üstündeki fotoğrafa dokunmak hikâyeyi açar. LIVE'a katılmak için fotoğrafa tekrar dokun.
 Hide the search bar below videos	Videoların altındaki arama çubuğunu gizle
 Hide the search button on the feed	Akıştaki arama düğmesini gizle
 Hide the tab names above the feed	Akışın üstündeki sekme adlarını gizle
@@ -929,6 +929,19 @@ Show the whole Activity and New followers lists instead of stopping at a View al
 Show the whole video instead of cropping it to the window. Nothing changes on a tall phone, where it already fits. On a folding phone opened up, a squarer screen or a split view the sides or the ends stop being cut off. Photo slideshows get the same treatment on a squarer screen.	Videoyu pencereye sığsın diye kırpmak yerine tamamını göster. Videonun zaten sığdığı uzun telefonlarda hiçbir şey değişmez. Açılmış katlanabilir bir telefonda, kareye yakın bir ekranda veya bölünmüş görünümde kenarlar ya da uçlar artık kesilmez. Fotoğraf slayt gösterileri daha kareye yakın bir ekranda aynı şekilde işlenir.
 Show what is left of the budget	Bütçeden kalanı göster
 Show when the camera or microphone is in use	Kamera veya mikrofon kullanılırken göster
+App lock	Uygulama kilidi
+Lock PineDrama	PineDrama'yı kilitle
+Ask for the unlock your phone uses, like a fingerprint or a PIN, when PineDrama starts and when you come back to it. A link you open from another app still goes to its video once you unlock. While this is on, PineDrama's preview in recent apps stays blank. Needs a screen lock on the phone.	PineDrama açılırken ve ona geri döndüğünde telefonunun kullandığı kilidi, örneğin parmak izini veya PIN'i iste. Başka bir uygulamadan açtığın bağlantı, kilidi açtıktan sonra yine videosuna gider. Bu açıkken PineDrama'nın son uygulamalardaki önizlemesi boş kalır. Telefonda ekran kilidi gerekir.
+Lock again after	Tekrar kilitleme süresi
+Right away	Hemen
+After 1 minute	1 dakika sonra
+After 5 minutes	5 dakika sonra
+After 15 minutes	15 dakika sonra
+Unlock PineDrama	PineDrama'nın kilidini aç
+PineDrama is locked	PineDrama kilitli
+Unlock	Kilidi aç
+Use screen lock	Ekran kilidini kullan
+PineDrama can't lock without a phone screen lock	Telefonda ekran kilidi yok, PineDrama kilitlenemez
 Show commenters' handles	Yorum yazanların kullanıcı adlarını göster
 Show each commenter's @username instead of the display name they chose. A reply to a reply names the person it answers the same way once their own comment has loaded.	Yorum yazan herkesin seçtiği görünen ad yerine @kullanıcıadını göster. Bir yanıta verilen yanıt, yanıtladığı kişiyi de onun kendi yorumu yüklendiğinde aynı şekilde gösterir.
 Show where commenters are from	Yorum yazanların nereden olduğunu göster
@@ -936,6 +949,12 @@ Show the country a commenter's account is set to after the comment's time. Comme
 Showing %1$s again	%1$s yeniden gösteriliyor
 Hide videos with blocked sounds	Engellenen sesleri kullanan videoları gizle
 Skip content warnings	İçerik uyarılarını atla
+Block popups	Açılır pencereleri engelle
+Pick the popups to stop. The list holds the ones PineDrama has tried to show on this phone, so a popup appears here after its first showing. CAPTCHA, verification, sign-in, age, ban and legal consent screens are never listed or blocked.	Durdurmak istediğiniz açılır pencereleri seçin. Liste, PineDrama'nın bu telefonda göstermeyi denediklerini içerir, bu yüzden bir pencere ilk gösteriminden sonra burada görünür. CAPTCHA, doğrulama, giriş, yaş, yasaklama ve yasal onay ekranları listede asla yer almaz ve engellenmez.
+No popups have been seen yet	Henüz açılır pencere görülmedi
+Use PineDrama for a while. A popup shows up here after PineDrama first tries to show it.	PineDrama'yı bir süre kullanın. Bir açılır pencere, PineDrama onu ilk kez göstermeye çalıştığında burada görünür.
+Hide PineDrama's wind-down screens	PineDrama'nın dinlenme ekranlarını gizle
+Stops the bedtime wind-down, the breathing exercise and the daily limit screen PineDrama puts over the feed. Works only on accounts PineDrama knows belong to adults. Teen accounts, and ones a parent links with Family Pairing, keep them. With Leave when PineDrama says time is up on, the daily limit screen still shows so that switch can work.	PineDrama'nın akışın üstüne koyduğu uyku öncesi sakinleşme, nefes egzersizi ve günlük sınır ekranını durdurur. Yalnızca PineDrama'nın yetişkin olduğunu bildiği hesaplarda çalışır. Genç hesapları ve bir ebeveynin Family Pairing ile bağladığı hesaplar bunları korur. “PineDrama süre doldu deyince uygulamadan çık” açıkken günlük sınır ekranı yine görünür, böylece o anahtar çalışabilir.
 Hide feed videos with place badges, even when they aren't paid ads.	Ücretli reklam olmasalar bile yer rozeti taşıyan akış videolarını gizle.
 Hide recorded LIVE broadcasts from the feed.	Kaydedilmiş CANLI yayınları akıştan gizle.
 Hide videos marked as using promotional music.	Tanıtım müziği kullandığı belirtilen videoları gizle.
@@ -1124,6 +1143,27 @@ Use PineDrama's own hold, pull down and release gesture to keep playing at the h
 Use a default playback speed	Varsayılan bir oynatma hızı kullan
 Use non-personalized search	Kişiselleştirilmemiş aramayı kullan
 Use system font	Sistem yazı tipini kullan
+Layout	Düzen
+Comments beside the video	Yorumlar videonun yanında
+Use the split layout on wider screens. Restart PineDrama to apply this. If the old layout is still there, unfold again.	Daha geniş ekranlarda bölünmüş düzeni kullan. Bunu uygulamak için PineDrama'yı yeniden başlat. Eski düzen hâlâ duruyorsa telefonu katlayıp yeniden aç.
+Split comment minimum width	Bölünmüş yorumlar için en düşük genişlik
+Window width needed to enable the layout. Restart PineDrama to apply this.	Düzeni etkinleştirmek için gereken pencere genişliği. Bunu uygulamak için PineDrama'yı yeniden başlat.
+%1$s dp	%1$s dp
+# context: Settings > App, a picker under Comments beside the video: which side of the window the comments panel sits on while it's beside the video
+Comment panel side	Yorum panelinin tarafı
+# context: A choice of Comment panel side: the comments sit on the right of the window
+Right	Sağ
+# context: A choice of Comment panel side: the comments sit on the left of the window
+Left	Sol
+# context: Summary of the row above
+Where the comments sit while they're beside the video.	Yorumlar videonun yanındayken nerede durur.
+# context: Settings > App, a number under Comments beside the video: the comments panel's share of the window's width, in percent
+Comment panel width	Yorum panelinin genişliği
+# context: Summary of the row above
+How much of the window's width the comments take while they're beside the video. Use 0 for PineDrama's width, or %1$d to %2$d percent. Restart PineDrama to apply this.	Yorumlar videonun yanındayken pencere genişliğinin ne kadarını kaplar. PineDrama'nın genişliği için 0, ya da yüzde %1$d ile %2$d arasında bir değer kullan. Bunu uygulamak için PineDrama'yı yeniden başlat.
+%1$s%%	%%%1$s
+# context: What Comment panel width shows when it's 0: PineDrama picks the panel's width itself
+PineDrama's width	PineDrama'nın genişliği
 Use the preset for the region PineDrama reports for your account and its shop too. May affect search.	PineDrama'nın hesabın için bildirdiği bölgenin hazır ayarını mağaza için de kullan. Aramayı etkileyebilir.
 Makes PineDrama see the country and carrier you pick as your SIM. Your IP address, account history and language don't change, and any one of them can make PineDrama keep your current region. Restart PineDrama to see the change.	PineDrama'nın seçtiğin ülkeyi ve operatörü SIM kartın olarak görmesini sağlar. IP adresin, hesap geçmişin ve dilin değişmez; bunlardan herhangi biri PineDrama'nın mevcut bölgeni korumasına yetebilir. Değişikliği görmek için PineDrama'yı yeniden başlat.
 Makes PineDrama see the country you pick as your SIM. Your IP address, account history and language don't change, and any one of them can make PineDrama keep your current region. Restart PineDrama to see the change.	PineDrama'nın seçtiğin ülkeyi SIM kartın olarak görmesini sağlar. IP adresin, hesap geçmişin ve dilin değişmez; bunlardan herhangi biri PineDrama'nın mevcut bölgeni korumasına yetebilir. Değişikliği görmek için PineDrama'yı yeniden başlat.
@@ -1204,7 +1244,7 @@ The file hushpine-safe-mode couldn't be removed. Delete it from PineDrama's fold
 Hide TikTok Shop in search	Aramada TikTok Shop'u gizle
 Hide the Products block and product cards in search results.	Arama sonuçlarındaki Ürünler bölümünü ve ürün kartlarını gizle.
 Hide PineDrama's Auto scroll button	PineDrama'nın Otomatik kaydırma düğmesini gizle
-Takes PineDrama's own Auto scroll action out of the video panel and the Auto scroll switch beside videos on tablets and unfolded foldables. Works with Auto-advance off too.	PineDrama'nın kendi Otomatik kaydırma eylemini video panelinden, tabletlerde ve açık katlanabilir telefonlarda da videonun yanındaki Otomatik kaydırma anahtarını kaldırır. Otomatik geçiş kapalıyken de çalışır.
+Takes PineDrama's own Auto scroll action out of the video panel, the round Auto scroll button over videos, and the Auto scroll switch beside videos on tablets and unfolded foldables. Works with Auto-advance off too.	PineDrama'nın kendi Otomatik kaydırma eylemini video panelinden, videoların üzerindeki yuvarlak Otomatik kaydırma düğmesini ve tabletlerde ile açık katlanabilir telefonlarda videonun yanındaki Otomatik kaydırma anahtarını kaldırır. Otomatik geçiş kapalıyken de çalışır.
 Hide the unread badges on the bottom tabs	Alt sekmelerdeki okunmamış rozetlerini gizle
 Hide the red counts and dots on every bottom tab, Inbox and Profile included, and the bubble over Inbox that counts new likes, followers, comments and who's LIVE. The inbox itself still shows what came in.	Gelen Kutusu ve Profil dahil tüm alt sekmelerdeki kırmızı sayaçları ve noktaları, ayrıca Gelen Kutusu'nun üstünde yeni beğenileri, takipçileri, yorumları ve kimin LIVE'da olduğunu sayan baloncuğu gizler. Gelen kutusunun kendisi gelenleri göstermeye devam eder.
 Speed while you hold the video	Videoyu basılı tutarken hız
@@ -1541,40 +1581,6 @@ Sleep timer off	Uyku zamanlayıcısı kapalı
 Keep offline videos out of the feed	Çevrimdışı videoları akışın dışında tut
 PineDrama slips the videos it saved for offline viewing back into the feed when it can't load enough new ones. This takes them all out. Your offline list stays as it is.	PineDrama yeterince yeni video yükleyemediğinde çevrimdışı izlemek için kaydettiği videoları akışa geri katar. Bu, hepsini çıkarır. Çevrimdışı listen olduğu gibi kalır.
 About %1$s of storage at this limit	Bu sınırda yaklaşık %1$s depolama alanı
-Save seen history to a file	Görülen videoları bir dosyaya kaydet
-Restore seen history from a file	Görülen videoları bir dosyadan geri yükle
-Save the videos @%1$s has seen, and when, to a JSON file. Anyone who opens the file can see that viewing history.	@%1$s hesabının gördüğü videoları ve ne zaman görüldüklerini bir JSON dosyasına kaydet. Dosyayı açan herkes bu izleme geçmişini görebilir.
-Save this account's seen videos, and when they were watched, to a JSON file. Anyone who opens the file can see that viewing history.	Bu hesabın gördüğü videoları ve ne zaman görüldüklerini bir JSON dosyasına kaydet. Dosyayı açan herkes bu izleme geçmişini görebilir.
-Add a seen-history file saved by HushPine to the videos @%1$s has seen. A video in both keeps the newer date.	HushPine'in kaydettiği bir geçmiş dosyasını @%1$s hesabının gördüğü videolara ekle. İkisinde de olan bir video daha yeni tarihi korur.
-Add a seen-history file saved by HushPine to this account's seen videos. A video in both keeps the newer date.	HushPine'in kaydettiği bir geçmiş dosyasını bu hesabın gördüğü videolara ekle. İkisinde de olan bir video daha yeni tarihi korur.
-Sign in to PineDrama before saving or restoring seen history.	Görülen videoları kaydetmeden veya geri yüklemeden önce PineDrama'ya giriş yapın.
-Saving seen history	Görülen videolar kaydediliyor
-Reading the seen-history file	Geçmiş dosyası okunuyor
-Restoring seen history	Görülen videolar geri yükleniyor
-Saved 1 seen video to the file	Dosyaya 1 görülen video kaydedildi
-Saved %1$s seen videos to the file	Dosyaya %1$s görülen video kaydedildi
-Couldn't save the seen-history file. Try again.	Geçmiş dosyası kaydedilemedi. Tekrar deneyin.
-Couldn't start the export. Try again in a moment.	Dışa aktarma başlatılamadı. Biraz sonra tekrar deneyin.
-Added 1 seen video	1 görülen video eklendi
-Added %1$s seen videos	%1$s görülen video eklendi
-Added 1 seen video.	1 görülen video eklendi.
-Added %1$s seen videos.	%1$s görülen video eklendi.
-%1$s video was already recorded.	%1$s video zaten kayıtlıydı.
-%1$s videos were already recorded.	%1$s video zaten kayıtlıydı.
-%1$s video was older than Forget seen videos after allows.	%1$s video, Görülen videoları şu süreden sonra unut ayarının izin verdiğinden eskiydi.
-%1$s videos were older than Forget seen videos after allows.	%1$s video, Görülen videoları şu süreden sonra unut ayarının izin verdiğinden eskiydi.
-%1$s video had a date later than this phone's clock.	%1$s videonun tarihi bu telefonun saatinden ileriydi.
-%1$s videos had dates later than this phone's clock.	%1$s videonun tarihi bu telefonun saatinden ileriydi.
-%1$s video didn't fit in the newest %2$s.	%1$s video en yeni %2$s video içine sığmadı.
-%1$s videos didn't fit in the newest %2$s.	%1$s video en yeni %2$s video içine sığmadı.
-%1$s older seen video was dropped to keep the newest %2$s.	En yeni %2$s video korunsun diye %1$s eski görülen video silindi.
-%1$s older seen videos were dropped to keep the newest %2$s.	En yeni %2$s video korunsun diye %1$s eski görülen video silindi.
-Couldn't restore seen history. Your saved history is unchanged.	Görülen videolar geri yüklenemedi. Kayıtlı geçmişiniz değişmedi.
-That file is larger than %1$s MB. Choose a seen-history file saved by HushPine.	Bu dosya %1$s MB'tan büyük. HushPine'in kaydettiği bir geçmiş dosyası seçin.
-That file lists more than %1$s videos. Nothing was restored.	Bu dosyada %1$s videodan fazlası var. Hiçbir şey geri yüklenmedi.
-That isn't a seen-history file saved by HushPine. For PineDrama's own data export, use Import watch history.	Bu, HushPine'in kaydettiği bir geçmiş dosyası değil. PineDrama'nın kendi veri dışa aktarımı için İzleme geçmişini içe aktar'ı kullanın.
-That file was saved by a newer HushPine. Update HushPine, then try again.	Bu dosya HushPine'in daha yeni bir sürümüyle kaydedilmiş. HushPine'i güncelleyip tekrar deneyin.
-That seen-history file is damaged or was edited. Nothing was restored.	Bu geçmiş dosyası bozuk ya da düzenlenmiş. Hiçbir şey geri yüklenmedi.
 Turn off haptics	Dokunsal titreşimi kapat
 Stop the short vibrations PineDrama plays on its own taps and gestures. Your keyboard and your phone's own haptics stay as they are.	PineDrama'nın kendi dokunuşlarında ve hareketlerinde çaldığı kısa titreşimleri durdurur. Klavyen ve telefonunun kendi dokunsal titreşimleri olduğu gibi kalır.
 Turn off screen transitions	Ekran geçişlerini kapat
@@ -1763,6 +1769,30 @@ Puts your time zone after the time to the second, like EDT.	Saniyesine kadar gö
 Short date	Kısa tarih
 Writes the date before the time to the second the short way your language does, like 10/7/25.	Saniyesine kadar gösterilen saatten önceki tarihi dilinin kısa biçimiyle yazar, örneğin 7.10.2025.
 Color commenter names	Yorum yapanların adlarını renklendir
+Search within comments	Yorumların içinde ara
+Adds a search box that finds comments already loaded on this video, by words or username. It doesn't search all of PineDrama.	Bu videoda zaten yüklenmiş yorumları kelimeyle veya kullanıcı adıyla bulan bir arama kutusu ekler. Tüm PineDrama'da arama yapmaz.
+Fold the search into a button	Aramayı bir düğmeye katla
+Shows a search button at the top left of the comments instead of the box, so the comments get that room back. Tap it to search, and tap it again to put the box away. Search within comments must be on.	Kutu yerine yorumların sol üstünde bir arama düğmesi gösterir, böylece o alan yorumlara geri döner. Aramak için ona dokun, kutuyu kaldırmak için yeniden dokun. “Yorumların içinde ara” açık olmalı.
+Export comments	Yorumları dışa aktar
+Adds Export CSV and Export JSON buttons under the search box, so Search within comments must be on. They save the comments loaded so far to a file you pick, and load every reply under them first.	Arama kutusunun altına Export CSV ve Export JSON düğmelerini ekler, bu yüzden “Yorumların içinde ara” açık olmalı. Şimdiye kadar yüklenen yorumları seçtiğin bir dosyaya kaydederler ve önce altlarındaki tüm yanıtları yüklerler.
+Links in comments open	Yorumlardaki bağlantıların açılacağı yer
+A web address someone left in a comment can be tapped instead of copied out by hand. Tapping anywhere else in the comment still does what it did.	Birinin yoruma bıraktığı web adresine, elle kopyalamak yerine dokunulabilir. Yorumun başka bir yerine dokunmak yine eskiden ne yapıyorsa onu yapar.
+Filter comments by keyword	Yorumları anahtar kelimeye göre filtrele
+Hide comments that contain any of the words below, or that come from the accounts below.	Aşağıdaki kelimelerden herhangi birini içeren veya aşağıdaki hesaplardan gelen yorumları gizle.
+Blocked comment words	Engellenen yorum kelimeleri
+Separate words with commas. A comment is hidden if it contains any of them. Capital letters don't matter. Write "a" & "b" to need both phrases, or "a" !& "b" to need the first without the second.	Kelimeleri virgülle ayır. İçinde bunlardan biri geçen yorum gizlenir. Büyük küçük harf fark etmez. İki ifadenin de olması için "a" & "b", birincinin olup ikincinin olmaması için "a" !& "b" yaz.
+Hidden commenters	Gizlenen yorumcular
+Separate usernames or display names with commas. Their comments are hidden.	Kullanıcı adlarını veya görünen adları virgülle ayır. Yorumları gizlenir.
+Hide picture comments	Görselli yorumları gizle
+Hide comments made of an image or a sticker instead of words.	Kelimeler yerine bir görselden veya çıkartmadan oluşan yorumları gizle.
+Hide spam comments	Spam yorumları gizle
+Hide comments that send you to a profile, a bio link, a website or a messenger, or offer free followers. Your own comments stay, and so do the creator's and the ones they pinned or liked.	Seni bir profile, biyografideki bir bağlantıya, bir siteye veya bir mesajlaşma uygulamasına yönlendiren ya da ücretsiz takipçi vaat eden yorumları gizle. Kendi yorumların kalır, içerik üreticisinin yorumları ve onun sabitlediği veya beğendiği yorumlar da kalır.
+Hide comment polls	Yorum anketlerini gizle
+Hide voting cards and poll results above the comments, including polls that have ended.	Yorumların üzerindeki oylama kartlarını ve anket sonuçlarını, sona ermiş anketler dahil gizle.
+Hide reply previews	Yanıt önizlemelerini gizle
+Don't open a reply under each comment. View replies still shows all of them.	Her yorumun altında bir yanıt açık gelmesin. Yanıtları görüntüle yine hepsini gösterir.
+Thumbs down blocks the commenter	Aşağı başparmak yorumu yazanı engeller
+The thumbs down on each comment blocks the commenter instead of disliking. Their comments leave the list right away and an undo banner follows.	Her yorumdaki aşağı başparmak, beğenmemek yerine yorumu yazanı engeller. Yorumları hemen listeden kalkar ve ardından bir geri alma şeridi çıkar.
 Give each commenter's name a color of its own, the same one every time you see that account, so a long thread is easier to follow.	Yorum yapan herkesin adına kendine ait bir renk ver. O hesabı her gördüğünde aynı renk olur, böylece uzun bir yorum dizisini takip etmek kolaylaşır.
 # context: a switch on the Comments page. Language, Settings and privacy and App language are PineDrama's own labels: its language page, the menu that page sits in, and the page's first row
 Bring back PineDrama's translation	PineDrama'nın çevirisini geri getir
@@ -1809,6 +1839,8 @@ Recording this LIVE's screen	Bu LIVE'ın ekranı kaydediliyor
 Tap Stop or leave the room to save it.	Kaydetmek için Durdur'a dokunun veya odadan çıkın.
 Allow photo comments	Fotoğraflı yorumlara izin ver
 Show the gallery tab in the comment box, so you can add a photo to a comment. PineDrama turns it off for everyone, and its server still decides whether your account can post one.	Yorum kutusunda galeri sekmesini gösterir, böylece bir yoruma fotoğraf ekleyebilirsin. PineDrama bunu herkes için kapatır ve hesabının fotoğraf paylaşıp paylaşamayacağına yine sunucusu karar verir.
+Lift text length limits	Metin uzunluğu sınırlarını kaldır
+Let comments, repost notes and your bio run past the length PineDrama's app stops at. PineDrama's servers can still turn down a long text.	Yorumlar, repost notları ve biyografin PineDrama uygulamasının durduğu uzunluğu geçebilsin. PineDrama sunucuları uzun bir metni yine de reddedebilir.
 This screen recording has no sound	Bu ekran kaydında ses yok
 Export recording files	Kayıt dosyalarını dışa aktar
 Delete recording files	Kayıt dosyalarını sil
@@ -1949,4 +1981,99 @@ Hide the share prompt after a like	Beğeniden sonra çıkan paylaşım istemini 
 Stop the bubble that asks you to share a video with friends after you like it.	Bir videoyu beğendikten sonra onu arkadaşlarınla paylaşmanı isteyen balonu durdur.
 # context: Playback, Player: the switch that clears PineDrama's full screen viewer and clear display (PineDrama's own Clear display mode, named as each table already names it)
 Clean full screen	Temiz tam ekran
-In full screen, hides the countdown to the next video and the title over each new episode. In clear display, the bottom bar shows only after a tap on the video, and Android's status and navigation bars hide.	Tam ekranda sonraki videoya geri sayımı ve her yeni bölümün üstündeki başlığı gizler. Temiz ekranda alt çubuk yalnızca videoya dokununca görünür, Android'in durum ve gezinme çubukları da gizlenir.
+In full screen, hides the countdown to the next video and the title over each new episode. In clear display, the bottom bar and the progress bar show only after a tap on the video, Android's status and navigation bars hide, and the whole video fits the screen.	Tam ekranda sonraki videoya geri sayımı ve her yeni bölümün üstündeki başlığı gizler. Temiz ekranda alt çubuk ve ilerleme çubuğu yalnızca videoya dokununca görünür, Android'in durum ve gezinme çubukları gizlenir ve videonun tamamı ekrana sığar.
+Captions	Altyazılar
+Caption text size	Altyazı metin boyutu
+Use 0 for PineDrama's size, or %1$d to %2$d. Applies to the next caption.	PineDrama'nın boyutu için 0, ya da %1$d ile %2$d arasında bir değer kullan. Bir sonraki altyazıya uygulanır.
+PineDrama's size	PineDrama'nın boyutu
+%1$s point	%1$s punto
+%1$s points	%1$s punto
+Caption height	Altyazı yüksekliği
+Lifts spoken captions above PineDrama's spot while the phone is upright. Use 0 for PineDrama's spot, or up to %1$d.	Telefon dikken konuşma altyazılarını PineDrama'nın konumunun üstüne kaldırır. PineDrama'nın konumu için 0, en fazla %1$d kullan.
+Caption height in landscape	Yatayda altyazı yüksekliği
+Lifts spoken captions above PineDrama's spot while the phone is sideways. Use 0 for PineDrama's spot, or up to %1$d.	Telefon yatayken konuşma altyazılarını PineDrama'nın konumunun üstüne kaldırır. PineDrama'nın konumu için 0, en fazla %1$d kullan.
+Caption boldness	Altyazı kalınlığı
+Light	İnce
+Normal	Normal
+Medium	Orta
+Semi-bold	Yarı kalın
+Bold	Kalın
+Extra bold	Ekstra kalın
+Caption background	Altyazı arka planı
+Transparent	Saydam
+Dark	Koyu
+Black	Siyah
+Copy bio and IDs	Biyografiyi ve kimlikleri kopyala
+Bio copied	Biyografi kopyalandı
+Username copied	Kullanıcı adı kopyalandı
+User ID copied	Kullanıcı kimliği kopyalandı
+Video ID copied	Video kimliği kopyalandı
+Name copied	Ad kopyalandı
+Copy name	Adı kopyala
+Copy username	Kullanıcı adını kopyala
+Copy user ID	Kullanıcı kimliğini kopyala
+Copy video ID	Video kimliğini kopyala
+Long-press a bio to copy it. A profile's share sheet gets buttons that copy its name, username and user ID, and a video's share sheet one that copies the video ID.	Bir biyografiyi kopyalamak için üzerine uzun bas. Bir profilin paylaşım menüsüne adını, kullanıcı adını ve kullanıcı kimliğini kopyalayan düğmeler, bir videonunkine de video kimliğini kopyalayan bir düğme eklenir.
+Show exact counts	Tam sayıları göster
+Show counts as full numbers, like 1,234,567 instead of 1.2M.	Sayıları tam olarak gösterir, örneğin 1.2M yerine 1.234.567.
+# context: Feed screen, Video info: the switches that add the creator's country and @username to the name beside a video
+Show where a video was posted	Videonun nerede paylaşıldığını göster
+Show the country a video was posted from next to the creator's name.	Videonun paylaşıldığı ülkeyi içerik üreticisinin adının yanında göster.
+Show the country as a flag	Ülkeyi bayrakla göster
+Shows the country's flag in place of its two letters, by the creator's name and by a commenter's time.	Ülkenin iki harfi yerine bayrağını, içerik üreticisinin adının ve yorumun saatinin yanında gösterir.
+Show the handle instead of the name	Ad yerine kullanıcı adını göster
+Show @username beside a video instead of the display name the creator chose.	Videonun yanında içerik üreticisinin seçtiği görünen ad yerine @kullanıcıadı göster.
+# context: Feed screen, Video info: the switch that adds likes, comments, shares and saves as a percentage of views beside the creator's name and on profile grids
+Show engagement rate	Etkileşim oranını göster
+Show likes, comments, shares and saves as a percentage of views, next to the creator's name and after the view count on profile grids.	Beğenileri, yorumları, paylaşımları ve kaydetmeleri görüntülenmelerin yüzdesi olarak içerik üreticisinin adının yanında ve profil ızgarasında görüntülenme sayısının ardından göster.
+# context: App, Profile: the switch that labels whether a profile follows you back, and the two labels it shows under the @username and in follower and following lists
+Show follow status	Takip durumunu göster
+Under the @username on a profile, say whether it follows you or doesn't follow you back. Follower and following lists mark the accounts you follow that don't follow you back.	Bir profilde @kullanıcı adının altında seni takip edip etmediğini ya da geri takip etmediğini göster. Takipçi ve takip edilen listeleri, takip ettiğin ama seni geri takip etmeyen hesapları işaretler.
+Follows you	Seni takip ediyor
+Doesn't follow you back	Seni geri takip etmiyor
+# context: Follow diagnostics: toasts when PineDrama turns down a follow or a like, with its code or reason. A hidden CAPTCHA is a check popup that never showed
+PineDrama refused the follow: %1$s	PineDrama takibi reddetti: %1$s
+PineDrama refused the follow with code %1$s	PineDrama takibi %1$s koduyla reddetti
+Follow refused, code %1$s. Maybe a hidden CAPTCHA.	Takip reddedildi, kod %1$s. Gizli CAPTCHA olabilir.
+Follow refused (%1$s). Maybe a hidden CAPTCHA.	Takip reddedildi (%1$s). Gizli CAPTCHA olabilir.
+PineDrama refused the like: %1$s	PineDrama beğeniyi reddetti: %1$s
+PineDrama refused the like with code %1$s	PineDrama beğeniyi %1$s koduyla reddetti
+# context: Feed screen > Buttons on videos, Block author button's rows
+Buttons on videos	Videolardaki düğmeler
+Show the block button on videos	Videolarda engelle düğmesini göster
+Block the creator in one tap. Once PineDrama confirms, skip to the next video. A small Unblock button appears at the top left for two seconds. You can also unblock them later from their profile.	İçerik üreticisini tek dokunuşla engelle. PineDrama onaylayınca sonraki videoya geç. Sol üstte iki saniyeliğine küçük bir Engeli kaldır düğmesi görünür. Engeli daha sonra profilinden de kaldırabilirsin.
+Show the hide button on videos	Videolarda gizle düğmesini göster
+Add a button that hides the current creator on this phone without blocking them.	O anki içerik üreticisini engellemeden bu telefonda gizleyen bir düğme ekle.
+Show the block sound button	Sesi engelle düğmesini göster
+Add a separate button that skips videos using the current sound.	O anki sesi kullanan videoları atlayan ayrı bir düğme ekle.
+# context: Mute feed videos rows (Playback and Buttons on videos)
+Play feed videos without sound and leave the phone's volume alone. Music from another app keeps playing while it's on.	Akış videolarını sessiz oynatır ve telefonun ses düzeyine dokunmaz. Açıkken başka bir uygulamadaki müzik çalmaya devam eder.
+Show the mute button on videos	Videolarda sesi kapatma düğmesini göster
+Add a button beside the block control that turns the feed's sound off and on.	Engelleme düğmesinin yanına, akışın sesini kapatıp açan bir düğme ekle.
+# context: Switch in HushPine settings > App > Appearance
+AMOLED dark mode	AMOLED karanlık mod
+# context: Summary under the AMOLED dark mode switch
+Fills dark mode with the color picked while patching, pure black unless another was chosen. Turn it off for PineDrama's own dark grays. Light mode doesn't change. Restart PineDrama to see the change.	Karanlık modu yama sırasında seçilen renkle doldurur, başka bir renk seçilmediyse tam siyah. PineDrama'nın kendi koyu grileri için kapat. Aydınlık mod değişmez. Değişikliği görmek için PineDrama'yı yeniden başlat.
+Show the Not interested button	İlgilenmiyorum düğmesini göster
+Add a button beside the block control to send feedback about the current video.	Engelleme düğmesinin yanına, o anki video hakkında geri bildirim göndermek için bir düğme ekle.
+Hide videos you have already seen	Daha önce gördüğün videoları gizle
+Keep a local record of what you have watched and hide those videos when the feed sends them again.	İzlediklerinin yerel bir kaydını tut ve akış o videoları yeniden gönderdiğinde onları gizle.
+Forget seen videos after	Görülen videoları şu süreden sonra unut
+Days to remember a video. Zero removes the age limit. History keeps at most %1$s videos.	Bir videonun kaç gün hatırlanacağı. Sıfır, yaş sınırını kaldırır. Geçmiş en fazla %1$s video tutar.
+Count a video as seen after	Bir videoyu şu kadarından sonra görülmüş say
+How much of a video you watch before it's hidden next time. Zero counts it after a few seconds.	Bir videonun bir dahaki sefere gizlenmesi için ne kadarını izlemen gerektiği. Sıfır, birkaç saniye sonra sayar.
+A few seconds	Birkaç saniye
+Keep watching in a small window	Küçük bir pencerede izlemeye devam et
+When you leave PineDrama while a video plays, it keeps playing in a small window over your other apps, with a button to pause it. Works in the feed and on videos you open from a profile or search. Needs Android 8 or later.	Bir video oynarken PineDrama'dan çıktığınızda, video diğer uygulamalarınızın üzerinde küçük bir pencerede oynamaya devam eder ve duraklatmak için bir düğme bulunur. Akışta ve bir profilden veya aramadan açtığınız videolarda çalışır. Android 8 veya üstü gerekir.
+Description text size	Açıklama metin boyutu
+Use 0 for PineDrama's size, or %1$d to %2$d. Sizes the description below the author's name and keeps Android's font scaling.	PineDrama'nın boyutu için 0, ya da %1$d ile %2$d arasında bir değer kullan. İçerik üreticisinin adının altındaki açıklamayı boyutlandırır ve Android'in yazı tipi ölçeklendirmesini korur.
+Author text size	İçerik üreticisinin ad boyutu
+Use 0 for PineDrama's size, or %1$d to %2$d. Sizes the author's name and the post date next to it, and keeps Android's font scaling.	PineDrama'nın boyutu için 0, ya da %1$d ile %2$d arasında bir değer kullan. İçerik üreticisinin adını ve yanındaki paylaşım tarihini boyutlandırır, Android'in yazı tipi ölçeklendirmesini korur.
+Hide the Full screen button	Tam ekran düğmesini gizle
+Hide the Full screen button over videos. Playback and automatic rotation keep working as before.	Videoların üzerindeki Tam ekran düğmesini gizle. Oynatma ve otomatik döndürme eskisi gibi çalışmaya devam eder.
+Hide the Report button on videos	Videolardaki Bildir düğmesini gizle
+Hide the flag button PineDrama puts above the creator's picture in some regions. You can still report a video from the share menu.	PineDrama'nın bazı bölgelerde içerik üreticisinin resminin üstüne koyduğu bayrak düğmesini gizle. Bir videoyu paylaşım menüsünden yine bildirebilirsin.
+Hide location labels	Konum etiketlerini gizle
+Hide place badges on videos. Videos and your location permissions stay unchanged.	Videolardaki yer rozetlerini gizle. Videolar ve konum izinlerin değişmez.
+Keep the search button	Arama düğmesini koru
+PineDrama can take search off the feed and Discover for some accounts. Turn this on to put it back. PineDrama may still turn down the searches themselves.	PineDrama bazı hesaplarda aramayı akıştan ve Keşfet'ten kaldırabilir. Geri getirmek için bunu aç. PineDrama aramaların kendisini yine de reddedebilir.

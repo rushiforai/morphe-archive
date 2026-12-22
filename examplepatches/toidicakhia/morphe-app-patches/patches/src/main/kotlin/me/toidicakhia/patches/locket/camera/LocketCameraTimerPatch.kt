@@ -20,11 +20,12 @@
 
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import me.toidicakhia.patches.locket.LocketCategories
@@ -40,7 +41,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val TIMER = "Lme/toidicakhia/extension/locket/camera/LocketTimer;"
 
 @Suppress("unused")
-val locketCameraTimerPatch = bytecodePatch(
+val locketCameraTimerPatch = patch(
     name = "Camera timer",
     description = "Arms a 3s, 5s, or 10s self-timer from the viewfinder drawer or Locket Extra. " +
         "Tapping the main shutter starts a cancellable countdown before capturing. " +

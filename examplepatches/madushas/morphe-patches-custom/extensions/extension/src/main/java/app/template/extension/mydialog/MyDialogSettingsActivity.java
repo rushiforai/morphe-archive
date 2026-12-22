@@ -1,12 +1,6 @@
 package app.template.extension.mydialog;
 
-import android.graphics.Typeface;
-import android.view.Gravity;
-import android.view.ViewGroup;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.TextView;
-import android.graphics.drawable.GradientDrawable;
 
 import java.util.List;
 
@@ -52,14 +46,6 @@ public final class MyDialogSettingsActivity extends MorpheSettingsActivity {
                 0xFF555555); // secondary text
     }
 
-    private int cardSurface() {
-        return theme().surface;
-    }
-
-    private int primaryText() {
-        return theme().textPrimary;
-    }
-
     @Override
     protected String appTitle() {
         return "Morphe settings";
@@ -92,12 +78,12 @@ public final class MyDialogSettingsActivity extends MorpheSettingsActivity {
                     + " account payloads. Tap a row to read it. Secrets are removed "
                     + "before storing; nothing leaves the device.");
             for (int i = captured.size() - 1; i >= 0; i--) {
-                addViewerRow(root, captured.get(i));
+                addViewerRow(captured.get(i));
             }
         }
 
         section("Appearance");
-        addThemeRow(root);
+        addThemeRow();
 
         section("Built-in changes");
         note(MyDialogSettingsText.builtInNote());
@@ -107,104 +93,30 @@ public final class MyDialogSettingsActivity extends MorpheSettingsActivity {
         aboutControls();
     }
 
-    /** Theme preset row: shows the current preset and opens the picker. */
-    private void addThemeRow(LinearLayout root) {
-        final String current = MyDialogThemeRuntime.currentPreset();
-        final FrameLayout card = new FrameLayout(this);
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(cardSurface());
-        background.setCornerRadius(dp(14));
-        card.setBackground(background);
-        card.setClickable(true);
-        card.setFocusable(true);
-        card.setPadding(dp(16), dp(10), dp(16), dp(10));
-
-        final TextView label = new TextView(this);
-        label.setText("Theme");
-        label.setTextColor(primaryText());
-        label.setTextSize(14);
-        label.setTypeface(Typeface.DEFAULT_BOLD);
-        label.setGravity(Gravity.CENTER_VERTICAL);
-        card.addView(label, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.START | Gravity.CENTER_VERTICAL));
-
-        final TextView value = new TextView(this);
-        value.setText(current);
-        value.setTextColor(0xFF880167);
-        value.setTextSize(14);
-        value.setGravity(Gravity.CENTER);
-        card.addView(value, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT,
-                Gravity.END | Gravity.CENTER_VERTICAL));
-
-        card.setOnClickListener(v -> {
+    /** Theme preset row: shows the current preset and opens the single-choice picker. */
+    private void addThemeRow() {
+        final String[] names = MyDialogThemeRuntime.presetNames().toArray(new String[0]);
+        choiceRow("Theme", names, MyDialogThemeRuntime.currentPreset(), true, chosen -> {
             try {
-                final String[] names = MyDialogThemeRuntime.presetNames()
-                        .toArray(new String[0]);
-                int checked = java.util.Arrays.asList(names).indexOf(
-                        MyDialogThemeRuntime.currentPreset());
-                new android.app.AlertDialog.Builder(this)
-                        .setTitle("Theme")
-                        .setSingleChoiceItems(names, Math.max(checked, 0),
-                                (dialog, which) -> {
-                                    MyDialogThemeRuntime.setPreset(names[which]);
-                                    dialog.dismiss();
-                                    recreate();
-                                })
-                        .setNegativeButton("Close", null)
-                        .show();
+                MyDialogThemeRuntime.setPreset(chosen);
+                recreate();
             } catch (Throwable ignored) {
             }
         });
-
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(6);
-        root.addView(card, params);
-
         note("Applies at the next app start. The brand purple is kept in every " +
                 "preset; white surfaces and text on accent stay untouched.");
     }
 
-    /** One captured payload: a card row that opens the body in a scrollable dialog. */
-    private void addViewerRow(LinearLayout root, final MyDialogTrafficLog.Entry entry) {
-        final FrameLayout card = new FrameLayout(this);
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(cardSurface());
-        background.setCornerRadius(dp(14));
-        card.setBackground(background);
-        card.setClickable(true);
-        card.setFocusable(true);
-        card.setPadding(dp(16), dp(10), dp(16), dp(10));
-
-        final TextView label = new TextView(this);
-        label.setText(entry.label() + "  ·  " + MyDialogTrafficLog.age(entry));
-        label.setTextColor(primaryText());
-        label.setTextSize(14);
-        label.setTypeface(Typeface.DEFAULT_BOLD);
-        label.setGravity(Gravity.CENTER_VERTICAL);
-        card.addView(label, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.START | Gravity.CENTER_VERTICAL));
-
-        final TextView chevron = new TextView(this);
-        chevron.setText("›");
-        chevron.setTextColor(0xFFF26522);
-        chevron.setTextSize(20);
-        chevron.setGravity(Gravity.CENTER);
-        card.addView(chevron, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT,
-                Gravity.END | Gravity.CENTER_VERTICAL));
-
-        card.setOnClickListener(v -> {
+    /** One captured payload: a shared row that opens the body in a scrollable dialog. */
+    private void addViewerRow(final MyDialogTrafficLog.Entry entry) {
+        optionRow(entry.label() + "  ·  " + MyDialogTrafficLog.age(entry), null, true, () -> {
             try {
                 final android.widget.ScrollView scroll = new android.widget.ScrollView(this);
-                final TextView body = new TextView(this);
+                final android.widget.TextView body = new android.widget.TextView(this);
                 body.setText(entry.body);
                 body.setTextSize(12);
-                body.setTypeface(Typeface.MONOSPACE);
-                body.setTextColor(primaryText());
+                body.setTypeface(android.graphics.Typeface.MONOSPACE);
+                body.setTextColor(theme().textPrimary);
                 body.setPadding(dp(12), dp(12), dp(12), dp(12));
                 body.setTextIsSelectable(true);
                 scroll.addView(body);
@@ -216,11 +128,6 @@ public final class MyDialogSettingsActivity extends MorpheSettingsActivity {
             } catch (Throwable ignored) {
             }
         });
-
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = dp(6);
-        root.addView(card, params);
     }
 
     @Override

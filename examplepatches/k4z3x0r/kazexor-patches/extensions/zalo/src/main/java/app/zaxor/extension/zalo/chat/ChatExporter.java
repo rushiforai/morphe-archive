@@ -106,7 +106,7 @@ public final class ChatExporter {
     }
 
     public static boolean isEnabled(Context context) {
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.OFFLINE_CHAT_EXPORTER, true);
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.OFFLINE_CHAT_EXPORTER, false);
     }
 
     /** Strict HTML entity escaper preventing any XSS in exported offline HTML transcripts. */

@@ -7,7 +7,9 @@ package app.morphe.patches.pinedrama.misc.navigation
 import app.morphe.Fixtures
 import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -25,7 +27,7 @@ import org.junit.rules.TemporaryFolder
  * Open on Home's hook on the real default landing tab of every declared build. 48.0.3 filled the
  * default's lazy holder inside a `synchronized` block, and the v0.4.0 release verifier caught the
  * old hook, which added a call before every return, failing ART's lock verification there (one
- * return sat inside the block's catch-all range). 48.2.4's default has no lock, but the wrap is the
+ * return sat inside the block's catch-all range). 48.3.3's default has no lock, but the wrap is the
  * same either way: the getter PineDrama calls holds no lock code and no try block, and the copy it
  * asks is PineDrama's own body, instruction for instruction, try blocks included.
  */
@@ -42,7 +44,7 @@ class OpenOnHomeWrapFixturesTest {
         Fixtures.forEachDeclared { apk ->
             val version = Fixtures.versionOf(apk)
             var checked = false
-            val probe = bytecodePatch(name = "open on home wrap probe") {
+            val probe = patch(name = "open on home wrap probe") {
                 execute {
                     val readerClass = LandingTabOldUserFingerprint.classDef
                     val tabType = readerClass.staticReturnTypes()

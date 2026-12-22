@@ -59,16 +59,16 @@ final class WazeDialogs {
     private static boolean showNative(final Context c) {
         if (showModernNative(c)) return true;
         if (showLegacyNative(c)) return true;
-        if (showPlain(c)) return true;
+        if (showModDialog(c)) return true;
         Log.w(TAG, "native Waze dialog unavailable");
         return false;
     }
 
-    /** Waze 5.24+ no longer ships either dialog API above, so fall back to a plain Android dialog. */
-    private static boolean showPlain(final Context c) {
+    /** Waze 5.24+ no longer ships either dialog API above, so fall back to the Mod dialog. */
+    private static boolean showModDialog(final Context c) {
         try {
             if (!(c instanceof android.app.Activity)) return false;
-            android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(c);
+            SettingsDialog b = new SettingsDialog((android.app.Activity) c);
             b.setTitle(title()).setMessage(message());
             b.setPositiveButton(I18n.tr("report.close"), new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface dialog, int which) { markSeen(c); pending = false; }
@@ -77,7 +77,7 @@ final class WazeDialogs {
                 @Override public void onCancel(DialogInterface dialog) { pending = false; }
             });
             b.show();
-            Log.i(TAG, "authenticity notice shown with a plain Android dialog");
+            Log.i(TAG, "authenticity notice shown with the Mod dialog");
             return true;
         } catch (Throwable t) {
             return false;

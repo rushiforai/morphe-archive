@@ -37,7 +37,7 @@ public final class ConversationGlass {
 
     public static void attach(View popup) {
         if (popup == null) return;
-        if (!ZaxorPrefs.bool(popup.getContext(), ZaxorPrefs.LIQUID_GLASS_NAV, true)) return;
+        if (!ZaxorPrefs.bool(popup.getContext(), ZaxorPrefs.LIQUID_GLASS_NAV, false)) return;
         try {
             Object main = popup.getClass().getMethod("getMainPopupView").invoke(popup);
             if (!(main instanceof View)) return;

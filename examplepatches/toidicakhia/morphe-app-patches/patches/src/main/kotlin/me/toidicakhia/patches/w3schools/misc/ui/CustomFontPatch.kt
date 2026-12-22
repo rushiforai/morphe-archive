@@ -1,7 +1,8 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/ui/CustomFontPatch.kt
 package me.toidicakhia.patches.w3schools.misc.ui
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.option.choiceOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
@@ -69,7 +70,7 @@ internal fun customFontToggle(defaultUi: String = "sans", defaultCode: String = 
 internal val CUSTOM_FONT_TOGGLE: AkiraToggleSpec = customFontToggle()
 
 @Suppress("unused")
-val customFontPatch = rawResourcePatch(
+val customFontPatch = patch(
     name = PATCH_NAME,
     description = "Overrides W3Schools' --font-pixel and --font-mono CSS variables so headings, buttons, and code blocks can use Clean Sans, JetBrains Mono, System Monospace, or stock OverPixel. Off by default; enable in Settings -> W3Schools patches.",
     default = true,
@@ -109,7 +110,7 @@ val customFontPatch = rawResourcePatch(
         val resolvedUi = uiFont
         val resolvedCode = codeFont
 
-        CssWorkspace.appendToPrimaryStylesheet(this, CUSTOM_FONT_MARKER, CUSTOM_FONT_CSS)
+        CssWorkspace.appendToPrimaryStylesheet(CUSTOM_FONT_MARKER, CUSTOM_FONT_CSS)
         JsChunkWorkspace.registerToggle(customFontToggle(resolvedUi, resolvedCode))
         JsChunkWorkspace.registerBootstrapSnippet("customFont", customFontBootstrapSnippet(resolvedUi, resolvedCode))
     }

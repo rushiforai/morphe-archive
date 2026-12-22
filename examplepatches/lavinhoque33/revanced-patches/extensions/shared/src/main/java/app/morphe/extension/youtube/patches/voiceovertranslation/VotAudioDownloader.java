@@ -86,12 +86,10 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.SecureRandom;
 import java.util.Locale;
-import java.util.Collections;
 import java.util.Map;
 import java.util.UUID;
 
 import app.morphe.extension.youtube.patches.voiceovertranslation.VotAudioSourceCache.Source;
-import app.morphe.extension.shared.innertube.utils.AuthUtils;
 import app.morphe.extension.shared.requests.Requester;
 import java.util.Objects;
 import java.util.regex.Matcher;
@@ -141,12 +139,7 @@ public final class VotAudioDownloader {
         for (Source source : VotAudioSourceCache.get(videoId)) {
             if (downloadAndSendSource(source, videoUrl, translationId, "native player")) return true;
         }
-        Map<String, String> headers = SpoofVideoStreamsPatch.currentVideoRequestHeader;
-        // AuthUtils retains headers across incognito changes. Do not revive a signed-in session there.
-        if ((headers == null || headers.isEmpty()) && !AuthUtils.isNotLoggedIn()) {
-            headers = AuthUtils.getRequestHeader();
-        }
-        if (headers == null) headers = Collections.emptyMap();
+        Map<String, String> headers = SpoofVideoStreamsPatch.getDownloadRequestHeaders();
         for (ClientType client : AVAILABLE_CLIENTS) {
             String source = "spoof client " + client.name();
             String userAgent = client.userAgent;

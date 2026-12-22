@@ -1,14 +1,14 @@
 <resources>
     <string name="tweakbox_reddit_settings_speed_section">Chat speed</string>
-    <string name="tweakbox_reddit_settings_speed_join">Refresh after joining</string>
-    <string name="tweakbox_reddit_settings_speed_join_summary">Check for new messages immediately after accepting a chat request or joining a room</string>
-    <string name="tweakbox_reddit_settings_speed_create">Refresh after creating a chat</string>
-    <string name="tweakbox_reddit_settings_speed_create_summary">Sync the new room right away so your first message can go through sooner</string>
-    <string name="tweakbox_reddit_settings_speed_page">Load larger chat pages</string>
-    <string name="tweakbox_reddit_settings_speed_page_summary">Load 50 conversations at a time when you reopen Chats</string>
-    <string name="tweakbox_reddit_settings_speed_pins">Show pinned chats first</string>
-    <string name="tweakbox_reddit_settings_speed_pins_summary">Include saved pins when the first page appears</string>
-    <string name="tweakbox_reddit_settings_speed_timeout">Sync timeout</string>
+    <string name="tweakbox_reddit_settings_speed_join">Show messages sooner after joining</string>
+    <string name="tweakbox_reddit_settings_speed_join_summary">When you accept a chat request or join a group</string>
+    <string name="tweakbox_reddit_settings_speed_create">Start chats faster</string>
+    <string name="tweakbox_reddit_settings_speed_create_summary">Less waiting after you start a chat or invite someone</string>
+    <string name="tweakbox_reddit_settings_speed_page">Load more chats at once</string>
+    <string name="tweakbox_reddit_settings_speed_page_summary">Fewer pauses while scrolling a long chat list</string>
+    <string name="tweakbox_reddit_settings_speed_pins">Show pinned chats right away</string>
+    <string name="tweakbox_reddit_settings_speed_pins_summary">Pinned chats load first when you open Chats</string>
+    <string name="tweakbox_reddit_settings_speed_timeout">Check for new messages every</string>
     <string name="tweakbox_reddit_settings_speed_default">Reddit default</string>
     <string name="tweakbox_reddit_settings_speed_seconds">%s seconds</string>
 </resources>

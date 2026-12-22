@@ -17,14 +17,14 @@ import android.widget.TextView;
 import app.template.extension.zalo.ui.ZaloUi;
 
 /** A small single-choice dialog in Zalo's look: a heading, an optional note and one radio row per choice. Picking a row closes it. */
-final class LockChoiceDialog {
+public final class LockChoiceDialog {
     private LockChoiceDialog() { }
 
-    interface OnChoice {
+    public interface OnChoice {
         void chosen(int index);
     }
 
-    static void show(Context context, boolean dark, String title, String note, String[] labels, int selected,
+    public static void show(Context context, boolean dark, String title, String note, String[] labels, int selected,
             OnChoice onChoice) {
         Dialog dialog = new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);

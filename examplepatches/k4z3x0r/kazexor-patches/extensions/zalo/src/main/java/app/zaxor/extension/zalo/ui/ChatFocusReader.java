@@ -91,7 +91,7 @@ public final class ChatFocusReader {
     }
 
     public static boolean isQuickJumpEnabled(Context context) {
-        return isEnabled(context) && ZaxorPrefs.bool(context, ZaxorPrefs.CHAT_QUICK_JUMP, true);
+        return isEnabled(context) && ZaxorPrefs.bool(context, ZaxorPrefs.CHAT_QUICK_JUMP, false);
     }
 
     /** Pure visibility helper for unit tests: calculates next focus state and target visibilities. */

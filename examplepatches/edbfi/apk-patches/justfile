@@ -19,15 +19,14 @@ jadx_sha256 := "4b9a01c23845c123c217840182d2b5f2c26a7ca20dec3d08810b310fc80a2372
 
 # Redroid (Android in a container, no VM). Android 15: Redroid's 16 image needs ashmem, which new kernels lack.
 device_image := "redroid/redroid:15.0.0_64only-latest@sha256:b51bde9cef80f7bd7581148192f2b2f4d41f23c6344cfe88eceeb8ddd67490ee"
-device_serial := "127.0.0.1:5600"
-device_cpus := "2"
 
 # Reddit's login page rejects Redroid's WebView (Chromium 128). A Chromium snapshot build replaces it as an update,
 # re-signed with AOSP's public test key, which the built-in WebView is signed with. The snapshot bucket isn't an
-# archive: if the revision is gone, pin a newer Android_Arm64 one and update all three webview_* values.
+# archive: if the revision is gone, update the revision, version and both archive checksums.
 webview_revision := "1738657"
 webview_version := "159.0.8152.0"
-webview_sha256 := "bf4b6bb68f246da2d1a30bd5e531cfe09506927889d8d078702d01fbc66b926c"
+webview_x64_sha256 := "139e03e26f63f34bba6ae6ebe8817d13c15c9b2f95dcadef02b20f640c3e69bc"
+webview_arm64_sha256 := "bf4b6bb68f246da2d1a30bd5e531cfe09506927889d8d078702d01fbc66b926c"
 aosp_test_pk8_sha256 := "495675d32e89a149d5abe191f4e9c0e218b9068714e9b53a7c91e164a0741a23"
 aosp_test_cert_sha256 := "a4384ba815b9499a5ce349b4e33c1755278873fe2eac150a068823f526e6dbde"
 
@@ -51,52 +50,33 @@ build: morphe::build reseam::build
 test-keystore:
     #!/usr/bin/env bash
     set -euo pipefail
-    bash scripts/dev/test-keystore.sh "$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)/tmp"
+    main=$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)
+    bash scripts/dev/test-keystore.sh "${XDG_DATA_HOME:-$HOME/.local/share}/apk-patches/signing" "$main/tmp"
 
 _bcprov:
     @just _fetch "https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk18on/{{ bcprov_version }}/bcprov-jdk18on-{{ bcprov_version }}.jar" ".tools/bcprov-{{ bcprov_version }}.jar" {{ bcprov_sha256 }}
     @realpath ".tools/bcprov-{{ bcprov_version }}.jar"
 
-# Start the test device (Android 15 in Docker) and connect adb to it on loopback
+# Start the persistent Android 15 device on loopback port 5600
 device:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    serial={{ device_serial }}
-    command -v docker >/dev/null && command -v adb >/dev/null || { echo "Install docker and adb first." >&2; exit 1; }
-    grep -qw binder /proc/filesystems || { echo "The kernel has no binderfs, which Redroid needs." >&2; exit 1; }
-    # Without PSI, Android's low-memory killer exits and every app start stalls on it.
-    [[ -e /proc/pressure/memory ]] || { echo "PSI is off: boot the kernel with psi=1." >&2; exit 1; }
-    # An existing device keeps the image and boot arguments it was created with; device-reset applies new ones.
-    # Keep the container name and data path so the owner's existing login survives.
-    if docker container inspect revanced-device >/dev/null 2>&1; then
-        docker update --cpus={{ device_cpus }} revanced-device >/dev/null
-        docker start revanced-device >/dev/null
-        # Docker can restore an older explicit CpuQuota=-1 over NanoCPUs at startup.
-        docker update --cpus={{ device_cpus }} revanced-device >/dev/null
-    else
-        data=${XDG_DATA_HOME:-$HOME/.local/share}/revanced-device
-        mkdir -p "$data"
-        # DNS is set so a host resolver that filters ad domains can't hide an app's ad requests.
-        docker run -d --name revanced-device --privileged --memory=3g --cpus={{ device_cpus }} \
-            -v "$data:/data" -p "$serial:5555" \
-            {{ device_image }} androidboot.use_memfd=true androidboot.redroid_gpu_mode=guest \
-            androidboot.redroid_width=1080 androidboot.redroid_height=2400 androidboot.redroid_dpi=420 \
-            androidboot.redroid_net_ndns=1 androidboot.redroid_net_dns1=1.1.1.1 >/dev/null
-    fi
-    for _ in $(seq 60); do
-        adb connect "$serial" >/dev/null 2>&1 || true
-        [[ "$(adb -s "$serial" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] && break
-        sleep 2
-    done
-    [[ "$(adb -s "$serial" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]] ||
-        { echo "The device didn't boot within 2 minutes; see docker logs revanced-device." >&2; exit 1; }
-    # Bluetooth crash-loops in a container (no real-time scheduling); animations only slow UI checks down.
-    adb -s "$serial" shell 'pm disable-user --user 0 com.android.bluetooth >/dev/null
-        for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
-            settings put global "$scale" 0
-        done'
-    just _device-webview "$serial"
-    echo "ANDROID_SERIAL=$serial"
+    @bash scripts/dev/device.sh primary {{ device_image }}
+
+# Start an isolated Android 15 device on loopback port 5601
+device-guest:
+    @bash scripts/dev/device.sh guest {{ device_image }}
+
+# Check that the guest, or ANDROID_SERIAL, plays video
+device-video-check:
+    @bash scripts/dev/video-check.sh
+
+# Delete only the guest container and its disposable Android data
+device-guest-remove:
+    @bash scripts/dev/device.sh remove-guest {{ device_image }}
+
+# Delete the primary device and its data
+[confirm("Delete the primary test device and all its data, including the owner's login?")]
+device-reset:
+    @bash scripts/dev/device.sh reset {{ device_image }}
 
 # Install the pinned WebView on the device unless it already runs it
 [positional-arguments]
@@ -105,21 +85,22 @@ _device-webview serial:
     set -euo pipefail
     serial=$1
     abi=$(adb -s "$serial" shell getprop ro.product.cpu.abi | tr -d '\r')
-    if [[ $abi != arm64-v8a ]]; then
-        echo "No pinned WebView for $abi: Reddit's login won't load on this device." >&2
-        exit 0
-    fi
+    case "$abi" in
+        arm64-v8a) platform=Android_Arm64 stem=chrome-android hash={{ webview_arm64_sha256 }} ;;
+        x86_64) platform=AndroidDesktop_x64 stem=chrome-android-desktop hash={{ webview_x64_sha256 }} ;;
+        *) echo "No pinned WebView for $abi." >&2; exit 1 ;;
+    esac
     current=$(adb -s "$serial" shell dumpsys webviewupdate | sed -n 's/.*Current WebView package (name, version): ([^,]*, \(.*\))/\1/p' | tr -d '\r')
     [[ $current == {{ webview_version }} ]] && exit 0
-    apk=.tools/webview-{{ webview_version }}.apk
+    apk=.tools/webview-$abi-{{ webview_version }}.apk
     if [[ ! -f $apk ]]; then
-        zip=.tools/chrome-android-{{ webview_revision }}.zip
-        just _fetch "https://commondatastorage.googleapis.com/chromium-browser-snapshots/Android_Arm64/{{ webview_revision }}/chrome-android.zip" "$zip" {{ webview_sha256 }}
+        zip=.tools/$stem-{{ webview_revision }}.zip
+        just _fetch "https://commondatastorage.googleapis.com/chromium-browser-snapshots/$platform/{{ webview_revision }}/$stem.zip" "$zip" "$hash"
         key=https://android.googlesource.com/platform/build/+/refs/tags/android-15.0.0_r1/target/product/security/testkey
         curl -fsSL "$key.pk8?format=TEXT" | base64 -d > .tools/testkey.pk8
         curl -fsSL "$key.x509.pem?format=TEXT" | base64 -d > .tools/testkey.x509.pem
         printf '%s  %s\n' {{ aosp_test_pk8_sha256 }} .tools/testkey.pk8 {{ aosp_test_cert_sha256 }} .tools/testkey.x509.pem | sha256sum -c --quiet -
-        unzip -p "$zip" chrome-android/apks/SystemWebView.apk > "$apk.unsigned"
+        unzip -p "$zip" "$stem/apks/SystemWebView.apk" > "$apk.unsigned"
         apksigner=$(ls -d "${ANDROID_HOME:?Set ANDROID_HOME to the Android SDK}"/build-tools/*/apksigner | sort -V | tail -n 1)
         "$apksigner" sign --v4-signing-enabled false --key .tools/testkey.pk8 --cert .tools/testkey.x509.pem --out "$apk.part" "$apk.unsigned"
         mv "$apk.part" "$apk"
@@ -127,22 +108,6 @@ _device-webview serial:
     fi
     adb -s "$serial" install -r "$apk" >/dev/null
     echo "WebView ${current:-?} replaced by {{ webview_version }}"
-
-# Delete the test device and its data
-[confirm("Delete the test device and all its data?")]
-device-reset:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    docker info >/dev/null # fail loudly if docker is unreachable, rather than mistake that for "no device"
-    if docker container inspect revanced-device >/dev/null 2>&1; then docker rm -f revanced-device >/dev/null; fi
-    adb disconnect {{ device_serial }} >/dev/null 2>&1 || true
-    data=${XDG_DATA_HOME:-$HOME/.local/share}/revanced-device
-    # Android owns the files under /data, so remove them from a container instead of with sudo.
-    if [[ -d "$data" ]]; then
-        docker run --rm -v "$(dirname "$data"):/parent" \
-            alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf \
-            rm -rf "/parent/$(basename "$data")"
-    fi
 
 # Preview morphe-device-test updates with --check or review and apply interactively
 [no-exit-message]
@@ -153,8 +118,8 @@ skills-update *args:
 # Restore this worktree's skills and Claude links without installing the shared rea server
 skills-install:
     # The published rea-agents tarball exceeds the default download, extraction and file limits.
-    DO_NOT_TRACK=1 SKILLS_DOWNLOAD_MAX_BYTES=51000000 SKILLS_EXTRACT_MAX_BYTES=210000000 \
-        SKILLS_EXTRACT_MAX_FILES=11500 bunx --bun skills@1.10.1 install --frozen-lockfile -a codex claude-code
+    DO_NOT_TRACK=1 SKILLS_DOWNLOAD_MAX_BYTES=53000000 SKILLS_EXTRACT_MAX_BYTES=225000000 \
+        SKILLS_EXTRACT_MAX_FILES=12000 bunx --bun skills@1.12.1 install --frozen-lockfile -a codex claude-code
 
 # Install this checkout's rea pin where every worktree finds it, restore project skills and check Ghidra and JADX
 setup-rea:

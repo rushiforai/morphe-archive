@@ -116,7 +116,7 @@
   "about_installed": "Суулгаһан",
   "about_changelog_heading": "Нэгэдэһэн хубилалтануудай дэбтэр",
   "about_oss_heading": "Нээмэл эхинэй нэрэ томьёо",
-  "about_oss_body": "Морфе Патчер (GPL-3.0) дээрэ бүтээгдэһэн. Aurora X0R Design System хадаа анханай 100% Non-Root UI хүдэлгүүр юм. Хүгжөөлгын газар: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · GitHub түсэл ба гаралганууд: %1$s",
   "lang_title": "Хэлэн ба нютаг",
   "lang_subtitle": "%1$d шалгаһан хэлэнүүд • RTL дэмжэгдэнэ",
   "lang_search_hint": "Хэлэ, скрипт, код бэдэрхэ...",

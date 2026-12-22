@@ -4123,6 +4123,17 @@
     "Reset dashboard background": "Reset dashboard background",
     "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.": "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.",
     "Fifix storage is unavailable; background changes may not persist.": "Fifix storage is unavailable; background changes may not persist.",
-    "Selected": "Selected"
+    "Selected": "Selected",
+    "Sharp emoji corners": "Прямі кути емодзі",
+    "Draws custom and animated (Nitro) emojis in chat with sharp corners instead of rounded ones. Thanks to @itserenx for the report (#23).": "Малює власні та анімовані (Nitro) емодзі в чаті з прямими кутами замість заокруглених. Дякуємо @itserenx за звіт (#23).",
+    "Animated emojis only": "Лише анімовані емодзі",
+    "Leaves non-animated custom emojis rounded, the way Discord draws them.": "Неанімовані власні емодзі лишаються заокругленими, як їх малює Discord.",
+    "Applies to": "Застосовується до",
+    "Changes only how this phone draws emojis in chat. Server emoji images are never modified.": "Змінює лише те, як цей телефон малює емодзі в чаті. Зображення емодзі ніколи не змінюються.",
+    "Tools": "Інструменти",
+    "Copy settings snapshot (JSON)": "Копіювати знімок налаштувань (JSON)",
+    "Copies exactly what this viewer shows: roles, permissions, cached members and the overview. No tokens, no account data.": "Копіює саме те, що показує цей переглядач: ролі, дозволи, учасників із кешу та огляд. Без токенів і даних облікового запису.",
+    "Copying is unavailable here": "Копіювання тут недоступне",
+    "Snapshot copied: {n} roles": "Знімок скопійовано: {n} ролей"
   }
 }

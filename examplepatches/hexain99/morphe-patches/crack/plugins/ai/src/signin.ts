@@ -1,0 +1,204 @@
+// How requests go out for a ChatGPT or Antigravity sign-in. The SDK's provider
+// writes a request of the OpenAI Responses or the Gemini format for an address of its own; here it
+// is sent as the sign-in's CLI sends it, with the sign-in's access token, and the stream that
+// answers is given back as the one JSON answer the provider reads.
+import type { AbortSignalLike } from '@azure/abort-controller';
+import { errorMessage, isRecord } from '../../lib/util.ts';
+import {
+  AGY_USER_AGENT,
+  ANTIGRAVITY_ENDPOINTS,
+  ANTIGRAVITY_MODELS,
+  modelUnavailable,
+} from './antigravity.ts';
+import { type Answered, isError, logged, post } from './call.ts';
+import type { Credential } from './credentials.ts';
+import { needsRenewal, type Renew } from './renew.ts';
+import type { AiError } from './result.ts';
+import { sseData } from './util.ts';
+import {
+  antigravityBody,
+  antigravitySession,
+  joinAntigravityStream,
+} from './antigravity-request.ts';
+
+/** A request of an SDK provider: always a POST. */
+export interface SdkRequest {
+  url: string;
+  headers: Record<string, string>;
+  body: string;
+}
+
+/** Sends one request of an SDK provider, and resolves to its answer or to why there is none. Never rejects. */
+export type Send = (request: SdkRequest) => Promise<Answered | AiError>;
+
+export interface SignIn {
+  fetch: typeof globalThis.fetch;
+  /** Per request. */
+  timeoutMs: number;
+  signal?: AbortSignalLike | null;
+  credential: Credential;
+  renew: Renew;
+  /** Told what the result of a call leaves out: what a provider wrote, and why a renewal failed. */
+  warn: (message: string) => void;
+  /** Told each time a request is sent again with a renewed token or to another host. */
+  resent: () => void;
+}
+
+function parse(body: string): Record<string, unknown> {
+  try {
+    const parsed: unknown = JSON.parse(body);
+    return isRecord(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Sends with the sign-in's access token: renewed first when it is about to expire, and once more,
+ * with the request sent again, when the server turns it away.
+ */
+function signedSend(
+  signIn: SignIn,
+  attempt: (signedIn: Credential, request: SdkRequest) => Promise<Answered | AiError>,
+  renewalFailed: string,
+): Send {
+  let signedIn = signIn.credential;
+  return async (request) => {
+    try {
+      if (needsRenewal(signedIn)) signedIn = await signIn.renew(signedIn);
+      let response = await attempt(signedIn, request);
+      if (!isError(response) && response.status === 401) {
+        signedIn = await signIn.renew(signedIn);
+        signIn.resent();
+        response = await attempt(signedIn, request);
+      }
+      return response;
+    } catch (error) {
+      signIn.warn(`Cannot renew the sign-in: ${logged(errorMessage(error))}`);
+      return { code: 'authentication', message: renewalFailed, retryable: false };
+    }
+  };
+}
+
+/**
+ * A Codex answer, which streams as server-sent events, as the response object the completed (or
+ * incomplete) event carries. Codex may leave that object's output empty, so it is then the items
+ * the stream finished one by one. Throws when the stream says the response failed.
+ */
+export function readCodexResponse(body: string): Record<string, unknown> {
+  let response: Record<string, unknown> | null = null;
+  const items: unknown[] = [];
+  for (const data of sseData(body)) {
+    const event = parse(data);
+    const { type } = event;
+    if (type === 'response.output_item.done' && isRecord(event.item)) items.push(event.item);
+    else if (
+      (type === 'response.completed' || type === 'response.incomplete') &&
+      isRecord(event.response)
+    )
+      response = event.response;
+    else if (type === 'response.failed' || type === 'error') {
+      const failed =
+        isRecord(event.response) && isRecord(event.response.error) ? event.response.error : event;
+      throw new Error(
+        `Codex response failed: ${typeof failed.message === 'string' ? failed.message : type}`,
+      );
+    }
+  }
+  // A server that answered with plain JSON.
+  if (!response) response = items.length ? {} : parse(body);
+  return Array.isArray(response.output) && response.output.length
+    ? response
+    : { ...response, output: items };
+}
+
+/** A ChatGPT sign-in: the Responses request, streamed as Codex's backend requires, with the Codex CLI's headers. */
+export function codexSend(signIn: SignIn): Send {
+  return signedSend(
+    signIn,
+    async (tokens, request) => {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+        Authorization: `Bearer ${tokens.accessToken}`,
+        originator: 'codex_cli_rs',
+      };
+      if (tokens.accountId) headers['ChatGPT-Account-ID'] = tokens.accountId;
+      const body = JSON.stringify({ ...parse(request.body), stream: true });
+      const response = await post(
+        signIn.fetch,
+        { url: request.url, headers, body },
+        signIn.timeoutMs,
+        signIn.signal,
+      );
+      if (isError(response) || !response.ok) return response;
+      try {
+        return { ...response, text: JSON.stringify(readCodexResponse(response.text)) };
+      } catch (error) {
+        signIn.warn(logged(errorMessage(error)));
+        return {
+          code: 'invalid-response',
+          message: 'Codex 응답 실패',
+          status: response.status,
+          retryable: true,
+        };
+      }
+    },
+    'ChatGPT 로그인 갱신 실패. 다시 로그인할 것',
+  );
+}
+
+/**
+ * An Antigravity sign-in: the Gemini request as the agy CLI sends one step of a conversation, for
+ * the route `model`, to the daily host and then, when that is out of capacity, down, or out of
+ * reach, to production. One Send is one conversation.
+ */
+export function antigravitySend(signIn: SignIn, model: string, requested: string): Send {
+  const session = antigravitySession();
+  return signedSend(
+    signIn,
+    async (signedIn, request) => {
+      const body = antigravityBody(
+        parse(request.body),
+        { model, projectId: signedIn.projectId },
+        session,
+      );
+      const headers = {
+        'User-Agent': AGY_USER_AGENT,
+        Authorization: `Bearer ${signedIn.accessToken}`,
+        'Content-Type': 'application/json',
+      };
+      const at = (endpoint: string) =>
+        post(
+          signIn.fetch,
+          { url: `${endpoint}/v1internal:streamGenerateContent?alt=sse`, headers, body },
+          signIn.timeoutMs,
+          signIn.signal,
+        );
+      const [daily, prod] = ANTIGRAVITY_ENDPOINTS;
+      let response = await at(daily);
+      if (
+        isError(response)
+          ? response.code === 'network' || response.code === 'timeout'
+          : response.status === 429 || response.status >= 500
+      ) {
+        signIn.resent();
+        response = await at(prod);
+      }
+      if (isError(response)) return response;
+      if (modelUnavailable(response.status, response.text)) {
+        const label = ANTIGRAVITY_MODELS.find(([, id]) => id === requested)?.[0] ?? requested;
+        return {
+          code: 'provider',
+          message: `이 Google 계정은 Antigravity에서 ${label} 모델을 쓸 수 없음. 다른 모델을 고를 것`,
+          status: response.status,
+          retryable: false,
+        };
+      }
+      return response.ok
+        ? { ...response, text: JSON.stringify(joinAntigravityStream(response.text)) }
+        : response;
+    },
+    'Google 로그인 갱신 실패. 다시 로그인할 것',
+  );
+}

@@ -116,7 +116,7 @@
   "about_installed": "Telepítve",
   "about_changelog_heading": "Változási napló",
   "about_oss_heading": "Nyílt forráskódú licenc",
-  "about_oss_body": "A Morphe Patcher (GPL-3.0) alapjaira épül. Az Aurora X0R Design System eredeti, 100% Root nélküli UI motor. Tároló: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · GitHub projekt és kiadások: %1$s",
   "lang_title": "Nyelv és régió",
   "lang_subtitle": "%1$d ellenőrzött nyelv • RTL támogatás",
   "lang_search_hint": "Nyelv, írásmód vagy kód keresése...",

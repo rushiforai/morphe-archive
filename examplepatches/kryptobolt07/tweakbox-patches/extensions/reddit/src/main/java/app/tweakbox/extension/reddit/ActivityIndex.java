@@ -142,6 +142,7 @@ final class ActivityIndex {
         String body = row.optString("selftext", "");
         if (!comment && !row.isNull("selftext") && ThreadRecovery.usable(body)) text += "\n" + body;
         String key = (comment ? "t1_" : "t3_") + raw;
+        AuthorIcons.wantCommunity(row.optString("subreddit_id"), row.optString("subreddit"));
         JSONObject known = records.get(key);
         if (known == null || source == Source.PUBLIC) records.put(key, row);
         put(new Item(key, post, text, row.optString("subreddit"),
@@ -160,17 +161,28 @@ final class ActivityIndex {
         if (comments && !key.matches("t1_[a-z0-9]{1,13}")) return;
         JSONObject content = node.optJSONObject("content");
         String text = comments ? (content == null ? "" : content.optString("preview")) : post.optString("title");
+        String community = ActivityMatching.community(node);
+        JSONObject sub = post.optJSONObject("subreddit");
+        JSONObject styles = sub == null ? null : sub.optJSONObject("styles");
+        if (sub != null) AuthorIcons.wantCommunity(sub.optString("id"), community);
+        if (styles != null) {
+            AuthorIcons.rememberIcon(community, styles.optString("icon"));
+            JSONObject legacy = styles.optJSONObject("legacyIcon");
+            if (legacy != null) AuthorIcons.rememberIcon(community, legacy.optString("url"));
+        }
         JSONArray cells = node.optJSONArray("cells");
         for (int i = 0; cells != null && i < cells.length(); i++) {
             JSONObject cell = cells.optJSONObject(i);
             if (cell == null) continue;
-            if (!cell.isNull("iconPath")) AuthorIcons.rememberIcon(ActivityFilters.community(node), cell.optString("iconPath"));
+            JSONObject meta = cell.optJSONObject("metadataCell");
+            if (meta == null) meta = cell;
+            if (!meta.isNull("iconPath")) AuthorIcons.rememberIcon(community, meta.optString("iconPath"));
             if ("TitleCell".equals(cell.optString("__typename"))) text = cell.optString("title");
             if ("PreviewTextCell".equals(cell.optString("__typename"))) text += "\n" + cell.optString("text");
         }
         if (!ThreadRecovery.usable(text) || node.optBoolean("isRemoved") || !node.isNull("removedByCategory")) return;
         long time = ActivityRows.edgeTime(node, comments);
-        put(new Item(key, id.substring(3), text, ActivityFilters.community(node),
+        put(new Item(key, id.substring(3), text, community,
                 time, Source.NATIVE, false));
     }
 

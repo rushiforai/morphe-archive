@@ -28,7 +28,8 @@ import app.hushpinterest.extension.shared.settings.StringSetting;
  * here, and the main screen's pending-tab reader fills the chosen tab in only when that mark is on
  * the intent the screen was created with and nothing else asked for a tab. Links, notifications,
  * sign-in, the settings shortcut, the restart into settings and a screen coming back to the front
- * never carry the mark, so they open where they lead.
+ * never carry the mark, so they open where they lead. A start that opens on Home with the mark
+ * waits for {@link OpeningBoard}'s board tab.
  */
 public final class LandingTab {
     private LandingTab() {}
@@ -66,7 +67,10 @@ public final class LandingTab {
             Intent intent = activity.getIntent();
             if (intent == null) return;
             intent.removeExtra(MARK);
-            if (settingsRequested || !fromLauncher(intent) || chosen().isEmpty() || !isSignedIn()) return;
+            if (settingsRequested || !fromLauncher(intent) || chosen().isEmpty() && OpeningBoard.chosen().isEmpty()
+                    || !isSignedIn()) {
+                return;
+            }
             intent.putExtra(MARK, true);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.HIDE_NAVIGATION_BUTTONS, "opening tab", failure);
@@ -89,6 +93,8 @@ public final class LandingTab {
             if (pending != null && !pending.isEmpty()) return;
             if (intent.getBooleanExtra(DEEPLINK, false)) return;
             String tab = chosen();
+            // Opening board (#67) picks Home's board tab once Home opens, so only a start on Home waits for it.
+            if (tab.isEmpty()) OpeningBoard.await(activity);
             if (tab.isEmpty() || InterfaceControls.hideNavigation(tab)) return;
             // Pinterest adds a tab its bar doesn't have, so a tab that isn't there is left alone.
             if (index(activity, tab) < 0) return;

@@ -25,8 +25,9 @@ import java.util.concurrent.atomic.AtomicInteger;
  *
  * <p>The pool counts as full only when every one of its workers holds a filler and its queue has
  * no room. Filling until the first refusal wasn't enough, even with the pool drained first: the
- * no-op {@link Utils#awaitBackgroundTasksForTests()} waits on is done once its result is set,
- * while its worker can still be on the way back to the queue. The pool then refused a filler with
+ * no-op {@link Utils#awaitBackgroundTasksForTests()} waited on then (it watches the in-flight count
+ * now) was done once its result was set, while its worker could still be on the way back to the
+ * queue, and a worker that has just finished a task can be in that state the same way. The pool then refused a filler with
  * that worker free, the worker took a queued filler, and the queue had room for the task under
  * test. That's how LogBufferManagerClipboardTest's full-queue test failed in the full suite on
  * 2026-09-26. Fillers park on a latch until close() lets them go, and close() waits for all of

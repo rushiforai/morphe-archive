@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Written by lavinhoque33, 2026-11-08.
  * Modified by lavinhoque33, 2026-11-10
  */
@@ -67,6 +68,24 @@ public class OfflineLibraryLogicTest {
 
     @Test public void noPlaylistHasNoRowWithoutSongs() {
         assertNull(OfflineLibraryLogic.noPlaylistRow("songs", "No Playlist", List.of()));
+    }
+
+    @Test public void theMixesRowBorrowsTheCoverOfTheFirstListThatCanPlay() {
+        List<SourceRow> sources = List.of(new SourceRow("PLa", "A", 3, 0, "a", null),
+                new SourceRow("PLb", "B", 3, 2, null, "https://img/b"), new SourceRow("PLc", "C", 3, 1, "c", null));
+        SourceRow noPlaylist = new SourceRow("songs", "No Playlist", 2, 2, "s", null);
+
+        assertEquals(new SourceRow("rvx:mixes", "Offline mixes", 0, 0, "c", null),
+                OfflineLibraryLogic.mixesRow("rvx:mixes", "Offline mixes", sources, noPlaylist));
+        assertEquals(new SourceRow("rvx:mixes", "Offline mixes", 0, 0, "s", null),
+                OfflineLibraryLogic.mixesRow("rvx:mixes", "Offline mixes", sources.subList(0, 2), noPlaylist));
+    }
+
+    @Test public void thereIsNoMixesRowWithoutASongThatCanPlay() {
+        List<SourceRow> sources = List.of(new SourceRow("PLa", "A", 3, 0, "a", null));
+
+        assertNull(OfflineLibraryLogic.mixesRow("rvx:mixes", "Offline mixes", sources, null));
+        assertNull(OfflineLibraryLogic.mixesRow("rvx:mixes", "Offline mixes", List.of(), null));
     }
 
     // endregion

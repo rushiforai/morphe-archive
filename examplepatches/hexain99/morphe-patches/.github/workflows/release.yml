@@ -1,0 +1,133 @@
+name: Release
+
+# Running this workflow on main releases the pending change fragments. Pushes to main,
+# pull requests, and runs on other branches validate the fragments and check that the
+# project compiles. See .github/scripts/release.sh.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: release-${{ github.ref }}
+
+env:
+  CHANGIE_VERSION: 1.27.0
+  CHANGIE_SHA256: c913a4147606a1a4e692ae232b99af5b8c539416f5110d7e94cff431d0b3d685
+
+jobs:
+  release:
+    name: Release
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      # The Gradle build installs the Crack plugins' packages and builds the plugins with Node.js.
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+
+      # The Inject extension of the Crack patches builds native libraries with the NDK, CMake and the
+      # Rust toolchain pinned in rust-toolchain.toml.
+      - name: Setup Rust
+        if: hashFiles('extensions/inject/src/main/cpp/CMakeLists.txt') != ''
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+        with:
+          cache: false
+          build-warnings: ''
+
+      - name: Install the native toolchain
+        if: hashFiles('extensions/inject/src/main/cpp/CMakeLists.txt') != ''
+        run: |
+          .agents/bin/install-crack-toolchain
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ccache
+          {
+            echo "CARGO_TARGET_DIR=$HOME/.cache/crack-cargo-target"
+            echo "CCACHE_DIR=$HOME/.cache/ccache"
+            echo "CMAKE_C_COMPILER_LAUNCHER=ccache"
+            echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
+          } >> "$GITHUB_ENV"
+
+      # Gradle's caches, cargo's outputs and ccache's objects from the last build on this branch or main,
+      # shared with the Crack Sync workflow, so a build redoes only what changed.
+      - name: Restore the build caches
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cache/crack-cargo-target
+            ~/.cache/ccache
+          key: build-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: build-${{ runner.os }}-
+
+      - name: Install Changie
+        run: |
+          archive="changie_${CHANGIE_VERSION}_linux_amd64.tar.gz"
+          curl -fsSLo "$RUNNER_TEMP/$archive" \
+            "https://github.com/miniscruff/changie/releases/download/v${CHANGIE_VERSION}/$archive"
+          echo "$CHANGIE_SHA256  $RUNNER_TEMP/$archive" | sha256sum -c --quiet
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" changie
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Prepare release
+        id: release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          .github/scripts/release.sh prepare
+
+      - name: Publish release
+        if: steps.release.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: .github/scripts/release.sh publish
+
+      - name: Attest
+        if: steps.release.outputs.tag != ''
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: 'Morphe Patches ${{ steps.release.outputs.tag }}'
+          subject-path: patches/build/libs/patches-*.mpp
+
+      # Covers pushes, pull requests, and manual runs without change fragments.
+      - name: Verify project compiles
+        if: steps.release.outputs.tag == ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:buildAndroid clean --no-daemon
+
+      - name: Save the build caches
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cache/crack-cargo-target
+            ~/.cache/ccache
+          key: build-${{ runner.os }}-${{ github.run_id }}

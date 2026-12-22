@@ -52,6 +52,7 @@ import app.hushtelegram.extension.telegram.misc.BlackTheme;
 import app.hushtelegram.extension.telegram.misc.DuressWipe;
 import app.hushtelegram.extension.telegram.misc.FreeProxies;
 import app.hushtelegram.extension.telegram.misc.GhostButton;
+import app.hushtelegram.extension.telegram.misc.GhostMode;
 import app.hushtelegram.extension.telegram.misc.KeepAlive;
 import app.hushtelegram.extension.telegram.misc.ReadsButton;
 import app.hushtelegram.extension.telegram.misc.UnifiedPush;
@@ -166,6 +167,7 @@ public final class SettingsEntry {
         V2RayProxies.onTelegramStart();
         UnifiedPush.onTelegramStart(context);
         DuressWipe.onTelegramStart(context);
+        GhostMode.onTelegramStart();
         publishShortcut(context);
     }
 

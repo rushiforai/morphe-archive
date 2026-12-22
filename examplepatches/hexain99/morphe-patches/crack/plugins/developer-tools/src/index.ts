@@ -1,0 +1,39 @@
+// Turns on Crack's own developer tools, whose Storybook shows the design system's example screens.
+//
+// In Crack 2.2.12:
+//   - useIsInternalUser (module 1724) is true only on the dev environment or for an @wrtn.io email.
+//   - DevToolsSection (module 6767), in the settings list, shows the "개발자 도구" row only when it is
+//     true, and StackNavigator (module 5184) registers DevToolsScreen, FlagViewerScreen,
+//     StorybookScreen, and AlarmNudgeDebugScreen only when it is true.
+//   - DevToolsScreen lists the tools; its "Storybook" row opens StorybookScreen, whose stories render
+//     the *ExampleScreen components (ButtonExampleScreen, DialogExampleScreen, ...).
+//   - App, DevHubHost, and DevHubMenu also read it, but act only on switches in the developer tools
+//     that are off by default (the DEV button, the event and API log panels).
+//
+// Analytics and feature flags call isInternalEmail from the same module instead, so they still see
+// the account as it is.
+import { ownFunction } from '../../lib/modules.ts';
+
+palace.plugin({
+  id: 'developer-tools',
+  name: 'Show developer tools',
+
+  init({ onCleanup, logger }) {
+    const { getModules } = palace.modules;
+    const { after } = palace.patcher;
+
+    onCleanup(
+      getModules(
+        (exports) =>
+          !!ownFunction(exports, 'useIsInternalUser') && !!ownFunction(exports, 'isInternalEmail'),
+        (exports, id) => {
+          // After, not instead: the original's hooks still run, so stopping the plugin keeps every
+          // component's hook order.
+          onCleanup(after(exports as object, 'useIsInternalUser', () => true));
+          logger.log(`Showing developer tools through module ${id}`);
+        },
+        { max: 1 },
+      ),
+    );
+  },
+});

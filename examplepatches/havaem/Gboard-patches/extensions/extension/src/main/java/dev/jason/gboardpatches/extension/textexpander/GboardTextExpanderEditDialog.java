@@ -62,13 +62,14 @@ final class GboardTextExpanderEditDialog {
 
             Set<String> apps = new LinkedHashSet<>(original == null
                     ? Set.of() : GboardTextExpander.apps(original));
-            TextView appsRow = new TextView(context);
-            appsRow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-            appsRow.setPadding(dp(context, 4), dp(context, 10), dp(context, 4), dp(context, 10));
-            appsRow.setText(appsLabel(context, apps, appLabels));
+            TextView appsRow = chip(context, appsLabel(context, apps, appLabels));
             appsRow.setOnClickListener(clicked -> pickApps(context, apps, appLabels,
                     () -> appsRow.setText(appsLabel(context, apps, appLabels))));
-            content.addView(appsRow);
+            LinearLayout.LayoutParams appsParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            appsParams.setMargins(0, dp(context, 4), 0, dp(context, 4));
+            content.addView(appsRow, appsParams);
 
             EditText expansion = new EditText(context);
             expansion.setInputType(InputType.TYPE_CLASS_TEXT
@@ -224,6 +225,8 @@ final class GboardTextExpanderEditDialog {
         chip.setText(label);
         chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         chip.setPadding(dp(context, 12), dp(context, 6), dp(context, 12), dp(context, 6));
+        chip.setMinHeight(dp(context, 48));
+        chip.setGravity(Gravity.CENTER_VERTICAL);
         GradientDrawable background = new GradientDrawable();
         background.setCornerRadius(dp(context, 16));
         background.setStroke(dp(context, 1), (chip.getCurrentTextColor() & 0x00FFFFFF) | 0x55000000);

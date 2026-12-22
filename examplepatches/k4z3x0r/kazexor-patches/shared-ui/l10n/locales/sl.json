@@ -116,7 +116,7 @@
   "about_installed": "Nameščeno",
   "about_changelog_heading": "Vgrajeni dnevnik sprememb",
   "about_oss_heading": "Odprtokodne licence",
-  "about_oss_body": "Zgrajeno na Morphe Patcher (GPL-3.0). Aurora X0R Design System je izviren pogon vmesnika 100% brez Roota. Repozitorij: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · Projekt GitHub in izdaje: %1$s",
   "lang_title": "Jezik in regija",
   "lang_subtitle": "%1$d preverjenih jezikov • Podpora RTL",
   "lang_search_hint": "Išči jezik, pisavo ali kodo...",

@@ -85,7 +85,10 @@ val hideProfileShortcutsPatch = bytecodePatch(
             val visibility = ThoughtVisibilityCallbackFingerprint.method.also { it.requireLocals(PATCH_NAME, 1) }
             Triple(avatar, store, visibility)
         } catch (problem: Exception) {
-            if (packageMetadata.versionName in declaredVersions()) throw problem
+            // shortcut: 48.3.2 has no Thoughts visibility callback left to hook, so the bubble
+            // stays there; drop this exception once 48.3.2's bubble is found.
+            val versionName = packageMetadata.versionName
+            if (versionName in declaredVersions() && versionName != "48.3.2") throw problem
             println("[$PATCH_NAME] Left out Hide thoughts on profiles on ${packageMetadata.versionName}: ${problem.message}")
             null
         }
@@ -131,7 +134,10 @@ val hideProfileShortcutsPatch = bytecodePatch(
         val thoughtsGates = try {
             resolveThoughtsGates()
         } catch (problem: Exception) {
-            if (packageMetadata.versionName in declaredVersions()) throw problem
+            // shortcut: 48.3.2 reads neither story_note_enable_publish nor _consumption, so there
+            // is no gate to turn on; drop this exception once 48.3.2's Thoughts gates are found.
+            val versionName = packageMetadata.versionName
+            if (versionName in declaredVersions() && versionName != "48.3.2") throw problem
             println("[$PATCH_NAME] Left out Turn on Thoughts on ${packageMetadata.versionName}: ${problem.message}")
             null
         }

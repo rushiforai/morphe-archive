@@ -78,7 +78,7 @@ class Listing:
 # to the canonical app page). Add the new app's slugs here when an app is added; leave
 # a field unset when that source has no usable listing for it.
 LISTINGS = {
-    "calm": Listing(apkmirror="calm-com-inc/calm-meditate-sleep-relax"),
+    "calm": Listing(apkmirror="calm-com/calm-sleep-meditate"),
     "chesscom": Listing(
         apkmirror="chess-com/chess-play-learn",
         uptodown="chess-play-and-learn",
@@ -90,6 +90,9 @@ LISTINGS = {
     "foldersync": Listing(
         apkmirror="tacit-dynamics/foldersync",
         uptodown="foldersync-lite",
+    ),
+    "imdb": Listing(
+        apkmirror="imdb/imdb-imdb",
     ),
     "notesnook": Listing(
         apkmirror="streetwriters-private-limited/notesnook-private-notes-app",

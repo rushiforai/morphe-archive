@@ -1,22 +1,15 @@
 package me.toidicakhia.patches.azota
 
-import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
-import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction10x
-import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22c
-import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -25,12 +18,13 @@ import kotlin.test.assertTrue
 
 class RemoveAppLeaveWatcherPatchTest {
     @Test
-    fun `patch metadata targets Azota Student 9_7_2`() {
+    fun `patch metadata targets Azota Student 9_7_3 and 9_7_2`() {
         assertEquals("Remove app-leave watcher", removeAppLeaveWatcherPatch.name)
         assertTrue(removeAppLeaveWatcherPatch.default)
 
         val compat = assertNotNull(removeAppLeaveWatcherPatch.compatibility)
             .single { it.packageName == AzotaConstants.PACKAGE_NAME }
+        assertTrue(compat.targets.any { it.version == "9.7.3" })
         assertTrue(compat.targets.any { it.version == "9.7.2" })
         assertTrue(azotaSettingsInitPatch in removeAppLeaveWatcherPatch.dependencies)
         assertTrue(azotaPairIpBypassPatch in removeAppLeaveWatcherPatch.dependencies)
@@ -125,39 +119,6 @@ class RemoveAppLeaveWatcherPatchTest {
     }
 
     @Test
-    fun `exam prefs prefix matches only exam keys and preserves user settings`() {
-        assertEquals("flutter.exam_", EXAM_PREFS_PREFIX)
-
-        val examKeys = listOf(
-            "flutter.exam_active",
-            "flutter.exam_alive_at",
-            "flutter.exam_detail",
-            "flutter.exam_start_1",
-            "flutter.exam_session_1",
-            "flutter.exam_log_seq_1"
-        )
-        for (key in examKeys) {
-            assertTrue(key.startsWith(EXAM_PREFS_PREFIX), "expected $key to match $EXAM_PREFS_PREFIX")
-        }
-
-        val preservedKeys = listOf(
-            "flutter.APP_CURRENT_USER",
-            "flutter.DOMAIN_CONFIG_AZT_STUDENT",
-            "flutter.LANG_CODE_AZT_STUDENT",
-            "flutter.EXPENSE_SPLITTER_DATA"
-        )
-        for (key in preservedKeys) {
-            assertFalse(key.startsWith(EXAM_PREFS_PREFIX), "must preserve non-exam key $key")
-        }
-    }
-
-    @Test
-    fun `EXTRA_EXAM_PREFS_KEYS contains pending and dead test logs`() {
-        assertTrue("flutter.pending_test_logs" in EXTRA_EXAM_PREFS_KEYS)
-        assertTrue("flutter.dead_test_logs" in EXTRA_EXAM_PREFS_KEYS)
-    }
-
-    @Test
     fun `injectIgnoreWindowFocusLoss gates focus suppression with isKeepWebViewVisibleActive`() {
         val method = ImmutableMethod(
             "LTestWebView;",
@@ -204,156 +165,34 @@ class RemoveAppLeaveWatcherPatchTest {
     }
 
     @Test
-    fun `injectClearExamLogsHelper isolates cleanup in 4-register private static helper without clobbering`() {
-        val pluginType = "LTestPrefsPlugin;"
-        val prefsType = "Landroid/content/SharedPreferences;"
-        val prefsField = ImmutableFieldReference(pluginType, "prefs", prefsType)
-
-        val classDef = ImmutableClassDef(
-            pluginType,
+    fun `injectClearExamLogsOnStartup prepends zero-arg extension call without altering registers`() {
+        val attachMethod = ImmutableMethod(
+            "LTestPrefsPlugin;",
+            "onAttachedToEngine",
+            listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, null)),
+            "V",
             AccessFlags.PUBLIC.value,
-            "Ljava/lang/Object;",
             null,
             null,
-            null,
-            listOf(ImmutableField(pluginType, "prefs", prefsType, AccessFlags.PUBLIC.value, null, null, null)),
-            listOf(
-                ImmutableMethod(
-                    pluginType,
-                    "onAttachedToEngine",
-                    listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, null)),
-                    "V",
-                    AccessFlags.PUBLIC.value,
-                    null,
-                    null,
-                    ImmutableMethodImplementation(
-                        3,
-                        listOf(
-                            // v0 = prefs, v1 = this (p0), v2 = binding (p1)
-                            ImmutableInstruction22c(Opcode.IPUT_OBJECT, 0, 1, prefsField),
-                            ImmutableInstruction10x(Opcode.RETURN_VOID),
-                        ),
-                        null,
-                        null,
-                    ),
-                ),
-                ImmutableMethod(
-                    pluginType,
-                    "clear",
-                    listOf(
-                        ImmutableMethodParameter("Ljava/lang/String;", null, null),
-                        ImmutableMethodParameter("Ljava/util/List;", null, null),
-                    ),
-                    "Z",
-                    AccessFlags.PUBLIC.value,
-                    null,
-                    null,
-                    ImmutableMethodImplementation(3, listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)), null, null),
-                ),
+            ImmutableMethodImplementation(
+                2,
+                listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)),
+                null,
+                null,
             ),
-        )
+        ).toMutable()
 
-        val mutableClass = MutableClass(classDef)
-        val attachMethod = mutableClass.methods.single { it.name == "onAttachedToEngine" }
-        val clearMethod = mutableClass.methods.single { it.name == "clear" }
+        injectClearExamLogsOnStartup(attachMethod)
 
-        injectClearExamLogsHelper(mutableClass, attachMethod, clearMethod)
-
-        assertEquals(3, attachMethod.implementation!!.registerCount)
-        val attachInsns = attachMethod.implementation!!.instructions
-        assertEquals(3, attachInsns.size)
-        assertEquals(Opcode.IPUT_OBJECT, attachInsns[0].opcode)
-        assertEquals(Opcode.INVOKE_STATIC, attachInsns[1].opcode)
-        val callRef = (attachInsns[1] as ReferenceInstruction).reference as MethodReference
-        assertEquals(pluginType, callRef.definingClass)
-        assertEquals("azotaClearExamLogs", callRef.name)
-        assertEquals(listOf(pluginType, prefsType), callRef.parameterTypes.map { it.toString() })
+        assertEquals(2, attachMethod.implementation!!.registerCount)
+        val insns = attachMethod.implementation!!.instructions
+        assertEquals(2, insns.size)
+        assertEquals(Opcode.INVOKE_STATIC, insns[0].opcode)
+        val callRef = (insns[0] as ReferenceInstruction).reference as MethodReference
+        assertEquals("Lme/toidicakhia/extension/azota/AzotaSettings;", callRef.definingClass)
+        assertEquals("clearExamLogsOnStartup", callRef.name)
+        assertTrue(callRef.parameterTypes.isEmpty())
         assertEquals("V", callRef.returnType)
-        val callArgs = attachInsns[1] as FiveRegisterInstruction
-        assertEquals(1, callArgs.registerC)
-        assertEquals(0, callArgs.registerD)
-        assertEquals(Opcode.RETURN_VOID, attachInsns[2].opcode)
-
-        val helper = mutableClass.methods.single { it.name == "azotaClearExamLogs" }
-        val expectedFlags = AccessFlags.PRIVATE.value or AccessFlags.STATIC.value
-        assertEquals(expectedFlags, helper.accessFlags and expectedFlags)
-        assertEquals(listOf(pluginType, prefsType), helper.parameterTypes.map { it.toString() })
-        assertEquals("V", helper.returnType)
-        assertEquals(4, helper.implementation!!.registerCount)
-
-        val helperStrings = helper.implementation!!.instructions
-            .filter { it.opcode == Opcode.CONST_STRING }
-            .map { ((it as ReferenceInstruction).reference as StringReference).string }
-        assertTrue(EXAM_PREFS_PREFIX in helperStrings)
-        for (key in EXTRA_EXAM_PREFS_KEYS) {
-            assertTrue(key in helperStrings, "helper must remove $key")
-        }
-        assertEquals(Opcode.RETURN_VOID, helper.implementation!!.instructions.last().opcode)
-    }
-
-    @Test
-    fun `injectClearExamLogsHelper handles non-contiguous upper 4-bit registers without clobbering`() {
-        val pluginType = "LTestHighRegPrefsPlugin;"
-        val prefsType = "Landroid/content/SharedPreferences;"
-        val prefsField = ImmutableFieldReference(pluginType, "prefs", prefsType)
-
-        val classDef = ImmutableClassDef(
-            pluginType,
-            AccessFlags.PUBLIC.value,
-            "Ljava/lang/Object;",
-            null,
-            null,
-            null,
-            listOf(ImmutableField(pluginType, "prefs", prefsType, AccessFlags.PUBLIC.value, null, null, null)),
-            listOf(
-                ImmutableMethod(
-                    pluginType,
-                    "onAttachedToEngine",
-                    listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, null)),
-                    "V",
-                    AccessFlags.PUBLIC.value,
-                    null,
-                    null,
-                    ImmutableMethodImplementation(
-                        16,
-                        listOf(
-                            // this=v14 (p0), prefs=v2 (non-contiguous 4-bit registers)
-                            ImmutableInstruction22c(Opcode.IPUT_OBJECT, 2, 14, prefsField),
-                            ImmutableInstruction10x(Opcode.RETURN_VOID),
-                        ),
-                        null,
-                        null,
-                    ),
-                ),
-                ImmutableMethod(
-                    pluginType,
-                    "clear",
-                    listOf(
-                        ImmutableMethodParameter("Ljava/lang/String;", null, null),
-                        ImmutableMethodParameter("Ljava/util/List;", null, null),
-                    ),
-                    "Z",
-                    AccessFlags.PUBLIC.value,
-                    null,
-                    null,
-                    ImmutableMethodImplementation(3, listOf(ImmutableInstruction10x(Opcode.RETURN_VOID)), null, null),
-                ),
-            ),
-        )
-
-        val mutableClass = MutableClass(classDef)
-        injectClearExamLogsHelper(
-            mutableClass,
-            mutableClass.methods.single { it.name == "onAttachedToEngine" },
-            mutableClass.methods.single { it.name == "clear" },
-        )
-
-        val attach = mutableClass.methods.single { it.name == "onAttachedToEngine" }
-        assertEquals(16, attach.implementation!!.registerCount)
-        val callInsn = attach.implementation!!.instructions[1]
-        assertEquals(Opcode.INVOKE_STATIC, callInsn.opcode)
-        val args = callInsn as FiveRegisterInstruction
-        assertEquals(14, args.registerC)
-        assertEquals(2, args.registerD)
+        assertEquals(Opcode.RETURN_VOID, insns[1].opcode)
     }
 }

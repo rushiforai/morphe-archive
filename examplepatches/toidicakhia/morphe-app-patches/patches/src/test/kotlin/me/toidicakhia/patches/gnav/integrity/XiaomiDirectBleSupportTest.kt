@@ -1,5 +1,7 @@
 package me.toidicakhia.patches.gnav.integrity
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -497,6 +499,46 @@ class XiaomiDirectBleSupportTest {
             ),
         )
         assertFailsWith<PatchException> { patchXiaomiDirectWatchAppStatus(nonStringMethod) }
+    }
+
+    @Test
+    fun `patchXiaomiDirectWatchAppStatus preserves v3_0 silent-model branch between MISSING and UNVERIFIED`() {
+        val method = MutableMethod(
+            ImmutableMethod(
+                "Lx/Status;",
+                "t",
+                listOf(
+                    ImmutableMethodParameter(GNAV_MAIN_ACTIVITY_DESCRIPTOR, emptySet(), null),
+                    ImmutableMethodParameter("Lx/ConnState;", emptySet(), null),
+                ),
+                "Ljava/lang/String;",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value,
+                emptySet(),
+                emptySet(),
+                ImmutableMethodImplementation(
+                    3,
+                    listOf(
+                        ImmutableInstruction21c(Opcode.CONST_STRING, 1, ImmutableStringReference("WATCH_APP_MISSING")),
+                        ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1),
+                        ImmutableInstruction21c(Opcode.CONST_STRING, 1, ImmutableStringReference("WATCH_APP_UNKNOWN_SILENT_MODEL")),
+                        ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1),
+                        ImmutableInstruction21c(Opcode.CONST_STRING, 2, ImmutableStringReference("WATCH_APP_UNVERIFIED")),
+                        ImmutableInstruction11x(Opcode.RETURN_OBJECT, 2),
+                    ),
+                    emptyList(),
+                    emptyList(),
+                ),
+            ),
+        )
+
+        assertTrue(patchXiaomiDirectWatchAppStatus(method))
+        val strings = method.implementation!!.instructions
+            .filter { it.opcode == Opcode.CONST_STRING || it.opcode == Opcode.CONST_STRING_JUMBO }
+            .mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
+        assertEquals(
+            listOf("WATCH_APP_MISSING", "WATCH_APP_UNKNOWN_SILENT_MODEL", "WATCH_APP_INSTALLED"),
+            strings,
+        )
     }
 
     @Test

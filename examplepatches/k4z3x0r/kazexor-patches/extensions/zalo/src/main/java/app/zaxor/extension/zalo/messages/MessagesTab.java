@@ -24,7 +24,7 @@ public final class MessagesTab {
     }
 
     public static boolean isMessageAdsHidden(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_MESSAGE_ADS, true);
+        return ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_MESSAGE_ADS, false);
     }
 
     public static boolean isFriendSuggestionsHidden(Context context) {

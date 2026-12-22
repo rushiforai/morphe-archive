@@ -5,7 +5,7 @@
  */
 package app.morphe.patches.tumblr.misc.settings
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -16,7 +16,7 @@ import app.morphe.patches.tumblr.lookup.mutableOf
 import app.morphe.patches.tumblr.lookup.requireExtensionHook
 import app.morphe.patches.tumblr.lookup.strings
 import app.morphe.patches.tumblr.misc.extension.patchLog
-import app.morphe.patches.tumblr.ui.isJumpTarget
+import app.morphe.util.isJumpTarget
 import com.android.tools.smali.dexlib2.iface.Method
 
 /** What gets each long press on a bottom bar tab, before Tumblr's own code. */
@@ -69,7 +69,7 @@ internal fun BytecodePatchContext.hookHomeTabLongPress(): Boolean {
     }
     // Only once there's a site to call it from: a call to a method the extension lacks would crash Tumblr.
     requireExtensionHook(WHAT, TAB_LONG_PRESS_HOOK)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static/range { p1 .. p1 }, $TAB_LONG_PRESS_HOOK

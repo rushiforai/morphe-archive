@@ -1,7 +1,8 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/theme/CodeThemePatch.kt
 package me.toidicakhia.patches.w3schools.misc.theme
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.option.choiceOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
@@ -174,7 +175,7 @@ internal fun codeThemeToggle(defaultPalette: String = "dracula", defaultSize: St
 internal val CODE_THEME_TOGGLE: AkiraToggleSpec = codeThemeToggle()
 
 @Suppress("unused")
-val codeThemePatch = rawResourcePatch(
+val codeThemePatch = patch(
     name = PATCH_NAME,
     description = "Overrides lesson, quiz, exam, and duel code-block highlight.js token colors with 5 developer syntax palettes (Dracula, Tokyo Night, One Dark, Monokai, GitHub Dark) and a live 12px-16px code font-size selector. Off by default; enable in Settings -> W3Schools patches.",
     default = true,
@@ -215,7 +216,7 @@ val codeThemePatch = rawResourcePatch(
         val resolvedPalette = defaultPalette
         val resolvedSize = defaultFontSize
 
-        CssWorkspace.appendToPrimaryStylesheet(this, CODE_THEME_MARKER, CODE_THEME_CSS)
+        CssWorkspace.appendToPrimaryStylesheet(CODE_THEME_MARKER, CODE_THEME_CSS)
         JsChunkWorkspace.registerToggle(codeThemeToggle(resolvedPalette, resolvedSize))
         JsChunkWorkspace.registerBootstrapSnippet("codeTheme", codeThemeBootstrapSnippet(resolvedPalette, resolvedSize))
     }

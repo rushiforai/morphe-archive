@@ -3,7 +3,9 @@ package app.edbfi.extension.syncforreddit;
 
 import android.util.Log;
 import app.edbfi.behaviour.imgur.api.ImgurAlbums;
+import app.edbfi.behaviour.imgur.api.ImgurCache;
 import app.edbfi.behaviour.imgur.api.ImgurLinks;
+import app.edbfi.runtime.net.http.Http;
 import com.android.volley.NetworkResponse;
 import com.android.volley.Request;
 import java.io.IOException;
@@ -16,7 +18,7 @@ import java.util.TreeMap;
  * Answers the app's Imgur requests from Imgur's own API. The app loads albums and single images through its
  * developer's mirror, {@code images.syncforreddit.com}, which no longer exists, and uploads through a RapidAPI proxy
  * that refuses its key (401). Its parsers already read the API's shapes. Album previews in comments and posts, which
- * came from its developer's image server, become the album cover's thumbnail ({@link ImageServer}).
+ * came from its developer's image server, become the album cover's thumbnail ({@link ImgurAlbumPreviews}).
  */
 public final class Imgur {
     private static final String MIRROR = "https://images.syncforreddit.com/";
@@ -32,22 +34,37 @@ public final class Imgur {
     private static final String API = "https://api.imgur.com/3/";
     // An upload sends the whole image, base64-encoded.
     private static final int UPLOAD_TIMEOUT_MS = 60_000;
-    // Imgur sends no cache headers, so the app would store its answers already expired: it would ask again on every
-    // open and forget the album page it was on. An hour, as the app caches its own gallery answers.
-    static final String CACHE_CONTROL = "max-age=3600";
+    // What an image's answer says about caching, which its answer as an album of one keeps. Volley reads Expires
+    // against Date, and ignores it without one.
+    private static final String[] CACHE_HEADERS = {"Cache-Control", "Date", "Expires", "Pragma"};
 
     /** Imgur's API, sent the client ID and the system's own User-Agent; a fake in tests. */
     interface Api {
         Http.Reply send(String method, String path, byte[] body, String contentType) throws IOException;
     }
 
-    static final Api IMGUR = (method, path, body, contentType) -> {
-        Map<String, String> headers = new HashMap<>();
-        headers.put("Authorization", "Client-ID " + clientId());
-        headers.put("User-Agent", Http.systemUserAgent());
-        if (contentType != null) headers.put("Content-Type", contentType);
-        return Http.send(method, API + path, headers, body, true, body == null ? Http.TIMEOUT_MS : UPLOAD_TIMEOUT_MS);
-    };
+    /**
+     * The most of an answer to the app's own Imgur requests, which it sent through Volley without a limit: as much as
+     * the Reddit pages the extension reads.
+     */
+    private static final int MAX_APP_REPLY_BYTES = 16 * 1024 * 1024;
+
+    /** For the app's own Imgur requests. */
+    static final Api IMGUR = imgur(MAX_APP_REPLY_BYTES);
+    /** For album previews, as the other edition and rif look up covers. */
+    static final Api COVERS = imgur(ImgurAlbums.MAX_REPLY_BYTES);
+
+    /** Too large an answer is Imgur's, not a lost connection. */
+    private static Api imgur(final int maxBytes) {
+        return (method, path, body, contentType) -> {
+            Map<String, String> headers = new HashMap<>();
+            headers.put("Authorization", "Client-ID " + clientId());
+            headers.put("User-Agent", Http.systemUserAgent());
+            if (contentType != null) headers.put("Content-Type", contentType);
+            int timeoutMs = body == null ? VolleyHook.TIMEOUT_MS : UPLOAD_TIMEOUT_MS;
+            return Http.answer(method, API + path, headers, body, true, timeoutMs, maxBytes);
+        };
+    }
 
     private Imgur() {}
 
@@ -101,16 +118,25 @@ public final class Imgur {
         if (album.status != 404) return cached(album);
         // Links to a single image posted to Imgur's gallery look like album links.
         Http.Reply image = api.send("GET", "image/" + id, null, null);
-        if (image.status != 200) return album;
-        return cached(new Http.Reply(200, ImgurAlbums.albumOf(image.body), VolleyHook.jsonHeaders()));
+        if (image.status != 200) return cached(album);
+        Map<String, String> headers = VolleyHook.jsonHeaders();
+        for (String name : CACHE_HEADERS) {
+            if (image.header(name) != null) headers.put(name, image.header(name));
+        }
+        return cached(new Http.Reply(200, ImgurAlbums.albumOf(image.body), headers), image);
+    }
+
+    /** Whether the URL is the app's preview URL of an Imgur album, {@code …?url=imgur-album-<id>}. */
+    static boolean isAlbumPreview(String url) {
+        return url != null && url.startsWith(ALBUM_PREVIEW);
     }
 
     /**
-     * The thumbnail of the album's cover for the app's preview URL of an Imgur album, {@code …?url=imgur-album-<id>},
-     * or null for another preview. Throws when the album has no image to show.
+     * The thumbnail of the album's cover for the app's preview URL of an Imgur album ({@link #isAlbumPreview}), or null
+     * for another preview. Throws when the album has no image to show.
      */
     static String albumPreview(String url, Api api) throws Exception {
-        if (url == null || !url.startsWith(ALBUM_PREVIEW)) return null;
+        if (!isAlbumPreview(url)) return null;
         String id = url.substring(ALBUM_PREVIEW.length());
         if (!ImgurLinks.isId(id)) throw new IllegalArgumentException("Unexpected Imgur album preview: " + url);
         // Glide caches the thumbnail under the preview URL, so each album is looked up once.
@@ -120,9 +146,16 @@ public final class Imgur {
         }), "m");
     }
 
-    /** A successful answer, made cacheable; others as they were. */
+    /** Imgur's answer with the one Cache-Control the app's cache reads as Imgur meant ({@link ImgurCache}). */
     private static Http.Reply cached(Http.Reply reply) {
-        return reply.status == 200 ? withCacheControl(reply, CACHE_CONTROL) : reply;
+        return cached(reply, reply);
+    }
+
+    /** The reply with the caching that Imgur's answer, {@code from}, asked for. */
+    private static Http.Reply cached(Http.Reply reply, Http.Reply from) {
+        String policy = ImgurCache.cacheControl(from.status, from.headers("Cache-Control"), from.headers("Pragma"),
+                from.header("Expires") != null);
+        return policy == null ? reply : withCacheControl(reply, policy);
     }
 
     private static Http.Reply withCacheControl(Http.Reply reply, String cacheControl) {

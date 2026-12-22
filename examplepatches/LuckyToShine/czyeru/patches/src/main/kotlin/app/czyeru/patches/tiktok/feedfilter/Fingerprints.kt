@@ -292,27 +292,41 @@ internal object FinalFeedInsertionFingerprint : Fingerprint(
  * TikTok 47.2.41 splits the cold-start cache hit into two static methods: one for the golden-house
  * cache and one for the offline-mode cache. Each stores one [FeedItemList] into a static field.
  */
-private fun feedItemListStoreCount(method: com.android.tools.smali.dexlib2.iface.Method) =
-    method.implementation?.instructions?.count {
-        it.opcode == com.android.tools.smali.dexlib2.Opcode.SPUT_OBJECT &&
-            it.getReference<FieldReference>()?.type ==
-            "Lcom/ss/android/ugc/aweme/feed/model/FeedItemList;"
-    } ?: 0
+/**
+ * The cache hit's own FeedItemList store: the only one, or on 48.3.2, where R8 folds other
+ * caches' stores into the same method, the first one after the hit's [anchor] log line.
+ */
+internal fun coldStartCacheStore(method: com.android.tools.smali.dexlib2.iface.Method, anchor: String): Int? {
+    val instructions = method.implementation?.instructions?.toList() ?: return null
+    val stores = instructions.indices.filter {
+        instructions[it].opcode == com.android.tools.smali.dexlib2.Opcode.SPUT_OBJECT &&
+            instructions[it].getReference<FieldReference>()?.type == "Lcom/ss/android/ugc/aweme/feed/model/FeedItemList;"
+    }
+    stores.singleOrNull()?.let { return it }
+    val log = instructions.indexOfFirst {
+        (it.getReference<com.android.tools.smali.dexlib2.iface.reference.StringReference>())?.string == anchor
+    }
+    // 48.3.2 inlines the offline load at the end of a larger method, its error log after its store.
+    return if (log < 0) null else stores.firstOrNull { it > log } ?: stores.lastOrNull { it < log }
+}
+
+internal const val GOLDEN_CACHE_LOG = "processGoldenVideoHitCache hitCache , time cost "
+internal const val OFFLINE_CACHE_LOG = "processOfflineVideoHitCache error"
 
 internal object ColdStartGoldenCachedFeedFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "Z",
     parameters = emptyList(),
-    strings = listOf("processGoldenVideoHitCache hitCache , time cost "),
-    custom = { method, _ -> feedItemListStoreCount(method) == 1 },
+    strings = listOf(GOLDEN_CACHE_LOG),
+    custom = { method, _ -> coldStartCacheStore(method, GOLDEN_CACHE_LOG) != null },
 )
 
 internal object ColdStartOfflineCachedFeedFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "Z",
     parameters = emptyList(),
-    strings = listOf("processOfflineVideoHitCache error"),
-    custom = { method, _ -> feedItemListStoreCount(method) == 1 },
+    strings = listOf(OFFLINE_CACHE_LOG),
+    custom = { method, _ -> coldStartCacheStore(method, OFFLINE_CACHE_LOG) != null },
 )
 
 /**

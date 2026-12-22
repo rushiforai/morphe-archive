@@ -52,6 +52,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
@@ -75,6 +76,7 @@ public final class LocketFilmStyle {
     public static final class Preset {
         public final String id;
         public final String label;
+        public final String labelId;
         final double saturation;
         final double contrast;
         final double brightness;
@@ -118,10 +120,16 @@ public final class LocketFilmStyle {
         public boolean previewChromaticAberration;
         public String category = "";
 
+        public String localizedLabel() {
+            String translated = LocketStrings.t(labelId);
+            return labelId.equals(translated) ? label : translated;
+        }
+
         Preset(String id, String label, double saturation, double contrast, double brightness, double warmth,
                 double fade, double grain, double vignette, int posterizeSteps) {
             this.id = id;
             this.label = label;
+            this.labelId = "original".equals(id) ? "locket.original" : "locket.film_" + id;
             this.saturation = saturation;
             this.contrast = contrast;
             this.brightness = brightness;
@@ -321,6 +329,26 @@ public final class LocketFilmStyle {
         return presetFor(id).label;
     }
 
+    public static String localizedLabelFor(String id) {
+        return presetFor(id).localizedLabel();
+    }
+
+    private static String categoryLabelId(String category) {
+        if ("Digital".equals(category)) {
+            return "locket.digital";
+        }
+        if ("Film".equals(category)) {
+            return "locket.film";
+        }
+        if ("Instant".equals(category)) {
+            return "locket.instant";
+        }
+        if ("Special".equals(category)) {
+            return "locket.special";
+        }
+        return category;
+    }
+
     /**
      * Applies one preset to a single pixel. Delegates pure math to
      * {@link LocketFilmProcessor#applyToPixel}.
@@ -483,7 +511,7 @@ public final class LocketFilmStyle {
 
         int touchPx = LocketUiKit.dp(density, LocketUiKit.TOUCH_TARGET_DP);
         TextView more = new TextView(activity);
-        more.setText("More");
+        more.setText(LocketStrings.t("locket.more"));
         more.setTextColor(LocketUiKit.COLOR_ACCENT);
         more.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         more.setTypeface(LocketFonts.brandSemiBold(activity));
@@ -495,7 +523,7 @@ public final class LocketFilmStyle {
         more.setBackground(LocketUiKit.rippleBackground(null, LocketUiKit.dp(density, 12), LocketUiKit.COLOR_RIPPLE));
         more.setClickable(true);
         more.setFocusable(true);
-        more.setContentDescription("Browse all camera styles");
+        more.setContentDescription(LocketStrings.t("locket.browse_all_camera_styles"));
         LocketUiKit.setButtonRole(more);
         more.setOnClickListener(v -> showGroupedSheet(activity));
         LinearLayout.LayoutParams moreLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, touchPx);
@@ -512,7 +540,7 @@ public final class LocketFilmStyle {
         close.setBackground(LocketUiKit.createInsetTouchTarget(closeCircle, LocketUiKit.dp(density, 34), touchPx));
         close.setClickable(true);
         close.setFocusable(true);
-        close.setContentDescription("Close camera styles");
+        close.setContentDescription(LocketStrings.t("locket.close_camera_styles"));
         LocketUiKit.setButtonRole(close);
         close.setOnClickListener(v -> toggleCarousel(activity));
         footer.addView(close, new LinearLayout.LayoutParams(touchPx, touchPx));
@@ -545,7 +573,7 @@ public final class LocketFilmStyle {
             tile.setBackground(LocketUiKit.rippleBackground(null, tileRadius, LocketUiKit.COLOR_RIPPLE));
             tile.setClickable(true);
             tile.setFocusable(true);
-            tile.setContentDescription(preset.label);
+            tile.setContentDescription(preset.localizedLabel());
 
             int swatchArgb = swatchColorFor(preset);
             View swatch = new View(activity);
@@ -554,7 +582,7 @@ public final class LocketFilmStyle {
             tile.addView(swatch, swatchParams);
 
             TextView label = new TextView(activity);
-            label.setText(preset.label);
+            label.setText(preset.localizedLabel());
             label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
             label.setSingleLine(true);
             label.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -674,7 +702,7 @@ public final class LocketFilmStyle {
                 LocketUiKit.dp(density, 20), LocketUiKit.dp(density, 16));
 
         TextView title = new TextView(activity);
-        title.setText("Camera style");
+        title.setText(LocketStrings.t("locket.camera_style"));
         title.setTextColor(LocketUiKit.COLOR_TEXT_PRIMARY);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
         title.setTypeface(LocketFonts.brandBold(activity));
@@ -701,7 +729,7 @@ public final class LocketFilmStyle {
         });
         for (String category : new String[] {"Digital", "Film", "Instant", "Special"}) {
             TextView header = new TextView(activity);
-            header.setText(category.toUpperCase(Locale.ROOT));
+            header.setText(LocketStrings.t(categoryLabelId(category)).toUpperCase(Locale.ROOT));
             header.setTextColor(LocketUiKit.COLOR_ACCENT);
             header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
             header.setTypeface(LocketFonts.brandSemiBold(activity));
@@ -726,7 +754,7 @@ public final class LocketFilmStyle {
         LinearLayout footer = new LinearLayout(activity);
         footer.setOrientation(LinearLayout.HORIZONTAL);
         footer.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        TextView closeBtn = LocketUiKit.buildModalButton(activity, "Close", LocketUiKit.BUTTON_TEXT_SECONDARY, () -> {
+        TextView closeBtn = LocketUiKit.buildModalButton(activity, LocketStrings.t("locket.close"), LocketUiKit.BUTTON_TEXT_SECONDARY, () -> {
             if (dialogRef[0] != null) {
                 dialogRef[0].dismiss();
             }
@@ -769,7 +797,7 @@ public final class LocketFilmStyle {
         row.addView(swatch, swatchLp);
 
         TextView label = new TextView(activity);
-        label.setText(preset.label);
+        label.setText(preset.localizedLabel());
         label.setTextColor(isSelected ? LocketUiKit.COLOR_ACCENT : LocketUiKit.COLOR_TEXT_PRIMARY);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
         label.setTypeface(isSelected ? LocketFonts.brandSemiBold(activity) : LocketFonts.brandRegular(activity));
@@ -787,7 +815,7 @@ public final class LocketFilmStyle {
         checkLp.setMarginStart(LocketUiKit.dp(density, 10));
         row.addView(check, checkLp);
 
-        row.setContentDescription(preset.label);
+        row.setContentDescription(preset.localizedLabel());
         LocketUiKit.setSelectedState(row, isSelected);
         row.setOnClickListener(v -> {
             if (onClick != null) {
@@ -836,7 +864,7 @@ public final class LocketFilmStyle {
                 decor.addView(button, filmButtonParams(activity));
                 if (!LocketSettings.FILM_TOOLTIP_SHOWN.get()) {
                     LocketSettings.FILM_TOOLTIP_SHOWN.set(activity, true);
-                    Toast.makeText(activity, "Pick a camera style", Toast.LENGTH_LONG)
+                    Toast.makeText(activity, LocketStrings.t("locket.pick_a_camera_style"), Toast.LENGTH_LONG)
                             .show();
                 }
             }
@@ -886,11 +914,11 @@ public final class LocketFilmStyle {
         circle.setStroke(Math.max(1, LocketUiKit.dp(density, 1.5f)), accentOrWhite);
         button.setBackground(LocketUiKit.createInsetTouchTarget(circle, visualPx, touchPx));
         button.setImageDrawable(LocketUiKit.upDownChevronDrawable(context, accentOrWhite, !carouselOpen));
-        String currentLabel = labelFor(LocketSettings.getCameraFilmStyle());
+        String currentLabel = localizedLabelFor(LocketSettings.getCameraFilmStyle());
         button.setContentDescription(
                 carouselOpen
-                        ? "Close camera style picker, current style " + currentLabel
-                        : "Camera style: " + currentLabel + ". Tap to open style picker");
+                        ? LocketStrings.t("locket.close_camera_style_picker_current_style_s", currentLabel)
+                        : LocketStrings.t("locket.camera_style_s_tap_to_open_style_picker", currentLabel));
     }
 
     static boolean hasFisheyeRenderEffectHandles() {

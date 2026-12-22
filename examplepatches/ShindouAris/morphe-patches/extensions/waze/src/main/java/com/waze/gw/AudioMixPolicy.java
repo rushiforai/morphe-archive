@@ -73,6 +73,7 @@ public final class AudioMixPolicy {
      * sufficient to skip Waze's separate AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK request.
      */
     public static boolean shouldBypassWazeAudioFocus() {
+        if (BackgroundAudioGate.isMuted()) return true;
         boolean bypass = isMixEnabled(null);
         if (bypass) Log.i(TAG, "Mix mode active; skipping Waze ExoPlayer ducking focus");
         return bypass;

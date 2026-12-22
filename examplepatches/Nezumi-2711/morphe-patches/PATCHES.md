@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v2.0.0** (`main`) · **54 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v2.1.0-dev.1** (`dev`) · **56 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -20,6 +20,7 @@
 | **Chat heads instead of Android bubbles** | Uses Zalo's overlay chat heads instead of native Android bubbles on Android 11 and newer. |
 | **Chat reaction picker** | Enables the chat reaction picker without the matching subscription package. |
 | **Clone package** | Installs an ARM64 Zalo clone alongside the original with a custom package and app name. Separate accounts are required.<br><sub>Options: Clone package name, Clone app name</sub> |
+| **Collapse chat header buttons** | Hides chat toolbar buttons behind a ⋮ button to show more of the conversation name. |
 | **Confirm before calling** | Asks for confirmation before starting a voice, video or group call, so a mis-tap does not ring anyone. |
 | **Conversation labels** | Unlocks Zalo's conversation labels, synced with Zalo Web/PC, and adds a glass tab bar to filter Messages by label, unread, personal or groups. |
 | **Conversation notes** | Adds a private note to every chat, with formatting, from a Private note row in chat info or a header button that shows when the chat has a note. |
@@ -34,6 +35,7 @@
 | **Fix video call volume** | Fixes very low incoming voice volume on speaker in video calls. Only enable it if your video calls are too quiet. |
 | **Group notifications by conversation** | Shows every chat as its own notification instead of one shared "Zalo" bundle. Can be switched off in Nezumi Settings. |
 | **Hide Business Box in Messages** | Hides the Business Box row in Messages. |
+| **Hide Me tab promotions** | Hides the zBusiness, zCloud and zStyle promotion rows of the Me tab, each with its own switch in Nezumi's Settings. |
 | **Hide Media Box in Messages** | Hides the Media Box row in Messages. |
 | **Hide OA accounts in Messages** | Hides OA accounts in Messages and/or mutes their notifications. |
 | **Hide Zalo Video ads** | Stops Zalo Video from loading sponsored videos and overlay, comment and outstream ads. |

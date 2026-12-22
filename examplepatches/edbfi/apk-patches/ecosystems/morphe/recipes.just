@@ -4,8 +4,8 @@ set working-directory := "../.."
 
 # The Morphe CLI morphe-patch runs. The release workflow reads these two to check the Morphe bundle's signature with
 # Morphe's own verifier.
-morphe_cli_version := "2.2.0"
-morphe_cli_sha256 := "5ca0320ee05481df1ae3afd2f003bba3ff994d11d1f66ae48811ced71355e4fe"
+morphe_cli_version := "2.8.0"
+morphe_cli_sha256 := "75553a93e8fe8e12032a0e0ce1129191a8acd6e8198362e43dc2611214e5ead0"
 
 # Lint, test and build the Morphe bundle
 check:

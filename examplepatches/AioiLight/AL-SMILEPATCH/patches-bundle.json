@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-07T17:24:18",
-  "description": "## [2.0.0](https://github.com/AioiLight/AL-SMILEPATCH/compare/v1.0.0...v2.0.0) (2026-12-07)\n\n### ⚠ BREAKING CHANGES\n\n* セマンティックリリースを使用するため。\n* GitHub Actions によるリリースワークフローにするため、 仕方なく破壊的変更としてマークします\n\n### ✨ New Features\n\n* GitHub Actions によるリリースワークフローにするため、 仕方なく破壊的変更としてマークします ([ed8da63](https://github.com/AioiLight/AL-SMILEPATCH/commit/ed8da6364d8ba2be8c82798b00008b7369d72e51))\n* GitHub Actions によるリリースワークフローにするため、 仕方なく破壊的変更としてマークします ([df5d938](https://github.com/AioiLight/AL-SMILEPATCH/commit/df5d9383fe4f0ca8cc197f58858437ddab531c4c))",
-  "download_url": "https://github.com/AioiLight/AL-SMILEPATCH/releases/download/v2.0.0/patches-2.0.0.mpp",
+  "created_at": "2026-12-21T17:20:28",
+  "description": "## [2.1.0](https://github.com/AioiLight/AL-SMILEPATCH/compare/v2.0.0...v2.1.0) (2026-12-21)\n\n### ✨ New Features\n\n* ショート動画セクションを非表示にするパッチの追加 [#3](https://github.com/AioiLight/AL-SMILEPATCH/issues/3) ([1759f3f](https://github.com/AioiLight/AL-SMILEPATCH/commit/1759f3fd6061129506d900962e28613a3dd70c33))\n* ディスプレイ広告をブロックするパッチの追加 [#1](https://github.com/AioiLight/AL-SMILEPATCH/issues/1) ([3742423](https://github.com/AioiLight/AL-SMILEPATCH/commit/3742423c519b770e1b721eab0102806632fd0eb4))\n* 動画プレイヤーのスワイプによるフルスクリーン切り替えについて、アニメーションを追加する ([b587282](https://github.com/AioiLight/AL-SMILEPATCH/commit/b5872822603297d5a043a99dc722ab2bc6c2056e))\n\n### 🐛 Bug Fixes\n\n* 9.22.0 に対応 ([3d611f5](https://github.com/AioiLight/AL-SMILEPATCH/commit/3d611f53683d75e726d3c14ab0b7d31f856119ac))\n* 9.22.1 に対応 ([1c9d288](https://github.com/AioiLight/AL-SMILEPATCH/commit/1c9d288d22ac6ae76e05d2a66c6884e460c1e038))\n* アプリ内ポップアップ再生のとき、ジェスチャーが効かないようにする ([fdae7f6](https://github.com/AioiLight/AL-SMILEPATCH/commit/fdae7f622b4e2b82c726f3bfd1ef6e55704fb7ef))\n* プレイヤー系のパッチのフック先を変更 ([74e0d86](https://github.com/AioiLight/AL-SMILEPATCH/commit/74e0d863fda819b6ee21ba45f2d5ab3a9364987c))\n* 再生中のみ、PiP を 行う ([8b228f4](https://github.com/AioiLight/AL-SMILEPATCH/commit/8b228f4050e88046a9d3aee25ea366cb079abe2e))",
+  "download_url": "https://github.com/AioiLight/AL-SMILEPATCH/releases/download/v2.1.0/patches-2.1.0.mpp",
   "signature_download_url": "",
-  "version": "2.0.0"
+  "version": "2.1.0"
 }

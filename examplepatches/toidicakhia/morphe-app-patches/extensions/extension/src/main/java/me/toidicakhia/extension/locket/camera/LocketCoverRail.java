@@ -33,6 +33,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
@@ -699,7 +700,7 @@ public final class LocketCoverRail {
 
             galleryButton = galleryButton(context, density);
             galleryButtonRef = new WeakReference<>(galleryButton);
-            galleryButton.setContentDescription("Gallery");
+            galleryButton.setContentDescription(LocketStrings.t("locket.gallery"));
             galleryButton.setOnClickListener(ignored -> invokeGallery());
             flipButton = flipButton(context, density);
             int nativeFlip =
@@ -707,18 +708,18 @@ public final class LocketCoverRail {
             if (nativeFlip != 0) {
                 flipButton.setImageResource(nativeFlip);
             }
-            flipButton.setContentDescription("Flip camera");
+            flipButton.setContentDescription(LocketStrings.t("locket.flip_camera"));
             flipButton.setOnClickListener(ignored -> invokeFunction0(flipFunction, "flip"));
             shutterButton = new ShutterView(context);
-            shutterButton.setContentDescription("Take photo");
+            shutterButton.setContentDescription(LocketStrings.t("locket.take_photo"));
             closeButton = textButton(context, "\u2715", 22f);
-            closeButton.setContentDescription("Close");
+            closeButton.setContentDescription(LocketStrings.t("locket.close"));
             closeButton.setOnClickListener(ignored -> dispatchBack(context));
             sendButton = new SendButtonView(context);
             sendButtonViewRef = new WeakReference<>(sendButton);
             sendButton.setOnClickListener(ignored -> invokeSend());
             captionsButton = captionsButton(context);
-            captionsButton.setContentDescription("Captions");
+            captionsButton.setContentDescription(LocketStrings.t("locket.captions"));
             captionsButton.setOnClickListener(ignored -> invokeFunction0(captionsFunction, "captions"));
 
             int target = Math.round(TOUCH_TARGET_DP * density);
@@ -824,14 +825,12 @@ public final class LocketCoverRail {
                 planeRes = context.getResources().getIdentifier("ic_send", "drawable", context.getPackageName());
                 tickRes = context.getResources()
                         .getIdentifier("feedback_checkmark", "drawable", context.getPackageName());
-                int sentStringId =
-                        context.getResources().getIdentifier("camera_photo_queued", "string", context.getPackageName());
-                sentDescription = sentStringId != 0 ? context.getString(sentStringId) : "Photo queued";
+                sentDescription = LocketStrings.t("locket.photo_queued");
                 setImageResource(planeRes != 0 ? planeRes : android.R.drawable.ic_menu_send);
                 setColorFilter(android.graphics.Color.WHITE);
                 int padding = padFor(false);
                 setPadding(padding, padding, padding, padding);
-                setContentDescription("Send");
+                setContentDescription(LocketStrings.t("locket.send"));
                 setClickable(true);
                 setFocusable(true);
             }
@@ -924,7 +923,7 @@ public final class LocketCoverRail {
                 setColorFilter(android.graphics.Color.WHITE);
                 int planePad = padFor(false);
                 setPadding(planePad, planePad, planePad, planePad);
-                setContentDescription("Send");
+                setContentDescription(LocketStrings.t("locket.send"));
                 setEnabled(true);
             }
         }
@@ -983,8 +982,10 @@ public final class LocketCoverRail {
 
             photoCircle = segmentCircle();
             videoCircle = segmentCircle();
-            photoSegment = segment(context, "ic_photo_camera", "Photo", photoCircle, density);
-            videoSegment = segment(context, "ic_videocam", "Video", videoCircle, density);
+            photoSegment = segment(context, "ic_photo_camera",
+                    LocketStrings.t("locket.photo_segment"), photoCircle, density);
+            videoSegment = segment(context, "ic_videocam",
+                    LocketStrings.t("locket.video_segment"), videoCircle, density);
             FrameLayout.LayoutParams photoParams = new FrameLayout.LayoutParams(seg, seg);
             photoParams.gravity = Gravity.TOP | Gravity.START;
             photoSegment.setLayoutParams(photoParams);

@@ -68,7 +68,7 @@ public final class ZaloSlashSnippets {
     }
 
     public static boolean isEnabled(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.SLASH_SNIPPETS_ENABLED, true);
+        return ZaxorPrefs.bool(context, ZaxorPrefs.SLASH_SNIPPETS_ENABLED, false);
     }
 
     public static void invalidateCache() {

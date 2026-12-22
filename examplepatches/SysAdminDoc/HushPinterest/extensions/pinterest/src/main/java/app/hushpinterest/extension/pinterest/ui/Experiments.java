@@ -7,8 +7,10 @@
 package app.hushpinterest.extension.pinterest.ui;
 
 import app.hushpinterest.extension.pinterest.settings.FamilyNames;
+import app.hushpinterest.extension.pinterest.settings.PatchFamily;
 import app.hushpinterest.extension.pinterest.settings.Settings;
 import app.hushpinterest.extension.shared.diagnostics.HookStatus;
+import app.hushpinterest.extension.shared.settings.BooleanSetting;
 
 /**
  * Features Pinterest has built and shows only to the accounts its servers put in an experiment
@@ -30,8 +32,17 @@ public final class Experiments {
      * it (#56). Plain "enabled" leaves out what Pinterest's "enabled_denim_scrim" group adds on top.
      */
     static final String TRANSPARENT_NAV = "hfp_global_nav_transparent_navbar_android";
+    /**
+     * See more and See less in a grid pin's long-press menu (#69), both behind this one experiment.
+     * Its switch hides them, so it answers the group of accounts outside the test.
+     */
+    static final String SEE_MORE_SEE_LESS = "android_see_more_see_less_long_press";
+    /** Pinterest's list long-press menu in place of the round one (#69). */
+    static final String LONG_PRESS_LIST = "android_longpress_menu_v2";
     /** The group every check of these experiments looks for. */
     static final String ENABLED = "enabled";
+    /** A group no check looks for: Pinterest's answer for an account outside an experiment. */
+    static final String CONTROL = "control";
 
     /**
      * Injected first thing in Pinterest's experiment group lookup, with the experiment's name. A
@@ -48,19 +59,42 @@ public final class Experiments {
                 return answer(FamilyNames.BEST_VIDEO_QUALITY, Settings.BEST_VIDEO_QUALITY);
             case TRANSPARENT_NAV:
                 return answer(FamilyNames.AMOLED_BLACK, Settings.TRANSPARENT_GESTURE_BAR);
+            case SEE_MORE_SEE_LESS:
+                return installed(PatchFamily.Capability.LONG_PRESS_SEE_MORE)
+                        ? answer(FamilyNames.LONG_PRESS_DOWNLOAD, Settings.LONG_PRESS_HIDE_SEE_MORE, CONTROL) : null;
+            case LONG_PRESS_LIST:
+                return installed(PatchFamily.Capability.LONG_PRESS_LIST)
+                        ? answer(FamilyNames.LONG_PRESS_DOWNLOAD, Settings.LONG_PRESS_LIST, ENABLED) : null;
             default:
                 return null;
         }
     }
 
-    private static String answer(String family, app.hushpinterest.extension.shared.settings.BooleanSetting setting) {
+    private static String answer(String family, BooleanSetting setting) {
+        return answer(family, setting, ENABLED);
+    }
+
+    private static String answer(String family, BooleanSetting setting, String group) {
         try {
             if (!UiHooks.enabled(family, setting)) return null;
             HookStatus.counted(family, "experiment answered");
-            return ENABLED;
+            return group;
         } catch (Throwable failure) {
             HookStatus.threw(family, "experiment answer", failure);
             return null;
+        }
+    }
+
+    /**
+     * The long-press switches share the lookup with other patches, so a build that went in without
+     * their own hook (an imported settings file can still hold them on) leaves Pinterest's answer.
+     */
+    private static boolean installed(PatchFamily.Capability capability) {
+        try {
+            return capability.installed();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "capability read", failure);
+            return false;
         }
     }
 }

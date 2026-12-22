@@ -19,11 +19,12 @@
  */
 package me.toidicakhia.patches.shopee
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.Constants
 
 @Suppress("unused")
-val shopeeFarmRainwaterPatch = resourcePatch(
+val shopeeFarmRainwaterPatch = patch(
     name = "Farm rainwater",
     description = "Collect free HeavyRain rainwater inside the Shopee VN Farm WebView (no notification opt-in, no ads or purchases). Based on Nity Mods (AGPL-3.0-or-later).",
     default = true,
@@ -32,7 +33,7 @@ val shopeeFarmRainwaterPatch = resourcePatch(
     dependsOn(shopeeFarmAssistantPatch)
 
     execute {
-        get("assets/shopee-farm/rain-enabled", copy = false).apply {
+        resourceFile("assets/shopee-farm/rain-enabled", copy = false).apply {
             parentFile?.mkdirs()
             writeText("1")
         }

@@ -321,13 +321,13 @@ internal fun PatchRuntime.resolveMlKitEdits(): () -> Unit {
     }
 }
 
-/** The app's methods the extension's MlKit calls by the names R8 gave them, which its stubs declare. */
+/** The app's methods the runtime's MlKitSheets calls by the names R8 gave them, as runtime/stubs/syncforreddit declares. */
 private fun BytecodeScope.requireMlKitApi() {
     fun require(owner: String, name: String, proto: String, static: Boolean) {
-        val type = checkNotNull(findClass(owner)) { "Missing $owner for the extension's MlKit" }
+        val type = checkNotNull(findClass(owner)) { "Missing $owner for the runtime's MlKitSheets" }
         val method = type.methods.singleOrNull { it.name == name && it.proto == proto }
         check(method != null && AccessFlags.PUBLIC.isSet(method.info.accessFlags) && method.isStatic == static) {
-            "Expected public ${if (static) "static " else ""}$owner->$name$proto for the extension's MlKit"
+            "Expected public ${if (static) "static " else ""}$owner->$name$proto for the runtime's MlKitSheets"
         }
     }
     require(PLAY_SERVICES, "q", "()$PLAY_SERVICES", static = true)

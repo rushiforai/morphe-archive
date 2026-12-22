@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T13:07:19",
-  "description": "## [1.37.0](https://github.com/ahmedyarub/morphe-patches/compare/v1.36.0...v1.37.0) (2026-12-20)\n\n### ✨ New Features\n\n* **Reddit:** Support 2026.50.0 ([e4e30fb](https://github.com/ahmedyarub/morphe-patches/commit/e4e30fb238cb9e91a226c5c5d497360920ac2352))",
-  "download_url": "https://github.com/ahmedyarub/morphe-patches/releases/download/v1.37.0/patches-1.37.0.mpp",
+  "created_at": "2026-12-21T21:56:14",
+  "description": "## [1.39.0](https://github.com/ahmedyarub/morphe-patches/compare/v1.38.0...v1.39.0) (2026-12-21)\n\n### ✨ New Features\n\n* **Instagram:** Add Story replies with floating keyboard patch ([678ca23](https://github.com/ahmedyarub/morphe-patches/commit/678ca2313e058d2ef8f49d397feca522d2d9dbca))\n* **Instagram:** Support 460.0.0.45.74 ([b0cdb2d](https://github.com/ahmedyarub/morphe-patches/commit/b0cdb2d6de4461f559a0f4127a777c46ff7aeccc))",
+  "download_url": "https://github.com/ahmedyarub/morphe-patches/releases/download/v1.39.0/patches-1.39.0.mpp",
   "signature_download_url": "",
-  "version": "1.37.0"
+  "version": "1.39.0"
 }

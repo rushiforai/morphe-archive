@@ -55,6 +55,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BooleanSupplier;
 import java.util.regex.Pattern;
 
+import app.morphe.extension.music.patches.lyrics.DownloadLyricsSync;
 import app.morphe.extension.music.patches.spoof.SpoofVideoStreamsPatch;
 import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.music.shared.VideoInformation;
@@ -535,6 +536,8 @@ public final class LocalDownloadManager {
                             if (!RawAudioStore.retain(copy)) throw new IOException("Could not keep the stream copy");
                             OfflineCopyStore.storeDownloaded(videoId, savedFormat, selected.details(), tags);
                         }
+                        DownloadLyricsSync.onCopyStored(videoId, tags.title, tags.artist,
+                                OfflineCopyStore.durationMs(savedFormat, selected.details()));
                         if (request.individual()) {
                             DownloadedMarkers.onIndividualStreamCopyKept(videoId, null);
                             if (job != null) job.finished = true;

@@ -128,7 +128,8 @@ final class ReleaseCheck {
                 if (seconds >= 0) retry = Math.max(retry, Math.multiplyExact(seconds, 1000));
             } catch (IllegalArgumentException | ArithmeticException invalidReset) { }
         }
-        long backoff = Math.addExact(now, 60_000L << Math.min(6, previousFailures));
+        long step = 60_000L << Math.max(0, Math.min(6, previousFailures));
+        long backoff = now > Long.MAX_VALUE - step ? Long.MAX_VALUE : now + step;
         // A past reset or Retry-After: 0 can't undercut the backoff, and no header parks checks for more than a day.
         return retry >= 0 ? Math.min(dayAhead(now), Math.max(backoff, retry)) : backoff;
     }

@@ -51,6 +51,7 @@ public final class ChatButtons {
     /** Telegram's side of the buttons, through the stubs below; tests swap it. */
     interface Host {
         Object chatOf(View enterView);
+        View screenOf(Object chat);
         boolean selectingIn(Object chat);
         boolean searchingIn(Object chat);
         void searchIn(Object chat);
@@ -61,6 +62,10 @@ public final class ChatButtons {
     static final Host TELEGRAM = new Host() {
         @Override public Object chatOf(View enterView) {
             return chat(enterView);
+        }
+
+        @Override public View screenOf(Object chat) {
+            return screen(chat);
         }
 
         @Override public boolean selectingIn(Object chat) {
@@ -95,18 +100,23 @@ public final class ChatButtons {
             if (!PatchFamily.Capability.CHAT_BUTTONS.installed()) return;
             boolean search = MessageMenu.on(Settings.CHAT_SEARCH_BUTTON);
             boolean media = MessageMenu.on(Settings.CHAT_MEDIA_BUTTON);
-            ViewParent parent = enterView.getParent();
-            Column column = parent instanceof FrameLayout ? COLUMNS.get(parent) : null;
             if (!search && !media) {
-                if (column != null) column.show(false, false);
+                if (!COLUMNS.isEmpty()) {
+                    Object chat = host.chatOf(enterView);
+                    FrameLayout screen = screenFor(enterView, chat);
+                    Column column = screen != null ? COLUMNS.get(screen) : null;
+                    if (column != null) column.show(false, false);
+                }
                 return;
             }
-            if (!(parent instanceof FrameLayout)) return;
             Object chat = host.chatOf(enterView);
             if (chat == null) return;
+            FrameLayout screen = screenFor(enterView, chat);
+            if (screen == null) return;
+            Column column = COLUMNS.get(screen);
             if (column == null) {
-                column = new Column((FrameLayout) parent);
-                COLUMNS.put((FrameLayout) parent, column);
+                column = new Column(screen);
+                COLUMNS.put(screen, column);
             }
             column.bind(enterView, chat);
             column.show(search, media);
@@ -114,6 +124,20 @@ public final class ChatButtons {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.MESSAGE_MENU_REPEAT, "chat buttons", failure);
         }
+    }
+
+    /**
+     * Full-screen chat container for the floating column: the chat fragment's root view (13.4+
+     * nests the message field inside {@code inputIslandBubbleContainer}, #174), falling back to
+     * the message field's immediate parent when the root view isn't a FrameLayout.
+     */
+    private static FrameLayout screenFor(View enterView, Object chat) {
+        if (chat != null) {
+            View root = host.screenOf(chat);
+            if (root instanceof FrameLayout) return (FrameLayout) root;
+        }
+        ViewParent parent = enterView.getParent();
+        return parent instanceof FrameLayout ? (FrameLayout) parent : null;
     }
 
     /** Clears every chat's column; for tests. */
@@ -161,6 +185,11 @@ public final class ChatButtons {
 
     /** The chat screen a message field belongs to, or null for one outside a chat. */
     public static Object chat(View enterView) {
+        return null;
+    }
+
+    /** The chat screen's root fragment view, or null. */
+    public static View screen(Object chat) {
         return null;
     }
 
@@ -293,21 +322,57 @@ public final class ChatButtons {
         }
 
         /**
-         * The top of the bar along the bottom: the message field while it shows, else the widest
-         * view resting on the bottom edge (a channel's Mute bar), else the screen's bottom.
+         * The top of the bar along the bottom in {@link #screen}'s coordinates: the message field
+         * while it shows (walking through any 13.4+ bottom wrapper containers, #174), else the
+         * widest visible bar resting on the bottom edge (such as a channel's Mute bar), else the
+         * screen's bottom.
          */
         private float barTop(int width, int height) {
             View field = enterView.get();
-            if (field != null && field.getParent() == screen && field.getVisibility() == View.VISIBLE && field.getAlpha() > 0.5f) {
-                return field.getY();
-            }
+            float fieldTop = topInScreen(field);
+            if (!Float.isNaN(fieldTop)) return fieldTop;
             float top = height;
-            for (int i = 0; i < screen.getChildCount(); i++) {
-                View child = screen.getChildAt(i);
-                if (child == view || child.getVisibility() != View.VISIBLE || child.getAlpha() <= 0.5f) continue;
+            View skip = field;
+            ViewParent parent = field != null ? field.getParent() : screen;
+            boolean reachedScreen = false;
+            while (parent instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) parent;
+                top = scanBottomBars(group, skip, width, height, top);
+                if (group == screen) {
+                    reachedScreen = true;
+                    break;
+                }
+                skip = group;
+                parent = group.getParent();
+            }
+            if (!reachedScreen) top = scanBottomBars(screen, null, width, height, top);
+            return top;
+        }
+
+        /** Top Y of [target] in {@link #screen}'s coordinates, or NaN if hidden or outside {@link #screen}. */
+        private float topInScreen(View target) {
+            if (target == null) return Float.NaN;
+            float y = 0f;
+            View current = target;
+            while (current != screen) {
+                if (current.getVisibility() != View.VISIBLE || current.getAlpha() <= 0.5f) return Float.NaN;
+                y += current.getY();
+                ViewParent parent = current.getParent();
+                if (!(parent instanceof View)) return Float.NaN;
+                current = (View) parent;
+            }
+            return y;
+        }
+
+        private float scanBottomBars(ViewGroup container, View skip, int width, int height, float top) {
+            for (int i = 0; i < container.getChildCount(); i++) {
+                View child = container.getChildAt(i);
+                if (child == view || child == skip) continue;
                 if (child.getWidth() < width * 0.9f || child.getHeight() > height * 0.4f) continue;
-                if (child.getY() + child.getHeight() < height - Dim.dp(2)) continue;
-                top = Math.min(top, child.getY());
+                float childTop = topInScreen(child);
+                if (Float.isNaN(childTop)) continue;
+                if (childTop + child.getHeight() < height - Dim.dp(2)) continue;
+                top = Math.min(top, childTop);
             }
             return top;
         }

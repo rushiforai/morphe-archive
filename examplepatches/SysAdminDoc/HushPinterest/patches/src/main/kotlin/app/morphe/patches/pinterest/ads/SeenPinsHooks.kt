@@ -7,7 +7,7 @@
 package app.morphe.patches.pinterest.ads
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.isAppClass
 import app.morphe.patches.pinterest.misc.extension.patchLog
@@ -35,7 +35,7 @@ internal class SeenCells(val starts: List<Method>, val pins: List<Method>)
  * cell, and `h4y`, a wrapper that starts its cell's impression (14.45.0: `d02/k` and `d02/p`); a pin
  * seen through both is noted once. Null when the build has none.
  */
-internal fun BytecodePatchContext.seenCellsOrNull(what: String): SeenCells? {
+internal fun seenCellsOrNull(what: String): SeenCells? {
     val cells = mutableListOf<Pair<Method, Method>>()
     classDefForEach { owner ->
         if (owner.type.startsWith("Lapp/hushpinterest/") || AccessFlags.INTERFACE.isSet(owner.accessFlags)) return@classDefForEach
@@ -65,7 +65,7 @@ private fun ClassDef.isPublic() = AccessFlags.PUBLIC.isSet(accessFlags)
  * Has each cell hand itself to the extension first thing in its impression start, and writes the
  * stub that reads the pin off whichever cell it is. Goes in once.
  */
-internal fun BytecodePatchContext.installSeenCells(cells: SeenCells) {
+internal fun installSeenCells(cells: SeenCells) {
     val read = buildString {
         cells.pins.forEachIndexed { at, pin ->
             appendLine("instance-of v0, p0, ${pin.definingClass}")

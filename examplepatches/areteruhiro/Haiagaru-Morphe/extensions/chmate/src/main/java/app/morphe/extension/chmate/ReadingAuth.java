@@ -7,7 +7,7 @@ import android.webkit.CookieManager;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Explicit browser session for Edge reading; never shares posting identity cookies. */
+/** Explicit browser session for HTTPS subject-list reading; never shares posting identity cookies. */
 public final class ReadingAuth {
     private static final String PREFS="haiagaru_reading_auth";
     private static final java.util.Map<android.webkit.WebView,android.webkit.WebViewClient> CLIENTS=new java.util.WeakHashMap<>();
@@ -15,7 +15,7 @@ public final class ReadingAuth {
         CLIENTS.put(web,client);web.setWebViewClient(client);
     }
     static boolean eligible(String url){
-        return ReadingAuthRules.isPage(url) || ReadingAuthRules.isReadingRequest(url,"GET");
+        return ReadingAuthRules.eligible(url);
     }
     static void open(Activity a,String url){
         if(!eligible(url))return;
@@ -55,11 +55,13 @@ public final class ReadingAuth {
     public static void challengeFinished(android.webkit.WebView web,String url){
         if(web!=null&&ReadingAuthRules.isPage(url)&&hasClearance(url)){
             CookieManager.getInstance().flush();
-            complete(web.getContext(),web.getSettings().getUserAgentString());
+            complete(web.getContext(),url,web.getSettings().getUserAgentString());
         }
     }
-    static void complete(Context c,String ua){
-        if(ViewingUserAgentRules.valid(ua))c.getSharedPreferences(PREFS,0).edit().putString("agent",ua).apply();
+    static void complete(Context c,String url,String ua){
+        String origin=readingOrigin(url);
+        if(!origin.isEmpty()&&eligible(url)&&ViewingUserAgentRules.valid(ua))
+            c.getSharedPreferences(PREFS,0).edit().putString("agent:"+origin,ua).apply();
     }
     static void clear(Context c){c.getSharedPreferences(PREFS,0).edit().clear().apply();}
     static boolean hasClearance(String url){
@@ -67,17 +69,32 @@ public final class ReadingAuth {
     }
     static String agent(String url,String method){
         if (!ReadingAuthRules.isReadingRequest(url, method)) return null;
-        String ua = savedAgent();
+        String ua=savedAgent(url);
         return ua != null && hasClearance(url) ? ua : null;
     }
-    private static String savedAgent() {
+    private static String savedAgent(String url) {
         Context c=Haiagaru.applicationContextForExtension();
         if(c==null)return null;
-        String ua=c.getSharedPreferences(PREFS,0).getString("agent",null);
+        android.content.SharedPreferences prefs=c.getSharedPreferences(PREFS,0);
+        String origin=readingOrigin(url);
+        String ua=prefs.getString("agent:"+origin,null);
+        // Keep the existing Eddibb credential from versions that used one global key.
+        if(ua==null&&"https://bbs.eddibb.cc".equals(origin))ua=prefs.getString("agent",null);
         return ViewingUserAgentRules.valid(ua)?ua:null;
     }
+    private static String readingOrigin(String url){
+        String origin=BoardAuthRules.origin(url);
+        if(!origin.isEmpty())return origin.toLowerCase(java.util.Locale.ROOT);
+        try{
+            java.net.URI uri=java.net.URI.create(url);
+            if("http".equalsIgnoreCase(uri.getScheme())&&"bbs.eddibb.cc".equalsIgnoreCase(uri.getHost())
+                    &&uri.getUserInfo()==null&&uri.getPort()==-1&&uri.getRawFragment()==null)
+                return "https://bbs.eddibb.cc";
+        }catch(IllegalArgumentException|NullPointerException invalid){ /* No saved identity for malformed URLs. */ }
+        return "";
+    }
     static String clearance(String url){
-        if(!ReadingAuthRules.isReadingRequest(url,"GET")||savedAgent()==null)return null;
+        if(!ReadingAuthRules.isReadingRequest(url,"GET")||savedAgent(url)==null)return null;
         return findClearance(url);
     }
     private static String findClearance(String url) {

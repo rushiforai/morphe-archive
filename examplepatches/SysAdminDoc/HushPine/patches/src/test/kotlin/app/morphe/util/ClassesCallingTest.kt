@@ -9,7 +9,8 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinedrama.interaction.haptics.LONG_CLICKS
 import app.morphe.patches.pinedrama.interaction.haptics.VIBRATIONS
 import app.morphe.patches.pinedrama.interaction.haptics.VIEW_HAPTICS
@@ -42,7 +43,7 @@ class ClassesCallingTest {
             val problems = mutableListOf<String>()
             var checked = 0
             var namedChecked = 0
-            val probe = bytecodePatch(name = "classesCalling probe") {
+            val probe = patch(name = "classesCalling probe") {
                 execute {
                     val callers = HashMap<String, MutableSet<String>>()
                     val interfaces = HashSet<String>()

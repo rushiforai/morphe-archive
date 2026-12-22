@@ -53,7 +53,7 @@ private fun hotkeyRefreshSite(controllerField: String, moduleContextGetter: Stri
     ctx = "v1",
     guard = "v0",
     arg = "v2",
-    ordinal = "v4",
+    ordinal = "v1",
     tailLoad = "iget-object v1, p0, $controllerField",
     receiver = "v1",
 )
@@ -168,9 +168,6 @@ internal fun BytecodePatchContext.emitHotkeyRefresh(builder: AccessPointBuilder)
     }
     val registerCount = start.getToolbarStartInputRegisterCount()
     val argumentCount = if (registerCount == 8) 5 else 6 // 18.8.3 has 5 params, 18.8.1 has 6 params
-    // 18.8.3 only has 2 local registers in this method, so the hotkey spill (which needs
-    // 5 registers) cannot be done safely; skip to avoid a VerifyError on the IME module.
-    if (registerCount == 8) return
     start.assertRegisterCount(registerCount, startDescriptor)
 
     // Safe scratch registers: first N registers that aren't parameters

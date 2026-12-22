@@ -23,6 +23,23 @@ import kotlin.test.assertTrue
  */
 class LinimalBootstrapPatchTest {
     @Test
+    fun `Application の生成時にクラス名が p2 から渡されることを確認する`() {
+        val factory = ImmutableMethodReference(
+            "Landroid/app/AppComponentFactory;", "instantiateApplication",
+            listOf("Ljava/lang/ClassLoader;", "Ljava/lang/String;"), "Landroid/app/Application;",
+        )
+        val call = ImmutableInstruction35c(Opcode.INVOKE_SUPER, 3, 0, 1, 2, 0, 0, factory)
+        val withLocal = ImmutableInstruction35c(Opcode.INVOKE_SUPER, 3, 1, 2, 3, 0, 0, factory)
+        val swapped = ImmutableInstruction35c(Opcode.INVOKE_SUPER, 3, 0, 2, 1, 0, 0, factory)
+        assertTrue(isDirectApplicationFactoryCall(3, call))
+        assertTrue(isDirectApplicationFactoryCall(4, withLocal))
+        assertFalse(isDirectApplicationFactoryCall(4, call))
+        assertFalse(isDirectApplicationFactoryCall(3, null))
+        assertFalse(isDirectApplicationFactoryCall(3, ImmutableInstruction10x(Opcode.NOP)))
+        assertFalse(isDirectApplicationFactoryCall(3, swapped))
+    }
+
+    @Test
     fun `the graph init site is the injection point`() {
         val instructions = initialize()
 

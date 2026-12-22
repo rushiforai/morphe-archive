@@ -65,6 +65,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -430,8 +431,22 @@ public final class LocketBookmarksStore {
      * when available (with caption-pill rendering for photos) or HTTPS fallback.
      */
     public static void saveBookmarkToGallery(Context context, BookmarkEntry entry, SaveCallback callback) {
+        saveBookmarkToGalleryImpl(context, entry, callback, false);
+    }
+
+    /**
+     * Localized counterpart of {@link #saveBookmarkToGallery(Context, BookmarkEntry, SaveCallback)}.
+     * Callback messages are resolved through {@link LocketStrings} for the active display language.
+     */
+    public static void saveBookmarkToGalleryLocalized(Context context, BookmarkEntry entry, SaveCallback callback) {
+        saveBookmarkToGalleryImpl(context, entry, callback, true);
+    }
+
+    private static void saveBookmarkToGalleryImpl(Context context, BookmarkEntry entry, SaveCallback callback,
+            boolean localized) {
         if (context == null || entry == null) {
-            deliverSaveCallback(callback, false, "Nothing to save");
+            deliverSaveCallback(callback, false,
+                    localized ? LocketStrings.t("locket.nothing_to_save") : "Nothing to save");
             return;
         }
         if (Build.VERSION.SDK_INT < 29) {
@@ -446,7 +461,10 @@ public final class LocketBookmarksStore {
                     } catch (RuntimeException ignored) {
                     }
                 }
-                deliverSaveCallback(callback, false, "Grant storage permission and try again");
+                deliverSaveCallback(callback, false,
+                        localized
+                                ? LocketStrings.t("locket.grant_storage_permission_and_try_again")
+                                : "Grant storage permission and try again");
                 return;
             }
         }
@@ -491,17 +509,27 @@ public final class LocketBookmarksStore {
                 } else {
                     String remoteUrl = isVideo ? entry.videoUrl : entry.thumbnailUrl;
                     if (!LocketVipStore.isAllowedMediaUrl(remoteUrl)) {
-                        deliverSaveCallback(callback, false, "Media not available offline");
+                        deliverSaveCallback(callback, false,
+                                localized
+                                        ? LocketStrings.t("locket.media_not_available_offline")
+                                        : "Media not available offline");
                         return;
                     }
                     saved = downloadHttpsToGallery(appCtx, remoteUrl, entry.canonicalUid, isVideo,
                             tsMs, isVideo ? "" : entry.caption);
                 }
-                deliverSaveCallback(callback,
-                        saved, saved ? "Saved to " + BOOKMARKS_GALLERY_DIR : "Failed to save bookmark");
+                deliverSaveCallback(callback, saved,
+                        saved
+                                ? (localized
+                                        ? LocketStrings.t("locket.saved_to_s", BOOKMARKS_GALLERY_DIR)
+                                        : "Saved to " + BOOKMARKS_GALLERY_DIR)
+                                : (localized
+                                        ? LocketStrings.t("locket.failed_to_save_bookmark")
+                                        : "Failed to save bookmark"));
             } catch (IOException | RuntimeException ex) {
                 LocketLogger.w(TAG, "Bookmark export failed", ex);
-                deliverSaveCallback(callback, false, "Save failed");
+                deliverSaveCallback(callback, false,
+                        localized ? LocketStrings.t("locket.save_failed") : "Save failed");
             }
         });
     }

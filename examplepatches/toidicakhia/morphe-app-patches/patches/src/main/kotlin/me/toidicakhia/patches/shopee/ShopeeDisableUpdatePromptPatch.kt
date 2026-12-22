@@ -1,13 +1,14 @@
 package me.toidicakhia.patches.shopee
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.SHOPEE_COMPATIBILITY
 
 @Suppress("unused")
-val shopeeDisableUpdatePromptPatch = bytecodePatch(
+val shopeeDisableUpdatePromptPatch = patch(
     name = "Disable app update prompt",
     description = "Stops the in-app update resolver and the legacy update gate from reporting a newer version, so forced and flexible update prompts never appear.",
     default = true,

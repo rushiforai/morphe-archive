@@ -1,5 +1,8 @@
 /*
  * Copyright (C) 2026 k4z3x0r (https://github.com/k4z3x0r/kazexor-patches)
+ * Portions derived from https://github.com/Nezumi-2711/morphe-patches (RecalledMessages.java, GPL-3.0)
+ * Modified by https://github.com/k4z3x0r/kazexor-patches
+ * Attribution updated 2026-12-20.
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // extensions/zalo/src/main/java/app/zaxor/extension/zalo/chat/ZaloRecalledMessageKeeper.java

@@ -22,6 +22,7 @@ public final class FamilyNames {
     public static final String HIDE_ADS = "Hide ads";
     public static final String HIDE_SUGGESTED_USERS = "Hide suggested users";
     public static final String HIDE_INTEREST_PROMPTS = "Hide interest prompts";
+    public static final String HIDE_LIVE_CHATS = "Hide live chats";
     public static final String RETURN_REFRESH = "Block background-return feed refresh";
     public static final String VIDEO_AUTOPLAY = "Disable video autoplay";
     public static final String VIDEO_LOOPING = "Disable video looping";
@@ -29,6 +30,7 @@ public final class FamilyNames {
     public static final String SWIPE_TO_SEARCH = "Disable swipe to Search";
     public static final String SANITIZE_SHARING_LINKS = "Sanitize sharing links";
     public static final String EXTERNAL_BROWSER = "Open links in browser";
+    public static final String SKIP_BATCH_ALARM = "Skip analytics batch alarm";
     public static final String DISABLE_ANALYTICS = "Disable analytics";
     public static final String SCREENSHOT_DETECTION = "Disable screenshot detection";
     public static final String STRIP_PHOTO_METADATA = "Strip photo location and camera data";

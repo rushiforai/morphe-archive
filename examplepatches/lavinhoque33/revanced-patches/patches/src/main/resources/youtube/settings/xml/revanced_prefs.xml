@@ -851,6 +851,14 @@
             android:title="@string/morphe_restore_old_playlist_button_title"
             android:summary="@string/morphe_restore_old_playlist_button_summary" />SETTINGS: PLAYLIST_RESTORE_OLD_BUTTON -->
 
+        <!-- SETTINGS: PLAYLIST_SEARCH
+        <SwitchPreference android:key="morphe_playlist_search"
+            android:title="@string/morphe_playlist_search_title"
+            android:summary="@string/morphe_playlist_search_summary" />
+        <SwitchPreference android:key="morphe_save_to_playlist_search"
+            android:title="@string/morphe_save_to_playlist_search_title"
+            android:summary="@string/morphe_save_to_playlist_search_summary" />SETTINGS: PLAYLIST_SEARCH -->
+
     <!-- PREFERENCE_SCREEN: FEED
     </PreferenceScreen>PREFERENCE_SCREEN: FEED -->
 
@@ -1070,6 +1078,16 @@
             <app.morphe.extension.shared.settings.preference.SeekBarPreference android:key="morphe_caption_timing_offset" android:title="@string/morphe_caption_timing_offset_title" android:summary="@string/morphe_caption_timing_offset_summary" />
             <SwitchPreference android:key="morphe_caption_timing_apply_all" android:title="@string/morphe_caption_timing_apply_all_title" android:summary="@string/morphe_caption_timing_apply_all_summary" />
         </PreferenceScreen>SETTINGS: BILINGUAL_CAPTIONS -->
+
+        <!-- SETTINGS: TRANSCRIPT_TOOLS
+        <PreferenceScreen android:key="morphe_transcript_screen" android:title="@string/morphe_transcript_screen_title" android:summary="@string/morphe_transcript_screen_summary">
+            <SwitchPreference android:key="morphe_transcript_search" android:title="@string/morphe_transcript_search_title" android:summary="@string/morphe_transcript_search_summary" />
+            <SwitchPreference android:key="morphe_transcript_search_flyout" android:title="@string/morphe_transcript_search_flyout_title" android:summary="@string/morphe_transcript_search_flyout_summary" />
+            <SwitchPreference android:key="morphe_transcript_copy" android:title="@string/morphe_transcript_copy_setting_title" android:summary="@string/morphe_transcript_copy_setting_summary" />
+            <SwitchPreference android:key="morphe_transcript_copy_timestamps" android:title="@string/morphe_transcript_copy_timestamps_title" android:summary="@string/morphe_transcript_copy_timestamps_summary" />
+            <SwitchPreference android:key="morphe_transcript_copy_chapters" android:title="@string/morphe_transcript_copy_chapters_title" android:summary="@string/morphe_transcript_copy_chapters_summary" />
+            <SwitchPreference android:key="morphe_transcript_copy_shorts_flyout" android:title="@string/morphe_transcript_copy_shorts_flyout_title" android:summary="@string/morphe_transcript_copy_shorts_flyout_summary" />
+        </PreferenceScreen>SETTINGS: TRANSCRIPT_TOOLS -->
 
         <!-- SETTINGS: HOLD_GESTURE
         <PreferenceScreen android:key="morphe_hold_gesture_screen" android:title="@string/morphe_hold_gesture_screen_title" android:summary="@string/morphe_hold_gesture_screen_summary">

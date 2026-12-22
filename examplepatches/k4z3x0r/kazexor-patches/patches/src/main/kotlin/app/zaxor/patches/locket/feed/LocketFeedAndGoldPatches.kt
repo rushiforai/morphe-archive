@@ -3,12 +3,13 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // patches/src/main/kotlin/app/zaxor/patches/locket/feed/LocketFeedAndGoldPatches.kt
-// Kotlin / Morphe Patcher 2.7 / Independent Feed, Captions & Gold patches (9 patches) for Locket 2.6.0
+// Kotlin / Morphe Patcher 2.7 / Feed, Captions & Gold patches (9 patches) for Locket 2.6.0
 
 package app.zaxor.patches.locket.feed
 
 import app.morphe.patcher.patch.bytecodePatch
 import app.zaxor.patches.locket.settings.locketAuroraHubPatch
+import app.zaxor.patches.locket.settings.locketConfigReaderPatch
 import app.zaxor.patches.locket.shared.LocketConstants.CATEGORY_FEED_GOLD
 import app.zaxor.patches.locket.shared.LocketConstants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.LocketFeatureId
@@ -32,7 +33,7 @@ val locketLocalGoldSuitePatch = bytecodePatch(
 @Suppress("unused")
 val locketAdFreeNimbusShieldPatch = bytecodePatch(
     name = "Locket Ad-Free History & Nimbus Shield",
-    description = "Blocks Nimbus ad SDK initialization in Locket 2.6.0 so history and friend feeds remain ad-free.",
+    description = "Blocks Nimbus ad SDK initialization in Locket so history and friend feeds remain ad-free.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
@@ -46,13 +47,13 @@ val locketAdFreeNimbusShieldPatch = bytecodePatch(
 
 @Suppress("unused")
 val locketEndlessCaptionsPatch = bytecodePatch(
-    name = "Locket Endless Captions & 24/7 Overlays",
-    description = "Removes local caption length ceilings and keeps weather, location, music, and mood overlays available anytime.",
+    name = "Locket Music Captions",
+    description = "Show the music option in the native caption editor.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_GOLD)
-    dependsOn(locketAuroraHubPatch)
+    dependsOn(locketConfigReaderPatch)
     execute {
         markLocketFeatureApplied(LocketFeatureId.CAPTIONS_OVERLAYS)
     }
@@ -89,12 +90,12 @@ val locketExactTimestampsCopyPatch = bytecodePatch(
 @Suppress("unused")
 val locketCustomQuickReactionsPatch = bytecodePatch(
     name = "Locket Custom Quick Emoji Reactions",
-    description = "Customizes the quick-reaction emoji bar and preserves animated reaction bursts in history.",
+    description = "Edit the default emoji list in the reaction menu. Reopen Locket to reload.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_GOLD)
-    dependsOn(locketAuroraHubPatch)
+    dependsOn(locketConfigReaderPatch)
     execute {
         markLocketFeatureApplied(LocketFeatureId.QUICK_REACTIONS)
     }
@@ -102,13 +103,13 @@ val locketCustomQuickReactionsPatch = bytecodePatch(
 
 @Suppress("unused")
 val locketWatermarkFreeDownloaderPatch = bytecodePatch(
-    name = "Locket Watermark-Free Clean Downloader",
-    description = "Saves full-resolution moments, avatars, and VIP friend posts cleanly without watermarks.",
+    name = "Locket Account Export & ZIP Media Saver",
+    description = "Request an account export in Locket settings and save supported media from a ZIP you select. Archive contents depend on Locket.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_GOLD)
-    dependsOn(locketAuroraHubPatch)
+    dependsOn(locketConfigReaderPatch)
     execute {
         markLocketFeatureApplied(LocketFeatureId.CLEAN_SAVE)
     }
@@ -130,13 +131,13 @@ val locketMomentRecallVaultPatch = bytecodePatch(
 
 @Suppress("unused")
 val locketCatchUpRewindPatch = bytecodePatch(
-    name = "Locket Catch-Up Deck & Annual Rewind",
-    description = "Unlocks Catch-Up recap decks, On This Day offline memories, and monthly/annual rewind summaries.",
+    name = "Locket History Catch Up",
+    description = "Use the native Catch Up viewer when available.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_FEED_GOLD)
-    dependsOn(locketAuroraHubPatch)
+    dependsOn(locketConfigReaderPatch)
     execute {
         markLocketFeatureApplied(LocketFeatureId.CATCHUP_REWIND)
     }

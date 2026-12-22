@@ -1,7 +1,8 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/curriculum/RememberLessonPositionPatch.kt
 package me.toidicakhia.patches.w3schools.curriculum
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_LEARNING
@@ -54,7 +55,7 @@ internal fun rememberLessonPositionRules(): List<ChunkRule> {
 }
 
 @Suppress("unused")
-val rememberLessonPositionPatch = rawResourcePatch(
+val rememberLessonPositionPatch = patch(
     name = PATCH_NAME,
     description = "Unlocks W3Schools' built-in last-visited lesson memory for free accounts so Lynx snaps back to where you left off on the map instead of resetting to Lesson 1. Can be toggled on/off in Settings -> W3Schools patches.",
     default = true,

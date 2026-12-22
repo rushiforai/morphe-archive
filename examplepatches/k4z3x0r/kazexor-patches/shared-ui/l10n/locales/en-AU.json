@@ -116,7 +116,7 @@
   "about_installed": "Installed",
   "about_changelog_heading": "Integrated Changelog",
   "about_oss_heading": "Open-Source Attribution",
-  "about_oss_body": "Built on Morphe Patcher (GPL-3.0). Aurora X0R Design System is an original 100% Non-Root UI engine. Repository: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · GitHub Project & Releases: %1$s",
   "lang_title": "Language & Region",
   "lang_subtitle": "%1$d verified languages • RTL supported",
   "lang_search_hint": "Search language, script, or code...",

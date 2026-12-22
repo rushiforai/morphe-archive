@@ -11,7 +11,8 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.actions.PIN_SHEET_LOCATION
 import app.morphe.patches.pinterest.misc.extension.PatchLogCapture
@@ -100,10 +101,10 @@ class UiFixtureTest {
             assertFlag(rejectedComments, "hideComments", false)
             assertFlag(rejectedComments, "comments", false)
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
-            val inbox = context.inboxUpdates()
-            val saveSheet = PatchContexts.of(ExtensionDex.classes() + classes).boardPickerViewCreated("test")
+            val inbox = context.asCurrent { inboxUpdates() }
+            val saveSheet = PatchContexts.of(ExtensionDex.classes() + classes).asCurrent { boardPickerViewCreated("test") }
             val unpatched = PatchContexts.of(ExtensionDex.classes() + classes)
-            val sheetSetup = unpatched.gestaltSheetSetup()
+            val sheetSetup = unpatched.asCurrent { gestaltSheetSetup() }
             val warnings = PatchLogCapture.warnings { patches.forEach { it.execute(context) } }
             assertEquals("${build.name} warnings", emptyList<String>(), warnings)
             for ((family, capability) in flags) {
@@ -122,7 +123,7 @@ class UiFixtureTest {
             // #48: the list Save to sheet and the sheet for picking a board's section hand their whole
             // view over as their onCreateView answers it, before each return, every branch onto a
             // return landing on the hand-over.
-            for (listSheet in listOf(unpatched.legacyBoardSheetView("test"), unpatched.sectionPickerView("test"))) {
+            for (listSheet in listOf(unpatched.asCurrent { legacyBoardSheetView("test") }, unpatched.asCurrent { sectionPickerView("test") })) {
                 val what = "${build.name}: ${listSheet.definingClass}"
                 val body = context.mutable(listSheet).implementation!!.instructions.toList()
                 val returns = body.indices.filter { body[it].opcode == Opcode.RETURN_OBJECT }
@@ -156,12 +157,12 @@ class UiFixtureTest {
             // The lego menus and the board and profile views are handed over from their constructors,
             // right after the one of the class each is built on, which for the menus is its
             // grandparent's. A constructor that hands over to its own class's gets nothing.
-            val built = listOf(unpatched.legoMenu() to MENU_HOOK, listOf(BOARD_TOOL_BAR) to BOARD_TOOL_BAR_HOOK,
+            val built = listOf(unpatched.asCurrent { legoMenu() } to MENU_HOOK, listOf(BOARD_TOOL_BAR) to BOARD_TOOL_BAR_HOOK,
                 listOf(PROFILE_PILL, PROFILE_FILTER_BAR) to PROFILE_FILTERS_HOOK, listOf(BOARD_HEADER_IMAGE) to BOARD_HEADER_HOOK)
             for ((types, hook) in built) for (type in types) {
                 var handed = 0
                 for (constructor in unpatched.classDefBy(type).methods.filter { it.name == "<init>" && it.implementation != null }) {
-                    val call = unpatched.builtOnCall(constructor)
+                    val call = unpatched.asCurrent { builtOnCall(constructor) }
                     val patched = context.mutable(constructor)
                     val body = patched.instructions()
                     val sites = body.indices.filter { (body[it] as? ReferenceInstruction)?.reference?.toString() == hook }
@@ -1303,7 +1304,7 @@ class UiFixtureTest {
         }
     }
 
-    private fun assertFlag(context: BytecodePatchContext, name: String, enabled: Boolean) {
+    private fun assertFlag(context: TestPatchContext, name: String, enabled: Boolean) {
         val first = context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.instructions().first()
         assertEquals(name, Opcode.CONST_4, first.opcode)
         assertEquals(name, if (enabled) 1 else 0, (first as NarrowLiteralInstruction).narrowLiteral)

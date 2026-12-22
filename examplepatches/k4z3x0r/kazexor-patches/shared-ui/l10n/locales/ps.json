@@ -116,7 +116,7 @@
   "about_installed": "نصب شوی",
   "about_changelog_heading": "یوځای شوی د بدلونونو لړلیک",
   "about_oss_heading": "د خلاصې سرچینې منسوبیت",
-  "about_oss_body": "پر Morphe Patcher (GPL-3.0) جوړ شوی. Aurora X0R Design System یو اصلي 100% بې روټه د کارن-مخ انجن دی. زیرمتون: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · د GitHub پروژه او خپرونې: %1$s",
   "lang_title": "ژبه او سیمه",
   "lang_subtitle": "%1$d تایید شوې ژبې • د RTL ملاتړ لري",
   "lang_search_hint": "ژبه، لیکدود یا کوډ ولټوئ...",

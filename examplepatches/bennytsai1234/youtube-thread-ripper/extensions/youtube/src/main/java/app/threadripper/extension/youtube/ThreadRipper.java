@@ -5,6 +5,7 @@ import android.net.Uri;
 import org.chromium.net.CronetEngine;
 
 import java.io.IOException;
+import java.io.InterruptedIOException;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -19,8 +20,12 @@ import java.util.WeakHashMap;
 public final class ThreadRipper {
     public static final int NOT_HANDLED = -2;
 
-    /** Sessions keyed by the app's data source instance. */
-    private static final Map<Object, Session> sessions = new WeakHashMap<>();
+    /** Identity of one open, including the time before its Session is ready. Guarded by sessions. */
+    private static final class Opening {
+        Session session;
+    }
+
+    private static final Map<Object, Opening> sessions = new WeakHashMap<>();
 
     private ThreadRipper() {
     }
@@ -31,57 +36,69 @@ public final class ThreadRipper {
      * @return the number of bytes that will be read, or {@link #NOT_HANDLED}.
      */
     public static long open(Object dataSource, Object dataSpec) throws IOException {
-        close(dataSource);
+        // Claim this source before parsing: a close or another open can arrive at any point.
+        Opening opening = new Opening();
+        Opening previous;
+        synchronized (sessions) {
+            previous = sessions.put(dataSource, opening);
+        }
+        if (previous != null && previous.session != null) previous.session.close();
+
+        boolean handled = false;
+        try {
+            long result = open(dataSource, dataSpec, opening);
+            synchronized (sessions) {
+                // A cancelled open must never start a native download of the abandoned range.
+                if (sessions.get(dataSource) != opening) throw new InterruptedIOException();
+                handled = result != NOT_HANDLED;
+            }
+            return result;
+        } finally {
+            if (!handled) {
+                synchronized (sessions) {
+                    sessions.remove(dataSource, opening);
+                }
+                if (opening.session != null) opening.session.close();
+            }
+        }
+    }
+
+    private static long open(Object dataSource, Object dataSpec, Opening opening) throws IOException {
         Config config;
         MediaRequest request;
+        Session session = null;
         try {
             config = Config.get();
             request = config.enabled || config.log ? MediaRequest.parse(dataSpec) : null;
-        } catch (Exception ex) {
-            Log.e("open failure, using the app's loader", ex);
-            return NOT_HANDLED;
-        }
-        long result = open(dataSource, dataSpec, request, config);
-        if (config.log) Timing.open(dataSource, request, result != NOT_HANDLED);
-        return result;
-    }
-
-    private static long open(Object dataSource, Object dataSpec, MediaRequest request, Config config) throws IOException {
-        try {
-            if (!config.enabled) return NOT_HANDLED;
-
-            if (request == null) {
-                Log.d("Unreadable " + dataSpec);
-                return NOT_HANDLED;
-            }
-            if (!eligible(request, config)) {
-                Log.d("Native " + request.method + " " + request.uri.getHost() + request.uri.getPath()
+            if (config.enabled && request != null && eligible(request, config)) {
+                CronetEngine engine = MediaRequest.findEngine(dataSource);
+                if (engine != null) {
+                    session = new Session(engine, request.uri.toString(), request.headers,
+                            request.position, request.length, config);
+                } else {
+                    Log.d("No CronetEngine in " + dataSource.getClass().getName());
+                }
+            } else if (config.log && request != null) {
+                Log.i("Native " + request.method + " " + request.uri.getHost()
                         + " itag=" + request.uri.getQueryParameter("itag") + " c=" + request.uri.getQueryParameter("c")
                         + " " + request.position + "+" + request.length);
-                return NOT_HANDLED;
             }
-
-            CronetEngine engine = MediaRequest.findEngine(dataSource);
-            if (engine == null) {
-                Log.d("No CronetEngine in " + dataSource.getClass().getName());
-                return NOT_HANDLED;
+            if (session != null) {
+                synchronized (sessions) {
+                    if (sessions.get(dataSource) != opening) throw new InterruptedIOException();
+                    opening.session = session;
+                }
+                if (!session.open()) session = null;
             }
-
-            Session session = new Session(engine, request.uri.toString(), request.headers,
-                    request.position, request.length, config);
-            if (!session.open()) return NOT_HANDLED;
-            synchronized (sessions) {
-                sessions.put(dataSource, session);
-            }
-            Log.d("Open itag " + request.uri.getQueryParameter("itag") + " " + request.method + " "
-                    + request.position + "+" + request.length);
-            return request.length;
-        } catch (IOException ex) {
-            throw ex;
-        } catch (Exception ex) {
-            Log.e("open failure, using the app's loader", ex);
+        } catch (RuntimeException ex) {
+            Log.i("Open failure, using the app's loader: " + ex.getClass().getSimpleName());
             return NOT_HANDLED;
         }
+        if (config.log) Timing.open(dataSource, request, session != null);
+        if (session == null) return NOT_HANDLED;
+        Log.d("Open itag " + request.uri.getQueryParameter("itag") + " " + request.method + " "
+                + request.position + "+" + request.length);
+        return request.length;
     }
 
     /**
@@ -93,7 +110,8 @@ public final class ThreadRipper {
         Timing.read(dataSource);
         Session session;
         synchronized (sessions) {
-            session = sessions.get(dataSource);
+            Opening opening = sessions.get(dataSource);
+            session = opening == null ? null : opening.session;
         }
         return session == null ? NOT_HANDLED : session.read(buffer, offset, length);
     }
@@ -102,7 +120,8 @@ public final class ThreadRipper {
     public static void close(Object dataSource) {
         Session session;
         synchronized (sessions) {
-            session = sessions.remove(dataSource);
+            Opening opening = sessions.remove(dataSource);
+            session = opening == null ? null : opening.session;
         }
         if (session != null) session.close();
     }

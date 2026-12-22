@@ -453,3 +453,6 @@ Swiping from your feed into Search	Свайп из ленты в поиск
 # context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
 Copy text, post times and post buttons	Копирование текста, время и кнопки публикаций
 Copy text and the buttons on posts	Копирование текста и кнопки публикаций
+Hide live chats	Скрыть прямые чаты
+Live Chats cards come out of your feed before Threads shows them, leaving ordinary posts untouched.	Карточки прямых чатов удаляются из ленты до показа в Threads, обычные публикации остаются на месте.
+Live Chats cards in your feed	Карточки прямых чатов в ленте

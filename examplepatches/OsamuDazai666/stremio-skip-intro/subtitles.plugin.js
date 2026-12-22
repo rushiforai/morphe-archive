@@ -1,7 +1,7 @@
 /**
  * @name Subtitles
  * @description Adds an "Add subtitles" button to Stremio's player: open a subtitle file from your PC, or search OpenSubtitles. Fixes the timing by listening to the video's audio.
- * @version 0.2.0
+ * @version 0.3.0
  * @author stremio-skip-intro
  * @updateUrl https://raw.githubusercontent.com/OsamuDazai666/stremio-skip-intro/main/subtitles.plugin.js
  */
@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '0.2.0';
+  const VERSION = '0.3.0';
   const OPENSUBTITLES = 'https://opensubtitles-v3.strem.io/subtitles';
   const KITSU_META = 'https://anime-kitsu.strem.fun/meta/series';
   const FILE_PATTERN = /\.(srt|vtt|ass|ssa)$/i;
@@ -135,6 +135,17 @@
         return { sub, name, good, forced, sdh, score, i };
       })
       .sort((a, b) => b.score - a.score || a.i - b.i);
+  }
+
+  /** [{ code, subs }]: the chosen language first, the rest by name. */
+  function groupByLanguage(subs, chosen, nameOf) {
+    const groups = new Map();
+    for (const s of subs) {
+      if (!groups.has(s.lang)) groups.set(s.lang, []);
+      groups.get(s.lang).push(s);
+    }
+    return [...groups].map(([code, list]) => ({ code, subs: list }))
+      .sort((a, b) => (b.code === chosen) - (a.code === chosen) || nameOf(a.code).localeCompare(nameOf(b.code)));
   }
 
   /** OpenSubtitles only knows IMDb ids. Returns "tt...", "tt...:season:episode" or null. */
@@ -318,7 +329,7 @@
   }
 
   if (typeof document === 'undefined') { // node tests
-    module.exports = { decodeText, prepareSubtitle, rankSubtitles, toImdbId, speechLevels, matchTiming, fitTiming, retime, parseCues };
+    module.exports = { decodeText, prepareSubtitle, rankSubtitles, groupByLanguage, toImdbId, speechLevels, matchTiming, fitTiming, retime, parseCues };
     return;
   }
 
@@ -606,26 +617,28 @@
   // ---------------------------------------------------------------------------
 
   const CSS = `
-    #ssub-panel { position: absolute; right: 2rem; bottom: 8.5rem; z-index: 20; width: 420px; max-width: calc(100% - 2rem); max-height: calc(100% - 14rem);
+    #ssub-panel { position: absolute; right: 2rem; bottom: 8.5rem; z-index: 20; width: 600px; max-width: calc(100% - 2rem); max-height: calc(100% - 14rem);
       display: flex; flex-direction: column; gap: 14px; padding: 18px; box-sizing: border-box; border-radius: 12px; color: #fff; cursor: default;
       background: var(--modal-background-color, #0f0d20); box-shadow: 0 8px 32px rgba(0,0,0,.5); font-size: 14px; line-height: 1.4; }
     #ssub-panel * { box-sizing: border-box; font-family: inherit; }
     #ssub-panel > * { flex: none; overflow: visible; }
     #ssub-panel h2 { margin: 0; font-size: 16px; font-weight: 600; }
-    #ssub-panel button, #ssub-panel select { font-size: 14px; color: #fff; border: 0; border-radius: 8px; background-color: rgba(255,255,255,.1); cursor: pointer; }
-    #ssub-panel button:hover, #ssub-panel select:hover { background-color: rgba(255,255,255,.18); }
-    #ssub-panel :focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
-    #ssub-panel select { padding: 7px 30px 7px 10px; max-width: 220px; appearance: none; background-repeat: no-repeat; background-position: right 10px center;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='white' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E"); }
-    #ssub-panel option { color: #fff; background: #1b1830; }
+    #ssub-panel button { font-size: 14px; color: #fff; border: 0; border-radius: 8px; background-color: rgba(255,255,255,.1); cursor: pointer; }
+    #ssub-panel button:hover { background-color: rgba(255,255,255,.18); }
+    #ssub-panel :focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+    #ssub-panel [hidden] { display: none !important; }
     #ssub-panel .ssub-file { padding: 11px; font-weight: 600; background: var(--primary-accent-color, #7b5bf5); }
     #ssub-panel .ssub-file:hover { background: var(--primary-accent-color, #7b5bf5); filter: brightness(1.12); }
     #ssub-panel .ssub-hint { margin-top: -8px; font-size: 12px; opacity: .65; }
-    #ssub-panel .ssub-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    #ssub-panel .ssub-list { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
-    #ssub-panel .ssub-list button { flex: none; text-align: left; padding: 9px 11px; background: transparent; overflow-wrap: anywhere; }
-    #ssub-panel .ssub-list button:hover { background: rgba(255,255,255,.1); }
-    #ssub-panel .ssub-list button[aria-pressed=true] { background: rgba(255,255,255,.16); }
+    #ssub-panel .ssub-columns { flex: 0 1 auto; min-height: 0; display: flex; gap: 12px; overflow: hidden; }
+    #ssub-panel .ssub-languages, #ssub-panel .ssub-list { overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+    #ssub-panel .ssub-languages { flex: 0 0 170px; }
+    #ssub-panel .ssub-list { flex: 1 1 0; min-width: 0; padding-left: 12px; border-left: 1px solid rgba(255,255,255,.12); }
+    #ssub-panel .ssub-columns button { flex: none; text-align: left; padding: 9px 11px; background: transparent; overflow-wrap: anywhere; }
+    #ssub-panel .ssub-columns button:hover { background: rgba(255,255,255,.1); }
+    #ssub-panel .ssub-columns button[aria-pressed=true] { background: rgba(255,255,255,.16); }
+    #ssub-panel .ssub-languages button { display: flex; justify-content: space-between; gap: 8px; overflow-wrap: normal; }
+    #ssub-panel .ssub-count { flex: none; opacity: .6; }
     #ssub-panel .ssub-tags { display: block; font-size: 12px; opacity: .7; }
     #ssub-panel .ssub-auto { display: flex; align-items: center; gap: 8px; cursor: pointer; }
     #ssub-panel .ssub-auto input { margin: 0; width: 16px; height: 16px; cursor: pointer; appearance: auto; accent-color: var(--primary-accent-color, #7b5bf5); }
@@ -698,15 +711,11 @@
       const fileButton = h('button', { type: 'button', className: 'ssub-file', textContent: 'Open file from PC…' });
       fileButton.addEventListener('click', () => this.input.click());
 
-      this.select = h('select', {});
-      this.select.setAttribute('aria-label', 'Subtitle language');
-      this.select.addEventListener('change', () => {
-        this.lang = this.select.value;
-        localStorage.setItem('stremiosubs.lang', this.lang);
-        this.say('');
-        this.renderList();
-      });
+      this.languages = h('div', { className: 'ssub-languages' });
+      this.languages.setAttribute('role', 'group');
+      this.languages.setAttribute('aria-label', 'Languages');
       this.list = h('div', { className: 'ssub-list' });
+      this.columns = h('div', { className: 'ssub-columns', hidden: true }, this.languages, this.list);
       this.auto = h('input', { type: 'checkbox', checked: localStorage.getItem('stremiosubs.autosync') !== 'off' });
       this.auto.addEventListener('change', () => {
         localStorage.setItem('stremiosubs.autosync', this.auto.checked ? 'on' : 'off');
@@ -719,8 +728,8 @@
         h('h2', { textContent: 'Add subtitles' }),
         fileButton,
         h('div', { className: 'ssub-hint', textContent: '.srt, .vtt, .ass or .ssa. You can also drop a file on the player.' }),
-        h('div', { className: 'ssub-row' }, h('h2', { textContent: 'Search online' }), this.select),
-        this.list, h('label', { className: 'ssub-auto' }, this.auto, 'Match timing to the audio'), this.status, this.input);
+        h('h2', { textContent: 'Search online' }),
+        this.columns, h('label', { className: 'ssub-auto' }, this.auto, 'Match timing to the audio'), this.status, this.input);
       this.el.setAttribute('role', 'dialog');
       this.el.setAttribute('aria-label', 'Add subtitles');
       // Clicks and scrolling here must not pause, seek or change the volume.
@@ -746,13 +755,13 @@
     async search() {
       const req = ++this.request;
       const stale = () => req !== this.request;
-      this.select.hidden = true;
       this.say('Searching…');
       try {
         const preferred = await preferredLanguage();
         const video = await currentVideo();
         if (stale()) return;
         if (!this.lang) this.lang = preferred;
+        this.first = this.lang; // stays on top while the panel is open, so the list doesn't jump on a click
         this.video = video;
         const id = video && await toImdbId(video.id, fetchJson);
         if (stale()) return;
@@ -763,7 +772,6 @@
         this.subs = (subtitles || []).filter((s) => s && s.lang && /^https:\/\//.test(s.url));
         if (!this.subs.length) return this.say('No subtitles found online for this video.');
         this.say('');
-        this.renderLanguages();
         this.renderList();
       } catch (e) {
         warn('search failed', e);
@@ -771,22 +779,34 @@
       }
     },
 
-    renderLanguages() {
-      const codes = [...new Set([this.lang, ...this.subs.map((s) => s.lang)])];
-      codes.sort((a, b) => languageName(a).localeCompare(languageName(b)));
-      this.select.textContent = '';
-      for (const c of codes) this.select.add(new Option(languageName(c), c, false, c === this.lang));
-      this.select.hidden = false;
+    renderLanguages(groups) {
+      this.languages.textContent = '';
+      for (const { code, subs } of groups) {
+        const b = h('button', { type: 'button' }, languageName(code), h('span', { className: 'ssub-count', textContent: subs.length }));
+        b.setAttribute('aria-pressed', String(code === this.lang));
+        b.addEventListener('click', () => {
+          this.lang = code;
+          localStorage.setItem('stremiosubs.lang', code);
+          this.say('');
+          this.renderList();
+          this.languages.querySelector('[aria-pressed=true]').focus();
+        });
+        this.languages.appendChild(b);
+      }
     },
 
     renderList() {
       this.list.textContent = '';
+      this.columns.hidden = !this.subs.length;
       if (!this.subs.length) return;
-      const ranked = rankSubtitles(this.subs.filter((s) => s.lang === this.lang), this.video && this.video.name);
-      if (!ranked.length) {
+      const groups = groupByLanguage(this.subs, this.first, languageName);
+      this.renderLanguages(groups);
+      const mine = groups.find((g) => g.code === this.lang);
+      if (!mine) {
         this.say('No ' + languageName(this.lang) + ' subtitles found. Try another language.');
         return;
       }
+      const ranked = rankSubtitles(mine.subs, this.video && this.video.name);
       ranked.forEach((r, i) => {
         const tags = [i === 0 && r.good && 'Best match', r.sdh && 'Includes sound descriptions', r.forced && 'Foreign parts only'].filter(Boolean);
         const row = h('button', { type: 'button' }, r.name.replace(FILE_PATTERN, ''));

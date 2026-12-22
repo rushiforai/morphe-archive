@@ -17,6 +17,8 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -77,8 +79,11 @@ internal fun Method.backgroundImageField(): FieldReference? {
             it.definingClass == IMAGE_VIEW && it.name == "setScaleType"
         } == true
     }.mapNotNull { call ->
-        (call - 1 downTo maxOf(0, call - 4)).map { instructions[it] }
-            .firstOrNull { it.opcode == Opcode.IGET_OBJECT }?.getReference<FieldReference>()
+        // The view's last write before the call: 48.3.2 reads a flag and branches in between.
+        val view = (instructions[call] as? FiveRegisterInstruction)?.registerC ?: return@mapNotNull null
+        (call - 1 downTo 0).map { instructions[it] }.firstOrNull {
+            it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == view
+        }?.takeIf { it.opcode == Opcode.IGET_OBJECT }?.getReference<FieldReference>()
     }.filter { it.definingClass == definingClass && it.type == SMART_IMAGE_VIEW }
         .distinctBy { it.name }
         .singleOrNull()

@@ -2,6 +2,8 @@
 package app.edbfi.extension.syncforreddit;
 
 import android.util.Log;
+import app.edbfi.runtime.net.http.Http;
+import app.edbfi.runtime.reddit.api.RedditApi;
 import com.android.volley.NetworkResponse;
 import com.android.volley.Request;
 import java.io.IOException;
@@ -18,7 +20,8 @@ import org.json.JSONObject;
  * builds the answer.
  */
 public final class MoreComments {
-    private static final String API = "https://oauth.reddit.com";
+    private static final String HOST = "oauth.reddit.com";
+    private static final String API = "https://" + HOST;
     private static final String ENDPOINT = API + "/api/morechildren";
     // As in the app's own comment requests.
     private static final String FLAGS = "always_show_media=1&profile_img=true";
@@ -61,15 +64,14 @@ public final class MoreComments {
         }
     }
 
-    /** One comment page with the app's own token and User-Agent. */
+    /** One comment page with the app's own token and User-Agent, following checked redirects ({@link RedditApi}). */
     private static app.edbfi.behaviour.reddit.api.MoreComments.Page page(String url, Map<String, String> headers)
             throws IOException {
         try {
-            Http.Reply reply = Http.send("GET", url, headers, null, true,
+            Http.Reply reply = RedditApi.get(Http.NETWORK, url, HOST, headers,
                     app.edbfi.behaviour.reddit.api.MoreComments.PAGE_TIMEOUT_MS);
             if (reply.status != 200) Log.w(VolleyHook.TAG, "Reddit returned " + reply.status + " for " + url);
-            return new app.edbfi.behaviour.reddit.api.MoreComments.Page(reply.status,
-                    reply.header("X-Ratelimit-Remaining"), reply.header("X-Ratelimit-Reset"), reply.body);
+            return RedditApi.commentPage(reply);
         } catch (IOException error) {
             Log.w(VolleyHook.TAG, "Comment page failed: " + url, error);
             throw error;

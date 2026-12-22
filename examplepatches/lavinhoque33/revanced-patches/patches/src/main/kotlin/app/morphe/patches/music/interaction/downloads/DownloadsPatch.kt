@@ -90,6 +90,7 @@ private val downloadsResourcePatch = resourcePatch {
         addListPreference(CategoryType.MISC, "morphe_music_download_quality")
         addSwitchPreference(CategoryType.MISC, "morphe_music_downloaded_checkmarks", "true")
         addSwitchPreference(CategoryType.MISC, "morphe_music_start_downloaded_in_audio", "true")
+        addSwitchPreference(CategoryType.MISC, "morphe_music_offline_mixes", "true")
         // The one way into the list that no page of the app has a say in: the offline home, the banner and the
         // Library tab differ by what was cached, this row does not.
         addCustomPreference(
@@ -117,6 +118,7 @@ private val DOWNLOAD_PREFERENCE_KEYS = listOf(
     "revanced_external_downloader_package_name",
     "morphe_music_downloaded_checkmarks",
     "morphe_music_start_downloaded_in_audio",
+    "morphe_music_offline_mixes",
     "morphe_music_open_downloads",
     "morphe_music_export_device_files",
     "morphe_music_stream_downloads",
@@ -318,6 +320,8 @@ val downloadsPatch = bytecodePatch(
             return-void
         """)
         installOfflineReplay()
+        installStatsClientGuard()
+        installMixHistoryIdentity()
         try {
             injectOnCreateMethodCall("$DOWNLOADS_PATH/OfflineReplayHooks;", "warmPlayback")
             injectOnCreateMethodCall(PLAYLIST_SYNC, "install")

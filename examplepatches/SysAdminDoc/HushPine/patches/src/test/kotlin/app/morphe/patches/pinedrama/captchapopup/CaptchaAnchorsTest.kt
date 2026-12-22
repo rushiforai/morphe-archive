@@ -27,7 +27,7 @@ import org.junit.Test
 
 /**
  * Holds every anchor of Hide CAPTCHA popups, Hide the risk control CAPTCHA and the request
- * recorder they share to each declared PineDrama build (48.2.4): one method per fingerprint,
+ * recorder they share to each declared PineDrama build (48.3.3): one method per fingerprint,
  * room for the scratch registers each hook writes, and every member the hooks call or the gate
  * reads by name present on the class the hook will hand it.
  */
@@ -124,7 +124,7 @@ class CaptchaAnchorsTest {
             val callback = callbacks.single()
 
             assertEquals(
-                // A plain class on 48.2.4, so a virtual call.
+                // A plain class on 48.3.3, so a virtual call.
                 "invoke-virtual/range {p3 .. p3}, $callback->$SEC_DISMISS()V",
                 captchaDismissCall(callback, SEC_DISMISS, ::resolve),
             )

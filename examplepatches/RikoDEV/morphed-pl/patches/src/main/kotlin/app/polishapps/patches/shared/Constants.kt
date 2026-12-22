@@ -276,4 +276,18 @@ object Constants {
         appIconColor = 0xFFB800,
         targets = listOf(AppTarget(version = ONET_4_1_0, versionCode = 2473)),
     )
+
+    const val BIEDRONKA_2_27_0 = "2.27.0"
+
+    /**
+     * Moja Biedronka is a native Kotlin / Compose app, distributed as an XAPK bundle (base + arm64 +
+     * density). R8 renames everything but the extension finds its hook points by structure and strings.
+     */
+    val COMPATIBILITY_BIEDRONKA = Compatibility(
+        name = "Moja Biedronka",
+        packageName = "pl.jmpolska.clos0.mojabiedronka",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0xE30613,
+        targets = listOf(AppTarget(version = BIEDRONKA_2_27_0, versionCode = 8411)),
+    )
 }

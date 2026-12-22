@@ -49,10 +49,16 @@ public final class NowPlayingSettings {
         return false;
     }
 
-    /** "Small and large", "Small only" or "Large only". */
+    /** Summary of the enabled card sizes, e.g. "1/3, 2/3, 3/3" or "1/3, 3/3". */
     private static String sizesText(SharedPreferences preferences) {
         boolean[] on = Styles.enabled(preferences);
-        return on[0] && on[1] ? "Small and large" : on[0] ? "Small only" : "Large only";
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < on.length; i++) {
+            if (!on[i]) continue;
+            if (text.length() > 0) text.append(", ");
+            text.append(Styles.label(i));
+        }
+        return text.length() == 0 ? Styles.label(Styles.FULL) : text.toString();
     }
 
     /** The Live cards page. */
@@ -64,8 +70,6 @@ public final class NowPlayingSettings {
         });
     }
 
-    private static final String[] SIZES = {"Small and large", "Small", "Large"};
-
     /**
      * Live cards (owner, 2026-12-18, like BYD Destroyer Assistant's settings): the cards in their order, each opening its
      * own page with its on/off; then the settings of every card.
@@ -76,18 +80,27 @@ public final class NowPlayingSettings {
         List<String> order = LiveApps.order(preferences);
         for (int i = 0; i < order.size(); i++) {
             final String card = order.get(i);
-            rows.add(SettingsPage.Row.move(LiveApps.label(card),
+            rows.add(SettingsPage.Row.open(LiveApps.label(card),
                     preferences.getBoolean(LiveApps.key(card), false) ? "Shown" : "Not shown",
-                    i == 0 ? null : () -> LiveApps.move(preferences, card, -1),
-                    i == order.size() - 1 ? null : () -> LiveApps.move(preferences, card, 1)).opens(() -> openCard(host, card)));
+                    () -> openCard(host, card)));
         }
-        rows.add(SettingsPage.Row.note("Tap a card for its settings. The arrows set the order you swipe through them in."));
+        rows.add(SettingsPage.Row.note("Tap a card for its settings. On the map, long-press the bar between two open cards to swap their positions."));
         rows.add(SettingsPage.Row.header("Every card"));
         boolean[] on = Styles.enabled(preferences);
-        rows.add(SettingsPage.Row.segmented("Size", null, SIZES, on[0] && on[1] ? 0 : on[0] ? 1 : 2,
-                which -> Styles.save(preferences, new boolean[]{which != 2, which != 1})));
+        for (int i = 0; i < Styles.LABELS.length; i++) {
+            final int idx = i;
+            rows.add(SettingsPage.Row.toggle("Size " + Styles.label(idx),
+                    Styles.description(idx), on[idx], value -> {
+                        boolean[] next = Styles.enabled(preferences);
+                        int count = 0;
+                        for (boolean b : next) if (b) count++;
+                        if (!value && count <= 1) return;   // keep at least one size enabled
+                        next[idx] = value;
+                        Styles.save(preferences, next);
+                    }));
+        }
         rows.add(SettingsPage.Row.toggle("Tap to change size",
-                "A tap on the card switches between small and large", TapResize.on(preferences),
+                "A tap on the card switches between the enabled sizes (1/3, 2/3, 3/3)", TapResize.on(preferences),
                 value -> preferences.edit().putBoolean(TapResize.KEY, value).apply()));
         rows.add(SettingsPage.Row.toggle("Move the map aside",
                 MapCentre.enabled(preferences) ? "The car stays in view beside the card" : "The card can cover the car",
@@ -114,28 +127,7 @@ public final class NowPlayingSettings {
                 }));
                 return rows;
             }
-            // Layouts: one of them, or both (the layout button then switches between them, from the one chosen).
-            rows.add(SettingsPage.Row.header("Layout"));
-            List<String> layouts = Layouts.enabled(preferences, card);
-            boolean both = layouts.size() > 1;
-            String[] names = {Layouts.label(Layouts.BACKDROP), Layouts.label(Layouts.COVER), "Both"};
-            rows.add(SettingsPage.Row.segmented("Large card", Layouts.description(both
-                            ? Layouts.defaultFor(preferences, card) : layouts.get(0)), names,
-                    both ? 2 : Layouts.COVER.equals(layouts.get(0)) ? 1 : 0, which -> {
-                        if (which == 2) {
-                            for (String l : Layouts.ALL) Layouts.set(preferences, card, l, true);
-                            return;
-                        }
-                        String keep = which == 0 ? Layouts.BACKDROP : Layouts.COVER;
-                        Layouts.set(preferences, card, keep, true);
-                        for (String l : Layouts.ALL) if (!l.equals(keep)) Layouts.set(preferences, card, l, false);
-                        Layouts.setDefault(preferences, card, keep);
-                    }));
-            if (both) {
-                rows.add(SettingsPage.Row.segmented("Opens in", "The layout button next to the lyrics button switches",
-                        new String[]{names[0], names[1]}, Layouts.COVER.equals(Layouts.defaultFor(preferences, card)) ? 1 : 0,
-                        which -> Layouts.setDefault(preferences, card, which == 0 ? Layouts.BACKDROP : Layouts.COVER)));
-            }
+            // No layout choice any more: the cover only (owner, 2026-12-21).
             rows.add(SettingsPage.Row.header("Lyrics"));
             if (LiveApps.YOUTUBE_MUSIC.equals(card)) {
                 String source = Lyrics.source(preferences);
@@ -150,10 +142,10 @@ public final class NowPlayingSettings {
             } else if (LiveApps.SPOTIFY.equals(card)) {
                 rows.add(SettingsPage.Row.info("From Spotify", "Spotify's own lyrics, timed when Spotify has them, "
                         + "for Spotify 9.2.14 patched with Live card: Now playing support (ytmusic-spotify-for-byd-destroyer). "
-                        + "Without lyrics, the large card shows the album art"));
+                        + "Without lyrics, the 2/3 and 3/3 card shows the album art"));
             } else {
                 rows.add(SettingsPage.Row.info("No lyrics", LiveApps.label(card)
-                        + " sends no lyrics: the large card shows the album art instead"));
+                        + " sends no lyrics: the 2/3 and 3/3 card shows the album art instead"));
             }
             return rows;
         });
@@ -269,10 +261,6 @@ public final class NowPlayingSettings {
             return Order.of(preferences.getString(ORDER_KEY, null), all);
         }
 
-        static void move(SharedPreferences preferences, String card, int step) {
-            preferences.edit().putString(ORDER_KEY, Order.moved(order(preferences), card, step)).apply();
-        }
-
         /** The preference that turns [card] on. */
         static String key(String card) {
             return CarInfo.KEY.equals(card) ? card : KEY_PREFIX + card;
@@ -356,8 +344,18 @@ public final class NowPlayingSettings {
                     : "The album art fills the card, behind the song and lyrics";
         }
 
-        /** The layouts that are on, in their order: at least one. */
+        /**
+         * The layouts that are on: the cover alone since 1.3.1 (owner, 2026-12-21: no album art variants any more, so
+         * no layout button and no setting). The old choices stay in the preferences, unused.
+         */
         static List<String> enabled(SharedPreferences preferences, String app) {
+            List<String> only = new ArrayList<>();
+            only.add(COVER);
+            return only;
+        }
+
+        /** The layouts that were chosen before 1.3.1 (unused). */
+        static List<String> chosen(SharedPreferences preferences, String app) {
             String saved = preferences.getString(KEY_PREFIX + app, null);
             List<String> on = new ArrayList<>();
             for (String layout : ALL) {
@@ -425,27 +423,49 @@ public final class NowPlayingSettings {
         return context.getSharedPreferences(NowPlayingCard.PREFERENCES, Context.MODE_PRIVATE);
     }
 
-    /** The card styles and which are on (kept in the card's preferences). */
+    /** The card sizes (1/3, 2/3, 3/3) and which are enabled (kept in the card's preferences). */
     static final class Styles {
-        static final int SMALL = 0, LARGE = 1;
+        static final int THIRD = 0, TWO_THIRDS = 1, FULL = 2;
+        static final int SMALL = THIRD, LARGE = FULL;
         static final String KEY = "styles";
-        private static final String[] NAMES = {"small", "large"};
+        private static final String[] NAMES = {"third", "two_thirds", "full"};
+        static final String[] LABELS = {"1/3", "2/3", "3/3"};
 
         private Styles() {
         }
 
+        static String label(int style) {
+            return style >= 0 && style < LABELS.length ? LABELS[style] : LABELS[FULL];
+        }
+
+        static String description(int style) {
+            return style == THIRD ? "Compact one-third height card"
+                    : style == TWO_THIRDS ? "Two-thirds height card"
+                    : "Full height card";
+        }
+
         static boolean[] enabled(SharedPreferences preferences) {
-            String saved = preferences.getString(KEY, "small,large");   // both on until chosen (1.16.27)
+            String saved = preferences.getString(KEY, "third,two_thirds,full");
             boolean[] on = new boolean[NAMES.length];
             boolean any = false;
             for (String part : saved.split(",")) {
-                int i = index(part.trim());
-                if (i >= 0) {
-                    on[i] = true;
+                String p = part.trim();
+                if ("small".equals(p)) {
+                    on[THIRD] = true;
                     any = true;
+                } else if ("large".equals(p)) {
+                    on[TWO_THIRDS] = true;
+                    on[FULL] = true;
+                    any = true;
+                } else {
+                    int i = index(p);
+                    if (i >= 0) {
+                        on[i] = true;
+                        any = true;
+                    }
                 }
             }
-            if (!any) on = new boolean[]{false, true};
+            if (!any) on = new boolean[]{true, true, true};
             return on;
         }
 
@@ -460,27 +480,30 @@ public final class NowPlayingSettings {
         }
 
         static int index(String name) {
-            if ("medium".equals(name)) return LARGE;   // medium was removed (1.12.1)
+            if ("small".equals(name)) return THIRD;
+            if ("medium".equals(name)) return TWO_THIRDS;
+            if ("large".equals(name)) return FULL;
             for (int i = 0; i < NAMES.length; i++) if (NAMES[i].equals(name)) return i;
             return -1;
         }
 
         static String name(int style) {
-            return NAMES[style];
+            return style >= 0 && style < NAMES.length ? NAMES[style] : NAMES[FULL];
         }
 
-        /** [style] if it is on, else the other one. */
+        /** [style] if it is on, else the nearest enabled size. */
         static int allowed(int style, boolean[] on) {
-            if (on[style]) return style;
-            for (int i = style; i >= 0; i--) if (on[i]) return i;
-            for (int i = style; i < on.length; i++) if (on[i]) return i;
-            return LARGE;
+            int s = Math.max(0, Math.min(on.length - 1, style));
+            if (on[s]) return s;
+            for (int i = s; i >= 0; i--) if (on[i]) return i;
+            for (int i = s; i < on.length; i++) if (on[i]) return i;
+            return FULL;
         }
 
-        /** The style after [style] for a tap: large ↔ small, if the other one is on. */
+        /** The size after [style] for a tap: cycles through enabled sizes (1/3 -> 2/3 -> 3/3 -> 1/3). */
         static int next(int style, boolean[] on) {
             for (int step = 1; step <= on.length; step++) {
-                int i = ((style - step) % on.length + on.length) % on.length;
+                int i = (style + step) % on.length;
                 if (on[i]) return i;
             }
             return style;

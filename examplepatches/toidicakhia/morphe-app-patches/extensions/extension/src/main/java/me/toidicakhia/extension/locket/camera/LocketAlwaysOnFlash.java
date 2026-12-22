@@ -51,6 +51,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Future;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
@@ -931,7 +932,7 @@ public final class LocketAlwaysOnFlash {
             setClickable(true);
             setFocusable(true);
             setWillNotDraw(false);
-            setContentDescription("Toggle flash");
+            setContentDescription(LocketStrings.t("locket.toggle_flash"));
         }
 
         void cancelPendingHold() {
@@ -943,7 +944,9 @@ public final class LocketAlwaysOnFlash {
             FlashState state = STATE.currentState(LocketCameraControls.isFlashEnabled());
             if (state != lastRenderedState) {
                 lastRenderedState = state;
-                setContentDescription(state == FlashState.TORCH ? "Always-on flash active" : "Toggle flash");
+                setContentDescription(state == FlashState.TORCH
+                        ? LocketStrings.t("locket.always_on_flash_active")
+                        : LocketStrings.t("locket.toggle_flash"));
                 invalidate();
             }
         }

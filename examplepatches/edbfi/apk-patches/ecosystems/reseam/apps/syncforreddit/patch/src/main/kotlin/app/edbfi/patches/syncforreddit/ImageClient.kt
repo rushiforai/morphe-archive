@@ -53,8 +53,9 @@ private val imageClientBuild = imageClientMethod.points("Build the image client"
 /**
  * Adds the parts patches register with [addToImageClient] to Sync's image client, in [ImageClientPart]'s order, just
  * before it is built, then `ImageServer`, which fails the image server links none of them answered: that server
- * refuses them, and the links people scroll past never leave the phone. Both branches of the DNS-over-HTTPS setting
- * land on the build call, so both reach them.
+ * refuses them, and the links people scroll past never leave the phone. `ImageServer` is added whenever a patch
+ * depends on this one, even one that adds no part: Fix Imgur relies on it to fail an album preview without a cover.
+ * Both branches of the DNS-over-HTTPS setting land on the build call, so both reach them.
  */
 val imageClient = patch {
     compatibleWith(syncForReddit)
@@ -64,12 +65,10 @@ val imageClient = patch {
     afterDependents {
         val added = parts.values.sortedBy { it.first }
         check(added.map { it.first }.distinct().size == added.size) { "Image client parts added twice: ${added.map { it.first }}" }
-        if (added.isNotEmpty()) {
-            imageClientBuild.before {
-                val builder = capture("builder")
-                added.forEach { (_, addTo) -> call(addTo, builder) }
-                call(ImageServer.addTo, builder)
-            }
+        imageClientBuild.before {
+            val builder = capture("builder")
+            added.forEach { (_, addTo) -> call(addTo, builder) }
+            call(ImageServer.addTo, builder)
         }
     }
 }

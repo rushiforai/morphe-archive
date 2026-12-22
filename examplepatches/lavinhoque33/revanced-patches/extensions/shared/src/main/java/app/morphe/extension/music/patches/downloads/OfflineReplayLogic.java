@@ -772,7 +772,7 @@ final class OfflineReplayLogic {
     static boolean isPlaylistDetailBrowse(@Nullable String browseId) {
         return browseId != null && browseId.length() > 2 && browseId.startsWith("VL")
                 && !browseId.startsWith(AUDIO_PLAYLIST_PREFIX, 2) && !browseId.startsWith(ALBUM_BROWSE_PREFIX, 2)
-                && !("VL" + OfflineReplay.SONGS).equals(browseId);
+                && !("VL" + OfflineReplay.SONGS).equals(browseId) && !("VL" + OfflineReplay.MIXES).equals(browseId);
     }
 
     /** Whether the message has the field, of any wire type. */

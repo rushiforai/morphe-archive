@@ -299,3 +299,17 @@ internal object AvatarUrlFingerprint : Fingerprint(
     returnType = "Ljava/lang/String;",
     strings = listOf("mxc://", "&height=", "&method="),
 )
+
+internal const val SCROLL_ALIGN = "Lcom/reddit/matrix/feature/chat/ScrollToAlign;"
+
+private object ChatAnchorFingerprint : Fingerprint(
+    returnType = "Ljava/lang/String;",
+    strings = listOf("AnchorToEvent(id="),
+)
+
+internal object ChatAnchorConstructorFingerprint : Fingerprint(
+    classFingerprint = ChatAnchorFingerprint,
+    name = "<init>",
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", SCROLL_ALIGN, "I"),
+    filters = listOf(methodCall(definingClass = "Ljava/util/UUID;", name = "randomUUID")),
+)

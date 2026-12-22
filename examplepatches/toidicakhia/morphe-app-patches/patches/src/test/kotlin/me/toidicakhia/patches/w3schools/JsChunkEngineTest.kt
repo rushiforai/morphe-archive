@@ -1,6 +1,8 @@
 // patches/src/test/kotlin/me/toidicakhia/patches/w3schools/JsChunkEngineTest.kt
 package me.toidicakhia.patches.w3schools
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
 import java.io.File
 import java.nio.file.Files

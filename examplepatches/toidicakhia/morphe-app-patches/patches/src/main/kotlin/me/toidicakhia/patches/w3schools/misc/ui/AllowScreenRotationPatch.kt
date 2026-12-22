@@ -1,8 +1,9 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/ui/AllowScreenRotationPatch.kt
 package me.toidicakhia.patches.w3schools.misc.ui
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.resourcePatch
 import me.toidicakhia.patches.shared.option.choiceOption
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
@@ -29,7 +30,7 @@ internal fun applyScreenRotationToManifest(doc: Document, mode: String): Boolean
 }
 
 @Suppress("unused")
-val allowScreenRotationPatch = resourcePatch(
+val allowScreenRotationPatch = patch(
     name = "Allow screen rotation",
     description = "Removes the portrait orientation lock on MainActivity in AndroidManifest.xml so W3Schools can rotate to landscape and display its responsive side navigation. Applied at APK build time (not runtime-toggleable).",
     default = false,

@@ -64,6 +64,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_INTEREST_PROMPTS =
             new BooleanSetting("hushthreads_hide_interest_prompts", TRUE);
 
+    /**
+     * Live Chats cards in the feed are taken out before the feed cache merges them
+     * ({@link app.morphe.extension.hushthreads.ads.FeedAds}). Starts off, so a default build
+     * keeps Threads' own feed until turned on.
+     */
+    public static final BooleanSetting HIDE_LIVE_CHATS =
+            new BooleanSetting("hushthreads_hide_live_chats", FALSE);
+
     /** Keep the current feed when returning to Threads within ten minutes. */
     public static final BooleanSetting BLOCK_RETURN_REFRESH =
             new BooleanSetting("hushthreads_block_return_refresh", FALSE);

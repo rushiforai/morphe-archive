@@ -116,7 +116,7 @@
   "about_installed": "Paigaldatud",
   "about_changelog_heading": "Integreeritud muudatuste logi",
   "about_oss_heading": "Avatud lähtekoodi tunnustus",
-  "about_oss_body": "Ehitatud Morphe Patcheri (GPL-3.0) põhjal. Aurora X0R Design System on originaalne 100% ilma Rootita kasutajaliidese mootor. Hoidla: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · GitHubi projekt ja väljalasked: %1$s",
   "lang_title": "Keel ja piirkond",
   "lang_subtitle": "%1$d kinnitatud keelt • RTL-tugi",
   "lang_search_hint": "Otsi keelt, kirja või koodi...",

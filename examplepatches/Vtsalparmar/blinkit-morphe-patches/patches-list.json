@@ -1,7 +1,65 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.0.9",
+  "version": "0.1.0",
   "patches": [
+    {
+      "name": "AMOLED dark mode",
+      "description": "Adds optional pure-black backgrounds when Dark mode is active. Enable in Patches Settings and reopen the app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.grofers.customerapp",
+          "name": "Blinkit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F8CB46",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.45.1",
+              "versionCodes": {
+                "ARM64_V8A": 280180451
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "AMOLED dark mode (Lit)",
+      "description": "Adds optional pure-black backgrounds when Dark mode is active. Enable in Patches Settings and reopen the app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.grofers.customerapp.lit",
+          "name": "Blinkit Lit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F8CB46",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.45.1",
+              "versionCodes": {
+                "ARM64_V8A": 280180451
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "AppsFlyer advertising identifier opt-out",
       "description": "Requests advertising identifier opt-out from AppsFlyer.",
@@ -235,6 +293,64 @@
       "options": []
     },
     {
+      "name": "Disable app vibrations",
+      "description": "Disables in-app vibrations and touch haptic feedback. System notifications and keyboard feedback remain unchanged.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.grofers.customerapp",
+          "name": "Blinkit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F8CB46",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.45.1",
+              "versionCodes": {
+                "ARM64_V8A": 280180451
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable app vibrations (Lit)",
+      "description": "Disables in-app vibrations and touch haptic feedback. System notifications and keyboard feedback remain unchanged.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.grofers.customerapp.lit",
+          "name": "Blinkit Lit",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F8CB46",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.45.1",
+              "versionCodes": {
+                "ARM64_V8A": 280180451
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable optional update reminders",
       "description": "Hides optional update reminders. Required updates are unaffected.",
       "default": true,
@@ -294,7 +410,7 @@
     },
     {
       "name": "Fix maps",
-      "description": "Displays OpenStreetMap-based maps while preserving Blinkit's native map controls. Uses OpenFreeMap tiles without an API key.",
+      "description": "Displays OpenStreetMap-based maps, smooths delivery tracking, and removes tracking promotions while keeping native controls.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -323,7 +439,7 @@
     },
     {
       "name": "Fix maps (Lit)",
-      "description": "Displays OpenStreetMap-based maps while preserving Blinkit's native map controls. Uses OpenFreeMap tiles without an API key.",
+      "description": "Displays OpenStreetMap-based maps, smooths delivery tracking, and removes tracking promotions while keeping native controls.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -672,64 +788,6 @@
     {
       "name": "In-app patch settings (Lit)",
       "description": "Adds Patches Settings to your profile to manage supported features.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.grofers.customerapp.lit",
-          "name": "Blinkit Lit",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#F8CB46",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "18.45.1",
-              "versionCodes": {
-                "ARM64_V8A": 280180451
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Reduce app haptic feedback",
-      "description": "Reduces vibrations from app feedback.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.grofers.customerapp",
-          "name": "Blinkit",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#F8CB46",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "18.45.1",
-              "versionCodes": {
-                "ARM64_V8A": 280180451
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Reduce app haptic feedback (Lit)",
-      "description": "Reduces vibrations from app feedback.",
       "default": true,
       "category": null,
       "compatiblePackages": [

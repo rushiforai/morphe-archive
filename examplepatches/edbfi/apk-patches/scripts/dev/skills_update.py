@@ -74,7 +74,7 @@ def validate() -> dict[str, object]:
 def cli(folder: Path, *args: str) -> None:
     env = dict(os.environ, XDG_STATE_HOME=str(folder.parent / "state"), DO_NOT_TRACK="1")
     _ = env.pop("GH_HOST", None)
-    result = subprocess.run(["bunx", "--bun", "skills@1.10.1", *args], cwd=folder, env=env,
+    result = subprocess.run(["bunx", "--bun", "skills@1.12.1", *args], cwd=folder, env=env,
                             capture_output=True, stdin=subprocess.DEVNULL)
     if result.returncode:
         raise ValueError((result.stderr or result.stdout).decode(errors="replace").strip() or "skills CLI failed")

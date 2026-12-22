@@ -1,0 +1,8 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "cxxNamespace": ["palace"],
+  "ios": { "iosModuleName": "Palace" },
+  "android": { "androidNamespace": ["palace"], "androidCxxLibName": "palace" },
+  "autolinking": { "CrackBridge": { "cpp": "HybridCrackBridge" } },
+  "ignorePaths": ["node_modules"]
+}

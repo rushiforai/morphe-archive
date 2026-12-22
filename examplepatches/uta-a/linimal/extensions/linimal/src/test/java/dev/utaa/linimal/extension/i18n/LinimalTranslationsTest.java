@@ -68,6 +68,29 @@ public final class LinimalTranslationsTest {
         assertEquals("使われていない訳: " + unused, 0, unused.size());
     }
 
+    /** 表示言語にかかわらず、書体の大文字・小文字・数字を見比べられるようにします。 */
+    @Test
+    public void fontPreviewKeepsTheLatinAndNumericSample() {
+        for (LinimalText.Language language : TRANSLATED) {
+            String sample = LinimalText.tableForTesting(language).get("こんにちは、LINE! Aa 123");
+            assertTrue(language.toString(), sample != null && sample.contains("Aa 123"));
+        }
+    }
+
+    @Test
+    public void fontPromotionSummariesMentionTheNewFontPopup() {
+        assertFontPopupTranslation(LinimalText.Language.ENGLISH, "pop-up introducing new fonts");
+        assertFontPopupTranslation(LinimalText.Language.TRADITIONAL_CHINESE, "介紹新字型的彈出視窗");
+        assertFontPopupTranslation(LinimalText.Language.THAI, "ป๊อปอัปแนะนำฟอนต์ใหม่");
+        assertFontPopupTranslation(LinimalText.Language.INDONESIAN, "pop-up yang memperkenalkan font baru");
+    }
+
+    private static void assertFontPopupTranslation(LinimalText.Language language, String phrase) {
+        assertTrue(language.toString(), LinimalText.tableForTesting(language).entrySet().stream()
+                .anyMatch(entry -> entry.getKey().contains("新着フォントの紹介ポップアップ")
+                        && entry.getValue().contains(phrase)));
+    }
+
     @Test
     public void translationsKeepFormatSpecifiersAndLineBreaks() {
         for (LinimalText.Language language : TRANSLATED) {

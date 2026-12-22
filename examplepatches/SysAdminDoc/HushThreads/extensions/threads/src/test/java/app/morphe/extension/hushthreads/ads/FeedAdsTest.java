@@ -42,6 +42,7 @@ public class FeedAdsTest {
     public void clearCounts() {
         ShadowFeedAds.Status.ads = true;
         ShadowFeedAds.Status.suggestions = false;
+        ShadowFeedAds.Status.liveChats = false;
         HookStatus.clear();
     }
 
@@ -49,6 +50,7 @@ public class FeedAdsTest {
     public void restore() {
         Settings.HIDE_ADS.resetToDefault();
         Settings.HIDE_SUGGESTED_USERS.resetToDefault();
+        Settings.HIDE_LIVE_CHATS.resetToDefault();
         HookStatus.clear();
     }
 
@@ -90,7 +92,28 @@ public class FeedAdsTest {
     private enum UnitType {
         THREAD, MEDIA, AD, ADS, AD4AD, INTENT_AWARE_AD_PIVOT, STAND_ALONE_MULTI_AD_PIVOT, ADS_FEEDBACK_INTERFACE,
         ADS_FEEDBACK_INTERFACE_INTERESTS_PICKER, ADS_FEEDBACK_INTERFACE_REPETITION, SUGGESTED_USERS,
-        SUGGESTED_BUSINESSES, STORIES_NETEGO, CLIPS_NETEGO, BLOKS_NETEGO
+        SUGGESTED_BUSINESSES, STORIES_NETEGO, CLIPS_NETEGO, BLOKS_NETEGO, LIVE_CHAT_IN_FEED_UNIT
+    }
+
+    /** Live Chats cards come out when enabled (independently of Hide ads) and stay when off. */
+    @Test
+    public void liveChatCardsComeOutWhenEnabledAndStayWhenOff() {
+        ShadowFeedAds.Status.ads = false;
+        ShadowFeedAds.Status.liveChats = true;
+        List<Object> page = Arrays.asList(UnitType.THREAD, UnitType.LIVE_CHAT_IN_FEED_UNIT, "ordinary post", UnitType.AD);
+        // Starts off by default.
+        assertSame(page, FeedAds.filter(page));
+        Settings.HIDE_LIVE_CHATS.save(true);
+        assertEquals(Arrays.asList(UnitType.THREAD, "ordinary post", UnitType.AD), FeedAds.filter(page));
+        assertEquals(Collections.singletonList("ordinary post"),
+                FeedAds.forYouWrite(Arrays.asList(UnitType.LIVE_CHAT_IN_FEED_UNIT, "ordinary post")));
+        assertTrue(FeedAds.forYouItem(UnitType.LIVE_CHAT_IN_FEED_UNIT));
+        assertFalse(FeedAds.forYouItem(UnitType.THREAD));
+        assertTrue(FeedAds.isLiveChatUnitType(UnitType.LIVE_CHAT_IN_FEED_UNIT));
+        assertFalse(FeedAds.isLiveChatUnitType("LIVE_CHAT_IN_FEED_UNIT"));
+        assertFalse(FeedAds.isLiveChatUnitType(null));
+        Settings.HIDE_LIVE_CHATS.save(false);
+        assertSame(page, FeedAds.filter(page));
     }
 
     @Test

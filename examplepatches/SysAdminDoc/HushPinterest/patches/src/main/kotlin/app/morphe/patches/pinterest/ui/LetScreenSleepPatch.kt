@@ -6,9 +6,10 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
 import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
@@ -48,7 +49,7 @@ internal val SCREEN_HOLD_HOOKS = linkedMapOf(
 internal data class ScreenHold(val method: Method, val index: Int, val call: String)
 
 @Suppress("unused")
-val letScreenSleepPatch = bytecodePatch(
+val letScreenSleepPatch = patch(
     name = PATCH,
     description = "Lets the screen turn off after your phone's usual timeout while a pin is open. Pinterest keeps " +
         "it on while a video is on the screen, playing or not. Starts off. Turn it on in HushPinterest settings > " +
@@ -83,7 +84,7 @@ val letScreenSleepPatch = bytecodePatch(
 }
 
 /** Throws unless UiHooks has each of [SCREEN_HOLD_HOOKS] as a public static method answering nothing. */
-private fun BytecodePatchContext.requireScreenSleepHooks() {
+private fun requireScreenSleepHooks() {
     val methods = mutableClassDefBy(UI_HOOKS).methods
     for (hook in SCREEN_HOLD_HOOKS.values) {
         val signature = hook.substringAfter("->")
@@ -97,7 +98,7 @@ private fun BytecodePatchContext.requireScreenSleepHooks() {
 }
 
 /** Every call in Pinterest's own code that can hold the screen on, the extension's left out. */
-internal fun BytecodePatchContext.screenHolds(): List<ScreenHold> {
+internal fun screenHolds(): List<ScreenHold> {
     val found = mutableListOf<ScreenHold>()
     classDefForEach { classDef ->
         if (classDef.type.startsWith(EXTENSION_ROOT)) return@classDefForEach

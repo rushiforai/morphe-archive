@@ -10,8 +10,8 @@
       "category": "Theme",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -42,12 +42,12 @@
     },
     {
       "name": "Best video quality",
-      "description": "Plays videos at the largest size Pinterest has instead of capping them, the way Pinterest already does for some accounts. Uses more data. Starts off. Turn it on in HushPinterest settings > Interface.",
+      "description": "Plays videos at the largest size Pinterest has instead of capping them, the way Pinterest already does for some accounts. Uses more data. Starts off. Turn it on in HushPinterest settings > Interface. Pinterest can see this one.",
       "category": "Pin page",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -82,8 +82,8 @@
       "category": "Pin page",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -118,9 +118,8 @@
       "category": "Settings",
       "use": false,
       "dependencies": [
-        "BytecodePatch",
         "HushPinterest settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -174,8 +173,8 @@
       "category": "Theme",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -206,12 +205,12 @@
     },
     {
       "name": "Custom save sound",
-      "description": "Plays a sound file you pick on your phone when you save a pin, in place of Pinterest's chime, and for a one-tap save on a board tab, where Pinterest plays nothing. A second sound for saves into a board and the volume are optional, and the sounds follow your media or notification volume, whichever you pick. Each save plays one sound. Pinterest's other sounds stay. Starts off. Pick the sound with Pick a save sound in HushPinterest settings > Interface, which turns the switch on for you.",
+      "description": "Plays a sound file you pick on your phone when you save a pin, in place of Pinterest's chime, and for a one-tap save on a board tab, where Pinterest plays no chime. A second sound for saves into a board and the volume are optional, and the sounds follow your media or notification volume, whichever you pick. Each save plays one sound. A switch of its own, No tap sound when saving, turns off the soft tap you hear on Save and on the boards you pick. Pinterest's other sounds stay. Starts off. Pick the sound with Pick a save sound in HushPinterest settings > Interface, which turns the switch on for you.",
       "category": "Theme",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -246,9 +245,8 @@
       "category": "Theme",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
         "HushPinterest settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -289,12 +287,12 @@
     },
     {
       "name": "Customize board tabs",
-      "description": "Tidies the top of board tabs on Home. You can hide the See board button and the More ideas for line and move the board name. You can also stop the picture changing by keeping it or by choosing a pin, a photo from your phone or plain black. Starts off. Turn them on in HushPinterest settings > Interface.",
+      "description": "Tidies the top of board tabs on Home. You can hide the See board button and the More ideas for line and move the board name. You can also stop the picture changing by keeping it or by choosing a pin, a photo from your phone or plain black, and lighten the shade Pinterest puts over it. Starts off. Turn them on in HushPinterest settings > Interface.",
       "category": "Navigation",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -325,13 +323,12 @@
     },
     {
       "name": "Disable analytics",
-      "description": "Stops Pinterest from sending usage reports, crash reports and ad-tracking data to outside companies, and turns off Google's analytics inside the app. Good if you'd rather share less. On by default. Turn it off in HushPinterest settings > Privacy.",
+      "description": "Stops Pinterest from sending usage reports, crash reports and ad-tracking data to outside companies, and turns off Google's analytics inside the app. Good if you'd rather share less. On by default. Turn it off in HushPinterest settings > Privacy. Pinterest can see this one.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
         "HushPinterest settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -366,8 +363,8 @@
       "category": "Updates",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -402,8 +399,8 @@
       "category": "Downloads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -438,9 +435,8 @@
       "category": "Downloads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
         "HushPinterest settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -475,8 +471,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -511,8 +507,8 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -547,8 +543,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -583,8 +579,8 @@
       "category": "Notifications",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -619,9 +615,9 @@
       "category": "Pin page",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
         "Hide related pins",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -656,8 +652,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -692,9 +688,8 @@
       "category": "Privacy",
       "use": false,
       "dependencies": [
-        "BytecodePatch",
         "HushPinterest settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -729,8 +724,8 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -765,8 +760,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -801,8 +796,8 @@
       "category": "Notifications",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -837,8 +832,8 @@
       "category": "Ads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -869,12 +864,12 @@
     },
     {
       "name": "Hide advertising ID",
-      "description": "Pinterest sees an empty advertising ID with ad tracking limited, the same as if you deleted your advertising ID in Android. Pinterest also stops keeping its browser ID in Google's Block Store, so a reinstall doesn't bring the old one back. Good for keeping ads from following you. On by default. Turn it off in HushPinterest settings > Privacy.",
+      "description": "Pinterest sees an empty advertising ID with ad tracking limited, the same as if you deleted your advertising ID in Android. Pinterest also stops keeping its browser ID in Google's Block Store, so a reinstall doesn't bring the old one back. Good for keeping ads from following you. On by default. Turn it off in HushPinterest settings > Privacy. Pinterest can see this one.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -909,8 +904,8 @@
       "category": "Pin page",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -945,8 +940,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -981,8 +976,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1017,8 +1012,8 @@
       "category": "Pin page",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1053,8 +1048,8 @@
       "category": "Navigation",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1085,12 +1080,12 @@
     },
     {
       "name": "Hide navigation buttons",
-      "description": "Lets you hide the Create, Notifications and Search buttons in the bottom bar, each with its own switch. The Create and Notifications switches also cover those buttons at the top of Home. Home and Profile stay. Two more switches take the row of tabs off the top of Home and make a second press on Search open the keyboard. Another hides the red dot on Notifications, and a color row paints that dot when it shows. An Opening tab row picks the tab Pinterest opens on when you start it from its icon. Starts off. Turn them on in HushPinterest settings > Interface.",
+      "description": "Lets you hide the Create, Notifications and Search buttons in the bottom bar, each with its own switch. The Create and Notifications switches also cover those buttons at the top of Home. Home and Profile stay. Two more switches take the row of tabs off the top of Home and make a second press on Search open the keyboard. Another hides the red dot on Notifications, and a color row paints that dot when it shows. An Opening tab row picks the tab Pinterest opens on when you start it from its icon, and an Opening board row names the board tab Home opens on instead of All. Starts off. Turn them on in HushPinterest settings > Interface.",
       "category": "Navigation",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1125,8 +1120,8 @@
       "category": "Pin page",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1161,8 +1156,8 @@
       "category": "Pin page",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1197,8 +1192,8 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1233,8 +1228,8 @@
       "category": "Pin page",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1269,8 +1264,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1305,8 +1300,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1341,8 +1336,8 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1377,8 +1372,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1413,8 +1408,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1449,8 +1444,8 @@
       "category": "Pin page",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1485,8 +1480,8 @@
       "category": "Pin page",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1521,8 +1516,7 @@
       "category": "Settings",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1557,8 +1551,8 @@
       "category": "Feed",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1593,8 +1587,8 @@
       "category": "Pin page",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1625,12 +1619,12 @@
     },
     {
       "name": "Like and comment history",
-      "description": "Keeps a list on your phone of the pins you like and the comments and replies you post. Find it under Your likes and comments in HushPinterest settings > Privacy, where you can show only likes or only comments. Tapping a like opens its pin, and tapping a comment or reply opens the pin with its comments. Unliking a pin takes it off the list. Starts off. Turn it on in HushPinterest settings > Privacy.",
+      "description": "Keeps a list on your phone of the pins you like and the comments and replies you post. Find it under Your likes and comments in HushPinterest settings > Privacy, where you can show only likes or only comments. Tapping a like opens its pin, and tapping a comment or reply opens the pin with its comments. Go back from that pin and the list opens again where you left it. Unliking a pin takes it off the list. A pin you liked before joins it the next time you open that pin. Starts off. Turn it on in HushPinterest settings > Privacy.",
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1661,13 +1655,13 @@
     },
     {
       "name": "Long-press download",
-      "description": "Adds a Download button to the menu you get when you long-press a pin in a grid, the round one and the newer list, so you can save a pin without opening it. Needs Download pins on too. Four more switches take Pinterest's Save, Send, Search image or Send with an app button out of that menu, and another adds View, which shows the pin's picture full screen, with arrow buttons to the next pin on one more switch. With Keep the long-press menu open on, the round menu stays open when you lift your finger without choosing, so you can tap a button. All start off. Turn them on in HushPinterest settings > Pin actions.",
+      "description": "Adds a Download button to the menu you get when you long-press a pin in a grid, the round one and the newer list, so you can save a pin without opening it. Needs Download pins on too. Five more switches take Pinterest's Save, Send, Search image, Send with an app or See more and See less buttons out of that menu, one swaps the round menu for Pinterest's list, and two more add buttons: View, which shows the pin's picture full screen, with arrow buttons to the next pin on one more switch, and Copy, which puts the full-size picture on the clipboard. With Keep the long-press menu open on, the round menu stays open when you lift your finger without choosing, so you can tap a button. All start off. Turn them on in HushPinterest settings > Pin actions.",
       "category": "Downloads",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
         "Download pins",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1702,8 +1696,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1738,9 +1732,8 @@
       "category": "Links",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
         "HushPinterest settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1771,12 +1764,12 @@
     },
     {
       "name": "Original-quality images",
-      "description": "Loads the original image for each pin and in collages, instead of the large size. Pictures look sharper but use more data. Starts off. Turn it on in HushPinterest settings > Interface.",
+      "description": "Loads the original image for each pin and in collages, instead of the large size. Pictures look sharper but use more data. Starts off. Turn it on in HushPinterest settings > Interface. Pinterest can see this one.",
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1811,8 +1804,8 @@
       "category": "Pin page",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1847,8 +1840,8 @@
       "category": "Navigation",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1883,8 +1876,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1919,9 +1912,8 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
         "HushPinterest settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1952,12 +1944,12 @@
     },
     {
       "name": "Show image size",
-      "description": "Shows a picture's width and height, its file size or both under it when you open a pin, beside the posted date when that's on. Both are for the largest copy Pinterest sends the app, which can be smaller than the original upload. A file size takes one HEAD request to Pinterest's media host per pin. Videos show nothing. Starts off. Turn it on in HushPinterest settings > Interface.",
+      "description": "Shows a picture's width and height, its file size or both under it when you open a pin, beside the posted date when that's on. Those are for the largest copy Pinterest sends the app, marked Original when that's the original upload. Pick the original a download saves instead and it reads the start of that file, the original when Pinterest's media host has it. A file size takes one HEAD request to Pinterest's media host per pin, and the original a few HEAD requests and one partial download. Videos show nothing. Starts off. Turn it on in HushPinterest settings > Interface.",
       "category": "Pin page",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -1992,8 +1984,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -2028,9 +2020,8 @@
       "category": "Privacy",
       "use": false,
       "dependencies": [
-        "BytecodePatch",
         "HushPinterest settings",
-        "ResourcePatch"
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -2065,8 +2056,8 @@
       "category": "Privacy",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -2097,12 +2088,12 @@
     },
     {
       "name": "Swipe down to close pins",
-      "description": "Lets you close a pin you opened by pulling it down, a gesture Pinterest has built but only gives some accounts. It can also add arrows to a pin page for the pins before and after it, which you can drag anywhere, and let the volume buttons move to the next or previous pin there. Back and the back arrow work as before. All three start off. Turn them on in HushPinterest settings > Interface.",
+      "description": "Lets you close a pin you opened by pulling it down, a gesture Pinterest has built but only gives some accounts. It can also add arrows to a pin page for the pins before and after it, which you can drag anywhere, and a button that shows the pin's picture full screen. The volume buttons can move to the next or previous pin there, more pins can stay ready on each side so quick swipes don't wait, and swiping between pins can come back for accounts Pinterest takes it from. Back and the back arrow work as before. All six start off. Turn them on in HushPinterest settings > Interface.",
       "category": "Pin page",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [
@@ -2137,8 +2128,8 @@
       "category": "Interface",
       "use": true,
       "dependencies": [
-        "BytecodePatch",
-        "HushPinterest settings"
+        "HushPinterest settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.pinterest": [

@@ -81,9 +81,9 @@ class ExtensionHostsTest {
 
     /** Every Java source file under an extension's `src/main`, by path from the repository root. */
     private fun sources(): List<Pair<String, String>> {
-        val repo = if (File("src/main/kotlin").isDirectory) File("..") else File(".")
+        val repo = RepoFiles.root
         val extensions = File(repo, "extensions")
-        assertTrue("could not find the extension sources from ${File(".").absolutePath}", extensions.isDirectory)
+        assertTrue("could not find the extension sources under $repo", extensions.isDirectory)
         return extensions.walkTopDown()
             .filter { it.isFile && it.extension == "java" && "/src/main/" in it.invariantSeparatorsPath }
             .map { it.relativeTo(repo).invariantSeparatorsPath to it.readText() }

@@ -2801,6 +2801,8 @@ Ask for VP9 instead of AV1	AV1 yerine VP9 iste
 Tells Instagram your phone has no AV1 decoder, which takes a restart. A public post or reel is saved from Instagram's website when that copy is VP9 where the app has AV1, or sharper or smoother, up to 1440p at 60 fps. Stories can still be AV1, and Convert to keep the full size turns those into H.264.	Instagram'a telefonunda AV1 kod çözücü olmadığını söyler, bunun için yeniden başlatma gerekir. Herkese açık bir gönderi veya reels, uygulamada AV1 varken web sitesindeki kopya VP9 ise ya da daha net veya daha akıcıysa, 60 fps'de 1440p'ye kadar Instagram'ın web sitesinden kaydedilir. Hikayeler yine AV1 olabilir, Tam boyutu korumak için dönüştür onları H.264'e çevirir.
 # context: Summary of Show the skip arrows under Double tap to skip on feed videos in Feed settings (#562)
 Two arrows flash on the side you double tapped, with the seconds skipped under them.	Çift dokunduğun tarafta iki ok kısa bir süre görünür, altında atlanan saniyeler yazar.
+Hold and slide to seek	Basılı tut ve kaydırarak sar
+Hold the video playing in a feed, then slide left to go back or right to go ahead, and let go to play from there. Hold for 2x doesn't speed up feed videos while it's on.	Akışta oynayan videoyu basılı tut, geri gitmek için sola, ileri gitmek için sağa kaydır ve oradan oynatmak için bırak. Bu açıkken 2x için basılı tutma akış videolarını hızlandırmaz.
 # context: Feed settings: choice under Seek bar shape that gives the seek bar on feed videos a shape of its own (#567)
 Feed seek bar shape	Akıştaki ilerleme çubuğu şekli
 # context: Choice in Feed seek bar shape: feed videos follow the shape picked in Seek bar shape (#567)

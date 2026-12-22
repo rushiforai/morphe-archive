@@ -30,6 +30,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.hushpinterest.extension.pinterest.actions.PinPageViewer;
 import app.hushpinterest.extension.pinterest.settings.FamilyNames;
 import app.hushpinterest.extension.pinterest.settings.PatchFamily;
 import app.hushpinterest.extension.pinterest.settings.Settings;
@@ -46,6 +47,8 @@ import app.hushpinterest.extension.shared.settings.StringSetting;
  * pin, the last one loaded and a pager Pinterest has locked show fewer or none. Off or paused,
  * nothing shows. Either arrow can be dragged anywhere over the pin and stays there on every pin
  * page until settings put it back, and `Plain arrows` draws them without their dark circle.
+ * With `Full screen button on pin pages` on, a button just under the next arrow, wherever that
+ * sits, opens the shown pin's picture full screen in View, which moves through this pager's pins.
  */
 public final class PinPageArrows {
     private PinPageArrows() {}
@@ -88,8 +91,19 @@ public final class PinPageArrows {
         }
     }
 
-    /** True when the arrows are drawn without their dark circle. */
-    static boolean plain() {
+    /** True when the full screen button shows: its capability went in and its switch is on. */
+    static boolean fullScreen() {
+        try {
+            return Utils.settingsReady() && PatchFamily.Capability.PIN_PAGE_FULL_SCREEN.installed()
+                    && Settings.PIN_PAGE_FULL_SCREEN.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "full screen button switch read", failure);
+            return false;
+        }
+    }
+
+    /** True when the arrows, on pin pages and in View, are drawn without their dark circle. */
+    public static boolean plain() {
         try {
             return Utils.settingsReady() && Settings.PLAIN_ARROWS.get();
         } catch (Throwable failure) {
@@ -115,7 +129,7 @@ public final class PinPageArrows {
 
     /** A saved spot as its share across and down, or null when it's empty or not one. */
     @Nullable
-    static float[] spot(@Nullable String saved) {
+    public static float[] spot(@Nullable String saved) {
         int comma = saved == null ? -1 : saved.indexOf(',');
         if (comma <= 0) return null;
         try {
@@ -128,7 +142,8 @@ public final class PinPageArrows {
         }
     }
 
-    static String spot(float across, float down) {
+    /** The way a drag saves a spot, which a settings file carries too. */
+    public static String spot(float across, float down) {
         return String.format(Locale.US, "%.4f,%.4f", across, down);
     }
 
@@ -146,6 +161,7 @@ public final class PinPageArrows {
             }
             if (arrowsOf(pager) != null) return;
             Arrows arrows = new Arrows(pager);
+            arrows.screen = view;
             HELD.put(pager, new WeakReference<>(arrows));
             pager.addOnAttachStateChangeListener(arrows);
             if (pager.isAttachedToWindow()) arrows.onViewAttachedToWindow(pager);
@@ -154,7 +170,7 @@ public final class PinPageArrows {
         }
     }
 
-    /** The arrows a pager got, or null. For tests. */
+    /** The arrows a pager got, or null: null for any pager that isn't a pin page's. */
     @Nullable
     static Arrows arrowsOf(View pager) {
         WeakReference<Arrows> held = HELD.get(pager);
@@ -177,6 +193,19 @@ public final class PinPageArrows {
             if (front == null || arrows.attached > front.attached) front = arrows;
         }
         return front;
+    }
+
+    /**
+     * Pages [pager] to the pin after the one it shows, or before it for a negative [direction],
+     * with the key Alt and an arrow key send. A right-to-left pager is drawn mirrored, so its next
+     * pin comes in from the left, where the next arrow sits too. True when the pager took the key.
+     */
+    public static boolean page(View pager, int direction) {
+        int key = direction > 0 ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT;
+        long now = SystemClock.uptimeMillis();
+        boolean moved = pager.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, key, 0, KeyEvent.META_ALT_ON));
+        pager.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, key, 0, KeyEvent.META_ALT_ON));
+        return moved;
     }
 
     /** [view] itself when it's a pager, or the first pager a few levels under it. */
@@ -218,8 +247,12 @@ public final class PinPageArrows {
     static final class Arrows implements View.OnAttachStateChangeListener, ViewTreeObserver.OnGlobalLayoutListener,
             ViewTreeObserver.OnScrollChangedListener {
         final ViewGroup pager;
+        /** The view the pager's screen built, which the screen's fragment is tagged on. */
+        @Nullable View screen;
         @Nullable ArrowMark previous;
         @Nullable ArrowMark next;
+        /** The full screen button, there only when its switch was on as the arrows went in. */
+        @Nullable FullScreenMark full;
         @Nullable private ViewTreeObserver observer;
         private boolean pending;
         private int side;
@@ -246,8 +279,13 @@ public final class PinPageArrows {
             });
         }
 
+        /**
+         * Puts the arrows beside the pager when either they or the full screen button are on, the
+         * arrows hidden while only the button is, so the button always has the next arrow's spot.
+         */
         private void place() {
-            if (previous != null || !pager.isAttachedToWindow() || !on()) return;
+            boolean fullScreen = fullScreen();
+            if (previous != null || !pager.isAttachedToWindow() || !(on() || fullScreen)) return;
             ViewParent parent = pager.getParent();
             if (!(parent instanceof FrameLayout) || named(parent.getClass(), FRAGMENT_CONTAINER)) {
                 HookStatus.counted(FAMILY, "pin page arrows found no place beside the pager");
@@ -272,6 +310,13 @@ public final class PinPageArrows {
             holder.addView(on, at + 1, edge(side, margin, Gravity.END));
             previous = back;
             next = on;
+            if (fullScreen) {
+                FullScreenMark button = new FullScreenMark(context, density);
+                button.setContentDescription(L10n.t("Full screen"));
+                button.setOnClickListener(clicked -> openFullScreen());
+                holder.addView(button, at + 2, underNext(side, margin));
+                full = button;
+            }
             observer = pager.getViewTreeObserver();
             observer.addOnGlobalLayoutListener(this);
             observer.addOnScrollChangedListener(this);
@@ -285,6 +330,26 @@ public final class PinPageArrows {
             return at;
         }
 
+        /**
+         * The full screen button's own spot: at the next arrow's side, a button and a margin lower.
+         * A centered child sits its top margin less its bottom margin off the middle.
+         */
+        private static FrameLayout.LayoutParams underNext(int side, int margin) {
+            FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(side, side, Gravity.CENTER_VERTICAL | Gravity.END);
+            at.setMargins(margin, side + 2 * margin, margin, margin);
+            return at;
+        }
+
+        /** The button's tap: the shown pin's picture, full screen in View. */
+        private void openFullScreen() {
+            try {
+                HookStatus.counted(FAMILY, "full screen button tapped");
+                PinPageViewer.open(screen, pager);
+            } catch (Throwable failure) {
+                HookStatus.threw(FAMILY, "full screen from a pin page", failure);
+            }
+        }
+
         @Override
         public void onViewDetachedFromWindow(View view) {
             try {
@@ -293,9 +358,10 @@ public final class PinPageArrows {
                     observer.removeOnScrollChangedListener(this);
                 }
                 observer = null;
-                View[] gone = {previous, next};
+                View[] gone = {previous, next, full};
                 previous = null;
                 next = null;
+                full = null;
                 for (View arrow : gone) if (arrow != null) arrow.setVisibility(View.GONE);
                 MAIN.post(() -> {
                     for (View arrow : gone) {
@@ -332,9 +398,38 @@ public final class PinPageArrows {
                 next.setPlain(plain);
                 placeAt(previous, PREVIOUS_SPOT, Gravity.START);
                 placeAt(next, NEXT_SPOT, Gravity.END);
+                if (full != null) {
+                    show(full, pager.isShown() && fullScreen());
+                    full.setPlain(plain);
+                    placeFull(full);
+                }
             } catch (Throwable failure) {
                 HookStatus.threw(FAMILY, "refresh pin page arrows", failure);
             }
+        }
+
+        /**
+         * Lays the full screen button out a button and a margin under the next arrow's spot, or
+         * above it when the arrow was dragged too near the bottom, kept whole inside the holder.
+         */
+        private void placeFull(FullScreenMark button) {
+            if (!(button.getParent() instanceof ViewGroup)) return;
+            ViewGroup holder = (ViewGroup) button.getParent();
+            float[] at = spot(NEXT_SPOT.get());
+            FrameLayout.LayoutParams wanted;
+            if (at == null) {
+                wanted = underNext(side, margin);
+            } else {
+                int width = holder.getWidth(), height = holder.getHeight();
+                if (width <= 0 || height <= 0) return;
+                wanted = new FrameLayout.LayoutParams(side, side, Gravity.LEFT | Gravity.TOP);
+                int left = within(Math.round(at[0] * width - side / 2f), width - side);
+                int top = within(Math.round(at[1] * height - side / 2f), height - side);
+                int below = top + side + margin;
+                wanted.leftMargin = left;
+                wanted.topMargin = within(below + side <= height ? below : top - side - margin, height - side);
+            }
+            if (!same(button.getLayoutParams(), wanted)) button.setLayoutParams(wanted);
         }
 
         /**
@@ -461,17 +556,10 @@ public final class PinPageArrows {
             if (arrow.getVisibility() != wanted) arrow.setVisibility(wanted);
         }
 
-        /**
-         * Pages the pager to the pin after the shown one, or before it for a negative [direction],
-         * with the key Alt and an arrow key send. A right-to-left pager is drawn mirrored, so its
-         * next pin comes in from the left, where the next arrow sits too.
-         */
+        /** Pages the pager to the pin after the shown one, or before it for a negative [direction]. */
         void step(int direction) {
             try {
-                int key = direction > 0 ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_LEFT;
-                long now = SystemClock.uptimeMillis();
-                boolean moved = pager.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, key, 0, KeyEvent.META_ALT_ON));
-                pager.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, key, 0, KeyEvent.META_ALT_ON));
+                boolean moved = page(pager, direction);
                 HookStatus.counted(FAMILY, moved ? "pin page arrow moved" : "pin page arrow went nowhere");
                 refresh();
             } catch (Throwable failure) {

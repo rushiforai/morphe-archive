@@ -146,11 +146,13 @@ object RequestAdsFingerprint : Fingerprint(
  * the existing auto-PiP path regardless of the stored value.
  *
  * Anchor design: the datastore read has a distinctive shape that does
- * not depend on any obfuscated class name:
- * - a static call to a two-object-parameter helper returning Object
- *   (the datastore "get value" primitive; its name "J" is the only
- *   member name used, and it is matched without its defining class,
- *   which was renamed between versions),
+ * not depend on any obfuscated class or member name:
+ * - construction of the datastore key object, <init>(I, I, L)
+ *   ("<init>" is never renamed),
+ * - a call to a two-object-parameter helper returning Object (the
+ *   datastore "get value" primitive; its name was "J" in 9.20.0 and
+ *   9.21.0 but was renamed to "I" in 9.22.0, so the name is
+ *   deliberately not declared),
  * - a check-cast to java.lang.Boolean,
  * - Boolean.booleanValue() unboxing, in a static method returning Z
  *   with no parameters.
@@ -158,7 +160,8 @@ object RequestAdsFingerprint : Fingerprint(
  * versions (26 in 9.20.0, 24 in 9.21.0) and is deliberately NOT used
  * as an anchor.
  *
- * Verified unique across all dexes in 9.20.0 and 9.21.0 (classes5.dex).
+ * Verified unique across all dexes in 9.20.0, 9.21.0 and 9.22.0
+ * (classes5.dex in each).
  */
 object AutoPipGateFingerprint : Fingerprint(
     isStatic = true,
@@ -166,7 +169,11 @@ object AutoPipGateFingerprint : Fingerprint(
     parameters = listOf(),
     filters = listOf(
         methodCall(
-            name = "J",
+            name = "<init>",
+            parameters = listOf("I", "I", "L"),
+            returnType = "V",
+        ),
+        methodCall(
             parameters = listOf("L", "L"),
             returnType = "Ljava/lang/Object;",
         ),

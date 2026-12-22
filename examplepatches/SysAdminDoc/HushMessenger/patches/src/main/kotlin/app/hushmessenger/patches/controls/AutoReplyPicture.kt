@@ -93,7 +93,7 @@ internal fun resolveAutoReplyPictureRecipe(
     classes: Iterable<ClassDef>,
     tables: Map<String, Map<Int, String>> = activeStringTables,
 ): AutoReplyPictureRecipe? = try {
-    resolvePictureRecipe(classes.associateBy { it.type }, tables)
+    resolvePictureRecipe(classes.classesByType(), tables)
 } catch (_: PatchException) {
     // ReadFlow refuses a branch that lands between instructions.
     null
@@ -228,7 +228,7 @@ private fun resolvePictureRecipe(byType: Map<String, ClassDef>, tables: Map<Stri
                 val ref = c[j].pictureRef() as? MethodReference
                 c[j].opcode == Opcode.INVOKE_DIRECT && ref?.definingClass == mediaType && ref.name == "<init>" && c[j].pictureArgs().getOrNull(1) == name
             } ?: return@mapNotNull null
-            if ((k + 1 until init).any { j -> c[j].opcode.setsRegister() && (c[j] as? OneRegisterInstruction)?.registerA == name }) return@mapNotNull null
+            if ((k + 1 until init).any { j -> c[j].writesRegister(name) }) return@mapNotNull null
             val store = (init + 1 until c.size).firstOrNull { j -> c[j].opcode == Opcode.SPUT_OBJECT || c[j].opcode == Opcode.NEW_INSTANCE } ?: return@mapNotNull null
             (c[store].pictureRef() as? FieldReference)?.takeIf { c[store].opcode == Opcode.SPUT_OBJECT && it.definingClass == mediaType && it.type == mediaType }?.pictureId()
         }.distinct().singleOrNull()

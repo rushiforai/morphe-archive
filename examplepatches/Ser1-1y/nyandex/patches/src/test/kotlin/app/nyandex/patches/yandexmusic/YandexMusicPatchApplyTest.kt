@@ -27,6 +27,11 @@ import app.nyandex.patches.yandexmusic.misc.discord.DISCORD_HOOK
 import app.nyandex.patches.yandexmusic.misc.discord.MEDIA_SESSION
 import app.nyandex.patches.yandexmusic.misc.discord.discordRpcPatch
 import app.nyandex.patches.yandexmusic.misc.haptics.hapticFeedbackPatch
+import app.nyandex.patches.yandexmusic.misc.glow.AUDIO_TRACK
+import app.nyandex.patches.yandexmusic.misc.glow.CAROUSEL_TAG
+import app.nyandex.patches.yandexmusic.misc.glow.GLOW_CAROUSEL
+import app.nyandex.patches.yandexmusic.misc.glow.GLOW_HOOK
+import app.nyandex.patches.yandexmusic.misc.glow.coverGlowPatch
 import app.nyandex.patches.yandexmusic.misc.lyrics.LRCLIB_EXTENSION
 import app.nyandex.patches.yandexmusic.misc.lyrics.lyricsFallbackPatch
 import app.nyandex.patches.yandexmusic.misc.promo.hidePromoPatch
@@ -239,6 +244,7 @@ class YandexMusicPatchApplyTest {
                 hapticFeedbackPatch,
                 hidePromoPatch,
                 discordRpcPatch,
+                coverGlowPatch,
             )
 
             val results = runBlocking { patcher().toList() }
@@ -297,6 +303,7 @@ class YandexMusicPatchApplyTest {
         verifySettingsAndTabs(dexFiles, output)
         verifyHaptics(dexFiles)
         verifyDiscord(dexFiles)
+        verifyCoverGlow(dexFiles)
         verifyFcensorTab(dexFiles)
         verifyHidePromo(dexFiles)
         verifyMonetTheme(output)
@@ -615,6 +622,62 @@ class YandexMusicPatchApplyTest {
             callers(BOTTOM_TABS_HOOK, "filterTabs").single().first.type,
             "The touch override and the tab filter are in different classes",
         )
+    }
+
+    private fun verifyCoverGlow(dexFiles: List<DexFile>) {
+        val classes = dexFiles.flatMap { it.classes }
+        assertTrue(classes.any { it.type == GLOW_HOOK }, "Cover glow extension class was not merged")
+        fun callers(owner: String, name: String, parameters: List<String>? = null) = classes
+            .filter { !it.type.startsWith("Lapp/nyandex/") }
+            .flatMap { classDef ->
+                classDef.methods.filter { method ->
+                    calls(method).any {
+                        it.isCall(owner, name) &&
+                            (parameters == null || it.parameterTypes.map(CharSequence::toString) == parameters)
+                    }
+                }
+            }
+
+        // The player's sound goes through the extension, which writes it to the sound card itself.
+        val write = listOf("Ljava/nio/ByteBuffer;", "I", "I")
+        assertEquals(emptyList(), callers(AUDIO_TRACK, "write", write).map { "${it.definingClass}.${it.name}" },
+            "The app still calls AudioTrack.write(ByteBuffer, int, int) directly")
+        assertTrue(callers(GLOW_HOOK, "write").isNotEmpty(), "No AudioTrack.write call was redirected")
+        val hook = classes.single { it.type == GLOW_HOOK }.methods.single { it.name == "write" }
+        assertTrue(calls(hook).any { it.isCall(AUDIO_TRACK, "write") }, "CoverGlow.write does not call the original")
+
+        // The player's layout calls the added function, which adds the glow view and then the carousel.
+        val wrapper = classes.flatMap { it.methods }.single { it.name == GLOW_CAROUSEL }
+        val carouselClass = classes.single { it.type == wrapper.definingClass }
+        val carousel = carouselClass.methods.single { method ->
+            method.name != GLOW_CAROUSEL && method.parameterTypes == wrapper.parameterTypes &&
+                method.implementation?.instructions?.any {
+                    ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == CAROUSEL_TAG
+                } == true
+        }
+        val wrapperCalls = calls(wrapper)
+        assertEquals(
+            listOf("bind", "span"),
+            wrapperCalls.filter { it.definingClass == GLOW_HOOK }.map { it.name },
+            "The glow view is not bound or has no height",
+        )
+        // AndroidView(factory, Modifier.height(0.dp).then(modifier), update): the only call with six arguments.
+        val androidView = wrapperCalls.single { it.parameterTypes.size == 6 && it.definingClass != carouselClass.type }
+        val modifier = carousel.parameterTypes[carousel.parameterTypes.size - 3].toString()
+        assertTrue(
+            wrapperCalls.any { it.definingClass == modifier && it.parameterTypes.map(CharSequence::toString) == listOf(modifier) },
+            "The glow view does not get the carousel's modifier",
+        )
+        assertTrue(
+            wrapperCalls.indexOf(androidView) < wrapperCalls.indexOfFirst { it.isCall(carouselClass.type, carousel.name) },
+            "The glow view must come before the carousel",
+        )
+        val layout = callers(carouselClass.type, GLOW_CAROUSEL)
+        assertEquals(1, layout.size, "Expected the player layout to call the glow, got $layout")
+        // Only the carousel's own recomposition still calls it directly.
+        val direct = callers(carouselClass.type, carousel.name, carousel.parameterTypes.map(CharSequence::toString))
+            .filter { it.definingClass != carouselClass.type }
+        assertTrue(direct.size <= 1, "The carousel is still called directly from $direct")
     }
 
     private fun verifyDiscord(dexFiles: List<DexFile>) {

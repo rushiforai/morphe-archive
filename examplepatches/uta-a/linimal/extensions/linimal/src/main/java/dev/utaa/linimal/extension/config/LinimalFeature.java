@@ -53,11 +53,13 @@ public enum LinimalFeature {
     HOME_FEED_LIVE("linimal.home-feed-live"),
     HOME_RECENT_HISTORY("linimal.home-recent-history"),
     PREMIUM_SETTINGS_ROW("linimal.premium-settings-row"),
+    FONT_PREMIUM_PROMOTION("linimal.font-premium-promotion"),
     PREMIUM_PREVIEW_PROMOTION("linimal.premium-preview-promotion"),
     PREVIEW_SCROLL("linimal.preview-scroll"),
     PREVIEW_DISABLE("linimal.preview-disable"),
     AMOLED_THEME("linimal.amoled-theme"),
     OFFICIAL_FONTS("linimal.official-fonts"),
+    FONT_SETTINGS_ENTRY("linimal.font-settings-entry"),
     CUSTOM_FONT("linimal.custom-font"),
     READ_WITHOUT_RECEIPT("linimal.read-without-receipt"),
     NOTIFICATION_READ_WITHOUT_RECEIPT("linimal.chat.notification-read-without-receipt"),
@@ -99,6 +101,9 @@ public enum LinimalFeature {
             case NOTIFICATION_READ_WITHOUT_RECEIPT:
             case EXTERNAL_BROWSER:
             case KEEP_UNSENT_MESSAGES:
+            // 入口と加入案内の表示は LINE のフォント設定を開き直したときに反映します。
+            case FONT_SETTINGS_ENTRY:
+            case FONT_PREMIUM_PROMOTION:
             // 既読者の表示は次の bind・長押しから反映され、画面の構造を途中で変えません。
             case READ_RECEIPT_READERS_ICONS:
             case READ_RECEIPT_READERS_TAP:

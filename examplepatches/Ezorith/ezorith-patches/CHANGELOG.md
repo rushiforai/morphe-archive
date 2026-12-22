@@ -1,3 +1,15 @@
+## [1.2.0](https://github.com/Ezorith/ezorith-patches/compare/v1.1.0...v1.2.0) (2026-12-21)
+
+### ✨ New Features
+
+* Add "Morphe Settings" patch for Microsoft Bing ([59c93f5](https://github.com/Ezorith/ezorith-patches/commit/59c93f54921724d00d2859202949ef12b58f6384))
+
+## [1.2.0-dev.1](https://github.com/Ezorith/ezorith-patches/compare/v1.1.0...v1.2.0-dev.1) (2026-12-21)
+
+### ✨ New Features
+
+* Add "Morphe Settings" patch for Microsoft Bing ([59c93f5](https://github.com/Ezorith/ezorith-patches/commit/59c93f54921724d00d2859202949ef12b58f6384))
+
 ## [1.1.0](https://github.com/Ezorith/ezorith-patches/compare/v1.0.0...v1.1.0) (2026-12-19)
 
 ### ✨ New Features

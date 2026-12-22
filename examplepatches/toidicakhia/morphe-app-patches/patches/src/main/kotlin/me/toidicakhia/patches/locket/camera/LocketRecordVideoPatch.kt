@@ -20,12 +20,13 @@
 
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
@@ -40,6 +41,7 @@ import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
+private const val MICROPHONE = "Lme/toidicakhia/extension/locket/camera/LocketMicrophone;"
 private const val RECORD_VIDEO = "Lme/toidicakhia/extension/locket/camera/LocketRecordVideo;"
 
 private val RECORD_WIDE_CONST_OPCODES = setOf(Opcode.CONST_WIDE_16, Opcode.CONST_WIDE_32,
@@ -68,10 +70,10 @@ private fun MutableMethod.applyExtraRecordingDuration(register: Int) {
 }
 
 @Suppress("unused")
-val locketRecordVideoPatch = bytecodePatch(
+val locketRecordVideoPatch = patch(
     name = "Record video",
-    description = "Shows Locket's video camera mode and records clips without Locket Gold, " +
-        "up to the maximum recording time chosen in Locket Extra (1-60 seconds, " +
+    description = "Shows Locket's video camera mode and records clips with audio without " +
+        "Locket Gold, up to the maximum recording time chosen in Locket Extra (1-60 seconds, " +
         "default 60). A Locket Extra switch can turn it off and a slider sets the video bitrate.",
     default = true,
 ) {
@@ -80,6 +82,7 @@ val locketRecordVideoPatch = bytecodePatch(
     dependsOn(locketExtraMenuPatch)
     dependsOn(locketConfigConstantsPatch)
     dependsOn(locketCameraSettingsPatch)
+    dependsOn(locketMicrophonePermissionPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -192,5 +195,13 @@ val locketRecordVideoPatch = bytecodePatch(
                 """.trimIndent(),
             )
         }
+
+        val onCreate = LocketMainActivityOnCreateFingerprint.matchSingle().method
+        val returnIndex = lastReturnVoidIndex(onCreate, "MainActivity.onCreate")
+        onCreate.addInstruction(
+            returnIndex,
+            // Range form: p0 is v16 in MainActivity.onCreate (.locals 16).
+            "invoke-static/range {p0 .. p0}, $MICROPHONE->requestIfNeeded(Landroid/app/Activity;)V",
+        )
     }
 }

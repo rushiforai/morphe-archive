@@ -1,14 +1,16 @@
 package app.dieroboter.patches.videotogif
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.Opcode
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_VIDEO_TO_GIF
 
 /**
  * Candidate 2: disable the rate-us prompts — and hide the settings row.
  *
- * Every rate prompt decision passes through Ba/c.l(Ta/k;)Z, which checks the
+ * Every rate prompt decision passes through Ca/c.l(Ua/h;)Z, which checks the
  * PH_ALLOWED_RATE_DIALOG_SOURCES config for the prompt's source. Its only
  * callers are the two rate-prompt drivers. Forcing it to false means no rate
  * dialog is ever considered allowed, regardless of source or counters.
@@ -50,13 +52,25 @@ val disableRatePromptsPatch = bytecodePatch(
         if (impl.registerCount - paramRegisters < 1) {
             throw PatchException("RateUsPreference.<init> has no scratch local register")
         }
-        val tailIndex = impl.instructions.size - 1
-        rateUsConstructor.addInstructions(
-            tailIndex,
-            """
-                const/4 v0, 0x0
-                invoke-virtual {p0, v0}, Landroidx/preference/Preference;->x(Z)V
-            """
-        )
+        // Replace every return-void in place (descending, so earlier
+        // indices stay valid): a branch label targeting the return then
+        // lands on the hide block instead of jumping past it, and an
+        // early return cannot skip the hide.
+        val returnIndices = impl.instructions.indices.filter {
+            impl.instructions[it].opcode == Opcode.RETURN_VOID
+        }
+        if (returnIndices.isEmpty()) {
+            throw PatchException("RateUsPreference.<init> has no return-void")
+        }
+        for (index in returnIndices.asReversed()) {
+            rateUsConstructor.replaceInstruction(index, "const/4 v0, 0x0")
+            rateUsConstructor.addInstructions(
+                index + 1,
+                """
+                    invoke-virtual {p0, v0}, Landroidx/preference/Preference;->x(Z)V
+                    return-void
+                """
+            )
+        }
     }
 }

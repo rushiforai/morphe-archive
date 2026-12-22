@@ -7,7 +7,7 @@
 package app.morphe.patches.pinterest.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
 import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
@@ -33,7 +33,7 @@ internal const val SUGGESTED_BOARD_NAME_COUNT_HOOK = "$UI_HOOKS->suggestedBoardN
  * Profile and your boards.
  */
 @Suppress("unused")
-val hideSuggestedBoardsPatch = bytecodePatch(
+val hideSuggestedBoardsPatch = patch(
     name = PATCH,
     description = "Hides the board Pinterest suggests under your own boards when you save a pin, such as one it " +
         "offers to make for you. Your boards and Profile stay. Starts off. Turn it on in HushPinterest " +

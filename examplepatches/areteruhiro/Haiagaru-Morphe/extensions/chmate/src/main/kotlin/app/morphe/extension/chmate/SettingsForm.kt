@@ -356,6 +356,12 @@ internal fun String.withoutChangedSettingMarker() = removeSuffix(" *")
 @Composable
 private fun BoundSettingContent(item: BoundSetting, changed: () -> Unit, displayLabel: String, onLongClick: (() -> Unit)? = null) {
     val view = item.control
+    val nativeLongClick = {
+        if (view.isAttachedToWindow && view.parent != null) {
+            view.performLongClick()
+            changed()
+        }
+    }
     when (view) {
         is SettingsSection -> {
             Column(Modifier.fillMaxWidth()) {
@@ -405,7 +411,7 @@ private fun BoundSettingContent(item: BoundSetting, changed: () -> Unit, display
             val bitmap = remember(drawable) { drawable.toBitmap(width = 96, height = 96).asImageBitmap() }
             Image(bitmap, view.contentDescription?.toString(), modifier = Modifier.size(56.dp).padding(8.dp)
                 .combinedClickable(enabled = view.isEnabled && (view.hasOnClickListeners() || view.isLongClickable),
-                    onClick = { view.performClick(); changed() }, onLongClick = onLongClick ?: { view.performLongClick(); changed() }),
+                    onClick = { view.performClick(); changed() }, onLongClick = onLongClick ?: nativeLongClick),
                 colorFilter = if (view.tag == false) androidx.compose.ui.graphics.ColorFilter.tint(MaterialTheme.colorScheme.onSurface) else null)
         }
         is Spinner -> {
@@ -437,7 +443,7 @@ private fun BoundSettingContent(item: BoundSetting, changed: () -> Unit, display
             trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             modifier = Modifier.fillMaxWidth().combinedClickable(enabled = item.enabled,
-                onClick = { view.performClick(); changed() }, onLongClick = onLongClick ?: if (LocalSettingCopyPath.current.isEmpty()) ({ view.performLongClick(); changed() }) else null))
+                onClick = { view.performClick(); changed() }, onLongClick = onLongClick ?: if (LocalSettingCopyPath.current.isEmpty()) nativeLongClick else null))
         is TextView -> {
             if (item.previewColor != null) Text(view.text.toString(),
                 style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold,
@@ -447,7 +453,7 @@ private fun BoundSettingContent(item: BoundSetting, changed: () -> Unit, display
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     .combinedClickable(enabled = view.isEnabled, onClick = { view.performClick(); changed() },
-                        onLongClick = onLongClick ?: if (LocalSettingCopyPath.current.isEmpty()) ({ view.performLongClick(); changed() }) else null).padding(12.dp)) }
+                        onLongClick = onLongClick ?: if (LocalSettingCopyPath.current.isEmpty()) nativeLongClick else null).padding(12.dp)) }
             else if (view.text.isNotBlank()) androidx.compose.foundation.text.selection.SelectionContainer {
                 val content = androidx.compose.ui.text.buildAnnotatedString {
                     append(view.text.toString())

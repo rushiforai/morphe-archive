@@ -41,7 +41,6 @@ import app.morphe.extension.shared.innertube.PlayerResponseOuterClass.Format;
 import app.morphe.extension.shared.innertube.PlayerResponseOuterClass.PlayerResponse;
 import app.morphe.extension.shared.innertube.PlayerResponseOuterClass.ThumbnailEntry;
 import app.morphe.extension.shared.innertube.PlayerResponseOuterClass.VideoDetails;
-import app.morphe.extension.shared.innertube.utils.AuthUtils;
 import app.morphe.extension.shared.spoof.ClientType;
 import app.morphe.extension.shared.spoof.SpoofVideoStreamsPatch;
 import app.morphe.extension.shared.spoof.requests.StreamOrDetailsDataRequest;
@@ -240,7 +239,7 @@ final class OfflineFormats {
      */
     @Nullable
     static Resolved resolve(String videoId, int firstClient, boolean withPremium, boolean withCaptions) {
-        Map<String, String> headers = requestHeaders();
+        Map<String, String> headers = SpoofVideoStreamsPatch.getDownloadRequestHeaders();
         for (int index = Math.max(0, firstClient); index < AVAILABLE_CLIENTS.size(); index++) {
             ClientType client = AVAILABLE_CLIENTS.get(index);
             final int clientIndex = index;
@@ -273,7 +272,8 @@ final class OfflineFormats {
             throws IOException {
         ClientType client = AVAILABLE_CLIENTS.get(clientIndex);
         StreamOrDetailsDataRequest.StreamData data =
-                StreamOrDetailsDataRequest.fetchDownloadStream(videoId, client, requestHeaders());
+                StreamOrDetailsDataRequest.fetchDownloadStream(
+                        videoId, client, SpoofVideoStreamsPatch.getDownloadRequestHeaders());
         if (data == null) {
             throw OfflineDownloadTransfer.unavailableMetadata(attempt, "Could not refresh download metadata");
         }
@@ -289,15 +289,6 @@ final class OfflineFormats {
             if (candidate != null && original.sameDashBytes(candidate)) return candidate;
         }
         return null;
-    }
-
-    static Map<String, String> requestHeaders() {
-        Map<String, String> headers = SpoofVideoStreamsPatch.currentVideoRequestHeader;
-        // AuthUtils retains headers across incognito changes. Do not revive a signed-in session there.
-        if ((headers == null || headers.isEmpty()) && !AuthUtils.isNotLoggedIn()) {
-            headers = AuthUtils.getRequestHeader();
-        }
-        return headers == null ? Collections.emptyMap() : headers;
     }
 
     /** The Premium stream is VP9, which is saved with Opus audio, so it needs the Opus stream. */

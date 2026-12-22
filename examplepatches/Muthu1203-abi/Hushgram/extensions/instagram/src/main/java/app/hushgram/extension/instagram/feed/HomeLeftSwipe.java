@@ -108,6 +108,8 @@ public final class HomeLeftSwipe {
      * which the screen then answers as handled. Never throws.
      */
     public static boolean touch(@Nullable Activity activity, @Nullable MotionEvent event) {
+        // Hold and slide on feed videos rides this hook too, and goes first.
+        if (FeedHoldSeek.touch(activity, event)) return true;
         return touch(activity, event, HomeLeftSwipe::switchedOn);
     }
 

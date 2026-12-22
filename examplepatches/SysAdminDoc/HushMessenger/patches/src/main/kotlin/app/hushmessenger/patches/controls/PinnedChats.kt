@@ -214,12 +214,6 @@ internal fun Method.pinRowSummary(): Int? {
     return summary.takeIf { code.none { it.writesRegister(summary) } }
 }
 
-private fun Instruction.writesRegister(register: Int): Boolean {
-    if (!opcode.setsRegister()) return false
-    val written = (this as? OneRegisterInstruction)?.registerA ?: return false
-    return written == register || (opcode.setsWideRegister() && written + 1 == register)
-}
-
 /** Every answer the Pin and Unpin rows' checks give goes through the extension, one replaced return at a time. */
 internal fun MutableMethod.injectPinRow() {
     val summary = pinRowSummary() ?: pinRouteChanged()

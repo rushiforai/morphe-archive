@@ -2,6 +2,7 @@ package verify
 
 import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
+import app.ezorith.patches.bing.settings.morpheSettingsPatch
 import app.ezorith.patches.bing.wallpaper.alwaysShowTodaysImagePatch
 import app.ezorith.patches.bing.wallpaper.centerWallpaperPatch
 import app.ezorith.patches.bing.wallpaper.removeWallpaperWatermarkPatch
@@ -22,7 +23,7 @@ fun main(args: Array<String>) {
 
     var failed = false
     Patcher(PatcherConfig(apk, work)).use { patcher ->
-        patcher += setOf(removeWallpaperWatermarkPatch, centerWallpaperPatch, alwaysShowTodaysImagePatch)
+        patcher += setOf(removeWallpaperWatermarkPatch, centerWallpaperPatch, alwaysShowTodaysImagePatch, morpheSettingsPatch)
         runBlocking {
             patcher().collect { result ->
                 val error = result.exception

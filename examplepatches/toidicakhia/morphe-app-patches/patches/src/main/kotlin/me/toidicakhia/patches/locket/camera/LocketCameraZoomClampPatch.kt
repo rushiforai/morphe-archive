@@ -20,9 +20,10 @@
 
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import me.toidicakhia.patches.locket.LocketCameraSetZoomRatioFingerprint
@@ -121,7 +122,7 @@ internal fun patchZoomControllerInit(method: MutableMethod) {
 }
 
 @Suppress("unused")
-val locketCameraZoomClampPatch = bytecodePatch(
+val locketCameraZoomClampPatch = patch(
     name = "Clamp camera zoom to hardware range",
     description = "Clamps every camera zoom request to the active lens's reported " +
         "minimum and maximum so an out-of-range level cannot freeze the preview.",

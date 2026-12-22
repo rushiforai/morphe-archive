@@ -4,9 +4,11 @@ package app.edbfi.extension.syncforreddit;
 import android.net.Uri;
 import android.text.TextUtils;
 import app.edbfi.behaviour.reddit.api.OAuthRedirect;
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
 
 /**
- * The parts of "Spoof client" that run in the app: the login WebView's callback.
+ * The parts of "Spoof client" that run in the app: the login WebView's callback and the login code's encoding.
  * {@code app.edbfi.behaviour.reddit.api.OAuthRedirect} holds the rules.
  */
 public final class SpoofClient {
@@ -34,5 +36,10 @@ public final class SpoofClient {
      */
     public static boolean hasError(Uri callback) {
         return callback != null && !TextUtils.isEmpty(callback.getQueryParameter("error"));
+    }
+
+    /** Encodes the login code, which Sync read decoded from the callback, for the token request's form. */
+    public static String encodeCode(String code) throws UnsupportedEncodingException {
+        return URLEncoder.encode(code, "UTF-8");
     }
 }

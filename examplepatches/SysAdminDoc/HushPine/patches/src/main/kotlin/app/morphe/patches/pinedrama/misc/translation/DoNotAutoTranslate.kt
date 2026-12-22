@@ -5,8 +5,8 @@
 package app.morphe.patches.pinedrama.misc.translation
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.addInstructions
 import app.morphe.util.getReference
@@ -35,7 +35,7 @@ private const val DO_NOT_AUTO_TRANSLATE = "Lapp/morphe/extension/pinedrama/trans
 /**
  * PineDrama's read of its Don't translate list. TikTok's service calls the controller's
  * `getSelectedDoNotTranslateLanguageCodes`, but PineDrama's R8 folded that getter into the static
- * it wraps (`LX/0Fjz;->LIZJ` on 48.2.4), so the service calls the static and no call by the old
+ * it wraps (`LX/0G34;->LIZJ` on 48.3.3), so the service calls the static and no call by the old
  * name is left in it. The static is the one that takes nothing, returns String[] and reads the
  * list's Keva key; the key's other readers return a boolean or nothing.
  */
@@ -82,7 +82,7 @@ internal fun Method.doNotTranslateReads(listRead: MethodReference): List<Int> {
  * [DO_NOT_TRANSLATE_READS] reads of it, each result in a register a plain invoke can name.
  * Anything else stops the hook before an instruction is added.
  */
-internal fun BytecodePatchContext.hookDoNotAutoTranslate() {
+internal fun hookDoNotAutoTranslate() {
     val listRead = DoNotTranslateListFingerprint.method
     val service = mutableClassDefBy(TRANSLATION_SERVICE)
     val sites = service.methods.map { it to it.doNotTranslateReads(listRead) }.filter { it.second.isNotEmpty() }

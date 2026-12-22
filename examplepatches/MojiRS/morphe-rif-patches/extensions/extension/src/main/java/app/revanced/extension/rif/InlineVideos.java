@@ -396,7 +396,7 @@ public final class InlineVideos {
             Bitmap scaled = Bitmap.createScaledBitmap(frame, maxW,
                     Math.max(1, Math.round(frame.getHeight() * (float) maxW / frame.getWidth())), true);
             if (scaled != frame) frame.recycle();
-            frame = scaled;
+            frame = InlineImages.immutable(scaled);
         }
         return new Poster(frame, w, h);
     }

@@ -21,8 +21,11 @@ import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
@@ -106,7 +109,7 @@ public final class TabBarScrollAway {
     private static volatile boolean offTheFeed;
 
     /** The main screen, for the tab it shows. */
-    private static volatile WeakReference<Activity> mainScreen = new WeakReference<>(null);
+    static volatile WeakReference<Activity> mainScreen = new WeakReference<>(null);
 
     /**
      * Whether the bar was kept, and whether it was see-through, as Facebook's check first ran in
@@ -161,6 +164,7 @@ public final class TabBarScrollAway {
         reelsTabList = new WeakReference<>(null);
         listIdForTests = 0;
         restingRow = 0;
+        windowRows.clear();
     }
 
     /**
@@ -378,6 +382,7 @@ public final class TabBarScrollAway {
      */
     static int rowFor(int height, int tabPad, int list, int window) {
         if (inWindow()) {
+            noteWindowRow(height);
             Logger.printDebug(() -> "Top bars: a Reels row of " + height
                     + " in a picture in picture window, left as Facebook made it");
             return height;
@@ -422,12 +427,27 @@ public final class TabBarScrollAway {
      */
     private static volatile int restingRow;
 
+    /**
+     * Row heights Facebook built while the main screen sat in a picture-in-picture window (#750, #758).
+     * Keeping Facebook's height inside the window preserves playback on unlock (#495); once the window
+     * expands back to full screen, any row built at one of these heights rebinds to the full-screen list.
+     * Someone can pinch the window to a new size any number of times, so the cap is well past that.
+     */
+    private static final Set<Integer> windowRows = Collections.synchronizedSet(new HashSet<>());
+
+    private static void noteWindowRow(int height) {
+        if (height > 0 && windowRows.size() < 512) windowRows.add(height);
+    }
+
     /** Called by the Reels root even when its children are prepared off the UI thread. */
     public static void bindReelSection(Object context, int height) {
         try {
             Activity screen = mainScreen.get();
-            if (context == null || height <= 0 || screen == null || !Utils.settingsReady() || Setting.isPaused()
-                    || screen.getResources().getConfiguration().smallestScreenWidthDp < 600) return;
+            if (context == null || height <= 0 || screen == null || !Utils.settingsReady() || Setting.isPaused()) return;
+            boolean tablet = screen.getResources().getConfiguration().smallestScreenWidthDp >= 600;
+            boolean windowed = inWindow();
+            if (windowed) noteWindowRow(height);
+            if (!tablet && !windowed && !windowRows.contains(height) && sectionWatch == null) return;
             WeakReference<Object> scope = new WeakReference<>(context);
             screen.runOnUiThread(() -> {
                 if (screen != mainScreen.get() || screen.isDestroyed() || screen.isFinishing()) return;
@@ -521,11 +541,13 @@ public final class TabBarScrollAway {
                 && Utils.settingsReady() && !Setting.isPaused() && !turnedForFullScreen() && !inWindow();
     }
 
-    /** The same watch items still need new rows after a tablet turns. */
+    /** The same watch items still need new rows after a tablet turns or a floating window expands (#531, #750, #758). */
     public static boolean refreshReels(int oldHeight, int newHeight) {
         if (oldHeight <= 0 || newHeight <= 0 || oldHeight == newHeight) return false;
         try {
-            return tabletRows();
+            if (tabletRows()) return true;
+            return windowRows.contains(oldHeight) && newHeight > oldHeight
+                    && Utils.settingsReady() && !Setting.isPaused() && !turnedForFullScreen() && !inWindow();
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "Reels row under the top bar", failure);
             return false;
@@ -801,7 +823,7 @@ public final class TabBarScrollAway {
      * row grown to it ran the reel mostly outside the window and Facebook let its video go (#495).
      * It also kept the window's row as the one seen, so the next start's rows came out short.
      */
-    private static boolean inWindow() {
+    static boolean inWindow() {
         Activity screen = mainScreen.get();
         return screen != null && screen.isInPictureInPictureMode();
     }
@@ -835,6 +857,19 @@ public final class TabBarScrollAway {
         return id != 0 && view.getId() == id;
     }
 
+    /** The home swipe can reach higher than the visible navigation bar (#756). Neither includes the keyboard. */
+    public static int reelNavigationBottom(@Nullable WindowInsets insets) {
+        if (insets == null) return 0;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            return insets.getInsets(WindowInsets.Type.navigationBars()
+                    | WindowInsets.Type.mandatorySystemGestures()).bottom;
+        }
+        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) {
+            return Math.max(insets.getStableInsetBottom(), insets.getMandatorySystemGestureInsets().bottom);
+        }
+        return insets.getStableInsetBottom();
+    }
+
     /** With tabs at the top, a full reel can stop at Home while its list extends behind it. */
     public static boolean fillsReelsListAboveNavigation(View list, int height) {
         if (height <= 0 || height >= list.getHeight() || !isReelsList(list)) return false;
@@ -844,7 +879,9 @@ public final class TabBarScrollAway {
         // scrubber can attach mid-transition and won't look for a list again on its own.
         WindowInsets insets = listInsetsForTests;
         if (insets == null) insets = list.getRootWindowInsets();
-        return insets != null && height < inside && inside - height <= RoundedTabBar.navigationBottom(insets);
+        // After picture-in-picture the page can stop at the swipe strip above the
+        // visible navigation bar. Use the same boundary as the scrubber.
+        return height < inside && inside - height <= reelNavigationBottom(insets);
     }
 
     /** The Reels list last found, held weakly, so each row doesn't search the main screen again. */

@@ -708,6 +708,12 @@ public class SettingsEntryTest {
         }
     }
 
+    @Test public void shortcutIconIsCachedAcrossCalls() {
+        android.graphics.Bitmap first = SettingsEntry.shortcutIcon();
+        android.graphics.Bitmap second = SettingsEntry.shortcutIcon();
+        org.junit.Assert.assertSame("shortcut icon bitmap should be cached", first, second);
+    }
+
     @SuppressWarnings("deprecation")
     private static HushTumblrPreferenceFragment pageOver(Activity activity) {
         SettingsDialog dialog = (SettingsDialog) dialogOver(activity);

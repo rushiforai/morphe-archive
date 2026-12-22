@@ -70,6 +70,11 @@ public final class FeedAds {
             @Override boolean selected() { return SettingsStatus.hideSuggestedUsers(); }
             @Override boolean enabled() { return Settings.HIDE_SUGGESTED_USERS.get(); }
             @Override boolean matches(Object item) { return isSuggestedUserItem(item); }
+        },
+        LIVE_CHATS(FamilyNames.HIDE_LIVE_CHATS, "live chat cards taken out") {
+            @Override boolean selected() { return SettingsStatus.hideLiveChats(); }
+            @Override boolean enabled() { return Settings.HIDE_LIVE_CHATS.get(); }
+            @Override boolean matches(Object item) { return isLiveChatItem(item); }
         };
 
         final String family;
@@ -255,6 +260,20 @@ public final class FeedAds {
     /** Whether a feed item's unit type is one of the ad kinds. Anything but an enum constant isn't. */
     static boolean isAdUnitType(Object unitType) {
         return unitType instanceof Enum && AD_UNIT_TYPES.contains(((Enum<?>) unitType).name());
+    }
+
+    /** The feed unit types for Live Chats cards inserted into the feed (#43). */
+    static final Set<String> LIVE_CHAT_UNIT_TYPES =
+            Collections.unmodifiableSet(Collections.singleton("LIVE_CHAT_IN_FEED_UNIT"));
+
+    /** Whether this feed item is a Live Chats card. */
+    static boolean isLiveChatItem(Object item) {
+        return item != null && isLiveChatUnitType(itemUnitType(item));
+    }
+
+    /** Whether a feed item's unit type is a Live Chats card. Anything but an enum constant isn't. */
+    static boolean isLiveChatUnitType(Object unitType) {
+        return unitType instanceof Enum && LIVE_CHAT_UNIT_TYPES.contains(((Enum<?>) unitType).name());
     }
 
     /**

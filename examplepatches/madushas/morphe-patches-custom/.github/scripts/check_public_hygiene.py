@@ -21,7 +21,10 @@ TEXT_PATTERNS = {
     'google-api-key': re.compile(r'AIza[0-9A-Za-z_\-]{35}'),
     'bearer-token': re.compile(r'(?i)bearer\s+[A-Za-z0-9._~+/-]{24,}'),
     'email-address': re.compile(r'(?i)(?<![\w.+-])[a-z0-9.!#$%&\'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}(?![\w.-])'),
-    'home-or-user-path': re.compile(r'(?:/home/[^/\s]+/|/Users/[^/\s]+/|[A-Za-z]:\\Users\\[^\s]+)'),
+    # An absolute path starts at a boundary (quote, whitespace, markdown backtick, line
+    # start); the lookbehind keeps class descriptors such as business/home/impl/ from
+    # looking like a developer home directory.
+    'home-or-user-path': re.compile(r'(?<![\w-])(?:/home/[^/\s]+/|/Users/[^/\s]+/|[A-Za-z]:\\Users\\[^\s]+)'),
     'private-network-address': re.compile(r'(?<![\d.])(?:10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})(?![\d.])'),
 }
 ALLOWED_TEXT_SUFFIXES = {'.md', '.kt', '.java', '.kts', '.json', '.toml', '.properties', '.py', '.yml', '.yaml', '.xml', '.txt', '.pro', '.editorconfig', '.gitignore', '.gitattributes'}

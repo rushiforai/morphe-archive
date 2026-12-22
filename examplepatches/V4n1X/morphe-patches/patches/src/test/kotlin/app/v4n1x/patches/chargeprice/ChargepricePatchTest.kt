@@ -18,8 +18,10 @@ import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction11n
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import kotlinx.coroutines.flow.collect
@@ -169,6 +171,7 @@ private fun testOriginalPackage(packageFile: File) = runBlocking {
             }
         }
         verifyPremiumProducts(checkNotNull(classes["Lke7;"]) { "Chargeprice persistence class Lke7 not found." })
+        verifyPremiumProductsSetter(checkNotNull(classes["Lke7;"]) { "Chargeprice persistence class Lke7 not found." })
         verifyPremiumFlag(checkNotNull(classes["Lke7;"]) { "Chargeprice persistence class Lke7 not found." })
         verifyImpressionTracking(checkNotNull(classes[IMPRESSION_TRACKING_CLASS]) {
             "Chargeprice impression tracking class not found."
@@ -212,6 +215,106 @@ private fun verifyPremiumProducts(clazz: ClassDef) {
         "Product getter contains-guard branch does not target the return instruction " +
             "(branch=0x${branchAddress.toString(16)}, offset=${branch.codeOffset}, return=0x${returnAddress.toString(16)})."
     }
+    checkInjectionReachable(
+        instructions,
+        injectionStartIndex = returnIndex - 5,
+        skippedTargetIndex = returnIndex,
+        description = "Product getter",
+    )
+}
+
+private fun verifyPremiumProductsSetter(clazz: ClassDef) {
+    val method = clazz.methods.single {
+        it.name == "u" && it.returnType == "V" &&
+            it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/List;")
+    }
+    val instructions = method.implementation!!.instructions.toList()
+    val serializeIndex = instructions.indexOfLast { instruction ->
+        val reference = (instruction as? ReferenceInstruction)?.reference
+        reference is MethodReference && reference.definingClass == "Le51;" && reference.name == "l1"
+    }
+    check(serializeIndex >= 7) { "Product setter has no serialisation call for the premium injection." }
+    val tail = instructions.subList(serializeIndex - 7, serializeIndex)
+    check(tail.map { it.opcode } == listOf(
+        Opcode.SGET_OBJECT,
+        Opcode.INVOKE_VIRTUAL,
+        Opcode.MOVE_RESULT_OBJECT,
+        Opcode.INVOKE_VIRTUAL,
+        Opcode.MOVE_RESULT,
+        Opcode.IF_NEZ,
+        Opcode.INVOKE_VIRTUAL,
+    )) { "Product setter was not patched before serialisation: ${tail.map { it.opcode }}" }
+    val product = (tail[0] as ReferenceInstruction).reference as FieldReference
+    check(product.definingClass == PREMIUM_PRODUCT_CLASS && product.name == "MOBILE_PREMIUM")
+    // The serialised list holds String values (see the getValue() loop in the original
+    // method), so the injected entry must be MOBILE_PREMIUM.getValue(), not the enum itself.
+    val getValue = (tail[1] as ReferenceInstruction).reference as MethodReference
+    check(getValue.definingClass == PREMIUM_PRODUCT_CLASS && getValue.name == "getValue" &&
+        getValue.returnType == "Ljava/lang/String;") { "Product setter must add the premium product's String value." }
+    val contains = (tail[3] as ReferenceInstruction).reference as MethodReference
+    check(contains.definingClass == "Ljava/util/ArrayList;" && contains.name == "contains")
+    val add = (tail[6] as ReferenceInstruction).reference as MethodReference
+    check(add.definingClass == "Ljava/util/ArrayList;" && add.name == "add")
+    // Register liveness at the serialisation point: v0 = settings key, v1 = product list and
+    // v3 = editor are still needed for putStringSet/apply, while v2 (conversion temp) and
+    // v4 (iterator, overwritten by the serialised set) are dead. The guard result must go to
+    // v4; writing it to v3 would destroy the editor before check-cast/putStringSet.
+    check(method.implementation!!.registerCount == 5) { "Product setter register count changed." }
+    check((tail[1] as Instruction35c).registerC == 2) { "Product setter getValue must read v2." }
+    check((tail[2] as OneRegisterInstruction).registerA == 2) {
+        "Product setter premium value must be written back to v2."
+    }
+    val containsInvoke = tail[3] as Instruction35c
+    check(containsInvoke.registerC == 1 && containsInvoke.registerD == 2) {
+        "Product setter contains must read v1/v2 (registers=${containsInvoke.registerC}/${containsInvoke.registerD})."
+    }
+    check((tail[4] as OneRegisterInstruction).registerA == 4) {
+        "Product setter guard result must use dead register v4, not live v0/v1/v3."
+    }
+    check((tail[5] as OneRegisterInstruction).registerA == 4) {
+        "Product setter guard branch must test v4."
+    }
+    val addInvoke = tail[6] as Instruction35c
+    check(addInvoke.registerC == 1 && addInvoke.registerD == 2) {
+        "Product setter add must write to v1/v2 (registers=${addInvoke.registerC}/${addInvoke.registerD})."
+    }
+    val branchIndex = serializeIndex - 2
+    val branchAddress = instructions.take(branchIndex).sumOf { it.codeUnits }
+    val branch = instructions[branchIndex] as OffsetInstruction
+    val serializeAddress = instructions.take(serializeIndex).sumOf { it.codeUnits }
+    check(branchAddress + branch.codeOffset == serializeAddress) {
+        "Product setter contains-guard branch does not target serialisation " +
+            "(branch=0x${branchAddress.toString(16)}, offset=${branch.codeOffset}, serialize=0x${serializeAddress.toString(16)})."
+    }
+    checkInjectionReachable(
+        instructions,
+        injectionStartIndex = serializeIndex - 7,
+        skippedTargetIndex = serializeIndex,
+        description = "Product setter",
+    )
+}
+
+private fun checkInjectionReachable(
+    instructions: List<Instruction>,
+    injectionStartIndex: Int,
+    skippedTargetIndex: Int,
+    description: String,
+) {
+    val injectionAddress = instructions.take(injectionStartIndex).sumOf { it.codeUnits }
+    val skippedTargetAddress = instructions.take(skippedTargetIndex).sumOf { it.codeUnits }
+    var address = 0
+    var reachesInjection = false
+    instructions.forEachIndexed { index, instruction ->
+        if (index < injectionStartIndex && instruction is OffsetInstruction) {
+            val targetAddress = address + instruction.codeOffset
+            check(targetAddress != skippedTargetAddress) {
+                "$description: original branch at index $index still skips the injected block."
+            }
+            if (targetAddress == injectionAddress) reachesInjection = true
+        }
+        address += instruction.codeUnits
+    }
+    check(reachesInjection) { "$description: no original branch reaches the injected block." }
 }
 
 private fun verifyPremiumFlag(clazz: ClassDef) {

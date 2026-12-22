@@ -83,6 +83,7 @@ public final class Sketches {
         toggle("publish_date_on_grid", PageSketches::datesOnGrid);
         toggle("video_length_on_grid", PageSketches::lengthOnGrid);
         toggle("hide_feed_search_button", FeedSketches::hideSearchButton);
+        toggle("keep_search_button", FeedSketches::keepSearchButton);
         toggle("hide_bottom_search_bar", FeedSketches::hideBottomSearchBar);
         toggle("hide_playlist_bar", FeedSketches::hidePlaylistBar);
         toggle("hide_event_badge", FeedSketches::hideEventBadge);

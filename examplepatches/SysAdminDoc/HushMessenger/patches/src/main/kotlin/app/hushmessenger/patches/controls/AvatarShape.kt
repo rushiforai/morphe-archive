@@ -355,7 +355,7 @@ internal fun findAvatarShape(classes: Iterable<ClassDef>): List<Method> {
     val setter = tileShapeFlags.methods(classes).singleOrNull() ?: return emptyList()
     val tile = all.singleOrNull { it.type == setter.definingClass } ?: return emptyList()
     val setup = tile.methods.filter { it.tilePath(setter.hookId()) != null }.singleOrNull() ?: return emptyList()
-    val byType = all.associateBy { it.type }
+    val byType = classes.classesByType()
     val placeholders = setup.parameterTypes.map { it.toString() }.distinct()
         .mapNotNull { byType[it] }.flatMap { cls -> cls.methods.filter { it.tileOvals() != null } }
     val placeholder = placeholders.singleOrNull() ?: return emptyList()

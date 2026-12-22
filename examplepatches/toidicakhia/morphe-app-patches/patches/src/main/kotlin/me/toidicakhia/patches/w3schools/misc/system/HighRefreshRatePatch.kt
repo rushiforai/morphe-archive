@@ -2,9 +2,10 @@
 // Kotlin / Morphe Patcher (JVM 21, Android API 26) / Build-time Display.Mode high refresh rate patch
 package me.toidicakhia.patches.w3schools.misc.system
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -163,7 +164,7 @@ internal fun buildApplyRefreshRateSmali(ceilingHex: String): String =
  * so it composes cleanly with `KeepScreenAwakePatch`.
  */
 @Suppress("unused")
-val highRefreshRatePatch = bytecodePatch(
+val highRefreshRatePatch = patch(
     name = "High refresh rate",
     description = "Requests the highest supported Display.Mode matching the current resolution in BridgeActivity.onResume so W3Schools runs at 90Hz/120Hz+ instead of OEM 60Hz throttling. Applied at APK build time (not runtime-toggleable).",
     default = false,

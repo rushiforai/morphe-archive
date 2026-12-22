@@ -20,8 +20,9 @@
 
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
@@ -35,7 +36,7 @@ private const val DRAFT_OVERLAY =
     "Lme/toidicakhia/extension/locket/camera/LocketDraftOverlay;"
 
 @Suppress("unused")
-val locketMomentDraftsPatch = bytecodePatch(
+val locketMomentDraftsPatch = patch(
     name = "Moment drafts",
     description = "Saves captured photo and video moments locally so you can reload them into " +
         "the post-capture composer later. Manage saved drafts in Locket Extra.",

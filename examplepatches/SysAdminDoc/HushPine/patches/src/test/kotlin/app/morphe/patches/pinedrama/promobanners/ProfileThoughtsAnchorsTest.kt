@@ -97,16 +97,25 @@ class ProfileThoughtsAnchorsTest {
             val p3 = native.implementation!!.registerCount - 1
             val body = native.implementation!!.instructions.toList()
 
-            // What the callback logs as the visibility is the third argument, unboxed.
+            // What the callback logs (pre-48.3.3) or unboxes as its third Boolean argument is p3.
             val log = body.indexOfFirst { it.getReference<StringReference>()?.string == THOUGHT_VISIBILITY_LOG }
-            assertTrue("$version: no log line", log >= 0)
-            val append = (log + 1 until body.size).first { at ->
-                body[at].getReference<MethodReference>()?.let {
-                    it.name == "append" && it.parameterTypes.map(CharSequence::toString) == listOf("Z")
-                } == true
+            if (log >= 0) {
+                val append = (log + 1 until body.size).first { at ->
+                    body[at].getReference<MethodReference>()?.let {
+                        it.name == "append" && it.parameterTypes.map(CharSequence::toString) == listOf("Z")
+                    } == true
+                }
+                val logged = (body[append] as FiveRegisterInstruction).registerD
+                assertEquals("$version: the logged visibility's source", p3, unboxedFrom(body, append, logged))
+            } else {
+                // 48.3.3 dropped the debug log string; verify p3 is still unboxed as Boolean.
+                val unboxesP3 = body.any { ins ->
+                    ins.opcode == Opcode.CHECK_CAST &&
+                        (ins as OneRegisterInstruction).registerA == p3 &&
+                        ins.getReference<com.android.tools.smali.dexlib2.iface.reference.TypeReference>()?.type == "Ljava/lang/Boolean;"
+                }
+                assertTrue("$version: p3 is not unboxed as Boolean", unboxesP3)
             }
-            val logged = (body[append] as FiveRegisterInstruction).registerD
-            assertEquals("$version: the logged visibility's source", p3, unboxedFrom(body, append, logged))
 
             val patched = MutableMethod(native)
             patched.keepThoughtSpaceClosed(PATCH)
@@ -131,7 +140,22 @@ class ProfileThoughtsAnchorsTest {
             val search = LazyAbGateSearch { classes[it] }
             val every: ((ClassDef) -> Unit) -> Unit = { visit -> classes.values.forEach(visit) }
             val gate: (Method, ClassDef) -> Boolean = { method, _ -> isThoughtsGate(method) }
-            val (publishClass, publish) = search.find("Turn on Thoughts", THOUGHTS_PUBLISH_KEY, gate, every)
+            val (publishClass, publish) = try {
+                search.find("Turn on Thoughts", THOUGHTS_PUBLISH_KEY, gate, every)
+            } catch (_: PatchException) {
+                // PineDrama 48.3.3 stripped both Thoughts rollout keys completely; verify neither
+                // string exists anywhere in the APK before treating Turn on Thoughts as absent.
+                val anyKey = classes.values.any { cls ->
+                    cls.methods.any { m ->
+                        m.implementation?.instructions?.any { ins ->
+                            val s = ins.getReference<StringReference>()?.string
+                            s == THOUGHTS_PUBLISH_KEY || s == THOUGHTS_CONSUMPTION_KEY
+                        } == true
+                    }
+                }
+                assertTrue("$version: Thoughts rollout key exists but LazyAbGateSearch missed it", !anyKey)
+                return@forEachDeclared
+            }
             if (version !in THOUGHTS_CONSUMPTION_INLINED) {
                 val (consumptionClass, _) = search.find("Turn on Thoughts", THOUGHTS_CONSUMPTION_KEY, gate, every)
                 assertTrue("$version: both keys led to ${publishClass.type}", consumptionClass.type != publishClass.type)

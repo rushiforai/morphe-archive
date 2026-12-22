@@ -2,7 +2,6 @@ package app.aapam.patches.hotstar.ads
 
 import app.aapam.patches.hotstar.shared.Constants
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -38,24 +37,25 @@ val removeAdsPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        AdMetadataConstructorFingerprint.method.addInstructionsWithLabels(
-            0,
-            """
-                invoke-static {}, $HOTSTAR_SETTINGS->isRemoveAdsEnabled()Z
-                move-result v0
-                if-eqz v0, :skip_ad_meta
-                const/4 p1, 0x1
-                const/4 p2, 0x1
-                const/4 p3, 0x0
-                const/4 p4, 0x0
-                const/4 p5, 0x0
-                const-string p6, ""
-                :skip_ad_meta
-                nop
-            """,
-        )
+        val adMetaCtor = AdMetadataConstructorFingerprint.method
+        val adMetaOverrides = buildString {
+            appendLine("invoke-static {}, $HOTSTAR_SETTINGS->isRemoveAdsEnabled()Z")
+            appendLine("move-result v0")
+            appendLine("if-eqz v0, :skip_ad_meta")
+            adMetaCtor.parameterTypes.forEachIndexed { idx, type ->
+                val p = idx + 1
+                when {
+                    idx < 2 && type == "Z" -> appendLine("const/4 p$p, 0x1")
+                    idx < 5 && type == "Z" -> appendLine("const/4 p$p, 0x0")
+                    type == "Ljava/lang/String;" -> appendLine("const-string p$p, \"\"")
+                }
+            }
+            appendLine(":skip_ad_meta")
+            append("nop")
+        }
+        adMetaCtor.addInstructions(0, adMetaOverrides)
 
-        WatchLiveAdsInitDataFingerprint.method.addInstructionsWithLabels(
+        WatchLiveAdsInitDataFingerprint.method.addInstructions(
             0,
             """
                 invoke-static {}, $HOTSTAR_SETTINGS->isRemoveAdsEnabled()Z
@@ -66,7 +66,7 @@ val removeAdsPatch = patch(
                 nop
             """,
         )
-        WatchLiveAdsInitSgaiFingerprint.matchOrNull()?.method?.addInstructionsWithLabels(
+        WatchLiveAdsInitSgaiFingerprint.matchOrNull()?.method?.addInstructions(
             0,
             """
                 invoke-static {}, $HOTSTAR_SETTINGS->isRemoveAdsEnabled()Z
@@ -97,7 +97,7 @@ val removeAdsPatch = patch(
             if (gateRef != null) {
                 mutableClassDefBy(gateRef.definingClass).methods
                     .first { it.name == gateRef.name && it.parameterTypes == gateRef.parameterTypes }
-                    .addInstructionsWithLabels(
+                    .addInstructions(
                         0,
                         """
                             invoke-static {}, $HOTSTAR_SETTINGS->isRemoveAdsEnabled()Z
@@ -122,7 +122,7 @@ val removeAdsPatch = patch(
             it.returnType == "V" && it.parameterTypes == listOf(BILLBOARD_ACTION_BASE)
         }
         if (getVmMethod != null && dispatchMethod != null) {
-            displayAdMethod.addInstructionsWithLabels(
+            displayAdMethod.addInstructions(
                 0,
                 """
                     invoke-static {}, $HOTSTAR_SETTINGS->isRemoveAdsEnabled()Z
@@ -140,7 +140,7 @@ val removeAdsPatch = patch(
                 """,
             )
         } else {
-            displayAdMethod.addInstructionsWithLabels(
+            displayAdMethod.addInstructions(
                 0,
                 """
                     invoke-static {}, $HOTSTAR_SETTINGS->isRemoveAdsEnabled()Z
@@ -153,7 +153,7 @@ val removeAdsPatch = patch(
             )
         }
 
-        SgaiPrefetcherGetAdFingerprint.matchOrNull()?.method?.addInstructionsWithLabels(
+        SgaiPrefetcherGetAdFingerprint.matchOrNull()?.method?.addInstructions(
             0,
             """
                 invoke-static {}, $HOTSTAR_SETTINGS->isRemoveAdsEnabled()Z
@@ -177,7 +177,7 @@ val removeAdsPatch = patch(
             }?.let { (it as ReferenceInstruction).reference as FieldReference }
 
             if (unitField != null) {
-                method.addInstructionsWithLabels(
+                method.addInstructions(
                     0,
                     """
                         invoke-static {}, $HOTSTAR_SETTINGS->isRemoveAdsEnabled()Z
@@ -190,7 +190,7 @@ val removeAdsPatch = patch(
                     """,
                 )
             } else {
-                method.addInstructionsWithLabels(
+                method.addInstructions(
                     0,
                     """
                         invoke-static {}, $HOTSTAR_SETTINGS->isRemoveAdsEnabled()Z
@@ -204,6 +204,20 @@ val removeAdsPatch = patch(
                 )
             }
         }
+
+        // Force PauseAdManager state changes to treat playback as active when Remove ads is enabled,
+        // canceling any pending pause-ad coroutine and preventing INSTREAM_DISPLAY requests.
+        PauseAdStateChangeFingerprint.matchOrNull()?.method?.addInstructions(
+            0,
+            """
+                invoke-static {}, $HOTSTAR_SETTINGS->isRemoveAdsEnabled()Z
+                move-result v0
+                if-eqz v0, :skip_pause_ad_block
+                const/4 p1, 0x1
+                :skip_pause_ad_block
+                nop
+            """,
+        )
 
         val cuePoints = AdCuePointsConverterFingerprint.matchOrNull()?.method ?: return@execute
         val cueInsns = cuePoints.instructions

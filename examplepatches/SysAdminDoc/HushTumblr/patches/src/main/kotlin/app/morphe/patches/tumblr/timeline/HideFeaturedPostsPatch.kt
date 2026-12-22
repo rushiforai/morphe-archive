@@ -27,7 +27,7 @@ val hideFeaturedPostsPatch = bytecodePatch(
     default = true,
 ) {
     category("Feed")
-    dependsOn(settingsPatch, tumblrExtensionPatch, timelineListHookPatch, paidPostBridgePatch)
+    dependsOn(settingsPatch, tumblrExtensionPatch, timelineListHookPatch, paidPostBridgePatch, postStateBridgePatch)
     compatibleWith(*AppCompatibilities.tumblr())
 
     execute {

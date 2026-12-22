@@ -8,6 +8,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.pinedrama.misc.settings.configurableBytecodePatch as bytecodePatch
@@ -48,31 +49,35 @@ private fun Method.isStaticContextToInt() =
     AccessFlags.STATIC.isSet(accessFlags) && returnType == "I" &&
         parameterTypes.map(CharSequence::toString) == listOf(CONTEXT)
 
-/** True when this method calls a static `(Context)I`, the shape of the sheet's height method. */
+/** True when this method calls a static `(Context)I` or `(F, Context)I`, the shape of the sheet's height method. */
 private fun Method.callsStaticContextToInt() = implementation?.instructions?.any { instruction ->
     instruction.opcode == Opcode.INVOKE_STATIC &&
         instruction.getReference<MethodReference>()?.let {
-            it.returnType == "I" && it.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT)
+            val params = it.parameterTypes.map(CharSequence::toString)
+            it.returnType == "I" && (params == listOf(CONTEXT) || params == listOf("F", CONTEXT))
         } == true
 } == true
 
 /**
- * The comment sheet's height in pixels (`LX/0FRY;->LIZ(Context)I` on 47.4.3). It reads the
- * sheet's mode from PineDrama's server config and turns it into 68 or 73 percent of the content
- * view's height, a ratio from the config, or a fixed height from PineDrama's resources, and keeps
- * the answer in a static field. The two shares are named nowhere else.
+ * The comment sheet's height in pixels (`LX/0FRY;->LIZ(Context)I` on 47.4.3, `LX/0WXm;->LIZIZ(F, Context)I`
+ * on 48.3.3 after PineDrama added a density uiScale float parameter). It reads the sheet's mode
+ * from PineDrama's server config and turns it into 68 or 73 percent of the content view's height,
+ * a ratio from the config, or a fixed height from PineDrama's resources.
  */
 internal object CommentSheetHeightFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "I",
-    parameters = listOf(CONTEXT),
     // Both calls are in the method; naming them lets the patcher read only the classes that make
     // them before the literals are looked at.
     filters = listOf(
         methodCall(definingClass = "Landroid/view/View;", name = "findViewById"),
         methodCall(definingClass = "Landroid/content/res/Resources;", name = "getDimension"),
     ),
-    custom = { method, _ -> method.loadsLiteral(SHARE_68) && method.loadsLiteral(SHARE_73) },
+    custom = { method, _ ->
+        val params = method.parameterTypes.map(CharSequence::toString)
+        (params == listOf(CONTEXT) || params == listOf("F", CONTEXT)) &&
+            method.loadsLiteral(SHARE_68) && method.loadsLiteral(SHARE_73)
+    },
 )
 
 /**
@@ -80,7 +85,7 @@ internal object CommentSheetHeightFingerprint : Fingerprint(
  * 47.4.3). It asks the config for the mode, and when the mode is above 0 it sets the panel's
  * height from the method above and lets the list fill it by weight. A mode of 0 takes a fixed
  * height instead and never asks. 48.0.3 moved the sizing into the sheet's configuration pass
- * (`eQ(Configuration)V`), which `v20(IZ)V` now only calls. On 48.2.4 `p30(IZ)V` and
+ * (`eQ(Configuration)V`), which `v20(IZ)V` now only calls. On 48.3.3 `p30(IZ)V` and
  * `XP(Configuration)V` set the same weight but size the panel other ways; `eQ(Configuration)V` is
  * still the one that asks the height method, so the panel is the one calling a static `(Context)I`.
  */
@@ -177,7 +182,7 @@ internal fun modeReadIndex(method: Method, mode: MethodReference): Int {
 /**
  * The method whose mode read decides whether the panel is sized from the height method, with the
  * index of that read. Up to 48.1.5 the panel method reads the mode itself. On 48.2.3 it asks a
- * static `(Context)Z` beside the height method first (`LX/0Jlk;->LIZ(Context)Z`, called only by the
+ * static `(Context)Z` beside the height method first (`LX/0WXm;->LIZ(Context)Z`, called only by the
  * sheet's sizing passes), which reads the mode as its first call and answers whether it is above 0.
  */
 internal fun sheetModeLift(panel: Method, heightClass: ClassDef, mode: MethodReference): Pair<Method, Int> {
@@ -213,13 +218,14 @@ val commentSheetHeightPatch = bytecodePatch(
         // share is neither read nor written and switching off again gives PineDrama's height back.
         // The sibling's answer can take in the status bar, so it is trimmed to the room between
         // the window's system bars before the sheet gets it (#261).
+        val contextParam = "p${height.parameterTypes.map(CharSequence::toString).indexOf(CONTEXT)}"
         height.guardAtEntry(
             PATCH,
             "invoke-static {}, $EXTENSION->openAtFullHeight()Z",
             """
-                invoke-static {p0}, ${sibling.definingClass}->${sibling.name}($CONTEXT)I
+                invoke-static/range {$contextParam .. $contextParam}, ${sibling.definingClass}->${sibling.name}($CONTEXT)I
                 move-result v0
-                invoke-static {p0, v0}, $EXTENSION->belowStatusBar(${CONTEXT}I)I
+                invoke-static {$contextParam, v0}, $EXTENSION->belowStatusBar(${CONTEXT}I)I
                 move-result v0
                 return v0
             """,

@@ -1,10 +1,11 @@
 package me.toidicakhia.patches.httpmock
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.Constants.HTTPMOCK_COMPATIBILITY
 
 @Suppress("unused")
-val unlockVipPatch = bytecodePatch(name = "Unlock VIP",
+val unlockVipPatch = patch(name = "Unlock VIP",
     description = "Unlocks permanent VIP, removes ads and upgrade prompts.", default = true) {
     compatibleWith(HTTPMOCK_COMPATIBILITY)
     // The repacked app only starts with the PairIP license check bypassed

@@ -53,9 +53,17 @@ Rules that matter in this repo:
 
 - Put fingerprints in the feature's `Fingerprints.kt`, named `…Fingerprint`, and document
   why a shape was chosen when it is not obvious.
-- Prefer structural anchors (return type, parameter list, string literals, field usage)
-  over obfuscated names. SnoreLab and Duolingo depend on this; name-based matching would not
-  survive an update.
+- Prefer structural anchors (return type, parameter list, string literals, field usage,
+  JDK/framework calls, instruction patterns) over obfuscated names. R8 mappings can differ
+  between APKs with the same `versionName` and `versionCode` (Play Store vs APKMirror, splits,
+  rebuilds), so app-owned descriptors like `Loj0/l;c` and `Pref3.j` are not stable even within
+  one semantic version. SnoreLab and Duolingo depend on structural matching; name-based
+  matching would not survive an update or a different build. Issue
+  [#174](https://github.com/hyzor/hyzor-morphe-patches/issues/174) is the example: Nova
+  Launcher 9.0.8's `ConsentNotGrantedFingerprint` pinned `Loj0/l;c` and `Pref3.j` and failed on
+  another 9.0.8 build; it now anchors on `korea_analytics_consent`, `Enum.ordinal()` and
+  `Boolean.booleanValue()`. Passing `--validate` on one APK does not prove another build of the
+  same version will match.
 - A fingerprint must match **exactly one** method. Duplicate matches only fail when Morphe
   is run with `--validate` (or when you use `matchSingle()`), so a duplicate can otherwise
   patch the wrong method silently. Use `--validate` when testing.
@@ -64,6 +72,25 @@ Rules that matter in this repo:
   Prefer `.method` for hooks every supported target must have.
 - `tools/verify_fingerprints.py` checks the class/method anchors without Gradle or Morphe.
   It is a fast pre-check, not a replacement for building and applying the bundle.
+
+### Memory use while patching
+
+Morphe runs the patcher on the user's device (Morphe/UPM), not just on a build machine. The
+UPM log in [issue #174](https://github.com/hyzor/hyzor-morphe-patches/issues/174) reported an
+effective memory limit of 1024 MB and previous "killed for low memory" exits; low-memory phones
+can kill an excessive patch run outright.
+
+- Read immutable `ClassDef`s (`classDefForEach`, `classDef.methods`) to find targets and call
+  `mutableClassDefBy` only for the classes a patch rewrites. Never call `mutableClassDefBy`
+  inside `classDefForEach`: that converts every class in the app and recompiles each into a new
+  DEX file. On Chess.com (91,400 classes) it needed 4.7 GB and failed at a 1.5 GB heap; scanning
+  read-only and making only the hooked classes mutable completes under a 256 MB heap.
+- Prefer a fingerprint's `.method` to app-wide `matchAll()` scans when one unique match is
+  expected, and keep the bytecode hook thin — logic belongs in the extension.
+- Decode only the resources the patch edits (`document(...)`, `resourceFile(...)`), close
+  documents with `.use`, and avoid loading whole files into memory.
+- Check the apply log's `Changed N of M classes to mutable`: N should match the hooked
+  classes, not a large fraction of the app.
 
 ### Extensions
 

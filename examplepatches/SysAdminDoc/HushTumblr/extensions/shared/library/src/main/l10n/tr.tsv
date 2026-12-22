@@ -332,6 +332,8 @@ TumblrMart buttons	TumblrMart düğmeleri
 # context: the footer under a post, with its like, reblog, comment, share and Save buttons and their counts. Use the words Tumblr shows in your language for notes and for each button.
 Hide note counts	Not sayılarını gizle
 Takes the like, reblog and comment counts off the footer under posts and off a post's notes, and keeps the buttons.	Gönderilerin altındaki ve notlarındaki beğeni, RB ve yorum sayılarını kaldırır, düğmeler kalır.
+One notes count	Tek not sayısı
+Shows a post's notes as one count beside the comment button, in place of the separate reply, reblog and like counts.	Gönderinin notlarını ayrı yanıt, RB ve beğeni sayıları yerine yorum düğmesinin yanında tek bir sayı olarak gösterir.
 Hide the like button	Beğen düğmesini gizle
 Takes the like button out of the footer under posts, and the reactions off community posts.	Gönderilerin altındaki beğen düğmesini ve topluluk gönderilerindeki tepkileri kaldırır.
 Hide the reblog button	RB düğmesini gizle
@@ -426,6 +428,8 @@ Keep reblogs in communities	Topluluklardaki yeniden bloglamaları tut
 When reblogs are hidden, keep ones shared to a community. Other post filters still apply.	Yeniden bloglamalar gizlenirken bir toplulukta paylaşılanları tutar. Diğer gönderi filtreleri uygulanmaya devam eder.
 Hide your own reblogs	Kendi yeniden bloglarını gizle
 Takes the reblogs you made out of your dashboard. Your blog and the rest of Tumblr still show them.	Yaptığın yeniden blogları panondan kaldırır. Blogun ve Tumblr'ın geri kalanı onları göstermeye devam eder.
+Hide your own posts	Kendi gönderilerini gizle
+Takes all of your own posts, originals and reblogs, out of your dashboard. Your blog, Drafts, Queue and single-post views still show them.	Hem özgün gönderilerini hem de yeniden bloglarını panondan kaldırır. Blogun, Taslaklar, Kuyruk ve tekli gönderi görünümleri onları göstermeye devam eder.
 # context: a switch on the Feed page, next to Hide your own reblogs. It hides posts where someone else reblogged a post you made, or reblogged it from you.
 Hide reblogs of your posts	Gönderilerinin yeniden bloglarını gizle
 Takes other people's reblogs of your posts out of your dashboard. Your blog and the rest of Tumblr still show them.	Başkalarının senin gönderilerinden yaptığı yeniden blogları panondan kaldırır. Blogun ve Tumblr'ın geri kalanı onları göstermeye devam eder.
@@ -461,6 +465,17 @@ Stored only on this device for this Tumblr account. Tap a row to remove it. Up t
 This device keeps muted post lists for eight accounts. When a ninth account mutes a post, the list that's gone longest without a change is deleted.	Bu cihaz sekiz hesap için susturulan gönderi listesi saklar. Dokuzuncu bir hesap gönderi susturduğunda, en uzun süredir değişmeyen liste silinir.
 Post	Gönderi
 Clear muted posts	Susturulan gönderileri temizle
+Export JSON	JSON dışa aktar
+Import JSON	JSON içe aktar
+Import muted posts	Susturulan gönderileri içe aktar
+Paste JSON exported from Manage muted posts. Entries merge into this account's list.	Susturulan gönderileri yönet ekranından dışa aktarılan JSON'u yapıştır. Kayıtlar bu hesabın listesiyle birleştirilir.
+Paste exported JSON	Dışa aktarılan JSON'u yapıştır
+That doesn't look like a valid muted posts backup.	Bu, geçerli bir susturulan gönderi yedeğine benzemiyor.
+Copied %1$d muted entries as JSON for this account.	Bu hesap için %1$d susturulmuş kayıt JSON olarak kopyalandı.
+Couldn't copy muted posts. Try again.	Susturulan gönderiler kopyalanamadı. Tekrar dene.
+Imported %1$d muted entries for this account.	Bu hesap için %1$d susturulmuş kayıt içe aktarıldı.
+All entries in that backup are already on this account's list.	Bu yedekteki tüm kayıtlar zaten bu hesabın listesinde var.
+Import would exceed the 500-entry limit for this account. Nothing was changed.	İçe aktarma bu hesap için 500 kayıt sınırını aşar. Hiçbir şey değiştirilmedi.
 Post unmuted	Gönderinin susturması kaldırıldı
 Muted posts cleared	Susturulan gönderiler temizlendi
 Reveal allowed mature content	İzin verilen yetişkin içeriğini göster
@@ -649,3 +664,6 @@ Hide the HushTumblr shortcut	HushTumblr kısayolunu gizle
 Takes HushTumblr settings out of the menu that opens when you long-press Tumblr's icon. The Tumblr logo, the Home tab and Tumblr's settings still open this screen.	Tumblr simgesine uzun bastığında açılan menüden HushTumblr ayarlarını kaldırır. Tumblr logosu, Ana sayfa sekmesi ve Tumblr'ın ayarları bu ekranı açmaya devam eder.
 Hide people shortcuts	Kişi kısayollarını gizle
 Takes the people Tumblr adds out of the menu that opens when you long-press Tumblr's icon. They leave the share sheet's suggestions too.	Tumblr'ın eklediği kişileri, Tumblr simgesine uzun bastığında açılan menüden kaldırır. Paylaşım menüsündeki önerilerden de çıkarlar.
+# context: switch under Sharper images on the Posts page that loads a still frame for animated GIFs in feeds
+Pause feed GIFs	Akıştaki GIF'leri duraklat
+Loads a still frame for animated GIFs in feeds when Tumblr has one. Full-screen view still animates.	Tumblr sunduğunda akışlardaki hareketli GIF'ler için sabit bir kare yükler. Tam ekranda yine hareket ederler.

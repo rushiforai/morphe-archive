@@ -35,8 +35,11 @@ import app.speedtest.patches.ads.unlockAdFreePatch
 import app.speedtest.patches.telemetry.disableAllTelemetryPatch as speedtestDisableAllTelemetryPatch
 import app.speedtest.patches.telemetry.noAnalyticsPatch
 import app.stayfree.patches.backup.localDataBackupPatch
+import app.stayfree.patches.branding.customIconPatch
 import app.stayfree.patches.drawer.removeFollowUsPatch
 import app.stayfree.patches.dashboard.removePairDevicesBannerPatch
+import app.stayfree.patches.ui.removeDemographicPromptPatch
+import app.stayfree.patches.ui.removeRatingPromptsPatch
 import app.stayfree.patches.drawer.removeMyFriendsPatch
 import app.stayfree.patches.inbox.removeInboxControlPatch
 import app.stayfree.patches.login.hidePairedDevicesGoogleSignInPatch
@@ -127,8 +130,13 @@ fun main(args: Array<String>) {
                 removeFollowUsPatch,
                 removeMyFriendsPatch,
                 removePairDevicesBannerPatch,
+                removeDemographicPromptPatch,
+                removeRatingPromptsPatch,
                 // Ships disabled; included here so its fingerprint is still verified.
                 qrPairingProbePatch,
+            ) + listOfNotNull(
+                // Needs an icon folder, e.g. CUSTOM_ICON=../garnet/oneuicons/morphe_icons/StayFreeDark
+                System.getenv("CUSTOM_ICON")?.let { customIconPatch.apply { options["customIcon"] = File(it).absolutePath } },
             )
 
             "salaat" -> setOf(

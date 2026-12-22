@@ -1,6 +1,6 @@
 {
-  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.8.1",
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.10.1",
   "patches": [
     {
       "name": "Disable PairIP license check",
@@ -15,6 +15,7 @@
           "apkFileType": "APKS",
           "appIconColor": "#0E7C6B",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
               "version": "26.50.0",
@@ -41,9 +42,37 @@
           "apkFileType": "APKS",
           "appIconColor": "#0B1F3A",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
               "version": "0.108.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Reports the account as Qustodio Premium Complete to the app's React bundle and turns the backend's `requires_upgrade` feature statuses into `available` locally, unlocking the premium surfaces the app renders from them (upgrade/paywall prompts, feature blocks for AI alerts, social monitoring, calls/messages, YouTube rules, app time limits, saved-place alerts and routines, plus local device/profile limits and badges). Data and actions Qustodio serves only to paid accounts from its backend can still stay locked.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.qustodio.family.parental.control.app.screentime",
+          "name": "Qustodio",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#1E88E5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "182.43.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -67,6 +96,7 @@
           "apkFileType": "APKS",
           "appIconColor": "#0E7C6B",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
               "version": "26.50.0",
@@ -93,6 +123,7 @@
           "apkFileType": "XAPK",
           "appIconColor": "#000000",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
               "version": "5.8.11",
@@ -107,6 +138,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "5.8.17",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
@@ -117,6 +155,7 @@
           "apkFileType": "XAPK",
           "appIconColor": "#000000",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
               "version": "1.4.3",
@@ -143,6 +182,7 @@
           "apkFileType": null,
           "appIconColor": "#101012",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
               "version": null,
@@ -169,6 +209,7 @@
           "apkFileType": "APKS",
           "appIconColor": "#0D1B2A",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
               "version": "4.10.0",
@@ -186,6 +227,20 @@
             },
             {
               "version": "4.10.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "4.10.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "4.11.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -209,9 +264,17 @@
           "apkFileType": "APKS",
           "appIconColor": "#0E1A16",
           "signatures": null,
+          "formFactor": "MOBILE",
           "targets": [
             {
               "version": "2.0.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.1.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

@@ -10,6 +10,7 @@
 package okhttp3;
 
 import java.io.Closeable;
+import java.io.IOException;
 
 public final class Response implements Closeable {
     public int code() {
@@ -21,6 +22,14 @@ public final class Response implements Closeable {
     }
 
     public ResponseBody body() {
+        throw new UnsupportedOperationException("stub");
+    }
+
+    public String header(String name) {
+        throw new UnsupportedOperationException("stub");
+    }
+
+    public ResponseBody peekBody(long byteCount) throws IOException {
         throw new UnsupportedOperationException("stub");
     }
 

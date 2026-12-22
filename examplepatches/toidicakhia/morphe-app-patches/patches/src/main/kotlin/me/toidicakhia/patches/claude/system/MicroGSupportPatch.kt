@@ -1,10 +1,10 @@
 package me.toidicakhia.patches.claude.system
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.findMutableMethodOf
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.returnEarly
@@ -69,7 +69,7 @@ private fun Method.localRegisterCount(): Int {
  * services. Found by the log tag plus the (Context, int) -> int signature
  * instead of an obfuscated class name, which shifts every release.
  */
-private fun BytecodePatchContext.patchGooglePlayServicesAvailability() {
+private fun patchGooglePlayServicesAvailability() {
     val candidates = classDefByStrings(GMS_AVAILABILITY_LOG_TAG, StringComparisonType.EQUALS).flatMap { classDef ->
         classDef.methods
             .filter { method ->
@@ -94,7 +94,7 @@ private fun BytecodePatchContext.patchGooglePlayServicesAvailability() {
  * RepairableException when it reports an error. Stubbed to a no-op so a
  * path that bypasses the check above cannot crash the app.
  */
-private fun BytecodePatchContext.patchGooglePlayServicesServiceCheck() {
+private fun patchGooglePlayServicesServiceCheck() {
     var patched = 0
     for (classDef in classDefByStrings(GMS_SERVICE_CHECK_NOTICE, StringComparisonType.EQUALS)) {
         val mutableClass by lazy { mutableClassDefBy(classDef) }
@@ -123,7 +123,7 @@ private fun BytecodePatchContext.patchGooglePlayServicesServiceCheck() {
  * CredentialManager field whose constructor resolves the "credential"
  * system service, so obfuscation renaming the class does not break it.
  */
-private fun BytecodePatchContext.patchFrameworkCredentialProvider() {
+private fun patchFrameworkCredentialProvider() {
     var patched = 0
     classDefForEach { classDef ->
         if (classDef.fields.none { it.type.toString() == CREDENTIAL_MANAGER_TYPE }) return@classDefForEach
@@ -151,7 +151,7 @@ private fun BytecodePatchContext.patchFrameworkCredentialProvider() {
  * discovered from the new-instance/(String) constructor pair inside the
  * method, so no obfuscated name is pinned.
  */
-private fun BytecodePatchContext.patchPlayIntegrityGate() {
+private fun patchPlayIntegrityGate() {
     var patched = 0
     for (classDef in classDefByStrings(PLAY_INTEGRITY_FAIL_LOG, StringComparisonType.EQUALS)) {
         val mutableClass by lazy { mutableClassDefBy(classDef) }
@@ -205,7 +205,7 @@ private fun BytecodePatchContext.patchPlayIntegrityGate() {
  * it. Factory and wrapper ctor are taken from the method's own bytecode, so
  * no obfuscated class or method name is pinned.
  */
-private fun BytecodePatchContext.patchCredentialResponseConversion() {
+private fun patchCredentialResponseConversion() {
     var patched = 0
     for (classDef in classDefByStrings(CREDENTIAL_RESPONSE_EXTRA, StringComparisonType.EQUALS)) {
         for (method in classDef.methods) {
@@ -288,7 +288,7 @@ private fun BytecodePatchContext.patchCredentialResponseConversion() {
  * by its (String, CharSequence) -> GetCredentialException shape in the
  * method's own bytecode.
  */
-private fun BytecodePatchContext.patchCredentialExceptionConversion() {
+private fun patchCredentialExceptionConversion() {
     var patched = 0
     for (classDef in classDefByStrings(CREDENTIAL_EXCEPTION_EXTRA, StringComparisonType.EQUALS)) {
         for (method in classDef.methods) {
@@ -372,7 +372,7 @@ private fun BytecodePatchContext.patchCredentialExceptionConversion() {
  * https://github.com/WaggBR/Wagg13Patch_Morphe/blob/main/patches/src/main/kotlin/app/morphe/patches/Claude/ClaudeGmsCoreSupportPatch.kt
  */
 @Suppress("unused")
-val claudeMicroGSupportPatch = bytecodePatch(
+val claudeMicroGSupportPatch = patch(
     name = "MicroG-RE support",
     description = "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) " +
         "with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. " +

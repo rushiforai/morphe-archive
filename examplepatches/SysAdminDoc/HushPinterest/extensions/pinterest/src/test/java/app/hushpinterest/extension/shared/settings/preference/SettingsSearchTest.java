@@ -44,6 +44,26 @@ public class SettingsSearchTest {
         assertEquals(Arrays.asList("icons", "toolbar"), SettingsSearch.terms("  ÍCONS \t toolbar "));
     }
 
+    /** Ukrainian writes an apostrophe inside words, and keyboards type three different ones for it. */
+    @Test
+    public void everyApostropheIsTheSameOne() {
+        String curly = "im" + (char) 0x2019 + "ja";
+        for (char typed : new char[]{'\'', (char) 0x2019, (char) 0x02BC}) {
+            assertTrue(SettingsSearch.matches("im" + typed + "ja", curly));
+            assertTrue(SettingsSearch.matches("don" + typed + "t", "Don't autoplay pin videos"));
+        }
+        assertFalse(SettingsSearch.matches("im'ja", "imja"));
+    }
+
+    /** The Polish l with a stroke isn't an l with an accent to Unicode, so it's folded on its own. */
+    @Test
+    public void thePolishLWithAStrokeIsFoundByAPlainL() {
+        String withStroke = "Za" + (char) 0x0142 + "ataj";
+        assertTrue(SettingsSearch.matches("zalataj", withStroke));
+        assertTrue(SettingsSearch.matches("ZA" + (char) 0x0141 + "ATAJ", withStroke));
+        assertTrue(SettingsSearch.matches(withStroke, "zalataj"));
+    }
+
     @Test
     public void extraWordsFindARowButTheKeyDoesNot() {
         assertEquals(keys("header"), keys(SettingsSearch.filter(ROWS, "toolbar")));

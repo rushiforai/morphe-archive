@@ -102,17 +102,15 @@ class ReadmePatchNamesTest {
     }
 
     private fun patchSources(): List<String> {
-        val root = File("src/main/kotlin").takeIf { it.isDirectory }
-            ?: File("patches/src/main/kotlin")
-        assertTrue("could not find the patch sources from ${File(".").absolutePath}",
-            root.isDirectory)
+        val root = File(RepoFiles.root, "patches/src/main/kotlin")
+        assertTrue("could not find the patch sources under ${RepoFiles.root}", root.isDirectory)
         return root.walkTopDown().filter { it.extension == "kt" }.map { it.readText() }.toList()
     }
 
     /** Every patch row in the README, with escaped table pipes restored in its description. */
     private fun readmePatchRows(): List<ReadmeRow> {
-        val readme = File("../README.md").takeIf { it.isFile } ?: File("README.md")
-        assertTrue("could not find the README from ${File(".").absolutePath}", readme.isFile)
+        val readme = File(RepoFiles.root, "README.md")
+        assertTrue("could not find the README under ${RepoFiles.root}", readme.isFile)
         return readme.readLines().mapNotNull { line ->
             ROW.find(line)?.let { match ->
                 ReadmeRow(
@@ -125,9 +123,8 @@ class ReadmePatchNamesTest {
 
     /** Names and descriptions from the generated catalog shipped beside the bundle. */
     private fun shippedPatchDescriptions(): Map<String, String> {
-        val catalog = File("../patches-list.json").takeIf { it.isFile }
-            ?: File("patches-list.json")
-        assertTrue("could not find the patch list from ${File(".").absolutePath}", catalog.isFile)
+        val catalog = File(RepoFiles.root, "patches-list.json")
+        assertTrue("could not find the patch list under ${RepoFiles.root}", catalog.isFile)
         val patches = JsonParser.parseString(catalog.readText())
             .asJsonObject.getAsJsonArray("patches")
         return patches.associate { element ->
@@ -150,7 +147,7 @@ class ReadmePatchNamesTest {
         val rows = readmePatchRows()
         val listed = rows.map { it.name }.toSet()
         val shipped = shippedPatchDescriptions()
-        // HushTumblr ships three patches today, so fewer than three means the scan broke.
+        // HushTumblr ships dozens of patches, so fewer than three means the scan broke.
         assertTrue("the scan found no patches", factories >= 3)
         assertEquals("the README has a duplicate patch row", rows.size, listed.size)
 

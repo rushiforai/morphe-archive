@@ -196,6 +196,17 @@ final class DownloadsPageLogic {
     static Sections sections(Layout layout, boolean online, List<SourceRow> sources,
                              @Nullable SourceRow noPlaylist, Labels labels, Taps taps, CoverOf covers,
                              Predicate<String> ownsStreamSource) {
+        return sections(layout, online, sources, noPlaylist, null, labels, taps, covers, ownsStreamSource);
+    }
+
+    /**
+     * {@link #sections(Layout, boolean, List, SourceRow, Labels, Taps, CoverOf, Predicate)} with the row that opens
+     * the mixes made from the downloads, or null for none: it opens the Downloads chip's own page, ahead of the
+     * albums and playlists, and no other chip lists it.
+     */
+    static Sections sections(Layout layout, boolean online, List<SourceRow> sources,
+                             @Nullable SourceRow noPlaylist, @Nullable SourceRow mixes, Labels labels, Taps taps,
+                             CoverOf covers, Predicate<String> ownsStreamSource) {
         List<byte[]> items = new ArrayList<>();
         boolean all = layout == Layout.ALL;
         List<byte[]> sourceRows = new ArrayList<>();
@@ -220,6 +231,10 @@ final class DownloadsPageLogic {
                 sourceRows.add(row);
                 playable |= noPlaylist.availableCount() > 0;
             }
+        }
+        if (mixes != null && all && playable) {
+            byte[] row = sourceRow(mixes, labels, taps, covers, true, false);
+            if (row != null) sourceRows.add(0, row);
         }
         addShelf(items, all ? labels.sources() : null, sourceRows);
         return new Sections(items, playable);

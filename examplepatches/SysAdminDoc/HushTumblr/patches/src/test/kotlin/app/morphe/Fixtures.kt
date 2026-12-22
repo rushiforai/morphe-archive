@@ -200,12 +200,13 @@ internal object Fixtures {
      * Being made of the bundle's files doesn't make an APK the bundle's merge: one that left an
      * asset out passed, and so did one with a signed res file under another's name or a resource
      * table missing what the splits add. So the bundle is merged here by the patcher's own merger,
-     * with the arguments desktop 2.7.0's ApkMerger.mergeBundle and scripts/MergeSplits.java pass
+     * with the arguments desktop 2.8.0's ApkMerger.mergeBundle and scripts/MergeSplits.java pass
      * (the resources directory left as the splits have it), and the universal APK has to hold
      * exactly that merge's files with the same bytes. The merge is what names each res folder or
-     * keeps one copy of a file two APKs carry, so nothing here counts the APKs' files. The resource table is compared by what it says ([tableValues]) rather than by its
-     * bytes: the test classpath holds two builds of ARSCLib, and which one writes the merge's table
-     * here depends on their order, while the scripts' merge is always written by the CLI's own.
+     * keeps one copy of a file two APKs carry, so nothing here counts the APKs' files. The resource
+     * table is compared by what it says ([tableValues]) rather than by its bytes: the merge here is
+     * written by the one ARSCLib on the test classpath, the patcher's, while a universal APK's was
+     * written by whichever CLI merged it, and a retained fixture outlives the CLI that made it.
      * scripts/common.ps1 (Open-AuthenticInput) holds a universal APK to the same rule.
      */
     private fun holdToMerge(apk: File, merged: Map<String, String>, bundle: File) {

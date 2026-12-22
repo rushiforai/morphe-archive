@@ -59,9 +59,15 @@ public final class LongPressDownloadForTests {
     }
 
     /** True when a long-pressed picture's menu got the View button. Nothing is tapped, so nothing is fetched. */
-    public static boolean addsViewButton() {
-        int label = LongPressDownloadTest.NativeMenu.label;
+    public static boolean addsViewButton() { return adds(LongPressDownload.VIEW_TAG); }
+
+    /** The same for the Copy button. */
+    public static boolean addsCopyButton() { return adds(LongPressDownload.COPY_TAG); }
+
+    private static boolean adds(String tag) {
+        int label = LongPressDownloadTest.NativeMenu.label, copyLabel = LongPressDownloadTest.NativeMenu.copyLabel;
         LongPressDownloadTest.NativeMenu.label = android.R.string.ok;
+        LongPressDownloadTest.NativeMenu.copyLabel = android.R.string.copy;
         try {
             LongPressDownloadTest.Menu menu = new LongPressDownloadTest.Menu(RuntimeEnvironment.getApplication());
             List<Object> buttons = new ArrayList<>();
@@ -70,11 +76,12 @@ public final class LongPressDownloadForTests {
             menu.show(new LongPressDownloadTest.Event(Map.of("id", "123456", "images",
                     Map.of("orig", Map.of("url", "https://i.pinimg.com/originals/123456.jpg")))));
             for (Object item : menu.items) {
-                if (LongPressDownload.VIEW_TAG.equals(((android.view.View) item).getTag())) return true;
+                if (tag.equals(((android.view.View) item).getTag())) return true;
             }
             return false;
         } finally {
             LongPressDownloadTest.NativeMenu.label = label;
+            LongPressDownloadTest.NativeMenu.copyLabel = copyLabel;
         }
     }
 

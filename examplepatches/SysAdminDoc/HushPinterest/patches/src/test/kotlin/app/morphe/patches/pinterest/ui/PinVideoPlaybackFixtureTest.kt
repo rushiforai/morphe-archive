@@ -11,7 +11,8 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.pinterest.actions.PIN_CLOSEUP_PRESENTER
@@ -44,10 +45,10 @@ class PinVideoPlaybackFixtureTest {
                 method.definingClass == PIN_CLOSEUP_VIDEO_MODULE ||
                 method.calls().any { it.name == "play" && it.parameterTypes.isEmpty() && it.returnType == "V" }
         }
-        val states = PatchContexts.of(found).videoStates().getter.definingClass
+        val states = PatchContexts.of(found).asCurrent { videoStates() }.getter.definingClass
         val withStates = (found + FixtureDex.classes(build, setOf(states)).values).distinctBy { it.type }
         val clean = PatchContexts.of(withStates)
-        val flag = clean.soundFlag(clean.videoStates()).second
+        val flag = clean.asCurrent { soundFlag(videoStates()) }.second
         val setters = FixtureDex.classesWhere(build, { true }) { it.setsSound(flag) }
         val setter = setters.flatMap { it.methods }.single { it.setsSound(flag) }
         val callers = FixtureDex.classesWhere(build, { true }) { method ->
@@ -56,7 +57,7 @@ class PinVideoPlaybackFixtureTest {
         return (withStates + setters + callers).distinctBy { it.type }
     }
 
-    private fun mutableOf(context: BytecodePatchContext, method: Method) =
+    private fun mutableOf(context: TestPatchContext, method: Method) =
         context.mutableClassDefBy(method.definingClass).methods.single {
             it.name == method.name && it.parameters() == method.parameters() && it.returnType == method.returnType
         } as MutableMethod
@@ -68,7 +69,7 @@ class PinVideoPlaybackFixtureTest {
     }
 
     /** The patched instruction a jump [from] in the stock method lands on, with [added] instructions put in at [at]. */
-    private fun landing(context: BytecodePatchContext, method: Method, from: Int, at: Int, added: Int): Int {
+    private fun landing(context: TestPatchContext, method: Method, from: Int, at: Int, added: Int): Int {
         val moved = if (from < at) from else from + added
         return ((mutableOf(context, method).implementation!!.instructions[moved]) as BuilderOffsetInstruction).target.location.index
     }
@@ -80,10 +81,10 @@ class PinVideoPlaybackFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val classes = read(build)
             val clean = PatchContexts.of(classes)
-            val states = clean.videoStates()
-            val fresh = clean.freshState(states)
-            val idea = clean.ideaPinStart()
-            val sound = clean.soundStarts(states)
+            val states = clean.asCurrent { videoStates() }
+            val fresh = clean.asCurrent { freshState(states) }
+            val idea = clean.asCurrent { ideaPinStart() }
+            val sound = clean.asCurrent { soundStarts(states) }
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
             pinVideoPlaybackPatch.execute(context)
             for (flag in flags) assertEquals("${build.name}: $flag", 1, PinPageKit.flag(context, flag))
@@ -174,9 +175,9 @@ class PinVideoPlaybackFixtureTest {
     fun `a missing stub, pin page, idea pin page, sound start or state getter refuses with Pinterest's code untouched`() {
         val classes = read(Fixtures.declaredBuilds().last())
         val clean = PatchContexts.of(classes)
-        val states = clean.videoStates()
-        val idea = clean.ideaPinStart().method.definingClass
-        val sound = clean.soundStarts(states)
+        val states = clean.asCurrent { videoStates() }
+        val idea = clean.asCurrent { ideaPinStart() }.method.definingClass
+        val sound = clean.asCurrent { soundStarts(states) }
         val cases = linkedMapOf(
             "no pinVideoPlayback stub" to (PinPageKit.extensionWithout("pinVideoPlayback") + classes to "pinVideoPlayback"),
             "no pinVideoAutoplay stub" to (PinPageKit.extensionWithout("pinVideoAutoplay") + classes to "pinVideoAutoplay"),

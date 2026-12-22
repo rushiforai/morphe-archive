@@ -1,9 +1,7 @@
 package me.toidicakhia.patches.azota
 
-import app.morphe.patcher.patch.ApkArchitecture
-import app.morphe.patcher.patch.InstallerType
-import app.morphe.patcher.patch.Option
-import app.morphe.patcher.patch.OptionException
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchAvailability
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,6 +20,7 @@ class AzotaMicroGPatchTest {
 
         val compat = assertNotNull(azotaMicroGSupportPatch.compatibility)
             .single { it.packageName == AzotaConstants.PACKAGE_NAME }
+        assertTrue(compat.targets.any { it.version == "9.7.3" })
         assertTrue(compat.targets.any { it.version == "9.7.2" })
 
         assertTrue(azotaPairIpBypassPatch in azotaMicroGSupportPatch.dependencies)

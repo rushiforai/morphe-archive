@@ -219,6 +219,12 @@ class ReadmePatchNamesTest {
                     name = "Do a thing",
                 ) { }
             """.trimIndent(),
+            "the patch() builder" to """
+                val a = patch(
+                    name = "Do a thing",
+                    description = "x",
+                ) { }
+            """.trimIndent(),
             "the name held in a constant" to """
                 private const val PATCH = "Do a thing"
                 val a = bytecodePatch(
@@ -247,6 +253,9 @@ class ReadmePatchNamesTest {
         assertEquals(1, factories)
         assertEquals(listOf("Do a thing"), names)
 
+        // Other calls that end in "patch(" are not factories, and neither is prose about a patch.
+        assertEquals(0, namesIn("dispatch(x)\nfoo.patch(name = \"y\")\n// the patch (with a name = \"z\")").second)
+
         // A constant the file doesn't define leaves the factory nameless, which the test reports.
         val (unresolved, counted) = namesIn("val a = bytecodePatch(name = ELSEWHERE) { }")
         assertEquals(1, counted)
@@ -254,7 +263,9 @@ class ReadmePatchNamesTest {
     }
 
     private companion object {
-        val FACTORY = Regex("""\b(?:bytecodePatch|resourcePatch|rawResourcePatch)\s*\(""")
+        // patch() is the builder since patcher 2.9. Written with nothing before its parenthesis, so
+        // prose that says "the patch (...)" and calls like dispatch() or x.patch() stay out.
+        val FACTORY = Regex("""\b(?:bytecodePatch|resourcePatch|rawResourcePatch)\s*\(|(?<![\w.])patch\(""")
         val NAME = Regex("""(?:^|[(,\s])name\s*=\s*(?:"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*))""")
 
         // The table rows are the only lines that open with a pipe and a backticked name. The

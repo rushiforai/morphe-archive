@@ -209,6 +209,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             feedback.show(unseenResult);
             unseenResult = null;
         }
+        ROWS.removeIf(ref -> ref.get() == null);
         ROWS.add(new WeakReference<>(this));
         observeUndo();
         int running = runningAction;
@@ -219,6 +220,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
     @Override public boolean actsOnTap() { return rowAction == UNDO; }
 
     private static void observeUndo() {
+        if (Setting.preferences == null || Setting.preferences.preferences == null) return;
         SharedPreferences current = Setting.preferences.preferences;
         if (observedStore == current) return;
         if (observedStore != null) observedStore.unregisterOnSharedPreferenceChangeListener(undoListener);
@@ -266,6 +268,10 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
 
     private static void export(HushTumblrPreferenceFragment page, Uri uri) {
         Context context = appContext(page);
+        if (context == null) {
+            result(EXPORT, L10n.t("Couldn't save the settings file. Try again."));
+            return;
+        }
         Run run = start(EXPORT, L10n.t("Saving the settings file"));
         if (run == null) return;
         boolean accepted = Utils.runOnBackgroundThread(() -> {
@@ -323,6 +329,10 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
 
     private static void readForPreview(HushTumblrPreferenceFragment page, Uri uri) {
         Context context = appContext(page);
+        if (context == null) {
+            result(IMPORT, L10n.t("Couldn't open that file. Nothing was changed."));
+            return;
+        }
         Run run = start(IMPORT, L10n.t("Reading the settings file"));
         if (run == null) return;
         boolean accepted = Utils.runOnBackgroundThread(() -> {
@@ -526,6 +536,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushtumblr_tag_blog_search": return L10n.t("Tags open the blog's tag search");
             case "hushtumblr_hide_tumblrmart": return L10n.t("Hide the diamond and TumblrMart");
             case "hushtumblr_hide_note_counts": return L10n.t("Hide note counts");
+            case "hushtumblr_one_notes_count": return L10n.t("One notes count");
             case "hushtumblr_hide_like_button": return L10n.t("Hide the like button");
             case "hushtumblr_hide_reblog_button": return L10n.t("Hide the reblog button");
             case "hushtumblr_hide_comment_button": return L10n.t("Hide the comment button");
@@ -540,6 +551,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushtumblr_keep_reblogs_with_content": return L10n.t("Keep reblogs with added content");
             case "hushtumblr_keep_community_reblogs": return L10n.t("Keep reblogs in communities");
             case "hushtumblr_hide_own_reblogs": return L10n.t("Hide your own reblogs");
+            case "hushtumblr_hide_own_posts": return L10n.t("Hide your own posts");
             case "hushtumblr_hide_reblogs_of_yours": return L10n.t("Hide reblogs of your posts");
             case "hushtumblr_hide_liked_posts": return L10n.t("Hide liked posts");
             case "hushtumblr_hide_followed_in_for_you": return L10n.t("Hide followed blogs in For you");
@@ -561,6 +573,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushtumblr_full_screen_stays_on_blog": return L10n.t("Full screen stays on the blog");
             case "hushtumblr_tap_to_play_feed_videos": return L10n.t("Tap to play feed videos");
             case "hushtumblr_sharper_images": return L10n.t("Sharper images");
+            case "hushtumblr_pause_feed_gifs": return L10n.t("Pause feed GIFs");
             case "hushtumblr_collapse_long_posts": return L10n.t("Collapse long posts");
             case "hushtumblr_long_posts_skip_photos": return L10n.t("Don't count photos");
             case "hushtumblr_unfold_long_text": return L10n.t("Unfold long text");

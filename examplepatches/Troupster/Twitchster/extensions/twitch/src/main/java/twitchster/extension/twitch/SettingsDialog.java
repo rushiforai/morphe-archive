@@ -53,6 +53,17 @@ final class SettingsDialog {
         row(activity, list, Tweaks.largeCards, Settings.LARGE_CARDS, "Large live channel cards",
                 "Each live channel is a card with the picture on top instead of a compact row.", dp);
         if (Tweaks.liveColumns) columns(activity, list, dp);
+        if (Tweaks.purpleHome) {
+            header(activity, list, "Following tab", dp);
+            row(activity, list, true, Settings.CHAT_ABOVE_KEYBOARD, "Chat box above the keyboard",
+                    "In landscape, chat moves up while the keyboard is open, so you see what you type.", dp);
+            row(activity, list, true, Settings.HIDE_HEADERS, "Smaller section titles in landscape",
+                    "In landscape, titles like Your Live Channels are smaller, so two rows of cards fit.", dp);
+            row(activity, list, true, Settings.HIDE_NAV, "Menu button instead of top and bottom bars",
+                    "In landscape, the top bar and the Following / Discover / Browse / Search bar are hidden. "
+                            + "A button at the top right opens them as a menu.", dp);
+            columns(activity, list, dp);
+        }
 
         header(activity, list, "Player", dp);
         row(activity, list, Tweaks.drawUnderCutout, Settings.FULL_WIDTH, "Use full width in landscape",
@@ -63,12 +74,24 @@ final class SettingsDialog {
                 "No \"Changed to ... / Next Mode\" popup.", dp);
         row(activity, list, Tweaks.hideContentWarnings, Settings.WARNINGS, "Hide content warnings",
                 "No \"intended for certain audiences\" label or warning screen.", dp);
+        row(activity, list, Tweaks.qualityPerNetwork, Settings.QUALITY_PER_NETWORK, "Separate quality for Wi-Fi and mobile data",
+                "The stream quality you pick is remembered separately on Wi-Fi and on mobile data, and used again on that connection.", dp);
+        row(activity, list, Tweaks.playerSwipes, Settings.PLAYER_SWIPES, "Volume and brightness swipes",
+                "In landscape, drag up or down on the left third of the player for brightness, the right third for volume. "
+                        + "Turn off another app's or patch's swipes to avoid both reacting.", dp);
         row(activity, list, Tweaks.topSwipeGuard, Settings.TOP_SWIPE, "Keep top edge swipes for the system",
                 "In landscape, a swipe down from the top edge is not passed to the player's gestures.", dp);
 
         header(activity, list, "Ads", dp);
+        row(activity, list, Tweaks.anonymousStream, Settings.ANONYMOUS_STREAM, "Pick an ad-free viewer at stream start",
+                "Twitch gives each viewer a break after an ad. When a stream opens, signed-out viewers are checked "
+                        + "and a clean one is used; if none is, your own login is kept. Never for channels you subscribe to.", dp);
+        row(activity, list, Tweaks.exoBackend, Settings.EXO_BACKEND, "Ask for streams as PurpleTV's Exo player",
+                "The stream request names PurpleTV's Exo player instead of Twitch's. Turn off if streams stop loading.", dp);
+        row(activity, list, Tweaks.declineAds, Settings.DECLINE_ADS, "Decline ad breaks like PurpleTV",
+                "When a stream wants an ad break, the app doesn't ask Twitch for one, as PurpleTV's ad blocker does.", dp);
         Button proxies = new Button(activity);
-        proxies.setText("Test ad-free proxies");
+        proxies.setText("Test for ads");
         proxies.setAllCaps(false);
         proxies.setOnClickListener(v -> ProxyTest.show(activity));
         list.addView(proxies, new LinearLayout.LayoutParams(-2, -2));

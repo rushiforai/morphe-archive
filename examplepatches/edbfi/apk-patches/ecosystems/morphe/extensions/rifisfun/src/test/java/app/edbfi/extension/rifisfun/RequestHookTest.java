@@ -8,12 +8,12 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import app.edbfi.runtime.net.http.Http;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
-import java.util.TreeMap;
 import org.junit.After;
 import org.junit.Test;
 
@@ -87,7 +87,7 @@ public class RequestHookTest {
         Fake fake = new Fake();
         fake.on = false;
         InputStream body = stream("{}");
-        assertEquals(INFO, RequestHook.dispatch(new RequestHook.Handler[] {fake}, INFO, null, null));
+        assertEquals(INFO, RequestHook.dispatch(new RequestHook.Handler[] {fake}, null, INFO, null, null));
         assertSame(body, RequestHook.response(body));
         assertNull(fake.seen);
     }
@@ -96,7 +96,7 @@ public class RequestHookTest {
     public void rewritesTheRequestAndItsReply() throws IOException {
         Fake fake = new Fake();
         fake.get = true;
-        String url = RequestHook.dispatch(new RequestHook.Handler[] {fake}, INFO, "token", null);
+        String url = RequestHook.dispatch(new RequestHook.Handler[] {fake}, null, INFO, "token", null);
         assertEquals("https://oauth.reddit.com/comments/abc.json", url);
         assertEquals(INFO, fake.seen.appUrl);
         assertEquals("token", fake.seen.token);
@@ -111,7 +111,7 @@ public class RequestHookTest {
     public void passesOtherRequestsThrough() throws IOException {
         Fake fake = new Fake();
         String other = "https://oauth.reddit.com/r/android/hot.json";
-        assertEquals(other, RequestHook.dispatch(new RequestHook.Handler[] {fake}, other, null, null));
+        assertEquals(other, RequestHook.dispatch(new RequestHook.Handler[] {fake}, null, other, null, null));
         assertTrue(RequestHook.sendsForm());
         InputStream body = stream("{}");
         assertSame(body, RequestHook.response(body));
@@ -121,9 +121,9 @@ public class RequestHookTest {
     public void aNewRequestDropsAnUnansweredClaim() throws IOException {
         Fake fake = new Fake();
         fake.get = true;
-        RequestHook.dispatch(new RequestHook.Handler[] {fake}, INFO, null, null);
+        RequestHook.dispatch(new RequestHook.Handler[] {fake}, null, INFO, null, null);
         // The first request failed before its reply; the next one is the app's own.
-        RequestHook.dispatch(new RequestHook.Handler[] {fake}, "https://oauth.reddit.com/.json", null, null);
+        RequestHook.dispatch(new RequestHook.Handler[] {fake}, null, "https://oauth.reddit.com/.json", null, null);
         assertTrue(RequestHook.sendsForm());
         InputStream body = stream("{}");
         assertSame(body, RequestHook.response(body));
@@ -134,7 +134,7 @@ public class RequestHookTest {
         Fake fake = new Fake();
         fake.get = true;
         fake.rewriteError = new IllegalStateException("broken");
-        assertEquals(INFO, RequestHook.dispatch(new RequestHook.Handler[] {fake}, INFO, null, null));
+        assertEquals(INFO, RequestHook.dispatch(new RequestHook.Handler[] {fake}, null, INFO, null, null));
         assertTrue(RequestHook.sendsForm());
         InputStream body = stream("{}");
         assertSame(body, RequestHook.response(body));
@@ -144,12 +144,26 @@ public class RequestHookTest {
     public void failsTheRequestWhenItsReplyCantBeChanged() {
         Fake fake = new Fake();
         fake.responseError = new IllegalStateException("bad JSON");
-        RequestHook.dispatch(new RequestHook.Handler[] {fake}, INFO, null, null);
+        RequestHook.dispatch(new RequestHook.Handler[] {fake}, null, INFO, null, null);
         try {
             RequestHook.response(stream("{}"));
             fail("expected an IOException");
         } catch (IOException expected) {
             assertTrue(expected.getCause() instanceof IllegalStateException);
+        }
+    }
+
+    @Test
+    public void keepsTheThreadInterruptedWhenAReplyIsInterrupted() {
+        Fake fake = new Fake();
+        fake.responseError = new InterruptedException();
+        RequestHook.dispatch(new RequestHook.Handler[] {fake}, null, INFO, null, null);
+        try {
+            RequestHook.response(stream("{}"));
+            fail("expected an IOException");
+        } catch (IOException expected) {
+            // Clears the interrupt for the next test on this thread.
+            assertTrue(Thread.interrupted());
         }
     }
 
@@ -164,7 +178,7 @@ public class RequestHookTest {
     @Test
     public void handsTheFormToTheHandler() {
         Fake fake = new Fake();
-        RequestHook.dispatch(new RequestHook.Handler[] {fake}, INFO, null, new Object[] {new Pair("api_type", "json")});
+        RequestHook.dispatch(new RequestHook.Handler[] {fake}, null, INFO, null, new Object[] {new Pair("api_type", "json")});
         assertEquals("json", fake.seen.form.get("api_type"));
     }
 
@@ -185,29 +199,11 @@ public class RequestHookTest {
         assertFalse(RequestHook.isRedditApi("not a url"));
         assertFalse(RequestHook.isRedditApi(null));
         try {
-            new RequestHook.Request(INFO, "token", null).get("https://example.org/");
+            new RequestHook.Request(null, INFO, "token", null).get("https://example.org/");
             fail("expected an IOException");
         } catch (IOException expected) {
             assertTrue(expected.getMessage().contains("example.org"));
         }
-    }
-
-    @Test
-    public void resolvesRedirectsForRechecking() throws IOException {
-        String from = "https://oauth.reddit.com/comments/abc.json";
-        assertNull(RequestHook.redirectTarget(from, reply(200, "https://example.org/")));
-        assertNull(RequestHook.redirectTarget(from, reply(302, null)));
-        assertEquals("https://oauth.reddit.com/r/x/comments/abc.json",
-                RequestHook.redirectTarget(from, reply(302, "/r/x/comments/abc.json")));
-        String away = RequestHook.redirectTarget(from, reply(307, "https://example.org/steal"));
-        assertEquals("https://example.org/steal", away);
-        assertFalse(RequestHook.isRedditApi(away));
-    }
-
-    private static Http.Reply reply(int status, String location) {
-        Map<String, String> headers = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-        if (location != null) headers.put("location", location);
-        return new Http.Reply(status, new byte[0], headers);
     }
 
     private static InputStream stream(String text) {
@@ -215,6 +211,6 @@ public class RequestHookTest {
     }
 
     private static String read(InputStream in) throws IOException {
-        return new String(Http.readAll(in), StandardCharsets.UTF_8);
+        return new String(Http.read(in, Integer.MAX_VALUE), StandardCharsets.UTF_8);
     }
 }

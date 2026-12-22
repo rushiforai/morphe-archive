@@ -34,10 +34,10 @@ private object FeedFavoriteStateFingerprint : Fingerprint(
     strings = listOf("VideoFavoriteAssem showFavoriteState "),
     custom = { method, _ ->
         method.parameterTypes.size == 1 &&
-            method.implementation?.instructions?.count { instruction ->
+            method.implementation?.instructions?.any { instruction ->
                 instruction.opcode == Opcode.INVOKE_STATIC &&
                     instruction.getReference<MethodReference>()?.isFavoriteRootVisibilityCall() == true
-            } == 1
+            } == true
     },
 )
 
@@ -59,21 +59,28 @@ val hideFeedSaveButtonPatch = bytecodePatch(
                 "Lapp/morphe/extension/pinedrama/settings/SettingsStatus;->enableHideFeedSaveButton()V",
         )
 
-        val visibilityCallIndex = FeedFavoriteStateFingerprint.method.implementation!!.instructions
-            .indexOfFirst { instruction ->
+        val method = FeedFavoriteStateFingerprint.method
+        val visibilityCallIndices = method.implementation!!.instructions
+            .withIndex()
+            .filter { (_, instruction) ->
                 instruction.opcode == Opcode.INVOKE_STATIC &&
                     instruction.getReference<MethodReference>()?.isFavoriteRootVisibilityCall() == true
             }
-        val visibilityRegister = FeedFavoriteStateFingerprint.method
-            .getInstruction<FiveRegisterInstruction>(visibilityCallIndex)
-            .registerC
+            .map { it.index }
+        // 48.3.3 splits VideoFavoriteAssem's visibility write across cached-view and findViewById
+        // branches, so every root-visibility call in the method is intercepted in reverse order.
+        visibilityCallIndices.asReversed().forEach { visibilityCallIndex ->
+            val visibilityRegister = method
+                .getInstruction<FiveRegisterInstruction>(visibilityCallIndex)
+                .registerC
 
-        FeedFavoriteStateFingerprint.method.addInstructions(
-            visibilityCallIndex,
-            """
-                invoke-static {v$visibilityRegister}, $FEATURE_CONTROLS_DESCRIPTOR->hideFeedSaveButtonVisibility(I)I
-                move-result v$visibilityRegister
-            """,
-        )
+            method.addInstructions(
+                visibilityCallIndex,
+                """
+                    invoke-static/range {v$visibilityRegister .. v$visibilityRegister}, $FEATURE_CONTROLS_DESCRIPTOR->hideFeedSaveButtonVisibility(I)I
+                    move-result v$visibilityRegister
+                """,
+            )
+        }
     }
 }

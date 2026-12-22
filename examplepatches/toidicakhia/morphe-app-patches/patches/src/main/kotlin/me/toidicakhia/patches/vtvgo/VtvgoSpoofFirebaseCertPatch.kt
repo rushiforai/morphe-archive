@@ -1,8 +1,9 @@
 package me.toidicakhia.patches.vtvgo
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
 import me.toidicakhia.patches.shared.gms.isValidSha1Hex
@@ -20,7 +21,7 @@ private const val CERT_SPOOF_CLASS = "Lme/toidicakhia/extension/shared/CertSpoof
  * covers Firebase Installations, Remote Config, FCM and Firebase Auth.
  */
 @Suppress("unused")
-val vtvgoSpoofFirebaseCertPatch = bytecodePatch(name = "Spoof Firebase signing certificate",
+val vtvgoSpoofFirebaseCertPatch = patch(name = "Spoof Firebase signing certificate",
     description = "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.",
     default = true) {
     compatibleWith(VTVGO_COMPATIBILITY)

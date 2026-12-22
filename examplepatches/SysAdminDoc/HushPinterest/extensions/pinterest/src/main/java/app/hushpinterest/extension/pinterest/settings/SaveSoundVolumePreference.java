@@ -58,12 +58,12 @@ public final class SaveSoundVolumePreference extends Preference {
 
     @Override protected void onBindView(View view) {
         super.onBindView(view);
-        HushPinterestPreferenceFragment.showAllText(view);
+        SettingsRows.showAllText(view);
         ScreenColors.row(view, this);
-        view.setAccessibilityDelegate(new HushPinterestPreferenceFragment.RowSemantics(this, Button.class));
+        view.setAccessibilityDelegate(new SettingsRows.RowSemantics(this, Button.class));
     }
 
-    private static String label(String choice) {
+    static String label(String choice) {
         switch (choice) {
             case "75": return L10n.t("Three quarters");
             case "50": return L10n.t("Half");

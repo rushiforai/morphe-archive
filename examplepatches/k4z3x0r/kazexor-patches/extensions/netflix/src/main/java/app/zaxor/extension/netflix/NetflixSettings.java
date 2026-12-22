@@ -1003,8 +1003,14 @@ public final class NetflixSettings {
                 ? NetflixPlayerToolbox.TINT_OFF : tint.trim().toLowerCase(Locale.ROOT));
     }
 
+    static final String MY_NETFLIX_PILL = "my_netflix_pill";
+
+    static boolean showMyNetflixPill() {
+        return isApplied(MY_NETFLIX_PILL) && getBoolean(MY_NETFLIX_PILL, false);
+    }
+
     public static boolean isShowPlayerToolboxPill() {
-        return getBoolean(KEY_SHOW_TOOLBOX_PILL, defaultBoolean(KEY_SHOW_TOOLBOX_PILL, true));
+        return getBoolean(KEY_SHOW_TOOLBOX_PILL, defaultBoolean(KEY_SHOW_TOOLBOX_PILL, false));
     }
 
     public static void setShowPlayerToolboxPill(boolean v) {

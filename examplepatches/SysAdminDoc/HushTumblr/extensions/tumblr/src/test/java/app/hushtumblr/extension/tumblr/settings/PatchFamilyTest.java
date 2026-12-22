@@ -159,6 +159,37 @@ public class PatchFamilyTest {
         assertEquals("capabilities must never become saved settings", 0, SettingsStatus.class.getDeclaredFields().length);
     }
 
+    /**
+     * A family and a target ask the build once and keep its answer, while a test's forced build or
+     * targets still win over it whenever they're set, and asking again after they're cleared gives
+     * the build's answer back.
+     */
+    @Test
+    public void theBuildIsAskedOnceAndForcedTestBuildsStillWin() {
+        PatchFamily family = PatchFamily.HIDE_ADVERTISING_ID;
+        PatchFamily.Capability capability = PatchFamily.Capability.ADVERTISING_ID;
+        // The unpatched flags answer false, as a build without the patch does.
+        assertFalse(family.inBuild());
+        assertFalse(capability.installed());
+        assertEquals(Boolean.FALSE, family.selectedInBuild);
+        assertEquals(Boolean.FALSE, capability.installedInBuild);
+
+        PatchFamily.inBuildForTests = EnumSet.of(family);
+        assertTrue(family.inBuild());
+        assertTrue("a forced build stands for its whole families", capability.installed());
+        PatchFamily.capabilitiesForTests = EnumSet.noneOf(PatchFamily.Capability.class);
+        assertFalse(capability.installed());
+        PatchFamily.capabilitiesForTests = EnumSet.of(capability);
+        assertTrue(capability.installed());
+
+        PatchFamily.inBuildForTests = null;
+        PatchFamily.capabilitiesForTests = null;
+        assertFalse(family.inBuild());
+        assertFalse(capability.installed());
+        assertEquals(Boolean.FALSE, family.selectedInBuild);
+        assertEquals(Boolean.FALSE, capability.installedInBuild);
+    }
+
     /** The names are Morphe Manager's, so a report and the patch list say the same thing. */
     @Test
     public void everyPatchButTheSettingsEntryIsAFamily() throws Exception {

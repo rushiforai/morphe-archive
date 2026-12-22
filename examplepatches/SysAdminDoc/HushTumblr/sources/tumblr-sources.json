@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "note": "Public sources reviewed for com.tumblr, with pinned commits, licenses and dispositions. scripts/tumblr-sources.ps1 validates schema version 1, scripts/audit-tumblr-sources.ps1 reports changes, and a local release needs a census from the last 14 days. The first census ran on 2026-10-12. Three lineages carry Tumblr patches of their own: ReVanced's bundle on GitLab, copied byte for byte into many GitHub repositories, arandomhooman/hoomans-morphe-patches and SatanMerde/D-moniakPatches. anoraktrend/immich-media-patches adds a photo picker patch meant to run beside HushTumblr, and Jonas8274/HushTumblr is an unchanged copy of HushTumblr itself. The official Morphe bundle has nothing for Tumblr. None of their code is in HushTumblr.",
   "census": {
-    "checkedAt": "2026-12-08",
+    "checkedAt": "2026-12-21",
     "skipped": ["gitlab-code-search"]
   },
   "self": {
@@ -22,7 +22,7 @@
       "hushtumblr": {
         "status": "listed",
         "url": "https://morphe-patches.software/#bundles",
-        "checked": "2026-12-08"
+        "checked": "2026-12-21"
       }
     },
     {
@@ -32,17 +32,17 @@
       "hushtumblr": {
         "status": "listed",
         "url": "https://github.com/nvbangg/awesome-morphe/blob/main/data/repos.json",
-        "checked": "2026-12-08"
+        "checked": "2026-12-21"
       }
     },
     {
       "id": "morphe-patch-tracker",
       "name": "Morphe Patch Tracker",
-      "url": "https://drnx64.github.io/morphe-track-patches/",
+      "url": "https://drnx64.github.io/fresh-morphe/",
       "hushtumblr": {
         "status": "listed",
-        "url": "https://drnx64.github.io/morphe-track-patches/",
-        "checked": "2026-12-08"
+        "url": "https://drnx64.github.io/fresh-morphe/",
+        "checked": "2026-12-21"
       }
     },
     {
@@ -52,7 +52,7 @@
       "hushtumblr": {
         "status": "listed",
         "url": "https://github.com/Jman-Github/Patch-Bundle-Registry/blob/bundles/config/sources.json",
-        "checked": "2026-12-08"
+        "checked": "2026-12-21"
       }
     },
     {
@@ -62,7 +62,7 @@
       "hushtumblr": {
         "status": "listed",
         "url": "https://github.com/rushiforai/morphe-archive/blob/main/examplepatches/SysAdminDoc/HushTumblr/patches-list.json",
-        "checked": "2026-12-08"
+        "checked": "2026-12-21"
       }
     }
   ],
@@ -172,6 +172,7 @@
         "load-test3/ReVanced-revanced-patches-255",
         "lucas-martinati/revanced-patches",
         "LulzRose/revanced-patches",
+        "martinklaus/revanced-patches",
         "meowtochondria/revanced-patches",
         "mostafaNazari702/revanced-patches",
         "munzur63/revanced-patches",
@@ -183,6 +184,7 @@
         "patrickvanc/revanced-patches",
         "pengleixinkuzi/revanced-patches",
         "PhateValleyman/revanced-patches",
+        "PixelcrafterEXE/revanced-patches",
         "proivan1711/revanced-patches",
         "radkawwa/revanced-patches",
         "rajpiskala1/revanced-patches",
@@ -190,6 +192,7 @@
         "reyasmohammed/revanced-patches",
         "RikoDEV/revanced-patches",
         "rosset.nocpes/revanced-patches",
+        "roybog00/revanced-patches",
         "samolego/revanced-patches",
         "SayanthD/revanced-patches",
         "Schlomon/revanced-patches",
@@ -332,7 +335,7 @@
           "blobs": []
         }
       ],
-      "lastChecked": "2026-12-08"
+      "lastChecked": "2026-12-21"
     },
     {
       "id": "de-vanced",
@@ -386,6 +389,7 @@
         "aisgbnok/De-Vanced",
         "Amsal1/De-Vanced",
         "bapirex/De-ReVanced",
+        "blazeaaa398-coder/BOS-amazon-patches",
         "CuriousNom/De-Vanced",
         "dictcp/De-Vanced",
         "diestinkvinger/De-Vanced",
@@ -429,7 +433,7 @@
           "blobs": []
         }
       ],
-      "lastChecked": "2026-12-08"
+      "lastChecked": "2026-12-21"
     },
     {
       "id": "hoomans-morphe-patches",
@@ -461,11 +465,11 @@
       "branches": [
         {
           "name": "main",
-          "commit": "018277825a611ad61f3a16a70e562291c06f4081"
+          "commit": "22c33f20c868c4426804092cbbbd7a8ef431e909"
         },
         {
           "name": "dev",
-          "commit": "09172f23552b3773e117cc355c9c9fc5dd485bde"
+          "commit": "f62a9faf3b65feea630b597d7c2a23266db0d2e9"
         }
       ],
       "watchPaths": [
@@ -473,12 +477,12 @@
       ],
       "license": {
         "spdx": "GPL-3.0",
-        "url": "https://github.com/arandomhooman/hoomans-morphe-patches/blob/018277825a611ad61f3a16a70e562291c06f4081/LICENSE",
+        "url": "https://github.com/arandomhooman/hoomans-morphe-patches/blob/22c33f20c868c4426804092cbbbd7a8ef431e909/LICENSE",
         "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
       },
       "contaminatedBy": null,
       "disposition": "candidate",
-      "reason": "A Morphe bundle of 64 patches for many apps (v1.53.0), 8 of them for Tumblr, all for 45.8.0.110: Remove ads, Disable ad-free banner, Disable Tumblr TV, Disable blog notification reminder, Disable gift message popup, Disable in-app update, Disable screenshot sharing and Enable premium UI. GPL-3.0. Its Tumblr patches sit in the same folders as ReVanced's and cover the same ground, plus screenshot sharing and the premium screens. The Tumblr code last changed on 2026-09-20. HushTumblr hasn't ported anything from it; its own patches for these features were written against 46.5.0.109. contentHashes holds every version its Tumblr files have had, so a copy of them counts as this lineage.",
+      "reason": "A Morphe bundle of 64 patches for many apps (v1.54.0), 8 of them for Tumblr, all for 45.8.0.110: Remove ads, Disable ad-free banner, Disable Tumblr TV, Disable blog notification reminder, Disable gift message popup, Disable in-app update, Disable screenshot sharing and Enable premium UI. GPL-3.0. Its Tumblr patches sit in the same folders as ReVanced's and cover the same ground, plus screenshot sharing and the premium screens. The Tumblr code last changed on 2026-12-17 (4007c1c, fixing a blog tag search crash when ads are filtered). HushTumblr hasn't ported anything from it; its own patches for these features were written against 46.5.0.109. contentHashes holds every version its Tumblr files have had, so a copy of them counts as this lineage.",
       "archived": false,
       "forks": [
         "AjinLab/hoomans-morphe-patches",
@@ -508,6 +512,7 @@
         "2c0fbc90b52cb0e8d8feec2beadfb04ce21fc07e",
         "395c18bcb3b7d4e6c9041e3aff28c462ed18c1e3",
         "3aad7c92c2cb6513ee017ccae452cd151148304c",
+        "3f5597085a9dd2a86866e8c81af6cfd8380cc377",
         "43dcb43882db68cccfcd2953a80b97775fec6dfd",
         "4b1207b2690e3ec82a36ae41c8a68c90bfcd0c5e",
         "4f547f4bf36ce5154dc5d89a1357dd1fc6effc28",
@@ -525,7 +530,8 @@
         "afe7fdb93a9e1f643649673750d5215f3fc51d3d",
         "c0ab64a6e3bcd5db5377f4556eefb5e400a5d9ca",
         "c698d48ccbc02f66351ae8fda931d62f11d85e11",
-        "cbbe56545c138b2ef52b9e870a446f8bd39ebb36"
+        "cbbe56545c138b2ef52b9e870a446f8bd39ebb36",
+        "f917f1bb148d05e24b690cbf4f6070abec8fa70f"
       ],
       "mirrors": [
         {
@@ -541,7 +547,7 @@
           "blobs": []
         }
       ],
-      "lastChecked": "2026-12-08"
+      "lastChecked": "2026-12-21"
     },
     {
       "id": "d-moniak-patches",
@@ -564,11 +570,11 @@
       "branches": [
         {
           "name": "main",
-          "commit": "b330257bb2ffe2e5b1deede93991af44414a3d66"
+          "commit": "cbb9fb6a4727057ed25ecf01f66fb1eca4694600"
         },
         {
           "name": "dev",
-          "commit": "b330257bb2ffe2e5b1deede93991af44414a3d66"
+          "commit": "cbb9fb6a4727057ed25ecf01f66fb1eca4694600"
         }
       ],
       "watchPaths": [
@@ -576,12 +582,12 @@
       ],
       "license": {
         "spdx": "GPL-3.0",
-        "url": "https://github.com/SatanMerde/D-moniakPatches/blob/b330257bb2ffe2e5b1deede93991af44414a3d66/LICENSE",
+        "url": "https://github.com/SatanMerde/D-moniakPatches/blob/cbb9fb6a4727057ed25ecf01f66fb1eca4694600/LICENSE",
         "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
       },
       "contaminatedBy": null,
       "disposition": "rejected",
-      "reason": "A Morphe bundle of 490 patches for 126 apps (v1.62.1), which its README calls vibe-coded. Its one Tumblr patch, added on 2026-10-31 and marked experimental and untested, forces methods named isSponsored, isAdvertisement or isPromoted on timeline and post classes to return false and runs a shared ad blocker. It names no Tumblr version. GPL-3.0. HushTumblr's own ad and sponsored filters already cover this, and nothing has been ported from it.",
+      "reason": "A Morphe bundle of 513 patches for many apps (v1.73.1), which its README calls vibe-coded. Its one Tumblr patch, added on 2026-10-31 and marked experimental and untested, forces methods named isSponsored, isAdvertisement or isPromoted on timeline and post classes to return false and runs a shared ad blocker. It names no Tumblr version. GPL-3.0. HushTumblr's own ad and sponsored filters already cover this, and nothing has been ported from it.",
       "archived": false,
       "forks": [
         "tikkamasalla/D-moniakPatches"
@@ -597,7 +603,7 @@
           "blobs": []
         }
       ],
-      "lastChecked": "2026-12-08"
+      "lastChecked": "2026-12-21"
     },
     {
       "id": "immich-media-patches",
@@ -623,7 +629,11 @@
       "branches": [
         {
           "name": "main",
-          "commit": "d56f8e636b5b060dad65e2072c0bb8a137fd2655"
+          "commit": "0943450bcca1ea6d881cd842d686cba52a299ae3"
+        },
+        {
+          "name": "lazy-staging",
+          "commit": "d676cb4742f72b749c05a40991f073a88c4fc36d"
         }
       ],
       "watchPaths": [
@@ -632,12 +642,12 @@
       ],
       "license": {
         "spdx": "Unlicense",
-        "url": "https://github.com/anoraktrend/immich-media-patches/blob/d56f8e636b5b060dad65e2072c0bb8a137fd2655/LICENSE",
+        "url": "https://github.com/anoraktrend/immich-media-patches/blob/0943450bcca1ea6d881cd842d686cba52a299ae3/LICENSE",
         "sha256": "6b0382b16279f26ff69014300541967a356a666eb0b91b422f6862f6b7dad17e"
       },
       "contaminatedBy": null,
       "disposition": "rejected",
-      "reason": "A Morphe bundle (v2.1.1) whose Immich photo picker patch makes Tumblr's in-app gallery, and Discord's, browse a self-hosted Immich photo server instead of the phone's own photos, through an Immich media provider patch it depends on. A third patch, Immich photo bridge, goes on the Immich app itself. Its Tumblr patches target 47.0.0.108, and its README has people apply them in the same run as HushTumblr 0.0.11, so its Tumblr compatibility copies HushTumblr's (the APKM and Tumblr's own signer). The Unlicense. One Patches.kt holds its Discord, Tumblr and Immich patches, so contentHashes holds every version of that file. It's an add-on that runs beside HushTumblr rather than a rival, and nothing has been ported from it.",
+      "reason": "A Morphe bundle (v2.2.1) whose Immich photo picker patch makes Tumblr's in-app gallery, and Discord's, browse a self-hosted Immich photo server instead of the phone's own photos, through an Immich media provider patch it depends on. A third patch, Immich photo bridge, goes on the Immich app itself. Its Tumblr patches target 47.0.0.108, and its README has people apply them in the same run as HushTumblr 0.0.11, so its Tumblr compatibility copies HushTumblr's (the APKM and Tumblr's own signer). The Unlicense. One Patches.kt holds its Discord, Tumblr and Immich patches, so contentHashes holds every version of that file. It's an add-on that runs beside HushTumblr rather than a rival, and nothing has been ported from it.",
       "archived": false,
       "forks": [],
       "contentHashes": [
@@ -645,12 +655,14 @@
         "7653fbbdf269941691eb77e4e75cefe64672d542",
         "76a5de4ecc77c2a47e4b410f15d0065b76c3edc8",
         "8825f253a88a56e039e22ea2edd7eedd17d3e043",
+        "92a82d09c7ff85d4b6263188b21bc2e0aed05376",
         "a45a7709325834dcce88bdcad160a9a906680e8c",
         "afe8a31773ebb90f4ed78b31316922606ffac2cb",
-        "b98d30ad1adae208a2e567916bcfa53ce566b433"
+        "b98d30ad1adae208a2e567916bcfa53ce566b433",
+        "fc9844927c65c7fa0000bd6a247b36e998369051"
       ],
       "mirrors": [],
-      "lastChecked": "2026-12-08"
+      "lastChecked": "2026-12-21"
     },
     {
       "id": "hushtumblr-copy-jonas8274",
@@ -755,34 +767,34 @@
       "forks": [],
       "contentHashes": [],
       "mirrors": [],
-      "lastChecked": "2026-12-08"
+      "lastChecked": "2026-12-21"
     }
   ],
   "outOfScope": [
     {
       "repository": "https://github.com/kairusds/yt-revanced-icon",
       "reason": "Repackages ReVanced's bundle with different icons. Its README and patches.json list ReVanced's Tumblr patches; it has no Tumblr code.",
-      "lastChecked": "2026-12-08"
+      "lastChecked": "2026-12-21"
     },
     {
       "repository": "https://github.com/luisajardim/Lab-Experimentacao-e-Medicao-",
       "reason": "A university lab on DORA delivery metrics. It stores mined GitHub metadata for many repositories, hoomans-morphe-patches among them, and has no patch code.",
-      "lastChecked": "2026-12-08"
+      "lastChecked": "2026-12-21"
     },
     {
       "repository": "https://github.com/peter9811/revanced-apks-output",
       "reason": "Build output for patched apps. Tumblr appears only in a saved copy of ReVanced 5.18.0's patch list.",
-      "lastChecked": "2026-12-08"
+      "lastChecked": "2026-12-21"
     },
     {
       "repository": "https://github.com/sodawithoutsparkles/revanced-troubleshooting-guide",
       "reason": "A ReVanced troubleshooting guide. Tumblr appears only in the patch lists it keeps for reference.",
-      "lastChecked": "2026-12-08"
+      "lastChecked": "2026-12-21"
     },
     {
       "repository": "https://github.com/user2user1/rvmm-config-gen",
       "reason": "A config generator for ReVanced builds. Tumblr appears only in a copy of ReVanced's patch list.",
-      "lastChecked": "2026-12-08"
+      "lastChecked": "2026-12-21"
     }
   ]
 }

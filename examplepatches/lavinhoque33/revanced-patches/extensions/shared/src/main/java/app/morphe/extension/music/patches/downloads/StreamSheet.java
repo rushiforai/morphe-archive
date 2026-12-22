@@ -65,6 +65,7 @@ public final class StreamSheet {
         var sheet = new StreamSheet(activity, str("morphe_music_transfer_manage"), "");
         sheet.button(str("queue_play_next"), () -> OfflineReplay.dispatchCommand(OnlineQueueCommand.insert(id, true)));
         sheet.button(str("queue_add"), () -> OfflineReplay.dispatchCommand(OnlineQueueCommand.insert(id, false)));
+        sheet.button(str("morphe_music_mixes_start_radio"), () -> MixLibrary.startRadio(id));
         sheet.button(str("morphe_music_transfer_manage"), () -> single(id));
         sheet.dialog.show();
     }

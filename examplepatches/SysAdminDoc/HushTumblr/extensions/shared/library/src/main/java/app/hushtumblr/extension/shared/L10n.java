@@ -53,16 +53,37 @@ import java.util.regex.Pattern;
  * offered only with Developer options on.
  */
 public final class L10n {
-    /** A set of language tags and the answer they came to, so neither can go stale alone. */
+    /**
+     * The phone's languages and everything worked out from them, so none of it can go stale
+     * alone. Remembered until the languages change: every string on a screen asks, and working it
+     * out again for each one built a list of locales, a list of tags and a key every time.
+     */
     private static final class Table {
-        final String key;
+        /** The list asked with: a {@link LocaleList}, or the default Locale when there was no context. */
+        final Object languages;
+        /** The first language, which numbers are written in. */
+        final Locale first;
+        final List<String> tags;
         final Map<String, String> translations;
+        /** The tag whose table answers, "en" for English, or null when none does. */
         final String tag;
+        /** The language the text comes out in. */
+        final Locale textLocale;
 
-        Table(String key, Map<String, String> translations, String tag) {
-            this.key = key;
+        Table(Object languages, Locale first, List<String> tags, Map<String, String> translations, String tag) {
+            this.languages = languages;
+            this.first = first;
+            this.tags = tags;
             this.translations = translations;
             this.tag = tag;
+            if (pseudo(tags.get(0)) || tag == null) {
+                // Pseudo-locales are English underneath.
+                textLocale = Locale.ENGLISH;
+            } else {
+                int region = tag.indexOf("-r");
+                textLocale = region < 0 ? new Locale(tag)
+                        : new Locale(tag.substring(0, region), tag.substring(region + 2));
+            }
         }
     }
 
@@ -118,7 +139,7 @@ public final class L10n {
         if (english == null || english.isEmpty()) {
             return english;
         }
-        return lookUp(tags(context), english);
+        return lookUp(table(context), english);
     }
 
     /** {@link String#format} over the translated form of {@code english}. */
@@ -154,12 +175,13 @@ public final class L10n {
      * placeholders the same way, so the one form simply leaves the count unused.
      */
     public static String quantity(Context context, long count, String one, String other, Object... args) {
-        List<String> tags = tags(context);
-        String category = pluralCategory(context, count);
+        Table table = table(context);
+        String category = pluralCategory(table, count);
         String english = "one".equals(category) ? one : other;
-        String row = pseudo(tags.get(0)) ? pseudolocalize(tags.get(0), english)
-                : pluralRow(category, one, other, tableFor(tags).translations);
-        return format(context, row, english, args);
+        String first = table.tags.get(0);
+        String row = pseudo(first) ? pseudolocalize(first, english)
+                : pluralRow(category, one, other, table.translations);
+        return format(table, row, english, args);
     }
 
     /**
@@ -190,7 +212,11 @@ public final class L10n {
      * French does, and got the English singular for no items.
      */
     static String pluralCategory(Context context, long count) {
-        Locale locale = textLocale(context);
+        return pluralCategory(table(context), count);
+    }
+
+    private static String pluralCategory(Table table, long count) {
+        Locale locale = table.textLocale;
         try {
             return android.icu.text.PluralRules.forLocale(locale).select(count);
         } catch (Throwable ignored) {
@@ -205,8 +231,12 @@ public final class L10n {
      * with no French. A translation that fails to format falls back to the English.
      */
     private static String format(Context context, String translated, String english, Object... args) {
+        return format(table(context), translated, english, args);
+    }
+
+    private static String format(Table table, String translated, String english, Object... args) {
         try {
-            return String.format(locale(context), translated, args);
+            return String.format(table.first, translated, args);
         } catch (Throwable ignored) {
             return String.format(Locale.ROOT, english, args);
         }
@@ -237,14 +267,15 @@ public final class L10n {
     public static String join(Context context, List<? extends CharSequence> items) {
         if (items.isEmpty()) return "";
         if (items.size() == 1) return items.get(0).toString();
-        String first = tags(context).get(0);
+        Table table = table(context);
+        String first = table.tags.get(0);
         if (pseudo(first)) {
             // A pseudo-locale draws the "and" as it draws every other word, so a screen check
             // can tell English left outside the catalog from the words that went through it.
             return joinWith(items, ACCENTED.equals(first) ? accent("and") : mirror("and"));
         }
         try {
-            return android.icu.text.ListFormatter.getInstance(textLocale(context)).format(items);
+            return android.icu.text.ListFormatter.getInstance(table.textLocale).format(items);
         } catch (Throwable ignored) {
             return joinWith(items, "and");
         }
@@ -286,7 +317,7 @@ public final class L10n {
 
     /** The first language Tumblr runs in, or the default when there is no context to ask. */
     public static Locale locale(Context context) {
-        return locales(context).get(0);
+        return table(context).first;
     }
 
     /**
@@ -294,12 +325,7 @@ public final class L10n {
      * does. Pseudo-locales are English underneath.
      */
     static Locale textLocale(Context context) {
-        List<String> tags = tags(context);
-        if (pseudo(tags.get(0))) return Locale.ENGLISH;
-        String tag = tableFor(tags).tag;
-        if (tag == null) return Locale.ENGLISH;
-        int region = tag.indexOf("-r");
-        return region < 0 ? new Locale(tag) : new Locale(tag.substring(0, region), tag.substring(region + 2));
+        return table(context).textLocale;
     }
 
     /**
@@ -309,8 +335,12 @@ public final class L10n {
      * the table by hand has to do the same or a second choice language never shows.
      */
     static List<String> tags(Context context) {
+        return table(context).tags;
+    }
+
+    private static List<String> tags(List<Locale> locales) {
         List<String> tags = new ArrayList<>(4);
-        for (Locale locale : locales(context)) {
+        for (Locale locale : locales) {
             String language = locale.getLanguage().toLowerCase(Locale.ROOT);
             if (language.isEmpty()) {
                 continue;
@@ -344,52 +374,61 @@ public final class L10n {
      * the application once it has started, and an activity's or a dialog's context can carry
      * another one. Read from each caller's own context, a Back label built from the activity
      * and a title built from the application came out in two languages on one screen.
+     *
+     * <p>As the configuration holds them, a {@link LocaleList}, which is what the table is
+     * remembered by: the same list comes back until the configuration changes, and a changed
+     * one never equals it.
      */
-    private static List<Locale> locales(Context context) {
+    private static Object languages(Context context) {
         try {
             Context application = context == null ? null : context.getApplicationContext();
             Context source = application != null ? application : context;
             Resources resources = source == null ? null : source.getResources();
             if (resources != null) {
                 LocaleList list = resources.getConfiguration().getLocales();
-                List<Locale> found = new ArrayList<>(list.size());
-                for (int index = 0; index < list.size(); index++) {
-                    found.add(list.get(index));
-                }
-                if (!found.isEmpty()) {
-                    return found;
+                if (!list.isEmpty()) {
+                    return list;
                 }
             }
         } catch (Throwable ignored) {
             // No context yet, or none with resources: the default locale still answers.
         }
-        return Collections.singletonList(Locale.getDefault());
+        return Locale.getDefault();
+    }
+
+    private static List<Locale> locales(Object languages) {
+        if (languages instanceof LocaleList) {
+            LocaleList list = (LocaleList) languages;
+            List<Locale> found = new ArrayList<>(list.size());
+            for (int index = 0; index < list.size(); index++) {
+                found.add(list.get(index));
+            }
+            return found;
+        }
+        return Collections.singletonList((Locale) languages);
     }
 
     /** The phone's first choice decides: a pseudo-locale second in the list is never reached. */
-    private static String lookUp(List<String> tags, String english) {
-        String first = tags.get(0);
+    private static String lookUp(Table table, String english) {
+        String first = table.tags.get(0);
         if (pseudo(first)) return pseudolocalize(first, english);
-        return rowOrKey(tableFor(tags).translations, english);
+        return rowOrKey(table.translations, english);
     }
 
     private static boolean pseudo(String tag) {
         return ACCENTED.equals(tag) || MIRRORED.equals(tag);
     }
 
-    /** The first tag with a table, remembered until the phone's languages change. */
-    private static Table tableFor(List<String> tags) {
-        StringBuilder builder = new StringBuilder();
-        for (String tag : tags) {
-            builder.append(tag).append(',');
-        }
-        String key = builder.toString();
-
+    /** The phone's languages worked out, and the first tag with a table, remembered until they change. */
+    private static Table table(Context context) {
+        Object languages = languages(context);
         Table table = cached;
-        if (table != null && key.equals(table.key)) {
+        if (table != null && table.languages.equals(languages)) {
             return table;
         }
 
+        List<Locale> locales = locales(languages);
+        List<String> tags = tags(locales);
         Map<String, String> found = null;
         String foundTag = null;
         for (String tag : tags) {
@@ -406,7 +445,7 @@ public final class L10n {
                 break;
             }
         }
-        table = new Table(key, found, foundTag);
+        table = new Table(languages, locales.get(0), Collections.unmodifiableList(tags), found, foundTag);
         cached = table;
         return table;
     }

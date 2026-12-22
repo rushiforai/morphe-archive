@@ -20,10 +20,10 @@
 
 package me.toidicakhia.patches.locket.privacy
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.cloneMutable
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
@@ -48,7 +48,7 @@ private val TELEMETRY_META_DATA = mapOf("firebase_analytics_collection_enabled" 
     "com.locket.sdk.sentry" to "false", "com.locket.sdk.nimbus" to "false",
     "com.locket.sdk.appsflyer" to "false", "io.sentry.auto-init" to "false")
 
-internal val locketTelemetryManifestPatch = resourcePatch {
+internal val locketTelemetryManifestPatch = patch {
     execute {
         document(ANDROID_MANIFEST).use { manifest ->
             TELEMETRY_META_DATA.forEach { (name, value) -> manifest.addMetaData(name, value) }
@@ -125,7 +125,7 @@ internal fun MutableMethod.prependTelemetryGuard(mutableClass: MutableClass,
 }
 
 @Suppress("unused")
-val locketDisableTelemetryPatch = bytecodePatch(
+val locketDisableTelemetryPatch = patch(
     name = "Disable all telemetry",
     description = "Disables Firebase Analytics, Crashlytics, Performance, Sentry, AppsFlyer, " +
         "Amplitude and Locket telemetry. The Locket Extra switch can turn Firebase " +

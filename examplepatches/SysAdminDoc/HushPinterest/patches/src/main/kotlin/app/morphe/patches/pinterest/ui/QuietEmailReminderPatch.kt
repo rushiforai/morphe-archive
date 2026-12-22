@@ -6,10 +6,13 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
@@ -23,7 +26,7 @@ import com.android.tools.smali.dexlib2.Opcode
 
 /** Reuses the optional reminder's dismiss path after its superclass lifecycle call. */
 @Suppress("unused")
-val quietEmailReminderPatch = bytecodePatch(
+val quietEmailReminderPatch = patch(
     name = "Quiet email reminders",
     description = "Dismisses the optional reminder to confirm your email. Account checks and sign-in still work as " +
         "usual. Starts off. Turn it on in HushPinterest settings > Interface.",
@@ -54,7 +57,7 @@ val quietEmailReminderPatch = bytecodePatch(
         }
         create.requireThisIntact("Email reminder dismissal", listOf(1))
         val register = create.freeLocalsAt("Email reminder dismissal", 1, 1, highest = 255).single()
-        create.addInstructionsWithLabels(1, """
+        create.addInstructions(1, """
             invoke-static {}, $UI_HOOKS->quietEmailReminder()Z
             move-result v$register
             if-eqz v$register, :hush_keep_reminder

@@ -7,7 +7,7 @@ import java.security.MessageDigest
 
 /** Mark each card separately; the session marker says whether the input is a prior output. */
 internal fun BytecodePatchContext.onedmOptionGuard(card: String, vararg options: String): String? {
-    val prefix = "gin1dm20${card}Options"
+    val prefix = "gin1dm21${card}Options"
     val digest = MessageDigest.getInstance("SHA-256")
         .digest(options.joinToString("\u0000").toByteArray(Charsets.UTF_8))
         .joinToString("") { "%02x".format(it.toInt() and 0xff) }

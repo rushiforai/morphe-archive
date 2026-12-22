@@ -29,7 +29,32 @@
 ## 💊 Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.9.0](https://github.com/RikoDEV/morphed-pl/releases/tag/v1.9.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;60 patches total
+> **[v1.9.1](https://github.com/RikoDEV/morphed-pl/releases/tag/v1.9.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;71 patches total
+<details open>
+<summary>📦 Moja Biedronka&nbsp;&nbsp;•&nbsp;&nbsp;11 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 2.27.0 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Auto Shakeomat](#auto-shakeomat) | Plays the Shakeomat as soon as its screen opens, so there is no need to shake the phone or tap the button. |  |
+| [Block telemetry](#block-telemetry) | Blocks Firebase Analytics, Crashlytics and Performance, Sentry, the app's own analytics event dispatcher and removes the advertising ID permissions. Push notifications are left on. |  |
+| [Hide Wrapped](#hide-wrapped) | Removes the yearly Wrapped summary card from the home screen. |  |
+| [Hide extra carousels](#hide-extra-carousels) | Removes the product and offer carousels from the home screen, except the first one, which holds the Shakeomat. The coupons and offers screens are unchanged. |  |
+| [Hide leaflets](#hide-leaflets) | Removes the leaflets (gazetki) carousel from the home screen. |  |
+| [Hide loyalty card](#hide-loyalty-card) | Removes the loyalty (Moja Biedronka card and points) section from the home screen. |  |
+| [Hide promo banners](#hide-promo-banners) | Removes the promo banners (BH banner) from the home screen. |  |
+| [Hide sponsored ads](#hide-sponsored-ads) | Removes the sponsored ad slot from the home screen. Its ad request and impression tracking are never made. |  |
+| [Hide store header](#hide-store-header) | Removes the store section (your store, opening hours) from the home screen. |  |
+| [Hide stories](#hide-stories) | Removes the stories row from the home screen. |  |
+| [Hide what's new](#hide-what-s-new) | Removes the What's new section from the home screen. |  |
+
+</details>
+
 <details open>
 <summary>📦 Lidl Plus&nbsp;&nbsp;•&nbsp;&nbsp;17 patches</summary>
 <br>

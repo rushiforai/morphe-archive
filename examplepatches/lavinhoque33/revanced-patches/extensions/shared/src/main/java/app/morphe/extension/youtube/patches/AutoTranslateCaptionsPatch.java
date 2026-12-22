@@ -283,7 +283,7 @@ public final class AutoTranslateCaptionsPatch {
 
     /** Keep YouTube URL validation shared by original and native translated tracks. */
     @Nullable
-    static Map<String, String> captionParameters(@Nullable String url) {
+    public static Map<String, String> captionParameters(@Nullable String url) {
         if (url == null) return null;
         try {
             URI uri = URI.create(url);
@@ -421,7 +421,7 @@ public final class AutoTranslateCaptionsPatch {
     /**
      * @return Key that is the same for all codes of a language.
      */
-    static String getLanguageKey(String languageCode) {
+    public static String getLanguageKey(String languageCode) {
         String code = languageCode.replace('_', '-').toLowerCase(Locale.ROOT);
         String primary = code.split("-")[0];
         switch (primary) {

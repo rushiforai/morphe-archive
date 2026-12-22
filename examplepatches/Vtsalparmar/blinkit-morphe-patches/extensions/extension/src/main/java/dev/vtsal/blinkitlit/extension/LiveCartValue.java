@@ -25,8 +25,9 @@ public final class LiveCartValue {
     private static final WeakHashMap<View,LabelWatch> LABELS=new WeakHashMap<>();
     private static final Handler MAIN=new Handler(Looper.getMainLooper());
     private static final Runnable REFRESH=LiveCartValue::refresh;
-    private static final Runnable REQUEST=LiveCartValue::schedule;
-    private static long lastBurst, lastComposeRead;
+    private static final java.util.concurrent.atomic.AtomicBoolean QUEUED=new java.util.concurrent.atomic.AtomicBoolean();
+    private static final Runnable REQUEST=()->{QUEUED.set(false);schedule();};
+    private static long lastBurst, lastComposeRead, lastMissing;
     private static int lastComposeCount=-1;
     private static boolean installed;
     // Only exact cart strip bind sites register views. Track stock resets and
@@ -67,7 +68,8 @@ public final class LiveCartValue {
                 String current=text(v);
                 boolean rebound=!visible||!java.util.Objects.equals(current,seen);
                 visible=true;seen=current;
-                if(rebound&&CartValuePolicy.count(current)>0)changed();
+                int count=CartValuePolicy.count(current);
+                if(count>0){if(rebound)changed();else retryMissing(count);}
             }catch(ReflectiveOperationException|RuntimeException|LinkageError ignored){}
             return true;
         }
@@ -97,10 +99,11 @@ public final class LiveCartValue {
                 lastComposeRead=0;
                 changed();
             }
-            @Override public void onActivityPaused(Activity a){lastComposeRead=0;CartPillGlow.paused(a);LocalCartStrip.paused(a);}
+            @Override public void onActivityPaused(Activity a){lastComposeRead=0;lastComposeCount=-1;CartPillGlow.paused(a);LocalCartStrip.paused(a);}
         });
     }
     static boolean glowEnabled(){return enabled();}
+    static long localQuantity(){return latest.quantity;}
     static String localLabel(){Snapshot s=latest;return enabled()&&s.amount!=null&&s.quantity>0?CartValuePolicy.label(s.quantity+(s.quantity==1?" item":" items"),s.amount):null;}
     static List<String> localImages(){return enabled()?latest.images:java.util.Collections.emptyList();}
     private static boolean enabled(){return RuntimePreferences.enabled("cart_value");}
@@ -115,7 +118,7 @@ public final class LiveCartValue {
         final List<String> images;
         Snapshot(BigDecimal amount,long quantity,long distinct){this(amount,quantity,distinct,java.util.Collections.emptyList());}
         Snapshot(BigDecimal amount,long quantity,long distinct,List<String> images){this.amount=amount;this.quantity=quantity;this.distinct=distinct;this.images=java.util.Collections.unmodifiableList(new ArrayList<>(images));}
-        BigDecimal forCount(int count){return count>0&&(count==quantity||count==distinct)?amount:null;}
+        BigDecimal forCount(int count){return CartValuePolicy.matches(count,quantity,distinct)?amount:null;}
         @Override public boolean equals(Object o){
             if(!(o instanceof Snapshot))return false;
             Snapshot x=(Snapshot)o;
@@ -149,10 +152,11 @@ public final class LiveCartValue {
                 if(!item.isInstance(line))return Snapshot.EMPTY;
                 Object row=ui.invoke(line);
                 if(row==null||rawQuantity.invoke(row)==null)return Snapshot.EMPTY;
-                int n=(Integer)quantity.invoke(line),regular=(Integer)paid.invoke(line),
+                int n=(Integer)quantity.invoke(line);
+                if(n==0)continue;
+                int regular=(Integer)paid.invoke(line),
                     full=(Integer)fullPriceCount.invoke(row),missing=(Integer)unavailable.invoke(line);
                 if(n<0||regular<0||full<0||missing!=0||(long)regular+full>n)return Snapshot.EMPTY;
-                if(n==0)continue;
                 if((regular>0&&!validPrice(price.invoke(row)))||(full>0&&!validPrice(mrp.invoke(row))))return Snapshot.EMPTY;
                 Object value=amount.invoke(line);
                 if(!(value instanceof Number))return Snapshot.EMPTY;
@@ -160,7 +164,7 @@ public final class LiveCartValue {
                 if(total==null)return Snapshot.EMPTY;
                 count+=n;distinct++;
                 // APK CartItemUiData.v() returns the native imageUrl field.
-                if(images.size()<3)try{
+                if(images.size()<4)try{
                     Object image=row.getClass().getMethod("v").invoke(row);
                     if(image instanceof String&&((String)image).startsWith("https://")&&!images.contains(image))images.add((String)image);
                 }catch(ReflectiveOperationException|RuntimeException|LinkageError ignored){}
@@ -212,7 +216,7 @@ public final class LiveCartValue {
         }catch(ReflectiveOperationException|RuntimeException|LinkageError ignored){}
         observer=null;liveData=null;
     }
-    private static Snapshot read(){
+    private static Snapshot read(int expectedCount){
         if(!enabled())return Snapshot.EMPTY;
         watch();
         try{
@@ -225,10 +229,10 @@ public final class LiveCartValue {
             // local rows are the same source used for stock cart_value tracking.
             // Prefer the richer active model when quantity agrees; otherwise use
             // the current local native rows and verify against the displayed count.
-            if(active.amount!=null&&(local.amount==null||active.quantity==local.quantity&&active.distinct==local.distinct)){
-                report("Native cart ready");return active;
-            }
-            if(local.amount!=null){report("Live cart repository ready");return local;}
+            int source=CartValuePolicy.source(expectedCount,active.amount!=null,active.quantity,active.distinct,
+                local.amount!=null,local.quantity,local.distinct);
+            if(source==1){report("Native cart ready");return active;}
+            if(source==2){report("Live cart repository ready");return local;}
             report("Waiting for cart data");
         }catch(ReflectiveOperationException|RuntimeException|LinkageError e){report("Cart model unavailable");}
         return Snapshot.EMPTY;
@@ -264,7 +268,7 @@ public final class LiveCartValue {
             }
             if(view.isAttachedToWindow())watch.attach(view);
             CartPillGlow.bindLegacy(view);
-            update(view,enabled()?read():Snapshot.EMPTY);
+            update(view,enabled()?read(CartValuePolicy.count(value.toString())):Snapshot.EMPTY);
             if(enabled())changed();
         }catch(ReflectiveOperationException|RuntimeException|LinkageError ignored){}
     }
@@ -274,9 +278,23 @@ public final class LiveCartValue {
             if(watch!=null)watch.apply(view,snapshot);
         }catch(ReflectiveOperationException|RuntimeException|LinkageError ignored){}
     }
+    private static int expectedCount(){
+        if(lastComposeCount>=0&&SystemClock.uptimeMillis()-lastComposeRead<12000)return lastComposeCount;
+        for(View v:new ArrayList<>(LABELS.keySet()))if(v!=null&&v.isShown()&&v.isAttachedToWindow())try{
+            int count=CartValuePolicy.count(LABELS.get(v).text(v));if(count>0)return count;
+        }catch(ReflectiveOperationException|RuntimeException ignored){}
+        return -1;
+    }
+    private static void retryMissing(int count){
+        long now=SystemClock.uptimeMillis();
+        if(count>0&&latest.forCount(count)==null&&now-lastMissing>=1500){lastMissing=now;changed();}
+    }
+    static void composePillDrawn(){
+        if(lastComposeCount>0){lastComposeRead=SystemClock.uptimeMillis();retryMissing(lastComposeCount);}
+    }
     private static void refresh(){
         if(!enabled())unwatch();
-        Snapshot snapshot=read();
+        Snapshot snapshot=read(expectedCount());
         Snapshot old=latest;
         latest=snapshot;
         // Include the first item added to an empty cart; repeated refreshes of
@@ -295,9 +313,8 @@ public final class LiveCartValue {
         // report the same change. Do not let rapid notifications postpone every
         // refresh indefinitely; coalesce requests on the main thread.
         try{
-            MAIN.removeCallbacks(REQUEST);
-            MAIN.post(REQUEST);
-        }catch(RuntimeException|LinkageError ignored){}
+            if(QUEUED.compareAndSet(false,true)&&!MAIN.post(REQUEST))QUEUED.set(false);
+        }catch(RuntimeException|LinkageError ignored){QUEUED.set(false);}
     }
     private static void schedule(){
         if(!enabled()){
@@ -317,6 +334,8 @@ public final class LiveCartValue {
         MAIN.postDelayed(REFRESH,400);
         MAIN.postDelayed(REFRESH,1000);
         MAIN.postDelayed(REFRESH,2200);
+        MAIN.postDelayed(REFRESH,5000);
+        MAIN.postDelayed(REFRESH,8000);
     }
     public static Object composeSubtitle(Object stock){
         if(stock==null||!COMPOSE_TEXT.equals(stock.getClass().getName()))return stock;
@@ -339,10 +358,11 @@ public final class LiveCartValue {
                 boolean reentry=lastComposeRead==0||now-lastComposeRead>=750;
                 if(newCount||reentry){
                     lastComposeCount=count;lastComposeRead=now;
-                    snapshot=read();
+                    snapshot=read(count);
                     changed(); // publish outside composition; bounded retries
                 }
             }
+            if(enabled()&&snapshot.forCount(count)==null)retryMissing(count);
             String next=CartValuePolicy.label(old,enabled()?snapshot.forCount(count):null);
             if(old.equals(next))return stock;
             for(Method m:type.getDeclaredMethods()){

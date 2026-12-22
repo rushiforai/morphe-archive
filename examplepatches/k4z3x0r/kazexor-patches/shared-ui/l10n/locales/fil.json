@@ -116,7 +116,7 @@
   "about_installed": "Naka-install",
   "about_changelog_heading": "Talaan ng Mga Pagbabago",
   "about_oss_heading": "Open-Source na Pagkilala",
-  "about_oss_body": "Binuo sa Morphe Patcher (GPL-3.0). Ang Aurora X0R Design System ay orihinal na 100% Non-Root UI engine. Repository: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · Proyekto sa GitHub at Mga Release: %1$s",
   "lang_title": "Wika at Rehiyon",
   "lang_subtitle": "%1$d beripikadong wika • Suportado ang RTL",
   "lang_search_hint": "Maghanap ng wika, sulat, o code...",

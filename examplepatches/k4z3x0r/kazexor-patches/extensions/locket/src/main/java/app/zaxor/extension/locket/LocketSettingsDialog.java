@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketSettingsDialog.java
-// Java / Android API 26+ / Independent Aurora v6.0 Spatial Glass Control Hub for Locket 2.6.0
+// Java / Android API 26+ / Aurora v6.0 Spatial Glass Control Hub for Locket 2.6.0
 
 package app.zaxor.extension.locket;
 
@@ -57,15 +57,15 @@ public final class LocketSettingsDialog {
         String hostVer = AuroraHubChrome.resolveHostVersion(context);
         String[] changelog = vi
                 ? new String[]{
-                        "Kiến trúc KazeXor Native 2.6.0 hoàn toàn độc lập: 50 bản vá thuần Android, 0% mã nguồn bên ngoài",
+                        "KazeXor cho Locket 2.6.2 và 2.6.0 trên Android",
                         "Giao diện Aurora v6.0 Glassmorphism: 222+ ngôn ngữ, Trung tâm Hỗ trợ & công tắc sống",
-                        "CameraX Pro, 3D LUT, Gold cục bộ, Chặn quảng cáo Nimbus & AppsFlyer/Sentry",
+                        "Lưới máy ảnh, chất lượng JPEG, mẫu chú thích và giờ yên lặng",
                         "Hoạt động 100% không cần Root, nút nổi X0R mặc định TẮT và ẩn hoàn toàn mô-đun chưa vá"
                 }
                 : new String[]{
-                        "100% independent KazeXor Native 2.6.0 architecture: 50 pure Android patches",
+                        "KazeXor for Locket 2.6.2 and 2.6.0 on Android",
                         "Aurora v6.0 Glassmorphism Hub: 222+ languages, Support Center & live toggles",
-                        "CameraX Pro, 3D LUT, Local Gold, Nimbus Ad Shield & AppsFlyer/Sentry blocker",
+                        "Camera grid, JPEG quality, caption templates and quiet hours",
                         "100% non-root, opt-in floating pill (default OFF), strict isApplied-gated controls"
                 };
         return new AuroraTokens.BrandSpec(
@@ -88,6 +88,7 @@ public final class LocketSettingsDialog {
     public static void show(final Activity activity, final Runnable onDismiss) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
 
+        AuroraI18n.syncActiveLanguageMode(AuroraConfig.getLanguageMode(activity));
         final AuroraTokens.BrandSpec brand = brandSpec(activity);
         final AuroraConfig cfg = AuroraConfig.load(activity);
         final AuroraTokens.AuroraPalette p = AuroraTokens.resolve(activity, cfg, brand);
@@ -108,6 +109,8 @@ public final class LocketSettingsDialog {
             host.setBackground(AuroraGraphics.makeCanvasBackground(liveP));
             if (dialog.getWindow() != null) {
                 AuroraMotion.applyWindowChrome(dialog.getWindow(), liveP, liveCfg);
+                // The fullscreen dialog owns a separate Android window.
+                LocketRuntime.applyWindowPreferences(activity, dialog.getWindow());
             }
             host.addView(buildHubContent(activity, dialog, brand, liveP, vi, searchQuery, rebuildRef[0]));
         };
@@ -230,7 +233,7 @@ public final class LocketSettingsDialog {
 
         TextView heroStats = new TextView(activity);
         int active = LocketSettings.activeCount();
-        int applied = LocketSettings.appliedCount();
+        int applied = LocketSettings.liveControlCount();
         heroStats.setText(vi
                 ? (active + "/" + applied + " tính năng đang bật • " + AuroraHookHealth.totalHookHits() + " lượt hook")
                 : (active + "/" + applied + " modules active • " + AuroraHookHealth.totalHookHits() + " hook hits"));
@@ -253,7 +256,7 @@ public final class LocketSettingsDialog {
                     @Override
                     public String getNonSensitiveFlagsSummary() {
                         return "active=" + LocketSettings.activeCount()
-                                + "/" + LocketSettings.appliedCount()
+                                + "/" + LocketSettings.liveControlCount()
                                 + " paused=" + LocketSettings.isMasterPaused()
                                 + " floatingPill=" + LocketSettings.isFloatingPillEnabled()
                                 + " hookHits=" + AuroraHookHealth.totalHookHits();
@@ -278,6 +281,7 @@ public final class LocketSettingsDialog {
                 v -> {
                     LocketSettings.setMasterPaused(!LocketSettings.isMasterPaused());
                     LocketRuntime.applyWindowPreferences(activity);
+                    LocketViewfinderOverlay.syncForActivity(activity);
                     rebuildAll.run();
                 }
         ));
@@ -309,7 +313,7 @@ public final class LocketSettingsDialog {
                         activity,
                         brand,
                         LocketSettings.activeCount(),
-                        LocketSettings.appliedCount(),
+                        LocketSettings.liveControlCount(),
                         vi ? "vi" : "en")
         ));
 
@@ -337,7 +341,7 @@ public final class LocketSettingsDialog {
                     hasPin ? (vi ? "Đã đặt mã PIN" : "PIN configured") : (vi ? "Chưa đặt mã PIN" : "No PIN set"),
                     vi ? "Khóa PIN Locket" : "Locket Lock PIN",
                     hasPin ? "PIN" : "OFF",
-                    v -> LocketAppLock.promptSetPin(activity)
+                    v -> LocketAppLock.promptSetPin(activity, rebuildAll)
             ));
         }
 
@@ -358,36 +362,56 @@ public final class LocketSettingsDialog {
             ));
         }
 
-        bentoTiles.add(AuroraComponents.makeBentoTile(
-                activity, p,
-                AuroraGraphics.Icon.SLIDERS,
-                0xFFF59E0B,
-                vi ? "JPEG, Zoom, Phim, Hz, DND" : "JPEG, Zoom, Film, Hz, DND",
-                vi ? "Tinh chỉnh Pro" : "Pro Tuning Lab",
-                LocketSettings.getJpegQualityPct() + "%",
-                v -> LocketStudioSheets.showProTuningDialog(activity, rebuildAll)
-        ));
+        if (LocketSettings.hasProTuning()) {
+            bentoTiles.add(AuroraComponents.makeBentoTile(
+                    activity, p,
+                    AuroraGraphics.Icon.SLIDERS,
+                    0xFFF59E0B,
+                    vi ? "Tùy chọn đã cài" : "Installed options",
+                    vi ? "Tinh chỉnh Pro" : "Pro Tuning Lab",
+                    LocketSettings.isApplied(LocketPatchFeature.HQ_MEDIA)
+                            ? LocketSettings.getJpegQualityPct() + "%" : "›",
+                    v -> LocketStudioSheets.showProTuningDialog(activity, rebuildAll)
+            ));
+        }
 
         if (LocketSettings.isApplied(LocketPatchFeature.FLAG_LAB)) {
             bentoTiles.add(AuroraComponents.makeBentoTile(
                     activity, p,
                     AuroraGraphics.Icon.BOLT,
                     0xFFEC4899,
-                    vi ? "Ghi đè cờ Remote Config" : "Override Remote Config",
-                    vi ? "Phòng Cờ Sống" : "Live Flag Lab",
-                    String.valueOf(LocketSettings.getRemoteFlagOverrides().size()),
+                    vi ? "Tùy chọn giao diện" : "Display settings",
+                    vi ? "9 tùy chọn thử nghiệm" : "Live Flag Lab",
+                    String.valueOf(LocketSettings.getRemoteFlagOverrides().keySet().stream().filter(LocketSettings::supportsUiFlag).count()),
                     v -> LocketStudioSheets.showFlagLabDialog(activity)
             ));
         }
 
-        if (LocketSettings.isApplied(LocketPatchFeature.CAPTION_PACKS)
-                || LocketSettings.isApplied(LocketPatchFeature.TIMESTAMPS_COPY)) {
+        if (LocketSettings.isActive(LocketPatchFeature.CLEAN_SAVE)) {
+            bentoTiles.add(AuroraComponents.makeBentoTile(activity, p, AuroraGraphics.Icon.RESET, p.accent,
+                    vi ? "Ảnh và video từ ZIP" : "Photos and videos from ZIP", vi ? "Lưu hàng loạt" : "Bulk save",
+                    "›", v -> activity.startActivity(new android.content.Intent(activity, LocketArchiveActivity.class))));
+        }
+        if (LocketStudioActivity.available()) {
+            bentoTiles.add(AuroraComponents.makeBentoTile(activity, p, AuroraGraphics.Icon.SLIDERS, p.accent,
+                    vi ? "Chỉnh bản sao" : "Edit a copy", vi ? "Phòng ảnh" : "Photo studio",
+                    "›", v -> activity.startActivity(new android.content.Intent(activity, LocketStudioActivity.class))));
+        }
+        if (LocketSettings.isActive(LocketPatchFeature.QUICK_REACTIONS)) {
+            bentoTiles.add(AuroraComponents.makeBentoTile(activity, p, AuroraGraphics.Icon.CHAT, p.accent,
+                    LocketSettings.getQuickReactions().replace(",", " "), vi ? "Biểu cảm" : "Reactions",
+                    "›", v -> LocketStudioSheets.editReactions(activity, rebuildAll)));
+        }
+        boolean captions = LocketSettings.isActive(LocketPatchFeature.CAPTION_PACKS);
+        boolean stamps = LocketSettings.isActive(LocketPatchFeature.TIMESTAMPS_COPY);
+        if (captions || stamps) {
             bentoTiles.add(AuroraComponents.makeBentoTile(
                     activity, p,
                     AuroraGraphics.Icon.CHAT,
                     0xFF06B6D4,
-                    vi ? "Mẫu chú thích & giờ HH:mm:ss" : "Captions & HH:mm:ss stamp",
-                    vi ? "Kho Chú Thích" : "Caption Packs",
+                    captions && stamps ? (vi ? "Mẫu chú thích & giờ HH:mm:ss" : "Captions & HH:mm:ss stamp")
+                            : (vi ? "Sao chép" : "Copy"),
+                    captions ? (vi ? "Kho chú thích" : "Caption Packs") : "HH:mm:ss",
                     "COPY",
                     v -> LocketStudioSheets.showCaptionPacksDialog(activity)
             ));
@@ -493,7 +517,7 @@ public final class LocketSettingsDialog {
             List<LocketPatchFeature> matching = new ArrayList<>();
             for (LocketPatchFeature f : LocketPatchFeature.values()) {
                 if (f.section != section) continue;
-                if (!LocketSettings.isApplied(f)) continue; // Strict Zero Dead Hub Controls
+                if (!LocketSettings.hasLiveControl(f)) continue; // Strict Zero Dead Hub Controls
                 if (!f.matchesQuery(query)) continue;
                 matching.add(f);
             }
@@ -546,6 +570,11 @@ public final class LocketSettingsDialog {
                 card.addView(badge);
 
                 card.setOnClickListener(v -> {
+                    if (f == LocketPatchFeature.APP_LOCK && !LocketSettings.isEnabled(f)
+                            && LocketSettings.getLockPin().isEmpty()) {
+                        LocketAppLock.promptSetPin(activity, rebuildAll);
+                        return;
+                    }
                     LocketSettings.setEnabled(f, !LocketSettings.isEnabled(f));
                     LocketRuntime.applyWindowPreferences(activity);
                     LocketViewfinderOverlay.syncForActivity(activity);

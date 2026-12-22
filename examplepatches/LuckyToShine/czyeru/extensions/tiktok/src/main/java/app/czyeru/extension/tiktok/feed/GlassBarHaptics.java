@@ -82,6 +82,7 @@ final class GlassBarHaptics {
     }
 
     @android.annotation.TargetApi(26)
+    @android.annotation.SuppressLint("MissingPermission") // TikTok declares VIBRATE.
     private static void play(Context context, String style) {
         try {
             Vibrator vibrator = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S

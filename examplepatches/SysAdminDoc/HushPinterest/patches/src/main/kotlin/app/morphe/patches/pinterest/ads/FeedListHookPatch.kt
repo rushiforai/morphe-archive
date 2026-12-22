@@ -8,7 +8,8 @@ package app.morphe.patches.pinterest.ads
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.HOOK_TARGETS
 import app.morphe.patches.pinterest.misc.extension.HookTarget
@@ -54,7 +55,7 @@ private class ListHolder(val fingerprint: Fingerprint, val what: String, val id:
  * A holder with fewer list constructors than 14.39.0 has is hooked where it can be and warned
  * about too, and each holder's result is recorded for the settings screen and the report.
  */
-internal val feedListHookPatch = bytecodePatch {
+internal val feedListHookPatch = patch {
     dependsOn(settingsPatch, pinterestExtensionPatch)
 
     execute {

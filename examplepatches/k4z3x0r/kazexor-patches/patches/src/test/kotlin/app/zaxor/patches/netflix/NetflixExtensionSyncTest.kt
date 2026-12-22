@@ -48,6 +48,7 @@ import app.zaxor.patches.netflix.privacy.hideDeviceIdentifiersPatch
 import app.zaxor.patches.netflix.privacy.netflixAppLockPatch
 import app.zaxor.patches.netflix.privacy.networkProxyPatch
 import app.zaxor.patches.netflix.privacy.sanitizeShareLinksPatch
+import app.zaxor.patches.netflix.settings.netflixExperimentsLabPatch
 import app.zaxor.patches.netflix.settings.netflixSettingsMenuPatch
 import app.zaxor.patches.netflix.setup.bypassTamperProtectionPatch
 import app.zaxor.patches.netflix.setup.clonePackagePatch
@@ -64,6 +65,7 @@ class NetflixExtensionSyncTest {
     private val allPatches = listOf(
         bypassTamperProtectionPatch,
         netflixSettingsMenuPatch,
+        netflixExperimentsLabPatch,
         clonePackagePatch,
         autoSkipPatch,
         skipStillWatchingPatch,
@@ -129,8 +131,8 @@ class NetflixExtensionSyncTest {
     )
 
     @Test
-    fun `all 49 Netflix Studio & Feature patches have valid defaults and target com_netflix_mediaclient`() {
-        assertEquals(49, allPatches.size)
+    fun `all 50 Netflix Studio & Feature patches have valid defaults and target com_netflix_mediaclient`() {
+        assertEquals(50, allPatches.size)
         val names = allPatches.mapNotNull { it.name }
         assertEquals(allPatches.size, names.size)
         assertEquals(allPatches.size, names.toSet().size)

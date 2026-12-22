@@ -52,6 +52,15 @@ internal object LoginCallbackFingerprint : Fingerprint(
     custom = declaredIn("OAuthLoginFragment.java"),
 )
 
+/** `OAuthAccessTokenRequest` builds the form that exchanges the login code for tokens. */
+internal object CodeExchangeFingerprint : Fingerprint(
+    name = "getBody",
+    returnType = "[B",
+    parameters = listOf(),
+    strings = listOf("grant_type=authorization_code&code=", "&redirect_uri="),
+    custom = declaredIn("OAuthAccessTokenRequest.java"),
+)
+
 /** `OAuthLoginHelper` builds the Basic authorization header every token request sends. */
 internal object BasicAuthFingerprint : LoginHelperStringFingerprint("Basic ")
 

@@ -7,11 +7,11 @@
 package app.morphe.patches.pinterest.actions
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
@@ -34,7 +34,7 @@ import org.w3c.dom.Element
 private const val PATCH = "Open links in your browser"
 
 /** Android 11+ needs these queries to find actual browsers before sending the Visit URL. */
-internal val browserQueriesPatch = resourcePatch {
+internal val browserQueriesPatch = patch {
     execute {
         document("AndroidManifest.xml").use { document ->
             val nodes = document.getElementsByTagName("queries")
@@ -71,7 +71,7 @@ internal val browserQueriesPatch = resourcePatch {
 }
 
 @Suppress("unused")
-val externalBrowserPatch = bytecodePatch(
+val externalBrowserPatch = patch(
     name = PATCH,
     description = "Opens a pin's Visit link and profile websites in your web browser. Pinterest links and sign-in " +
         "work as before. Good if you prefer your own browser. Starts off. Turn it on in HushPinterest " +
@@ -140,7 +140,7 @@ val externalBrowserPatch = bytecodePatch(
         method.requireLocals(PATCH, 1)
         val url = method.parameterRegister(0)
         val model = method.parameterRegister(1)
-        method.addInstructionsWithLabels(
+        method.addInstructions(
             0,
             """
                 invoke-static/range { $url .. $model }, $EXTENSION_PACKAGE/actions/ExternalBrowser;->open(Ljava/lang/String;Ljava/lang/Object;)Z
@@ -152,7 +152,7 @@ val externalBrowserPatch = bytecodePatch(
         )
         for ((target, at, registers) in websites) {
             val (website, scratch) = registers
-            target.addInstructionsWithLabels(
+            target.addInstructions(
                 at,
                 """
                     invoke-static/range { v$website .. v$website }, $EXTENSION_PACKAGE/actions/ExternalBrowser;->openProfile(Ljava/lang/String;)Z

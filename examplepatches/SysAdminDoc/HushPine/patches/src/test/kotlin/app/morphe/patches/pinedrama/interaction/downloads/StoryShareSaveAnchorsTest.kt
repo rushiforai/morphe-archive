@@ -319,8 +319,8 @@ class StoryShareSaveAnchorsTest {
             walkClasses(apk) { if (it.type in wanted) interfaces[it.type] = it }
             wanted = wanted.mapNotNull { interfaces[it] }.flatMap { it.interfaces }.toSet() - asked
         }
-        assertTrue("none of ${action!!.type}'s interfaces are in the app", interfaces.isNotEmpty())
-        return Found(action!!, constructor!!, interfaces.values.toList(), snapshot!!, snapshotConstructor!!)
+        assertTrue("none of ${action.type}'s interfaces are in the app", interfaces.isNotEmpty())
+        return Found(action, constructor!!, interfaces.values.toList(), snapshot!!, snapshotConstructor!!)
     }
 
     /**

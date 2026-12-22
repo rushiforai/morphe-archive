@@ -1314,4 +1314,42 @@ public class ChoiceBackupTest {
         for (var item : org.robolectric.shadows.ShadowLog.getLogsForTag("HushMessenger")) logged.append(" | ").append(item.msg);
         fail("Missing document result: " + prefix + "; latest toast: " + ShadowToast.getTextOfLatestToast() + "; log" + logged);
     }
+
+    @Test public void cleanRejectsOutOfRangeValuesAcrossBackedUpKeys() {
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(OwnFont.SCALE_KEY), FontFile.SCALE_LEAST - 1));
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(OwnFont.SCALE_KEY), FontFile.SCALE_MOST + 1));
+        assertEquals(100, ChoiceCodec.clean(ChoiceCodec.value(OwnFont.SCALE_KEY), 100));
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(OwnFont.SHIFT_KEY), FontFile.SHIFT_MOST + 1));
+        assertNull("Integer.MIN_VALUE must not bypass shift bounds via Math.abs overflow",
+            ChoiceCodec.clean(ChoiceCodec.value(OwnFont.SHIFT_KEY), Integer.MIN_VALUE));
+        Settings.preferences.edit().putInt(OwnFont.SHIFT_KEY, Integer.MIN_VALUE).commit();
+        assertEquals(0, OwnFont.shift(Settings.preferences));
+        assertEquals(-10, ChoiceCodec.clean(ChoiceCodec.value(OwnFont.SHIFT_KEY), -10));
+        assertEquals(0xFF123456, ChoiceCodec.clean(ChoiceCodec.value(HomeHeader.COLOR), 0x00123456));
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(InvisibleButtons.LEVELS), "999\tReply"));
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(InvisibleButtons.LEVELS), "bad line without tab"));
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(InvisibleButtons.LEVELS), "-1\tReply"));
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(InvisibleButtons.LEVELS), "50\tReply\u0000"));
+        assertEquals("50\tReply\n0\tCopy", ChoiceCodec.clean(ChoiceCodec.value(InvisibleButtons.LEVELS), "50\tReply\n0\tCopy"));
+        assertEquals("", ChoiceCodec.clean(ChoiceCodec.value(InvisibleButtons.LEVELS), ""));
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(SeeThroughTabBar.LEVEL), "bogus"));
+        assertEquals(SeeThroughTabBar.FROSTED, ChoiceCodec.clean(ChoiceCodec.value(SeeThroughTabBar.LEVEL), SeeThroughTabBar.FROSTED));
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(StoryRowSize.LEVEL), "10"));
+        assertEquals("90", ChoiceCodec.clean(ChoiceCodec.value(StoryRowSize.LEVEL), "90"));
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(Settings.THIN_RING_LEVEL), "99"));
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(TabIcons.SIZE), "999"));
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(CallRecordings.KEEP), "999"));
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(CallRecordings.SCOPE), "unknown"));
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(CallRecordings.FORMAT), "mp3"));
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(CallRecordings.TRACKS), "quad"));
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(CallCaptions.HEARD_LANGUAGE), "bad tag!"));
+        assertEquals(CallCaptions.DETECT, ChoiceCodec.clean(ChoiceCodec.value(CallCaptions.HEARD_LANGUAGE), CallCaptions.DETECT));
+        assertEquals("en-US", ChoiceCodec.clean(ChoiceCodec.value(CallCaptions.HEARD_LANGUAGE), "en-US"));
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(CallCaptions.SHOWN_LANGUAGE), "bad/tag"));
+        assertEquals(CallCaptions.UNTRANSLATED, ChoiceCodec.clean(ChoiceCodec.value(CallCaptions.SHOWN_LANGUAGE), CallCaptions.UNTRANSLATED));
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(CallCaptions.DETECT_LANGUAGES), "en-US,not a tag"));
+        assertEquals("en-US,es-ES", ChoiceCodec.clean(ChoiceCodec.value(CallCaptions.DETECT_LANGUAGES), "en-US,es-ES"));
+        assertNull(ChoiceCodec.clean(ChoiceCodec.value(ChatMenuItems.HIDDEN), "row\u0000evil"));
+        assertEquals("Archive\nMute", ChoiceCodec.clean(ChoiceCodec.value(ChatMenuItems.HIDDEN), "Archive\nMute"));
+    }
 }

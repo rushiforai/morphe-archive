@@ -20,6 +20,12 @@ internal const val KTF_AWEME = "Lcom/ss/android/ugc/aweme/feed/model/Aweme;"
 internal const val KTF_INFO = "Lcom/ss/android/ugc/aweme/feed/model/KtfInfo;"
 internal const val KTF_SHARE_WARNINGS =
     "Lcom/ss/android/ugc/aweme/compliance/business/share/ShareWarningInfoServiceImpl;"
+
+/** The compliance service moved to TikTok's tns package on 48.3.2. */
+internal val KTF_SHARE_WARNINGS_CLASSES = setOf(
+    KTF_SHARE_WARNINGS,
+    "Lcom/ss/android/ugc/tiktok/tns/mixed/business/share/ShareWarningInfoServiceImpl;",
+)
 internal val KTF_SHARE_PARAMETERS = listOf(
     "Landroid/content/Context;",
     KTF_AWEME,
@@ -64,14 +70,14 @@ internal fun isKnowTheFactsBannerGate(method: Method): Boolean {
  * the KTF popout; the other covers election and synthetic media prompts and stays as it is.
  */
 internal object KnowTheFactsSharePromptFingerprint : Fingerprint(
-    definingClass = KTF_SHARE_WARNINGS,
     returnType = "Z",
     parameters = KTF_SHARE_PARAMETERS,
+    strings = listOf(KTF_SHARE_EVENT),
     custom = { method, _ -> isKnowTheFactsSharePrompt(method) },
 )
 
 internal fun isKnowTheFactsSharePrompt(method: Method): Boolean {
-    if (method.definingClass != KTF_SHARE_WARNINGS || method.returnType != "Z") return false
+    if (method.definingClass !in KTF_SHARE_WARNINGS_CLASSES || method.returnType != "Z") return false
     if (method.parameterTypes.map(CharSequence::toString) != KTF_SHARE_PARAMETERS) return false
     val code = method.implementation ?: return false
     var readsShareMessage = false

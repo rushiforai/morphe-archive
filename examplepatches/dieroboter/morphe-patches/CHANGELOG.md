@@ -1,3 +1,66 @@
+## [1.6.6](https://github.com/dieroboter/morphe-patches/compare/v1.6.5...v1.6.6) (2026-12-22)
+
+### Bug Fixes
+
+* harden home tools scan and rate prompt hide in GIF Maker ([71b625f](https://github.com/dieroboter/morphe-patches/commit/71b625f1feb4684ec1136a00fee0001b0d3a16e2))
+* hide only the premium entry, not its section, in File Manager ([8221ca6](https://github.com/dieroboter/morphe-patches/commit/8221ca6a8a15fb5bf2101f3611a91240a3d83b8a))
+* NaN, bounds and scratch guards in Flappy Bird ([e2b1a7e](https://github.com/dieroboter/morphe-patches/commit/e2b1a7e56be690cb9f3517fd8b289cb6b40c0079))
+* negative sprite count guard in Flappy Bird ([a196f11](https://github.com/dieroboter/morphe-patches/commit/a196f114b7a67a30e9e1744133f279058bf3b9c8))
+* stop consent register scan at first write in Geometry Dash Meltdown, Geometry Dash SubZero and Geometry Dash World ([296a09f](https://github.com/dieroboter/morphe-patches/commit/296a09f281dd97d729b041b3515ad00289ca811e))
+* strip install referrer and license permissions in GIF Maker ([f6afdc8](https://github.com/dieroboter/morphe-patches/commit/f6afdc84192d3f356d01c9bf0615d73750060ce6))
+* strip sdk-23 AD_ID declaration in File Manager ([a3db03b](https://github.com/dieroboter/morphe-patches/commit/a3db03b822f118dbf2c196ddcb15d62722dd98c0))
+* update renamed Unit and Toto result classes in GIF Maker ([6c3b083](https://github.com/dieroboter/morphe-patches/commit/6c3b08338e75f0e8567dcd9a0d20ccd6d75bb116))
+* wide-register scan and return label bypass in GIF Maker ([325ede8](https://github.com/dieroboter/morphe-patches/commit/325ede8d8ab13a7d22a34188333200adcbb16798))
+* wide-register writes in consent register scan in Geometry Dash Meltdown, Geometry Dash SubZero and Geometry Dash World ([312b8dc](https://github.com/dieroboter/morphe-patches/commit/312b8dca23b4474ab96742e1762985b474465de4))
+
+### Updated App Support
+
+* support File Manager 3.8.7 and GIF Maker 2.0.9 ([18f06bf](https://github.com/dieroboter/morphe-patches/commit/18f06bfbbc1351cad68ac717a6fcef7f3cbd6e9f))
+
+## [1.6.6-dev.6](https://github.com/dieroboter/morphe-patches/compare/v1.6.6-dev.5...v1.6.6-dev.6) (2026-12-22)
+
+### Bug Fixes
+
+* negative sprite count guard in Flappy Bird ([a196f11](https://github.com/dieroboter/morphe-patches/commit/a196f114b7a67a30e9e1744133f279058bf3b9c8))
+* wide-register scan and return label bypass in GIF Maker ([325ede8](https://github.com/dieroboter/morphe-patches/commit/325ede8d8ab13a7d22a34188333200adcbb16798))
+* wide-register writes in consent register scan in Geometry Dash Meltdown, Geometry Dash SubZero and Geometry Dash World ([312b8dc](https://github.com/dieroboter/morphe-patches/commit/312b8dca23b4474ab96742e1762985b474465de4))
+
+## [1.6.6-dev.5](https://github.com/dieroboter/morphe-patches/compare/v1.6.6-dev.4...v1.6.6-dev.5) (2026-12-22)
+
+### Bug Fixes
+
+* harden home tools scan and rate prompt hide in GIF Maker ([71b625f](https://github.com/dieroboter/morphe-patches/commit/71b625f1feb4684ec1136a00fee0001b0d3a16e2))
+* NaN, bounds and scratch guards in Flappy Bird ([e2b1a7e](https://github.com/dieroboter/morphe-patches/commit/e2b1a7e56be690cb9f3517fd8b289cb6b40c0079))
+* stop consent register scan at first write in Geometry Dash Meltdown, Geometry Dash SubZero and Geometry Dash World ([296a09f](https://github.com/dieroboter/morphe-patches/commit/296a09f281dd97d729b041b3515ad00289ca811e))
+
+## [1.6.6-dev.4](https://github.com/dieroboter/morphe-patches/compare/v1.6.6-dev.3...v1.6.6-dev.4) (2026-12-21)
+
+### Bug Fixes
+
+* update renamed Unit and Toto result classes in GIF Maker ([6c3b083](https://github.com/dieroboter/morphe-patches/commit/6c3b08338e75f0e8567dcd9a0d20ccd6d75bb116))
+
+## [1.6.6-dev.3](https://github.com/dieroboter/morphe-patches/compare/v1.6.6-dev.2...v1.6.6-dev.3) (2026-12-21)
+
+### Bug Fixes
+
+* hide only the premium entry, not its section, in File Manager ([8221ca6](https://github.com/dieroboter/morphe-patches/commit/8221ca6a8a15fb5bf2101f3611a91240a3d83b8a))
+
+## [1.6.6-dev.2](https://github.com/dieroboter/morphe-patches/compare/v1.6.6-dev.1...v1.6.6-dev.2) (2026-12-21)
+
+### Bug Fixes
+
+* strip install referrer and license permissions in GIF Maker ([f6afdc8](https://github.com/dieroboter/morphe-patches/commit/f6afdc84192d3f356d01c9bf0615d73750060ce6))
+
+## [1.6.6-dev.1](https://github.com/dieroboter/morphe-patches/compare/v1.6.5...v1.6.6-dev.1) (2026-12-21)
+
+### Bug Fixes
+
+* strip sdk-23 AD_ID declaration in File Manager ([a3db03b](https://github.com/dieroboter/morphe-patches/commit/a3db03b822f118dbf2c196ddcb15d62722dd98c0))
+
+### Updated App Support
+
+* support File Manager 3.8.7 and GIF Maker 2.0.9 ([18f06bf](https://github.com/dieroboter/morphe-patches/commit/18f06bfbbc1351cad68ac717a6fcef7f3cbd6e9f))
+
 ## [1.6.5](https://github.com/dieroboter/morphe-patches/compare/v1.6.4...v1.6.5) (2026-12-19)
 
 ### Bug Fixes

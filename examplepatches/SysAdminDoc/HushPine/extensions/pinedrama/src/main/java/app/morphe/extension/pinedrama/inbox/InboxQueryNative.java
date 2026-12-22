@@ -258,7 +258,7 @@ final class InboxQueryNative {
         List<?> models;
         try { probe("loaded indices"); models = indexedModels(closure, helper, original, pair); }
         catch (Throwable failure) { contain("loaded indices", failure); models = original; }
-        if (models != null) call(helper, "LJFF", models, pair);
+        if (models != null) callIndexHelper(helper, models, pair);
     }
 
     /** The list to hand PineDrama's helper now, or null when the callback is withheld or posted. */
@@ -435,7 +435,7 @@ final class InboxQueryNative {
         try {
             Class<?> pair = Class.forName("kotlin.Pair", false, list.getClass().getClassLoader());
             Object positions = pair.getConstructor(Object.class, Object.class).newInstance(first, last);
-            call(helper, "LJFF", alignment.models, positions);
+            callIndexHelper(helper, alignment.models, positions);
         } catch (ReflectiveOperationException failure) {
             Logger.printException(() -> "Could not align loaded Inbox positions", failure);
         }
@@ -445,22 +445,47 @@ final class InboxQueryNative {
         if (target == null) return null;
         for (Method method : target.getClass().getMethods()) {
             if (!method.getName().equals(name) || method.getParameterTypes().length != arguments.length) continue;
-            try { method.setAccessible(true); return method.invoke(target, arguments); }
+            try { return invokeNative(method, target, arguments); }
             catch (IllegalArgumentException ignored) { /* Try the correctly typed overload. */ }
-            catch (InvocationTargetException failure) {
-                // This replaces an existing native call. Preserve its original failure rather
-                // than treating a thrown callback as a missing reflection member.
-                Throwable cause = failure.getCause();
-                if (cause instanceof RuntimeException) throw (RuntimeException) cause;
-                if (cause instanceof Error) throw (Error) cause;
-                throw new IllegalStateException("Native Inbox operation failed", cause);
-            }
-            catch (ReflectiveOperationException failure) {
-                Logger.printException(() -> "Could not call the native Inbox list operation", failure);
+        }
+        return null;
+    }
+
+    /**
+     * Hands the rows and the visible (first, last) pair to PineDrama's index helper, the call the
+     * indexed hook replaced. R8 names that method on its own (LIZLLL on 48.2.3 and 48.3.3, next to
+     * an unrelated one-argument LJFF), so it is found by its shape: void, (List, kotlin.Pair).
+     */
+    static Object callIndexHelper(Object helper, List<?> models, Object pair) {
+        if (helper == null) return null;
+        for (Method method : helper.getClass().getMethods()) {
+            Class<?>[] parameters = method.getParameterTypes();
+            if (method.getReturnType() != void.class || parameters.length != 2 || parameters[0] != List.class
+                    || !"kotlin.Pair".equals(parameters[1].getName())) continue;
+            try { return invokeNative(method, helper, models, pair); }
+            catch (IllegalArgumentException failure) {
+                Logger.printException(() -> "Could not call the native Inbox index helper", failure);
                 return null;
             }
         }
+        HookStatus.missingMember(InboxQueryOwners.FAMILY, "method", helper.getClass().getName(), "(List, Pair)");
         return null;
+    }
+
+    private static Object invokeNative(Method method, Object target, Object... arguments) {
+        try { method.setAccessible(true); return method.invoke(target, arguments); }
+        catch (InvocationTargetException failure) {
+            // This replaces an existing native call. Preserve its original failure rather
+            // than treating a thrown callback as a missing reflection member.
+            Throwable cause = failure.getCause();
+            if (cause instanceof RuntimeException) throw (RuntimeException) cause;
+            if (cause instanceof Error) throw (Error) cause;
+            throw new IllegalStateException("Native Inbox operation failed", cause);
+        }
+        catch (ReflectiveOperationException failure) {
+            Logger.printException(() -> "Could not call the native Inbox list operation", failure);
+            return null;
+        }
     }
 
     private static Method publisher(Object state) {

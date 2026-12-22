@@ -1,7 +1,8 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/curriculum/UnlockCurriculumMapPatch.kt
 package me.toidicakhia.patches.w3schools.curriculum
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_LEARNING
@@ -43,7 +44,7 @@ internal fun unlockCurriculumRules(): List<ChunkRule> {
 }
 
 @Suppress("unused")
-val unlockCurriculumMapPatch = rawResourcePatch(
+val unlockCurriculumMapPatch = patch(
     name = "Unlock curriculum map",
     description = "Unlocks sequential lessons, checkpoints, and milestones on the curriculum map and removes overview unlock upsell banners. Can be toggled on/off in Settings -> W3Schools patches.",
     default = true,

@@ -95,6 +95,21 @@ public final class AlbumRequestsTest {
     }
 
     @Test
+    public void cachesTheAlbumsNotFoundByTheSameRule() throws Exception {
+        try (Response answer = get(chain -> {
+            Request request = chain.request();
+            if (request.url().toString().equals(ALBUM)) {
+                return response(request, 404, "{}").newBuilder()
+                        .addHeader("Cache-Control", "public").addHeader("Cache-Control", "max-age=60").build();
+            }
+            return response(request, 404, "{}");
+        })) {
+            assertEquals(404, answer.code());
+            assertEquals(List.of("public, max-age=60"), answer.headers("Cache-Control"));
+        }
+    }
+
+    @Test
     public void failsAnImageWithoutAnId() {
         assertThrows(IOException.class, () -> get(chain -> {
             Request request = chain.request();

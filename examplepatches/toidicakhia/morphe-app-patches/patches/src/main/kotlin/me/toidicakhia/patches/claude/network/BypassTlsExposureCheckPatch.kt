@@ -4,9 +4,10 @@
  */
 package me.toidicakhia.patches.claude.network
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
@@ -37,7 +38,7 @@ private object TlsDivertDecisionFingerprint : Fingerprint(definingClass = "Li60/
  * measure in time).
  */
 @Suppress("unused")
-val claudeBypassTlsExposureCheckPatch = bytecodePatch(
+val claudeBypassTlsExposureCheckPatch = patch(
     name = "Bypass TLS exposure check",
     description = "Stops withholding sandbox WebViews and diverting traffic to " +
         "OkHttp when the leaked-CA probe considers this device exposed.",

@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
  *
  * <p>The link is requested once, from {@code https://www.reddit.com}: its other hosts answer with a redirect to the
  * share link on www ({@code np.}, {@code m.}) or to a login page ({@code old.}). Any https Reddit page the answer names
- * is the result, which each app's router classifies. Each edition supplies the HTTP transport, with the app's Reddit
+ * is the result, which each app's router classifies. The caller supplies the HTTP transport, with the app's Reddit
  * User-Agent and its own timeout.
  */
 public final class ShareLinks {

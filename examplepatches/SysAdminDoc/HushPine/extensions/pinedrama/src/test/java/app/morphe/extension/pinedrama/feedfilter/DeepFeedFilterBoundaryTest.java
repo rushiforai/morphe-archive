@@ -28,6 +28,7 @@ import app.morphe.extension.shared.settings.IntegerSetting;
 import app.morphe.extension.shared.settings.StringSetting;
 import app.morphe.extension.pinedrama.seen.SeenVideoHistory;
 import app.morphe.extension.pinedrama.settings.Settings;
+import app.morphe.extension.pinedrama.settings.SettingsStatus;
 
 import com.ss.android.ugc.aweme.feed.model.Aweme;
 import com.ss.android.ugc.aweme.feed.model.AwemeRawAd;
@@ -147,9 +148,9 @@ public class DeepFeedFilterBoundaryTest {
     }
 
     public static final class FriendsResponse {
-        public List<FriendEntry> friendFeedData;
+        public List<FriendEntry> repostFeedData;
         FriendsResponse(FriendEntry... items) {
-            friendFeedData = new ArrayList<>(List.of(items));
+            repostFeedData = new ArrayList<>(List.of(items));
         }
     }
 
@@ -169,8 +170,13 @@ public class DeepFeedFilterBoundaryTest {
         return entry;
     }
 
+    /** Hide already seen videos is what turns the seen filter on; these cases run with it. */
+    private boolean seenPatch;
+
     @Before
     public void setUp() {
+        seenPatch = SettingsStatus.seenVideoFilterEnabled;
+        SettingsStatus.seenVideoFilterEnabled = true;
         Utils.setContext(RuntimeEnvironment.getApplication());
         debug = BaseSettings.DEBUG.get();
         BaseSettings.DEBUG.save(false);
@@ -218,6 +224,7 @@ public class DeepFeedFilterBoundaryTest {
 
     @After
     public void tearDown() {
+        SettingsStatus.seenVideoFilterEnabled = seenPatch;
         for (Map.Entry<BooleanSetting, Boolean> entry : booleans.entrySet()) {
             entry.getKey().save(entry.getValue());
         }
@@ -342,8 +349,8 @@ public class DeepFeedFilterBoundaryTest {
         assertEquals(List.of(ordinaryFollow), following.mItems);
         FriendEntry ordinaryFriend = new FriendEntry(plain);
         FriendsResponse friends = new FriendsResponse(new FriendEntry(tagged), ordinaryFriend);
-        FeedItemsFilter.filterFriendsFeed(friends);
-        assertEquals(List.of(ordinaryFriend), friends.friendFeedData);
+        FeedItemsFilter.filterRepostFeed(friends);
+        assertEquals(List.of(ordinaryFriend), friends.repostFeedData);
     }
 
     @Test
@@ -560,8 +567,8 @@ public class DeepFeedFilterBoundaryTest {
         FriendsResponse friends = new FriendsResponse(
                 new FriendEntry(new Video("friend-ad", false, 500, "").withRawAd()),
                 ordinaryFriend);
-        FeedItemsFilter.filterFriendsFeed(friends);
-        assertEquals(List.of(ordinaryFriend), friends.friendFeedData);
+        FeedItemsFilter.filterRepostFeed(friends);
+        assertEquals(List.of(ordinaryFriend), friends.repostFeedData);
 
         List<Aweme> nativeInsertion = Arrays.asList(
                 new Video("native-ad", false, 500, "").withRawAd(),

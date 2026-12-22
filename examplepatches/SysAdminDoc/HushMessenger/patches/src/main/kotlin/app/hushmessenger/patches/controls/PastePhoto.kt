@@ -22,15 +22,21 @@ import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
  * from the gallery takes, so the photo waits in the chat with its full size and Send is the person's to tap.
  */
 internal const val PASTE_PHOTO = "paste_photo"
+internal const val PASTE_PHOTO_KEYBOARD = "paste_photo_keyboard"
 
 private const val TEXT_INPUT_VIEW = "Lcom/facebook/primitive/textinput/TextInputView;"
 private const val INPUT_CONNECTION =
     "onCreateInputConnection(Landroid/view/inputmethod/EditorInfo;)Landroid/view/inputmethod/InputConnection;"
 private const val CONTENT_INFO = "Landroid/view/ContentInfo;"
 private const val CLIP_DATA = "Landroid/content/ClipData;"
+private const val COMMIT_LISTENER = "Landroidx/core/view/inputmethod/InputConnectionCompat\$OnCommitContentListener;"
+private const val COMMIT_INFO = "Landroidx/core/view/inputmethod/InputContentInfoCompat;"
+private const val STICKER_MAKER_EVENT = "Lcom/facebook/xapp/messaging/composer/sticker/maker/event/StickerMakerMaybeConvertAndSendEvent;"
+private const val COMMIT_CONTENT_EVENT = "Lcom/facebook/xapp/messaging/composer/inputconnection/event/CommitContentComposerEvent;"
 private const val PASTE = "Lapp/hushmessenger/extension/PastePhoto;"
 internal const val PASTED_PHOTO_CALL = "$PASTE->pasted(Landroid/view/View;$CLIP_DATA)Z"
 internal const val PASTE_CHAT_CALL = "$PASTE->chatShown(Ljava/lang/Object;Landroid/view/View;)V"
+internal const val KEYBOARD_COMMITTED_CALL = "$PASTE->keyboardCommitted(Ljava/lang/Object;I)Z"
 private const val CHAT_RESULT = "onActivityResult(IILandroid/content/Intent;)V"
 
 /**
@@ -112,7 +118,7 @@ private fun ClassDef.pasteResult(): Method? = methods.singleOrNull { method ->
 internal fun findPastePhoto(classes: Iterable<ClassDef>): List<Method> {
     pasteRoute = null
     val all = classes.toList()
-    val byType = all.associateBy { it.type }
+    val byType = classes.classesByType()
     val input = byType[TEXT_INPUT_VIEW] ?: return emptyList()
     val create = input.methods.singleOrNull { it.hookId() == "$TEXT_INPUT_VIEW->$INPUT_CONNECTION" } ?: return emptyList()
     val body = create.implementation ?: return emptyList()
@@ -175,4 +181,49 @@ internal fun MutableMethod.injectPastePhoto() {
         const/4 v0, 0x0
         return-object v0
     """.trimIndent(), ExternalLabel("stock_paste", getInstruction(0)))
+}
+
+/**
+ * Whether [this] is the msys composer's keyboard image-commit listener (#180, #394): an OnCommitContentListener
+ * whose onCommitContent creates StickerMakerMaybeConvertAndSendEvent (or CommitContentComposerEvent) and leaves v0
+ * free at entry for the extension check.
+ */
+private fun Method.isPastePhotoKeyboard(): Boolean {
+    if (AccessFlags.STATIC.isSet(accessFlags) || name != "onCommitContent" || returnType != "Z") return false
+    if (parameterTypes.map { it.toString() } != listOf(COMMIT_INFO, "I", "Landroid/os/Bundle;")) return false
+    val code = implementation?.instructions?.toList() ?: return false
+    val postsEvent = code.any { it.opcode == Opcode.NEW_INSTANCE &&
+        it.galleryType().let { t -> t == STICKER_MAKER_EVENT || t == COMMIT_CONTENT_EVENT } }
+    if (!postsEvent) return false
+    if (0 in jumpTargets()) return false
+    return parameterRegister(0) >= 1 && parameterRegister(2) <= 15 && code.galleryReach(0) != null && code.galleryFree(0, 0)
+}
+
+/**
+ * The msys composer's keyboard image-commit listener (#180, #394), reached by Gboard and Samsung Keyboard clipboard
+ * photo inserts via commitContent.
+ */
+internal fun findPastePhotoKeyboard(classes: Iterable<ClassDef>): List<Method> =
+    classes.filter { COMMIT_LISTENER in it.interfaces }
+        .flatMap { it.methods }
+        .filter { it.isPastePhotoKeyboard() }
+
+internal fun MutableMethod.validatePastePhotoKeyboard() {
+    if (!isPastePhotoKeyboard()) pasteChanged("the keyboard commit listener moved (${hookId()})")
+}
+
+/**
+ * Hands a keyboard-committed image (and its permission flags) to PastePhoto.keyboardCommitted before Messenger turns
+ * it into a sticker or sends it immediately. Returns true when PastePhoto placed it in the chat tray; otherwise falls
+ * through to stock Messenger (GIFs, text, switch off, Pause, safe mode).
+ */
+internal fun MutableMethod.injectPastePhotoKeyboard() {
+    validatePastePhotoKeyboard()
+    addInstructionsWithLabels(0, """
+        invoke-static {p1, p2}, $KEYBOARD_COMMITTED_CALL
+        move-result v0
+        if-eqz v0, :stock_keyboard_paste
+        const/4 v0, 0x1
+        return v0
+    """.trimIndent(), ExternalLabel("stock_keyboard_paste", getInstruction(0)))
 }

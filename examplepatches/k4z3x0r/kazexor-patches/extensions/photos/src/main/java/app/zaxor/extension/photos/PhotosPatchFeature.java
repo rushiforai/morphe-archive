@@ -35,7 +35,7 @@ public enum PhotosPatchFeature {
             "Ẩn biểu ngữ mua Google One, nhắc sao lưu, ưu đãi nâng cấp và thẻ quảng cáo dung lượng.",
             "Shows stock Google One storage upgrade banners, backup reminders and account quota offers.",
             "Hiển thị lại các biểu ngữ mời mua Google One, nhắc sao lưu và thẻ nâng cấp dung lượng mặc định.",
-            true,
+            false,
             Section.CLEAN_AI,
             true
     ),
@@ -47,7 +47,7 @@ public enum PhotosPatchFeature {
             "Ẩn thẻ 'Thử ngay', nhãn mới ở tab Tạo và thông báo quảng bá Kỷ niệm gây phiền.",
             "Restores stock 'Try this' suggestion cards, Create tab badges and Memories promotional tips.",
             "Hiển thị lại các thẻ 'Thử ngay', nhãn gợi ý ở tab Tạo và thông báo Kỷ niệm mặc định.",
-            true,
+            false,
             Section.CLEAN_AI,
             true
     ),
@@ -71,7 +71,7 @@ public enum PhotosPatchFeature {
             "Chặn thẻ quảng cáo in sách ảnh, tranh canvas và cửa hàng in ấn trong ứng dụng.",
             "Shows Google Photos' built-in photo book, canvas print and retail print store cards.",
             "Hiển thị lại các thẻ giới thiệu in sách ảnh, tranh canvas và cửa hàng in ấn mặc định.",
-            true,
+            false,
             Section.CLEAN_AI,
             true
     ),
@@ -109,7 +109,7 @@ public enum PhotosPatchFeature {
             "Tách ảnh chụp màn hình và thư mục DCIM khác khỏi Máy ảnh để tự chọn thư mục sao lưu.",
             "Restores stock Photos behavior where every folder inside DCIM (including Screenshots) is forced into Camera backup.",
             "Trả về mặc định Google Photos: mọi thư mục trong DCIM (gồm cả Ảnh chụp màn hình) sẽ bị gộp chung vào sao lưu Máy ảnh.",
-            true,
+            false,
             Section.MEDIA_DCIM,
             true
     ),
@@ -145,7 +145,7 @@ public enum PhotosPatchFeature {
             "Cải thiện quét ảnh/video cục bộ và ổn định quyền đọc cho các thư mục ngoài MediaStore chuẩn.",
             "Relies solely on Android's standard MediaStore indexing without extra local folder scan hooks.",
             "Chỉ dùng trình lập chỉ mục MediaStore mặc định của Android, không chạy thêm hook quét thư mục nội bộ.",
-            true,
+            false,
             Section.MEDIA_DCIM,
             true
     ),
@@ -205,7 +205,7 @@ public enum PhotosPatchFeature {
             "Quét ảnh trùng SHA-256 3 vùng toàn thư viện, tìm video nặng (>=100 MB), ảnh chụp màn hình cũ và đưa vào Thùng rác an toàn.",
             "Disables the built-in Storage Hygiene studio tools; no duplicate or large-file scans are performed.",
             "Tạm tắt bộ công cụ Dọn ảnh trùng & video nặng trong danh sách studio; không chạy quét lưu trữ.",
-            true,
+            false,
             Section.MEDIA_DCIM,
             true
     ),
@@ -219,7 +219,7 @@ public enum PhotosPatchFeature {
             "Chuyển nền tối Google Photos thành đen tuyền #000000 tiết kiệm pin OLED, giữ nguyên chế độ Sáng.",
             "Uses Google Photos' standard Material dark-gray surfaces (#1F1F1F) whenever Dark Mode is active.",
             "Dùng lại nền xám tối Material mặc định của Google Photos khi máy ở chế độ Tối.",
-            true,
+            false,
             Section.VIEWER_DISPLAY,
             true
     ),
@@ -231,7 +231,7 @@ public enum PhotosPatchFeature {
             "Yêu cầu tần số quét tối đa (90Hz/120Hz/144Hz) giúp cuộn mượt và tự hạ nhiệt khi máy nóng/pin yếu.",
             "Leaves display refresh rate entirely to Android and stock Google Photos (often capped at 60Hz in viewer).",
             "Để hệ điều hành và Google Photos tự quyết định tần số quét (thường bị khóa ở 60Hz khi xem ảnh/video).",
-            true,
+            false,
             Section.VIEWER_DISPLAY,
             true
     ),
@@ -243,7 +243,7 @@ public enum PhotosPatchFeature {
             "Giữ màn hình luôn sáng khi đang xem ảnh hoặc video toàn màn hình, tự tắt lại khi quay về lưới.",
             "Allows the screen to dim and sleep according to your normal Android screen timeout while viewing photos.",
             "Màn hình sẽ tự giảm sáng và tắt theo thời gian chờ mặc định của Android kể cả khi đang xem ảnh.",
-            true,
+            false,
             Section.VIEWER_DISPLAY,
             true
     ),
@@ -303,7 +303,7 @@ public enum PhotosPatchFeature {
             "Yêu cầu bấm Quay lại 2 lần trong 2 giây tại màn hình chính và trình xem để tránh thoát nhầm.",
             "Restores single-press Back exit behavior immediately without a confirmation toast.",
             "Bấm nút Quay lại 1 lần ở màn hình chính sẽ thoát ứng dụng ngay lập tức như mặc định.",
-            true,
+            false,
             Section.VIEWER_DISPLAY,
             true
     ),
@@ -315,7 +315,7 @@ public enum PhotosPatchFeature {
             "Vuốt dọc cạnh trái chỉnh độ sáng, cạnh phải chỉnh âm lượng ngay trong trình xem mà không cấn vuốt ảnh hay zoom.",
             "Disables outer-edge swipe HUD controls so vertical swipes only perform Google Photos' stock gestures (info/dismiss).",
             "Tắt cử chỉ vuốt dọc hai cạnh; mọi thao tác vuốt trong trình xem trở về hành vi mặc định của Google Photos.",
-            true,
+            false,
             Section.VIEWER_DISPLAY,
             true
     ),
@@ -327,7 +327,7 @@ public enum PhotosPatchFeature {
             "Thêm nút EXIF gọn nhẹ trên trình xem để xem độ phân giải, khẩu độ, ISO, tốc độ màn trập, cảnh báo GPS và chia sẻ sạch 1 chạm.",
             "Hides the floating EXIF chip in the photo viewer so only stock Google Photos controls appear.",
             "Ẩn hoàn toàn nút xem nhanh EXIF trong trình xem ảnh, giữ giao diện xem ảnh tối giản như bản gốc.",
-            true,
+            false,
             Section.VIEWER_DISPLAY,
             true
     ),
@@ -365,7 +365,7 @@ public enum PhotosPatchFeature {
             "Tự động xóa sạch tọa độ GPS, EXIF máy ảnh, XMP, IPTC và đuôi ẩn không giảm nét mỗi khi bạn bấm Chia sẻ ảnh JPEG.",
             "Shares original photo files untouched, keeping GPS coordinates, camera model and full EXIF metadata intact.",
             "Chia sẻ nguyên vẹn tệp ảnh gốc, giữ nguyên tọa độ GPS, tên máy ảnh và toàn bộ dữ liệu EXIF khi gửi đi.",
-            true,
+            false,
             Section.PRIVACY_SECURITY,
             true
     ),
@@ -377,7 +377,7 @@ public enum PhotosPatchFeature {
             "Kiểm tra chi tiết và xóa sạch GPS, tên máy ảnh, EXIF/XMP/IPTC khỏi ảnh JPEG không giảm chất lượng qua SAF.",
             "Hides manual SAF EXIF inspection & lossless scrubbing tools from the quick studio.",
             "Tạm tắt công cụ soi và tẩy EXIF/GPS thủ công qua SAF; ảnh trong máy không bị đụng tới.",
-            true,
+            false,
             Section.PRIVACY_SECURITY,
             true
     ),
@@ -389,7 +389,7 @@ public enum PhotosPatchFeature {
             "Tự động loại bỏ tham số theo dõi (utm_*, fbclid, gclid, si, igsh) khỏi liên kết chia sẻ ra ngoài.",
             "Leaves shared URLs exactly as generated by Google Photos without stripping query parameters.",
             "Giữ nguyên đường dẫn chia sẻ gốc do Google Photos tạo ra, không cắt bỏ tham số theo dõi trên URL.",
-            true,
+            false,
             Section.PRIVACY_SECURITY,
             true
     ),
@@ -437,7 +437,7 @@ public enum PhotosPatchFeature {
             "Phân tích và dọn cache tạm kèm chống rác ảnh tạm (.nomedia) và tự giải phóng thumbnail khi thiếu RAM, không đụng ảnh gốc.",
             "Leaves temporary cache files and thumbnail cleanup entirely to stock Google Photos and Android.",
             "Không tự dọn cache tạm hay tạo .nomedia bảo vệ; để Google Photos và Android tự quản lý bộ nhớ đệm.",
-            true,
+            false,
             Section.PRIVACY_SECURITY,
             true
     ),
@@ -463,7 +463,7 @@ public enum PhotosPatchFeature {
             "Ghi nhật ký chẩn đoán đã ẩn thông tin nhạy cảm và tự kích hoạt Chế độ An toàn nếu văng liên tục.",
             "Disables CrashGuard automatic Safe Mode fallback and stops recording redacted crash logs.",
             "Tắt cơ chế tự bật Chế độ An toàn khi văng liên tục và ngừng ghi nhật ký chẩn đoán nội bộ.",
-            true,
+            false,
             Section.SYSTEM_COEXIST,
             true
     ),
@@ -499,7 +499,7 @@ public enum PhotosPatchFeature {
             "Ngăn Google Photos tự xóa tài khoản đã chọn sau khi khởi động lại khi dùng cùng MicroG-RE.",
             "Uses stock account selection persistence (under MicroG-RE, Photos may occasionally ask you to re-pick your account).",
             "Dùng cơ chế nhớ tài khoản gốc (khi chạy với MicroG-RE, đôi lúc mở lại app sẽ hỏi chọn lại tài khoản Google).",
-            true,
+            false,
             Section.SYSTEM_COEXIST,
             true
     ),
@@ -762,20 +762,20 @@ public enum PhotosPatchFeature {
     }
 
     public String getTitle() {
-        return PhotosI18n.t(titleEn, titleVi);
+        return app.zaxor.aurora.AuroraI18n.localize(PhotosSettings.getLanguage(), titleEn, titleVi);
     }
 
     public String getDescription() {
-        return PhotosI18n.t(descEn, descVi);
+        return app.zaxor.aurora.AuroraI18n.localize(PhotosSettings.getLanguage(), descEn, descVi);
     }
 
     /** Exact localized behavioral explanation when this feature is switched ON. */
     public String getWhenOnDescription() {
-        return PhotosI18n.t(descEn, descVi);
+        return app.zaxor.aurora.AuroraI18n.localize(PhotosSettings.getLanguage(), descEn, descVi);
     }
 
     /** Exact localized behavioral explanation when this feature is switched OFF (restoring stock behavior). */
     public String getWhenOffDescription() {
-        return PhotosI18n.t(offDescEn, offDescVi);
+        return app.zaxor.aurora.AuroraI18n.localize(PhotosSettings.getLanguage(), offDescEn, offDescVi);
     }
 }

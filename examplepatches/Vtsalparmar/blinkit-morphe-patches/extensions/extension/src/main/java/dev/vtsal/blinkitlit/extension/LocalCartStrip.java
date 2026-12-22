@@ -226,13 +226,15 @@ final class LocalCartStrip {
             setWillNotDraw(false);setPadding(pad,pad,pad,pad);setClickable(false);
             pill=new LinearLayout(a);pill.setOrientation(LinearLayout.HORIZONTAL);pill.setGravity(Gravity.CENTER_VERTICAL);
             pill.setPadding(dp(7),0,dp(8),0);
-            pill.setBackground(new RippleDrawable(ColorStateList.valueOf(0x24ffffff),SettingsStyle.rounded(a,0xff008a00,28),null));
+            boolean night=SettingsStyle.dark(a);
+            int ink=night?Color.WHITE:0xff15221d;
+            pill.setBackground(new RippleDrawable(ColorStateList.valueOf(night?0x24ffffff:0x18000000),SettingsStyle.rounded(a,night?0xff09100e:0xfffafffc,28),null));
             pill.setClickable(true);pill.setFocusable(true);pill.setOnClickListener(v->click.run());
             pictures=new FrameLayout(a);pill.addView(pictures,new LinearLayout.LayoutParams(dp(36),dp(36)));
             LinearLayout labels=new LinearLayout(a);labels.setOrientation(LinearLayout.VERTICAL);labels.setGravity(Gravity.CENTER_VERTICAL);
-            TextView title=SettingsStyle.text(a,"View cart",14,Color.WHITE,true);
+            TextView title=SettingsStyle.text(a,"View cart",14,ink,true);
             title.setIncludeFontPadding(false);title.setSingleLine(true);
-            subtitle=SettingsStyle.text(a,"",12,Color.WHITE,false);
+            subtitle=SettingsStyle.text(a,"",12,night?0xffc6d1cc:0xff45594f,false);
             subtitle.setIncludeFontPadding(false);subtitle.setSingleLine(true);
             subtitle.setMaxWidth(dp(160));subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
             labels.addView(title);labels.addView(subtitle);
@@ -241,11 +243,11 @@ final class LocalCartStrip {
                 final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
                 @Override protected void onDraw(Canvas c){
                     float x=getWidth()/2f,y=getHeight()/2f,r=dp(5);
-                    p.setColor(Color.WHITE);p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);p.setStrokeWidth(dp(1.5f));
+                    p.setColor(ink);p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);p.setStrokeWidth(dp(1.5f));
                     Path path=new Path();path.moveTo(x-r/2,y-r);path.lineTo(x+r/2,y);path.lineTo(x-r/2,y+r);c.drawPath(path,p);
                 }
             };
-            arrow.setBackground(SettingsStyle.rounded(a,0xff007f00,22));
+            arrow.setBackground(SettingsStyle.rounded(a,night?0xff14231e:0xffe5f5ec,22));
             pill.addView(arrow,new LinearLayout.LayoutParams(dp(36),dp(36)));
             addView(pill,new FrameLayout.LayoutParams(-2,dp(52),Gravity.CENTER));
         }
@@ -257,7 +259,7 @@ final class LocalCartStrip {
             int count=Math.min(3,urls.size()),width=36+Math.max(0,count-1)*17;
             ViewGroup.LayoutParams p=pictures.getLayoutParams();if(p.width!=dp(width)){p.width=dp(width);pictures.setLayoutParams(p);}
             if(count==0){
-                DashboardGlyph bag=new DashboardGlyph(activity,8,Color.WHITE);
+                DashboardGlyph bag=new DashboardGlyph(activity,8,SettingsStyle.dark(activity)?Color.WHITE:0xff15221d);
                 pictures.addView(bag,new FrameLayout.LayoutParams(dp(36),dp(36)));return;
             }
             for(int k=0;k<count;k++){
@@ -281,8 +283,8 @@ final class LocalCartStrip {
             }catch(ReflectiveOperationException|RuntimeException|LinkageError ignored){}
             images.clear();pictures.removeAllViews();shown=Collections.emptyList();
         }
-        @Override protected void onDraw(Canvas c){
-            super.onDraw(c);
+        @Override protected void dispatchDraw(Canvas c){
+            super.dispatchDraw(c);
             if(!isAttachedToWindow()||!isShown()||!activity.hasWindowFocus()||!LiveCartValue.glowEnabled())return;
             int save=c.save();
             try{c.translate(pill.getLeft(),pill.getTop());CartPillGlow.drawLocal(c,pill);}

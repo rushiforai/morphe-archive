@@ -4,6 +4,7 @@ import android.view.View;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -35,7 +36,7 @@ public final class LikedVideosServerSearch {
     private static final String SEARCH_METHOD = "enter_search";
 
     private static final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private static final Set<Integer> rejectedScenes = ConcurrentHashMap.newKeySet();
+    private static final Set<Integer> rejectedScenes = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private static volatile int confirmedScene = -1;
     /** Main thread only. Bumped on every query so stale searches are dropped. */
     private static int generation;

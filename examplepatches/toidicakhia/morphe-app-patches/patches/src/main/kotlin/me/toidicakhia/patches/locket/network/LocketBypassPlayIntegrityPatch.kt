@@ -20,8 +20,9 @@
 
 package me.toidicakhia.patches.locket.network
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.LocketAppCheckTokenFingerprint
 import me.toidicakhia.patches.locket.LocketCallableInvokeFingerprint
@@ -35,7 +36,7 @@ private const val LOOKUP =
 private const val PLACEHOLDER_TOKEN = "eyJlcnJvciI6IlVOS05PV05fRVJST1IifQ=="
 
 @Suppress("unused")
-val locketBypassPlayIntegrityPatch = bytecodePatch(
+val locketBypassPlayIntegrityPatch = patch(
     name = "Bypass Play Integrity",
     description = "Skips the doomed Play Integrity exchange on modified builds by answering " +
         "App Check token requests with the placeholder token, and resolves friendship " +

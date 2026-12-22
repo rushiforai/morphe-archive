@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T16:13:54",
-  "description": "## 1.11.0 (2026-12-20)\n\n### New Features\n- Add Unlock true 4K quality patch for TizenTube Cobalt.\n\n**93 patches for 17 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).",
-  "download_url": "https://github.com/official-Arvind/Jigar-Morphe/releases/download/v1.11.0/patches-1.11.0.mpp",
+  "created_at": "2026-12-21T16:08:58",
+  "description": "## 1.14.0 (2026-12-21)\n\n### New Features\n- **Gemini:** Add hidden screen launchers inside native Jigar Morphe dialog.\n\n**99 patches for 18 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).",
+  "download_url": "https://github.com/official-Arvind/Jigar-Morphe/releases/download/v1.14.0/patches-1.14.0.mpp",
   "signature_download_url": "",
-  "version": "1.11.0"
+  "version": "1.14.0"
 }

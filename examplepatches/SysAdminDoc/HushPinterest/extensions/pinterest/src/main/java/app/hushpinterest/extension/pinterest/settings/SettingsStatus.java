@@ -73,7 +73,9 @@ public final class SettingsStatus {
     public static boolean browserId() { return false; }
     public static boolean likeCommentHistory() { return false; }
     public static boolean likeHistory() { return false; }
+    public static boolean earlierLikes() { return false; }
     public static boolean commentHistory() { return false; }
+    public static boolean historyReturn() { return false; }
     public static boolean removeAdTrackingPermissions() { return false; }
     public static boolean spoofSignature() { return false; }
     public static boolean gmsCoreSupport() { return false; }
@@ -84,6 +86,7 @@ public final class SettingsStatus {
     public static boolean copyImage() { return false; }
     public static boolean shareImage() { return false; }
     public static boolean saveAndDownload() { return false; }
+    public static boolean downloadReturn() { return false; }
     public static boolean downloadBoard() { return false; }
     public static boolean boardMenu() { return false; }
     public static boolean boardPins() { return false; }
@@ -91,7 +94,10 @@ public final class SettingsStatus {
     public static boolean longPressMenu() { return false; }
     public static boolean longPressChoices() { return false; }
     public static boolean longPressView() { return false; }
+    public static boolean longPressCopy() { return false; }
     public static boolean longPressStays() { return false; }
+    public static boolean longPressSeeMore() { return false; }
+    public static boolean longPressList() { return false; }
     public static boolean externalBrowser() { return false; }
     public static boolean visitLinks() { return false; }
     public static boolean systemShare() { return false; }
@@ -175,6 +181,9 @@ public final class SettingsStatus {
     public static boolean pullToDismiss() { return false; }
     public static boolean pinPageArrows() { return false; }
     public static boolean volumeKeys() { return false; }
+    public static boolean loadAhead() { return false; }
+    public static boolean swipeBetweenPins() { return false; }
+    public static boolean pinPageFullScreen() { return false; }
     public static boolean fullSizeProfilePhotos() { return false; }
     public static boolean profilePhotoSheet() { return false; }
     public static boolean bestVideoQuality() { return false; }
@@ -190,6 +199,7 @@ public final class SettingsStatus {
     public static boolean customSaveSound() { return false; }
     public static boolean saveSound() { return false; }
     public static boolean boardSaveSound() { return false; }
+    public static boolean silentSaveTaps() { return false; }
     public static boolean customSplashLogo() { return false; }
     public static boolean customFont() { return false; }
     public static boolean boardTabs() { return false; }

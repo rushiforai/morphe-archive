@@ -4,6 +4,12 @@ on:
   workflow_dispatch:
   push:
 
+# One release per branch at a time. A newer push waits for the running release
+# instead of racing it; never cancel a release halfway through publishing.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
     name: Release
@@ -39,8 +45,24 @@ jobs:
       - name: Release
         uses: cycjimmy/semantic-release-action@v8
         id: release
+        continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # If someone pushes to the branch while this release is building, semantic-release
+      # cannot push its release commit ("fetch first") and nothing gets published.
+      # That is fine: the run for the newer commit releases everything. Any other failure
+      # still fails the job.
+      - name: Check release result
+        if: steps.release.outcome == 'failure'
+        run: |
+          git fetch --quiet origin "$GITHUB_REF_NAME"
+          if git log --format=%s "$GITHUB_SHA..FETCH_HEAD" | grep -qv '\[skip ci\]'; then
+            echo "::warning::$GITHUB_REF_NAME got newer commits during this run; the run for $(git rev-parse --short FETCH_HEAD) will publish the release."
+            exit 0
+          fi
+          echo "::error::Release failed, see the Release step above."
+          exit 1
 
       - name: Attest
         if: steps.release.outputs.new_release_published == 'true'
@@ -52,7 +74,7 @@ jobs:
       # Always verify compilation when semantic-release did not publish a release.
       # This covers non-main/dev branches, chore commits, docs commits, etc.
       - name: Verify project compiles
-        if: steps.release.outputs.new_release_published != 'true'
+        if: steps.release.outcome == 'success' && steps.release.outputs.new_release_published != 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:buildAndroid clean --no-daemon

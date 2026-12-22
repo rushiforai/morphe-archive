@@ -16,11 +16,15 @@ import app.morphe.extension.pinedrama.settings.SettingsStatus;
 import app.morphe.extension.pinedrama.settings.preference.RangeValuePreference;
 import app.morphe.extension.pinedrama.settings.preference.InputTextPreference;
 import app.morphe.extension.pinedrama.settings.preference.NumberInputPreference;
+import app.morphe.extension.pinedrama.settings.preference.ClearSeenVideoHistoryPreference;
 import app.morphe.extension.pinedrama.settings.preference.CreatorListPreference;
 import app.morphe.extension.pinedrama.settings.preference.SectionHeadingPreference;
 import app.morphe.extension.pinedrama.settings.preference.TogglePreference;
 import app.morphe.extension.pinedrama.feedfilter.AdvancedFeedRules;
 import app.morphe.extension.pinedrama.feedfilter.CreatorExceptions;
+import app.morphe.extension.pinedrama.seen.SeenVideoHistory;
+
+import java.text.NumberFormat;
 
 /**
  * What reaches the feed, in the order a reader asks: which kinds of post, how much of them,
@@ -37,7 +41,7 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
 
     /** Whether this page has anything on it. The row into it asks the same question. */
     public static boolean isAvailable() {
-        return SettingsStatus.feedFilterEnabled;
+        return SettingsStatus.feedFilterEnabled || SettingsStatus.seenVideoFilterEnabled;
     }
 
     @Override
@@ -56,6 +60,7 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
         if (SettingsStatus.feedFilterEnabled) addCreatorsAndSounds(context);
         if (SettingsStatus.feedFilterEnabled) addWordsAndCountries(context);
         if (SettingsStatus.feedFilterEnabled && SettingsStatus.liveFeedFilterEnabled) addLiveFeed(context);
+        if (SettingsStatus.seenVideoFilterEnabled) addSeenVideoRules(context);
         if (SettingsStatus.feedFilterEnabled) addAdvanced(context);
     }
 
@@ -140,6 +145,15 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
         addPreference(new TogglePreference(context, "Filter location-tagged videos",
                 "Hide feed videos with place badges, even when they aren't paid ads.",
                 Settings.FILTER_LOCATION_VIDEOS));
+        addPreference(new TogglePreference(
+                context,
+                "Hide the Tako bubble",
+                "Hide the Tako AI bubble above the profile button or in the bottom corner of videos, "
+                        + "the Ask bar under videos, "
+                        + "the Ask Tako button on the search page, the Ask Tako tab on search results "
+                        + "and the Tako bar above comments.",
+                Settings.HIDE_TAKO_AI
+        ));
     }
 
     private void addAds(Context context) {
@@ -327,6 +341,31 @@ public class FeedFilterPreferenceCategory extends ConditionalPreferenceCategory 
         addPreference(new RangeValuePreference(context, "LIVE followers range",
                 "Show only LIVEs from creators with this many followers.",
                 Settings.LIVE_MIN_MAX_FOLLOWERS));
+    }
+
+    private void addSeenVideoRules(Context context) {
+        addPreference(new SectionHeadingPreference(context, "Seen videos"));
+        addPreference(new TogglePreference(
+                context,
+                "Hide videos you have already seen",
+                "Keep a local record of what you have watched and hide those videos when "
+                        + "the feed sends them again.",
+                Settings.HIDE_SEEN_VIDEOS
+        ));
+        addPreference(new NumberInputPreference(
+                context,
+                "Forget seen videos after",
+                L10n.f(context, "Days to remember a video. Zero removes the age limit. History keeps at most %1$s videos.",
+                        NumberFormat.getInstance().format(SeenVideoHistory.MAX_RECORDS)),
+                Settings.SEEN_VIDEO_RETENTION_DAYS, "%1$s day", "%1$s days"
+        ).zeroMeansOff());
+        addPreference(new NumberInputPreference(
+                context,
+                "Count a video as seen after",
+                "How much of a video you watch before it's hidden next time. Zero counts it after a few seconds.",
+                Settings.SEEN_VIDEO_MARK_PERCENT, "%1$s%%"
+        ).zeroMeans("A few seconds"));
+        addPreference(new ClearSeenVideoHistoryPreference(context));
     }
 
     private void addAdvanced(Context context) {

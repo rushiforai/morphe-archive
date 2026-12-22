@@ -56,6 +56,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
+import app.morphe.extension.music.patches.AppleMusicPlayerPatch;
 import app.morphe.extension.music.patches.lyrics.LyricsPanelInstaller;
 import app.morphe.extension.music.shared.ArtworkOverlayCleaner;
 import app.morphe.extension.music.shared.ParentClipping;
@@ -147,6 +148,7 @@ final class AnimatedArtworkView extends TextureView
      * If the video is shown over the whole player page instead of over the player artwork.
      */
     private final boolean playerBackground;
+    final boolean embedded;
     private int originalThumbnailAlpha = -1;
     @Nullable
     private View fade;
@@ -223,8 +225,22 @@ final class AnimatedArtworkView extends TextureView
         return add(thumbnail, file, true);
     }
 
+    /**
+     * Adds a view that plays the square artwork file inside the artwork view of the Apple Music player.
+     */
+    static AnimatedArtworkView addInto(ImageView thumbnail, ViewGroup container, File file,
+                                       int width, int height) {
+        AnimatedArtworkView view = new AnimatedArtworkView(thumbnail, file, false, true);
+        container.addView(view, new ViewGroup.LayoutParams(width, height));
+        return view;
+    }
+
+    boolean isShownAsPlayerBackground() {
+        return playerBackground && rendering && getVisibility() == VISIBLE;
+    }
+
     private static AnimatedArtworkView add(ImageView thumbnail, File file, boolean playerBackground) {
-        AnimatedArtworkView view = new AnimatedArtworkView(thumbnail, file, playerBackground);
+        AnimatedArtworkView view = new AnimatedArtworkView(thumbnail, file, playerBackground, false);
         ViewGroup parent = (ViewGroup) thumbnail.getParent();
         final int index = parent.indexOfChild(thumbnail) + 1;
         parent.addView(view, index, new ViewGroup.LayoutParams(thumbnail.getLayoutParams()));
@@ -247,11 +263,12 @@ final class AnimatedArtworkView extends TextureView
         return view;
     }
 
-    private AnimatedArtworkView(ImageView thumbnail, File file, boolean playerBackground) {
+    private AnimatedArtworkView(ImageView thumbnail, File file, boolean playerBackground, boolean embedded) {
         super(thumbnail.getContext());
         this.thumbnail = thumbnail;
         this.file = file;
         this.playerBackground = playerBackground;
+        this.embedded = embedded;
 
         // The background video is fit into the player page, so the page shows next to it.
         setOpaque(!playerBackground);
@@ -310,6 +327,10 @@ final class AnimatedArtworkView extends TextureView
     boolean shows(@Nullable ImageView thumbnail, @Nullable File file, boolean playerBackground) {
         return thumbnail != null && this.thumbnail == thumbnail && this.file.equals(file)
                 && this.playerBackground == playerBackground && getParent() == thumbnail.getParent();
+    }
+
+    boolean playsFile(@Nullable File file) {
+        return this.file.equals(file);
     }
 
     void remove() {
@@ -422,7 +443,11 @@ final class AnimatedArtworkView extends TextureView
                 if (AnimatedArtworkPatch.isMusicStopped() || getWindowVisibility() != VISIBLE
                         || playerBackground && !updatePlayerPageBounds()) {
                     visibility = INVISIBLE;
-                } else if (!playerBackground) {
+                } else if (playerBackground && AppleMusicPlayerPatch.isSwiping(thumbnail)) {
+                    visibility = INVISIBLE;
+                } else if (!playerBackground && !embedded && AppleMusicPlayerPatch.hidesArtwork(thumbnail)) {
+                    visibility = GONE;
+                } else if (!playerBackground && !embedded) {
                     updateArtworkBounds(thumbnail.getWidth(), thumbnail.getHeight(),
                             thumbnail.getLeft(), thumbnail.getTop());
                 }
@@ -432,7 +457,7 @@ final class AnimatedArtworkView extends TextureView
                 setVisibility(visibility);
             }
 
-            final float alpha = rendering ? thumbnail.getAlpha() : 0;
+            final float alpha = rendering ? (embedded ? 1 : thumbnail.getAlpha()) : 0;
             if (getAlpha() != alpha) {
                 setAlpha(alpha);
             }
@@ -836,14 +861,20 @@ final class AnimatedArtworkView extends TextureView
 
     private void hideThumbnail() {
         final int alpha = thumbnail.getImageAlpha();
-        if (alpha == IMAGE_ALPHA_TRANSPARENT) return;
+        if (alpha == IMAGE_ALPHA_TRANSPARENT) {
+            // The edge-to-edge cover has already hidden the thumbnail. Take over its restoration.
+            if (originalThumbnailAlpha < 0 && AppleMusicPlayerPatch.hidesArtwork(thumbnail)) {
+                originalThumbnailAlpha = 255;
+            }
+            return;
+        }
         originalThumbnailAlpha = alpha;
         thumbnail.setImageAlpha(IMAGE_ALPHA_TRANSPARENT);
     }
 
     private void restoreThumbnailAlpha() {
         if (originalThumbnailAlpha < 0) return;
-        if (thumbnail.getImageAlpha() == IMAGE_ALPHA_TRANSPARENT) {
+        if (thumbnail.getImageAlpha() == IMAGE_ALPHA_TRANSPARENT && !AppleMusicPlayerPatch.hidesArtwork(thumbnail)) {
             thumbnail.setImageAlpha(originalThumbnailAlpha);
         }
         originalThumbnailAlpha = -1;

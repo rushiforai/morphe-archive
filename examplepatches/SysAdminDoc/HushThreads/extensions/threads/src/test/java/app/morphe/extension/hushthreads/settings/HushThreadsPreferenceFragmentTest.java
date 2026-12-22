@@ -91,6 +91,7 @@ public class HushThreadsPreferenceFragmentTest {
         ROW_TITLES.put(PatchFamily.SANITIZE_SHARING_LINKS, "Remove tracking from shared links");
         ROW_TITLES.put(PatchFamily.EXTERNAL_BROWSER, "Open links in your browser");
         ROW_TITLES.put(PatchFamily.DISABLE_ANALYTICS, "Stop analytics uploads");
+        ROW_TITLES.put(PatchFamily.SKIP_BATCH_ALARM, "Stop analytics uploads");
         ROW_TITLES.put(PatchFamily.SCREENSHOT_DETECTION, "Hide screenshots from Threads");
         ROW_TITLES.put(PatchFamily.STRIP_PHOTO_METADATA, "Remove location from photos");
         ROW_TITLES.put(PatchFamily.SPOOF_SIM_REGION, "Spoof SIM region");
@@ -105,6 +106,7 @@ public class HushThreadsPreferenceFragmentTest {
         ROW_TITLES.put(PatchFamily.HIDE_NOTIFICATION_PROMPTS, "Hide notification prompts");
         ROW_TITLES.put(PatchFamily.FLOATING_TAB_BAR, "Floating tab bar");
         ROW_TITLES.put(PatchFamily.HIDE_INTEREST_PROMPTS, "Hide interest prompts");
+        ROW_TITLES.put(PatchFamily.HIDE_LIVE_CHATS, "Hide live chats");
         ROW_TITLES.put(PatchFamily.HIDE_GHOST_POST_BUBBLES, "Hide ghost post bubbles");
         ROW_TITLES.put(PatchFamily.HIDE_POST_BUTTONS, "Hide the like button");
         ROW_TITLES.put(PatchFamily.HOLD_TO_REPOST, "Hold to repost");
@@ -194,6 +196,7 @@ public class HushThreadsPreferenceFragmentTest {
         builds.add(EnumSet.noneOf(PatchFamily.class));
         for (PatchFamily family : PatchFamily.values()) builds.add(EnumSet.of(family));
         builds.add(EnumSet.allOf(PatchFamily.class));
+        builds.add(EnumSet.of(PatchFamily.DISABLE_ANALYTICS, PatchFamily.SKIP_BATCH_ALARM));
         assertEquals("every patch needs its row here", EnumSet.allOf(PatchFamily.class), ROW_TITLES.keySet());
 
         List<String> wrong = new ArrayList<>();
@@ -206,10 +209,17 @@ public class HushThreadsPreferenceFragmentTest {
                 Set<String> titles = new HashSet<>();
                 for (Preference row : rows) titles.add(String.valueOf(row.getTitle()));
                 for (Map.Entry<PatchFamily, String> row : ROW_TITLES.entrySet()) {
-                    if (build.contains(row.getKey()) != titles.contains(row.getValue())) {
-                        wrong.add(build + ": " + row.getValue() + (build.contains(row.getKey()) ? " is missing" : " is shown"));
+                    // The optional scheduler guard uses the row owned by its analytics dependency.
+                    PatchFamily owner = row.getKey() == PatchFamily.SKIP_BATCH_ALARM
+                            ? PatchFamily.DISABLE_ANALYTICS : row.getKey();
+                    if (build.contains(owner) != titles.contains(row.getValue())) {
+                        wrong.add(build + ": " + row.getValue() + (build.contains(owner) ? " is missing" : " is shown"));
                     }
                 }
+                long analyticsRows = rows.stream().filter(row ->
+                        Settings.DISABLE_ANALYTICS.key.equals(row.getKey())).count();
+                assertEquals("one shared analytics switch", build.contains(PatchFamily.DISABLE_ANALYTICS) ? 1L : 0L,
+                        analyticsRows);
                 for (PatchFamily family : PatchFamily.values()) {
                     for (BooleanSetting setting : family.switches) {
                         boolean drawn = page.findPreference(setting.key) != null;
@@ -220,7 +230,7 @@ public class HushThreadsPreferenceFragmentTest {
                 List<String> sections = sections(page);
                 List<String> expected = new ArrayList<>();
                 if (build.contains(PatchFamily.HIDE_ADS) || build.contains(PatchFamily.HIDE_SUGGESTED_USERS)
-                        || build.contains(PatchFamily.HIDE_INTEREST_PROMPTS)
+                        || build.contains(PatchFamily.HIDE_INTEREST_PROMPTS) || build.contains(PatchFamily.HIDE_LIVE_CHATS)
                         || build.contains(PatchFamily.RETURN_REFRESH) || build.contains(PatchFamily.VIDEO_AUTOPLAY)
                         || build.contains(PatchFamily.VIDEO_LOOPING)
                         || build.contains(PatchFamily.MAX_IMAGE_QUALITY) || build.contains(PatchFamily.SWIPE_TO_SEARCH)) {
@@ -442,7 +452,7 @@ public class HushThreadsPreferenceFragmentTest {
             // Disable swipe to Search, Show exact post times, Full size profile pictures, the post
             // buttons and Don't save recent searches, which came after, Play videos once, Remove
             // location from photos, Hold to repost and Hide notification prompts.
-            for (BooleanSetting setting : Arrays.asList(Settings.BLOCK_RETURN_REFRESH, Settings.DISABLE_VIDEO_AUTOPLAY,
+            for (BooleanSetting setting : Arrays.asList(Settings.HIDE_LIVE_CHATS, Settings.BLOCK_RETURN_REFRESH, Settings.DISABLE_VIDEO_AUTOPLAY,
                     Settings.DISABLE_VIDEO_LOOPING,
                     Settings.MAX_IMAGE_QUALITY, Settings.DISABLE_SCREENSHOT_DETECTION, Settings.STRIP_PHOTO_METADATA,
                     Settings.SPOOF_SIM_REGION, Settings.DONT_SAVE_RECENT_SEARCHES,

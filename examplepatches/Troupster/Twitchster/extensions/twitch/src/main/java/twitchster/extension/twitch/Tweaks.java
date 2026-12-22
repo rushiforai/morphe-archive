@@ -34,6 +34,12 @@ public final class Tweaks {
     static volatile boolean liveColumns;
     static volatile boolean compactHome;
     static volatile boolean sortViewers;
+    static volatile boolean declineAds;
+    static volatile boolean exoBackend;
+    static volatile boolean anonymousStream;
+    static volatile boolean purpleHome;
+    static volatile boolean playerSwipes;
+    static volatile boolean qualityPerNetwork;
 
     /** The Twitch activity on screen, for code that is called without one. */
     static volatile java.lang.ref.WeakReference<Activity> current = new java.lang.ref.WeakReference<>(null);
@@ -106,8 +112,44 @@ public final class Tweaks {
     }
 
     /** Injection point. */
+    public static void enableQualityPerNetwork() {
+        qualityPerNetwork = true;
+    }
+
+    /** Injection point. */
+    public static void enablePlayerSwipes() {
+        playerSwipes = true;
+    }
+
+    /** Injection point. */
+    public static void enablePurpleHome() {
+        purpleHome = true;
+    }
+
+    /** Injection point. */
+    public static void enableAnonymousStream() {
+        anonymousStream = true;
+    }
+
+    /** Injection point. */
+    public static void enableExoBackend() {
+        exoBackend = true;
+    }
+
+    /** Injection point. */
+    public static void enableDeclineAds() {
+        declineAds = true;
+    }
+
+    /** Injection point. */
     public static void enableCompactHome() {
         compactHome = true;
+    }
+
+    private static volatile Application app;
+
+    static Context appContext() {
+        return app;
     }
 
     /** Injection point: start of TwitchApplication.onCreate. */
@@ -115,11 +157,35 @@ public final class Tweaks {
         try {
             if (installed || application == null) return;
             installed = true;
+            app = application;
             Settings.load(application);
             Diagnostics.recordCrashes(application);
             application.registerActivityLifecycleCallbacks(new Callbacks());
         } catch (Throwable t) {
             Log.w(TAG, "install failed", t);
+        }
+    }
+
+    /**
+     * The stream player: the largest player_pane on screen. Lists can hold small players of their
+     * own (PurpleTV's clips row), and findViewById would return whichever comes first.
+     */
+    static View player(Context context, View root) {
+        int id = id(context, "player_pane");
+        if (id == 0 || root == null) return null;
+        View[] best = {null};
+        largest(root, id, best);
+        return best[0];
+    }
+
+    private static void largest(View view, int id, View[] best) {
+        if (view.getId() == id && view.isShown()) {
+            View now = best[0];
+            if (now == null || (long) view.getWidth() * view.getHeight() > (long) now.getWidth() * now.getHeight()) best[0] = view;
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) largest(group.getChildAt(i), id, best);
         }
     }
 
@@ -141,7 +207,8 @@ public final class Tweaks {
             if (homeLandscape) HomeOrientation.release(activity);
             TopSwipeGuard.install(activity);
             if (drawUnderCutout) Cutout.apply(activity);
-            if (!blackSideBars && !hideChatModePopup && !hideContentWarnings && !compactHome && !classicHome) return;
+            if (!blackSideBars && !hideChatModePopup && !hideContentWarnings && !compactHome && !classicHome
+                    && !drawUnderCutout && !purpleHome && !playerSwipes) return;
             if (WATCHERS.containsKey(activity) || activity.getWindow() == null) return;
             View decor = activity.getWindow().getDecorView();
             Watcher watcher = new Watcher(activity, decor);
@@ -174,8 +241,69 @@ public final class Tweaks {
                     ? new HomeChrome(activity, decor) : null;
         }
 
+        private boolean immersiveFailed, purpleFailed, keyboardFailed;
+
+        private static final long PASS_GAP_MS = 150;
+        private long lastPass;
+        private boolean passQueued;
+        private final Runnable queuedPass = new Runnable() {
+            @Override
+            public void run() {
+                passQueued = false;
+                if (Watcher.this.decor.isAttachedToWindow()) runPass();
+            }
+        };
+
+        /**
+         * After each layout. While a list scrolls, the window is laid out on nearly every frame,
+         * and the checks below each search the whole window: they run at most every 150 ms, the
+         * first one at once and a last one after the layouts stop, so scrolling stays smooth.
+         */
         @Override
         public void onGlobalLayout() {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - lastPass >= PASS_GAP_MS) {
+                runPass();
+            } else if (!passQueued) {
+                passQueued = true;
+                decor.postDelayed(queuedPass, PASS_GAP_MS - (now - lastPass));
+            }
+        }
+
+        private void runPass() {
+            lastPass = android.os.SystemClock.uptimeMillis();
+            if (drawUnderCutout && !immersiveFailed) {
+                try {
+                    Cutout.immersive(activity, decor);
+                } catch (Throwable t) {
+                    immersiveFailed = true;
+                    Diagnostics.error("immersive player", t);
+                }
+            }
+            if (playerSwipes) {
+                try {
+                    PlayerSwipes swipes = TopSwipeGuard.swipesOf(activity);
+                    if (swipes != null) swipes.tick();
+                } catch (Throwable t) {
+                    Diagnostics.error("swipes", t);
+                }
+            }
+            if (purpleHome && !keyboardFailed) {
+                try {
+                    ChatKeyboard.pass(activity, decor);
+                } catch (Throwable t) {
+                    keyboardFailed = true;
+                    Diagnostics.error("chat above keyboard", t);
+                }
+            }
+            if (purpleHome && !purpleFailed) {
+                try {
+                    PurpleHome.pass(activity, decor);
+                } catch (Throwable t) {
+                    purpleFailed = true;
+                    Diagnostics.error("PurpleTV home", t);
+                }
+            }
             if (views != null && !viewsFailed) {
                 try {
                     views.pass();

@@ -12,7 +12,6 @@ public final class HeaderSpoofHelper {
     private static final ThreadLocal<String> CURRENT_URL = new ThreadLocal<>();
     private static final ThreadLocal<Object> CURRENT_REQUEST = new ThreadLocal<>();
     private static volatile String lastDetailPagePath;
-    private static volatile String lastDetailWatchPath;
     private static volatile Class<?> unsupportedPlayerItemClass;
     private static volatile boolean debugLoggingEnabled = false;
     private static final int HTTP_LOG_LIMIT = 200;
@@ -53,7 +52,6 @@ public final class HeaderSpoofHelper {
                         path = path.substring(0, capIdx);
                     }
                     lastDetailPagePath = path;
-                    lastDetailWatchPath = null;
                 }
             }
         } catch (Throwable ignored) {
@@ -135,37 +133,13 @@ public final class HeaderSpoofHelper {
                     logDebug((shouldSpoofCurrentUrl() ? "SPOOF " : "PASS  ") + code + " " + url);
                 }
                 if (url.contains("/v2/pages/detail")) {
-                    extractWatchPathFromResponse(response);
+                    logDebug("DETAIL PAGE " + url);
                 }
             }
         } catch (Throwable ignored) {
         } finally {
             CURRENT_URL.remove();
             CURRENT_REQUEST.remove();
-        }
-    }
-
-    private static void extractWatchPathFromResponse(Object response) {
-        try {
-            Object body = response.getClass().getMethod("peekBody", long.class).invoke(response, 524288L);
-            if (body == null) {
-                return;
-            }
-            byte[] bytes = (byte[]) body.getClass().getMethod("bytes").invoke(body);
-            if (bytes == null || bytes.length == 0) {
-                return;
-            }
-            String text = new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1);
-            java.util.regex.Matcher m = java.util.regex.Pattern
-                .compile("/v2/pages/watch\\?content_id=\\d+(?:&filters=content_type(?:%3D|=)[a-zA-Z_]+)?")
-                .matcher(text);
-            if (m.find()) {
-                lastDetailWatchPath = m.group();
-                logDebug("EXTRACTED watch=" + lastDetailWatchPath);
-            } else {
-                logDebug("EXTRACTED watch=NONE len=" + bytes.length);
-            }
-        } catch (Throwable ignored) {
         }
     }
 
@@ -301,6 +275,35 @@ public final class HeaderSpoofHelper {
         }
     }
 
+    private static String extractWatchPathFromActions(java.util.List<?> actions) {
+        if (actions == null) {
+            return null;
+        }
+        try {
+            Class<?> navActionClass = Class.forName("com.hotstar.bff.models.common.BffPageNavigationAction");
+            for (Object action : actions) {
+                if (!navActionClass.isInstance(action)) {
+                    continue;
+                }
+                for (java.lang.reflect.Field field : navActionClass.getDeclaredFields()) {
+                    if (field.getType() != String.class) {
+                        continue;
+                    }
+                    field.setAccessible(true);
+                    Object value = field.get(action);
+                    if (value instanceof String) {
+                        String path = (String) value;
+                        if (path.contains("/v2/pages/watch") && path.contains("content_id=")) {
+                            return path;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
     private static java.util.List<?> extractActionsFromButton(Object buttonObj) {
         if (buttonObj == null) {
             return null;
@@ -330,14 +333,16 @@ public final class HeaderSpoofHelper {
     }
 
     public static java.util.List<?> rewriteDetailCtaActions(java.util.List<?> actions) {
-        if (!HotstarSettings.isSpoofMobileClientEnabled()) {
+        if (!HotstarSettings.isSpoofMobileClientEnabled() || actions == null || actions.isEmpty()) {
             return actions;
         }
-        String watchPath = lastDetailWatchPath;
-        if (watchPath == null && lastDetailPagePath != null) {
+        String watchPath = extractWatchPathFromActions(actions);
+        if (watchPath == null && lastDetailPagePath != null
+            && !lastDetailPagePath.contains("content_type%3Dshow")
+            && !lastDetailPagePath.contains("content_type=show")) {
             watchPath = lastDetailPagePath.replace("/v2/pages/detail", "/v2/pages/watch");
         }
-        if (actions == null || watchPath == null || actions.isEmpty()) {
+        if (watchPath == null) {
             return actions;
         }
         if (!isTvOnlyPaywallActions(actions)) {

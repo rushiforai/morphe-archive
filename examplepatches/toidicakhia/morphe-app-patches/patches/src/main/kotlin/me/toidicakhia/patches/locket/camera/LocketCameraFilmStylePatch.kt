@@ -20,11 +20,12 @@
 
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
@@ -42,7 +43,7 @@ private const val FILM_STYLE = "Lme/toidicakhia/extension/locket/camera/LocketFi
 private const val PREVIEW_WARP = "Lme/toidicakhia/extension/locket/camera/LocketPreviewWarp;"
 
 @Suppress("unused")
-val locketCameraFilmStylePatch = bytecodePatch(
+val locketCameraFilmStylePatch = patch(
     name = "Camera Styles",
     description = "Adds film, digital, instant and specialty camera effects (including a " +
         "live Fisheye preview warp), picked from the small button in the preview's " +

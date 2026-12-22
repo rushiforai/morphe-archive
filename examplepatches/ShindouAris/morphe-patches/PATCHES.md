@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.17.0** (`main`) · **40 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.19.0** (`main`) · **42 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -31,6 +31,7 @@
 | **Location provider toggle** | Adds a Location source choice to the Customization screen: Android's own location providers, microG-RE's or Google Play services' fused provider. With Android, neither is ever asked for a location. A source that is missing or disabled is never used, so location keeps working without it. Also keeps the network (Wi-Fi/cell) provider registered when no fused provider answers, instead of GPS only, so a fix does not go stale indoors.<br><sub>Options: Default to Play services location</sub> |
 | **Map region** | Adds a Customization option to pick the country the map's names and borders are shown for. |
 | **Media panel can be closed** | Navigation's media button stays above the media controls, so they can be closed again. |
+| **Navigation turn preview** | Replaces the phone navigation turn banner with a compact turn-preview card (without street names) showing ahead junction geometry and distance, while keeping the next-step pill and native lane guidance. Two styles are selectable under Customization &gt; UI: an offline junction diagram (V1, default) and a 2D heading-up map snapshot (V2, loads online map tiles via Maps' proxy setting if configured and falls back to V1 when offline). Long-press the card, pill, lane strip, or stock banner to temporarily switch back and forth for the current trip. Off by default: switch it on on the Customization screen. |
 | **Offline saved places** | Save places without a Google account, kept only on the phone: Save opens Maps' own "Place saved" sheet (Want to go, Travel plans, Starred places, Favorites, your own lists, a note), and a "Local saved" row on the account sheet rebuilds Maps' You tab -- your recent places, your lists and labels (Home, Work, your own) -- with export and import (backup file, KML, Google Takeout's saved lists and Saved Places.json, several files or the whole Takeout .zip at once). It also has a Timeline: where the phone has been, grouped into days and visits, kept only on the phone, with GPX export. Recording is off until switched on there; it shows a notification while it runs. With Add microG-RE support, Maps' own Save keeps syncing to your account and Local saved instead copies the account's saved lists to the phone (Pull from Google account). |
 | **Power saving mode** | Brings the Pixel-only power saving mode to every phone: while driving with navigation, press the power button and Maps shows only key information such as the next turn on a black screen. Turn it on or off in Settings &gt; Navigation &gt; Power saving mode. Pixels that have it built in keep Google's own version unless Power saving mode is turned on in Power Saving Options, a row on the account sheet under Customization, which also has: a navigation button that opens the power saving screen without locking the phone, switching to it by itself when idle, the normal screen near turns, a speedometer on it, a lower frame rate, and its black map in navigation or all over Maps. |
 | **Proxy** | Adds a Proxy screen to Customization that sends Maps' own traffic, map data included, through an HTTP proxy -- for example Orbot's (127.0.0.1:8118) to use Tor. Map data never falls back to a direct connection: if the proxy stops, Maps stops loading. Needs a recent Play services network engine (Cronet); Maps warns when it cannot take the proxy. |
@@ -53,6 +54,7 @@
 |---|---|
 | **Add microG-RE support for Waze** | Signs in to your Google account through microG-RE (MicroG-RE or ReVanced GmsCore) instead of Google Play services. Not for root installs; for original microG, use Add original microG support for Waze. |
 | **Add original microG support for Waze** | Signs in through original microG on ROMs with signature spoofing. Keeps Waze's own package name; allow signature spoofing for it. |
+| **Patched YouTube Music** | Adds installed Morphe or ReVanced YouTube Music builds that expose the Waze audio SDK. |
 | **Waze Mod** | Adds the Waze Mod to Waze: its alert lists, speed signs, HUD link, settings and more. |
 
 ---

@@ -48,7 +48,7 @@ public final class SearchRecentContactsGrid {
     }
 
     public static boolean isEnabled(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.SEARCH_RECENT_CONTACTS_GRID, true);
+        return ZaxorPrefs.bool(context, ZaxorPrefs.SEARCH_RECENT_CONTACTS_GRID, false);
     }
 
     public static void install(View recycler, Object decoration, Object adapter) {

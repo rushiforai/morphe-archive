@@ -14,6 +14,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 import app.hushtumblr.extension.shared.Utils;
@@ -203,6 +204,17 @@ public final class TimelineFilter {
     @Nullable
     private static volatile Class<?> unreadable;
 
+    /**
+     * The getters {@link #read} found, by class and name, and {@link #NO_GETTER} for each it didn't,
+     * so a page doesn't search the same class again. Emptied when it reaches {@link #MOST_GETTERS}.
+     */
+    private static final ConcurrentHashMap<Getter, Object> GETTERS = new ConcurrentHashMap<>();
+
+    private static final int MOST_GETTERS = 64;
+
+    /** What {@link #GETTERS} holds for a class with no such public getter. */
+    private static final Object NO_GETTER = new Object();
+
     /** Stands in for the patched {@link #carouselItems} in a test. Null in the app. */
     @Nullable
     static volatile Function<Object, List<?>> carouselItemsForTests;
@@ -239,14 +251,16 @@ public final class TimelineFilter {
         if (!Utils.settingsReady()) return items;
         Rules rules = Rules.now();
         if (rules == null || items == null || items.isEmpty()) return items;
-        rules.page = items;
         try {
             int size = items.size();
+            Reading[] page = new Reading[size];
+            for (int i = 0; i < size; i++) page[i] = new Reading(items.get(i));
+            rules.page = page;
             String[] removedBy = new String[size];
             boolean[] heading = new boolean[size];
             boolean any = false;
             for (int i = 0; i < size; i++) {
-                removedBy[i] = rules.removes(items.get(i));
+                removedBy[i] = rules.removes(page[i]);
                 any |= removedBy[i] != null;
             }
             // From the end, so a run of headings all go with the item after the last of them.
@@ -255,7 +269,7 @@ public final class TimelineFilter {
                 boolean last = i + 1 == size;
                 String with = last ? rules.cardOwner() : removedBy[i + 1];
                 // A heading over a run of posts heads the rest of them too, so it stays.
-                if (with == null || isPostRemoval(with) || !isTitle(items.get(i), rules.owner())) continue;
+                if (with == null || isPostRemoval(with) || !isTitle(page[i], rules.owner())) continue;
                 // Asked only of a heading, since it can read the call stack.
                 if (last && (with = rules.pageEndOwner()) == null) continue;
                 removedBy[i] = with;
@@ -265,7 +279,7 @@ public final class TimelineFilter {
             if (!any) return items;
             List<Object> kept = new ArrayList<>(size);
             for (int i = 0; i < size; i++) {
-                if (removedBy[i] == null) kept.add(items.get(i));
+                if (removedBy[i] == null) kept.add(page[i].item);
                 else HookStatus.counted(removedBy[i], heading[i] ? "heading removed" : removal(removedBy[i]));
             }
             // Tumblr takes an empty page for the end of the feed, so the fragment is told to go on.
@@ -309,9 +323,9 @@ public final class TimelineFilter {
         /** What this page was parsed for, a {@link PageSource} constant, or null until it's asked. */
         @Nullable
         private Integer source;
-        /** The page being filtered. */
+        /** The page being filtered, each item as the switches read it. */
         @Nullable
-        private List<?> page;
+        private Reading[] page;
         /** Whether {@link #page} holds a post, or null until it's asked. */
         @Nullable
         private Boolean amongPosts;
@@ -460,8 +474,8 @@ public final class TimelineFilter {
             Boolean known = amongPosts;
             if (known == null) {
                 known = false;
-                List<?> items = page;
-                if (items != null) for (Object item : items) {
+                Reading[] items = page;
+                if (items != null) for (Reading item : items) {
                     if (isKind(item, POST, owner)) {
                         known = true;
                         break;
@@ -474,7 +488,7 @@ public final class TimelineFilter {
 
         /** The patch name of the first switch that takes [item] out, or null to keep it. */
         @Nullable
-        String removes(Object item) {
+        String removes(Reading item) {
             if (DirectPosts.answers(item)) return null;
             boolean keptBlaze = false;
             if (ads && isAd(item)) {
@@ -489,7 +503,7 @@ public final class TimelineFilter {
 
         /** The patch name of the first switch after Hide ads that takes [item] out, or null to keep it. */
         @Nullable
-        private String removesPastAds(Object item) {
+        private String removesPastAds(Reading item) {
             if (featured && isFeatured(item)) return FamilyNames.HIDE_FEATURED_POSTS;
             String card = cardOwner();
             String byCard = card == null ? null : cardFamily(item, this, card);
@@ -519,11 +533,12 @@ public final class TimelineFilter {
         }
     }
 
-    private static boolean isMutedPost(Object item) {
-        Model found = modelFor(item, FamilyNames.MUTE_ROOT_POSTS);
+    private static boolean isMutedPost(Reading item) {
+        Model found = item.model(FamilyNames.MUTE_ROOT_POSTS);
         if (found == null) return false;
         try {
-            return RootPostMutes.shouldHide(found.data.invoke(item));
+            Object payload = item.payload(found);
+            return !PostRules.isFeedFilterExempt(payload) && RootPostMutes.shouldHide(payload);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.MUTE_ROOT_POSTS, "timeline item", failure);
             return false;
@@ -535,14 +550,15 @@ public final class TimelineFilter {
      * label, as a paid placement, by its structured paid header context, or as a banner naming its
      * sponsor. One that can't be read is kept.
      */
-    static boolean isAd(Object item) {
-        Model found = modelFor(item, FamilyNames.HIDE_ADS);
+    static boolean isAd(Reading item) {
+        Model found = item.model(FamilyNames.HIDE_ADS);
         if (found == null) return false;
         try {
-            String type = found.typeOf(item);
-            return AD_TYPES.contains(type) || Boolean.TRUE.equals(found.sponsored.invoke(item))
-                    || found.isPaidPlacement(item) || hasPaidHeader(found.data.invoke(item))
-                    || BANNER.equals(type) && namesASponsor(found.data.invoke(item));
+            Object payload = item.payload(found);
+            String type = found.kindOf(payload);
+            return AD_TYPES.contains(type) || Boolean.TRUE.equals(found.sponsored.invoke(item.item))
+                    || found.isPaidPlacement(item.item) || hasPaidHeader(payload)
+                    || BANNER.equals(type) && namesASponsor(payload);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.HIDE_ADS, "timeline item", failure);
             return false;
@@ -578,11 +594,11 @@ public final class TimelineFilter {
      * paid placement without that icon, the "money-alt" icon and an organic post's is_blazed flag
      * aren't this. One that can't be read isn't either.
      */
-    static boolean isPaidBlaze(Object item) {
-        Model found = modelFor(item, FamilyNames.HIDE_ADS);
+    static boolean isPaidBlaze(Reading item) {
+        Model found = item.model(FamilyNames.HIDE_ADS);
         if (found == null) return false;
         try {
-            Object payload = found.data.invoke(item);
+            Object payload = item.payload(found);
             return "POST".equals(found.kindOf(payload)) && payload instanceof HushPaidPost
                     && BLAZE_ICON.equals(((HushPaidPost) payload).hushHeaderIcon());
         } catch (Throwable failure) {
@@ -597,15 +613,15 @@ public final class TimelineFilter {
      * alone is enough, and the "Featured" label is never read, since Tumblr translates it. Blaze
      * and Sponsored icons aren't this, nor is any other post. One that can't be read is kept.
      */
-    static boolean isFeatured(Object item) {
-        Model found = modelFor(item, FamilyNames.HIDE_FEATURED_POSTS);
+    static boolean isFeatured(Reading item) {
+        Model found = item.model(FamilyNames.HIDE_FEATURED_POSTS);
         if (found == null) return false;
         try {
-            Object payload = found.data.invoke(item);
-            if (!(payload instanceof HushPaidPost)
+            Object payload = item.payload(found);
+            if (PostRules.isFeedFilterExempt(payload) || !(payload instanceof HushPaidPost)
                     || !FEATURED_ICON.equals(((HushPaidPost) payload).hushHeaderIcon())) return false;
             // The dismiss menu hangs off the timeline object, the post payload doesn't carry it.
-            Object dismissal = read(item, "getDismissal");
+            Object dismissal = read(item.item, "getDismissal");
             Object options = dismissal == null ? null : read(dismissal, "getOptions");
             if (!(options instanceof List)) return false;
             for (Object option : (List<?>) options) {
@@ -632,11 +648,11 @@ public final class TimelineFilter {
      * failure is recorded under [owner].
      */
     @Nullable
-    static String cardFamily(Object item, Rules rules, String owner) {
-        Model found = modelFor(item, owner);
+    static String cardFamily(Reading item, Rules rules, String owner) {
+        Model found = item.model(owner);
         if (found == null) return null;
         try {
-            Object payload = found.data.invoke(item);
+            Object payload = item.payload(found);
             String kind = found.kindOf(payload);
             if (kind != null && CAROUSEL_TYPES.contains(kind)) {
                 List<?> children = readCarousel(payload);
@@ -667,9 +683,93 @@ public final class TimelineFilter {
         return tap != null && ACTION_LINK.equals(tap.getClass().getName());
     }
 
+    /**
+     * What [target]'s public no-argument [getter] answers. The lookup is made once per class and
+     * name, a missing getter included, which throws NoSuchMethodException each time as before.
+     */
     @Nullable
     private static Object read(Object target, String getter) throws ReflectiveOperationException {
-        return target.getClass().getMethod(getter).invoke(target);
+        Class<?> type = target.getClass();
+        Getter key = new Getter(type, getter);
+        Object found = GETTERS.get(key);
+        if (found == null) {
+            try {
+                found = type.getMethod(getter);
+            } catch (NoSuchMethodException missing) {
+                found = NO_GETTER;
+            }
+            if (GETTERS.size() >= MOST_GETTERS) GETTERS.clear();
+            GETTERS.put(key, found);
+        }
+        if (found == NO_GETTER) throw new NoSuchMethodException(type.getName() + "." + getter + "()");
+        return ((Method) found).invoke(target);
+    }
+
+    /** How many getter lookups {@link #read} holds, misses included. For tests. */
+    static int gettersForTests() {
+        return GETTERS.size();
+    }
+
+    /** A class and a getter name, the key {@link #GETTERS} keeps a lookup under. */
+    private static final class Getter {
+        final Class<?> type;
+        final String name;
+
+        Getter(Class<?> type, String name) {
+            this.type = type;
+            this.name = name;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            if (!(other instanceof Getter)) return false;
+            Getter that = (Getter) other;
+            return type == that.type && name.equals(that.name);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * System.identityHashCode(type) + name.hashCode();
+        }
+    }
+
+    /**
+     * One timeline item as the switches read it in a pass: its model methods and its payload are
+     * each looked up once, however many switches ask. A read that fails isn't kept, so each switch
+     * that asks after it records its own failure, as it did when each read for itself.
+     */
+    static final class Reading {
+        final Object item;
+        private boolean modelAsked;
+        @Nullable
+        private Model model;
+        private boolean payloadRead;
+        @Nullable
+        private Object payload;
+
+        Reading(Object item) {
+            this.item = item;
+        }
+
+        /** The item's model methods, or null; a first lookup that fails is recorded under [family]. */
+        @Nullable
+        Model model(String family) {
+            if (!modelAsked) {
+                model = modelFor(item, family);
+                modelAsked = true;
+            }
+            return model;
+        }
+
+        /** What the item's getData answers, read the first time it's asked of [found]. */
+        @Nullable
+        Object payload(Model found) throws ReflectiveOperationException {
+            if (!payloadRead) {
+                payload = found.data.invoke(item);
+                payloadRead = true;
+            }
+            return payload;
+        }
     }
 
     /**
@@ -677,12 +777,12 @@ public final class TimelineFilter {
      * read is kept, and the failure is recorded under the first post switch that's on.
      */
     @Nullable
-    static String postFamily(Object item, PostRules posts) {
+    static String postFamily(Reading item, PostRules posts) {
         String owner = posts.owner();
-        Model found = modelFor(item, owner);
+        Model found = item.model(owner);
         if (found == null) return null;
         try {
-            return posts.removes(found.data.invoke(item));
+            return posts.removes(item.payload(found));
         } catch (Throwable failure) {
             HookStatus.threw(owner, "timeline post", failure);
             return null;
@@ -690,16 +790,16 @@ public final class TimelineFilter {
     }
 
     /** True when [item] is a heading. One that can't be read isn't, and the failure goes to [owner]. */
-    static boolean isTitle(Object item, String owner) {
+    static boolean isTitle(Reading item, String owner) {
         return isKind(item, TITLE, owner);
     }
 
     /** True when [item] is of [kind]. One that can't be read isn't, and the failure goes to [owner]. */
-    private static boolean isKind(Object item, String kind, String owner) {
-        Model found = modelFor(item, owner);
+    private static boolean isKind(Reading item, String kind, String owner) {
+        Model found = item.model(owner);
         if (found == null) return false;
         try {
-            return kind.equals(found.typeOf(item));
+            return kind.equals(found.kindOf(item.payload(found)));
         } catch (Throwable failure) {
             HookStatus.threw(owner, "timeline item", failure);
             return false;

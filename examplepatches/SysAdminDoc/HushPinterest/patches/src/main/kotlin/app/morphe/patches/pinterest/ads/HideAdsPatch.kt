@@ -7,10 +7,12 @@
 package app.morphe.patches.pinterest.ads
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -27,9 +29,14 @@ import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
 import app.morphe.patches.pinterest.misc.extension.recordTargets
 import app.morphe.patches.pinterest.misc.extension.requireStatusMethod
 import app.morphe.patches.pinterest.misc.extension.requireStub
+import app.morphe.patches.pinterest.misc.extension.writeStub
 import app.morphe.patches.pinterest.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.pinterest.misc.settings.settingsPatch
+import app.morphe.patches.pinterest.ui.calls
+import app.morphe.patches.pinterest.ui.instructions
+import app.morphe.patches.pinterest.ui.methodsWithString
 import app.morphe.patches.pinterest.ui.mutable
+import app.morphe.patches.pinterest.ui.strings
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -37,6 +44,7 @@ import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -62,6 +70,13 @@ internal const val INTERSTITIAL_KILLSWITCH = "android_ad_interstitial_killswitch
  */
 internal const val HOUSE_INTERSTITIAL = "android_ad_house_interstitial"
 internal const val GMA_INTERSTITIAL = "android_ad_gma_interstitial"
+
+/** The source Pinterest gives its holiday and season promos in Search, and that source's name in a link. */
+internal const val SEASONAL_PROMO = "slp_rec_seasonal"
+private const val SOURCE_PARAMETER = "rs"
+
+/** The extension's stub that reads a Search story's source, or its link. */
+internal const val STORY_SOURCE = "storySource"
 
 /**
  * Takes promoted pins out of the home feed, search, related pins and boards, and folds away the
@@ -94,10 +109,14 @@ internal const val GMA_INTERSTITIAL = "android_ad_gma_interstitial"
  * killswitch read as on with its KILL_SWITCH result before any experiment check, so a swipe gets no
  * ad either (2026-12-12).
  *
+ * Search also gets holiday and season promos that carry no ad mark at all, only the source they came
+ * from (#67). Their story has no JSON names to read, so [storySource] finds the two fields through the
+ * presenter that draws those promos and the extension's stub reads them (2026-12-21).
+ *
  * The four views keep their names in 14.39.0.
  */
 @Suppress("unused")
-val hideAdsPatch = bytecodePatch(
+val hideAdsPatch = patch(
     name = PATCH,
     description = "Removes promoted pins from your home feed, search, related pins and boards, and hides panels " +
         "that only hold ads. Good for a cleaner feed. On by default. Turn it off in HushPinterest " +
@@ -116,6 +135,7 @@ val hideAdsPatch = bytecodePatch(
         requireStatusMethod("metaAds")
         requireStatusMethod("interstitialAds")
         requireStub(HOOK_TARGETS, AD_VIEW_TARGETS)
+        requireStub(ADS, STORY_SOURCE)
         val googleAds = googleAdsStart()
         val answer = googleAds?.freeLocalsAt(PATCH, 0, 1)?.single()
         val metaConsent = metaConsentCheck()
@@ -124,7 +144,30 @@ val hideAdsPatch = bytecodePatch(
         val killAnswer = interstitials?.first?.freeLocalsAt(PATCH, 0, 1)?.single()
         val experimentAnswer = interstitials?.second?.freeLocalsAt(PATCH, 0, 1)?.single()
 
+        val story = storySource()
+
         if (feedListHoldersHooked > 0) enableCapability("feedAds")
+
+        if (story != null) {
+            // p0 is any item on a page, p1 asks for the link instead of the source.
+            writeStub(ADS, STORY_SOURCE, 3, """
+                instance-of v0, p0, ${story.source.definingClass}
+                if-eqz v0, :hush_no_story
+                check-cast p0, ${story.source.definingClass}
+                if-nez p1, :hush_link
+                iget-object v0, p0, ${story.source}
+                return-object v0
+                :hush_link
+                iget-object p0, p0, ${story.action}
+                if-eqz p0, :hush_no_story
+                invoke-virtual { p0 }, ${story.link}
+                move-result-object v0
+                return-object v0
+                :hush_no_story
+                const/4 v0, 0x0
+                return-object v0
+            """.trimIndent())
+        }
 
         var folded = 0
         val views = mutableListOf<HookTarget>()
@@ -150,7 +193,7 @@ val hideAdsPatch = bytecodePatch(
         recordTargets(AD_VIEW_TARGETS, views)
 
         if (googleAds != null && answer != null) {
-            googleAds.addInstructionsWithLabels(0, """
+            googleAds.addInstructions(0, """
                 invoke-static { }, $ADS->skipGoogleAds()Z
                 move-result v$answer
                 if-eqz v$answer, :hush_start_google_ads
@@ -161,7 +204,7 @@ val hideAdsPatch = bytecodePatch(
 
         if (metaConsent != null && metaAnswer != null) {
             // p1 is the vendor asked about; the extension answers true only for Meta.
-            metaConsent.addInstructionsWithLabels(0, """
+            metaConsent.addInstructions(0, """
                 invoke-static/range { p1 .. p1 }, $ADS->skipMetaConsent(Ljava/lang/Object;)Z
                 move-result v$metaAnswer
                 if-eqz v$metaAnswer, :hush_ask_meta_consent
@@ -174,14 +217,14 @@ val hideAdsPatch = bytecodePatch(
         if (interstitials != null && killAnswer != null && experimentAnswer != null) {
             val (killswitch, experiment) = interstitials
             // Both or neither, so the one capability means every interstitial question is answered.
-            killswitch.addInstructionsWithLabels(0, """
+            killswitch.addInstructions(0, """
                 invoke-static { }, $ADS->killInterstitials()Z
                 move-result v$killAnswer
                 if-eqz v$killAnswer, :hush_read_killswitch
                 const/4 v$killAnswer, 0x1
                 return v$killAnswer
             """, ExternalLabel("hush_read_killswitch", killswitch.getInstruction(0)))
-            experiment.addInstructionsWithLabels(0, """
+            experiment.addInstructions(0, """
                 invoke-static { }, $ADS->skipInterstitials()Z
                 move-result v$experimentAnswer
                 if-eqz v$experimentAnswer, :hush_ask_interstitial
@@ -192,6 +235,52 @@ val hideAdsPatch = bytecodePatch(
         }
 
         enableStatus("hideAds")
+    }
+}
+
+/** A Search story's own source, the action it opens, and that action's link. */
+internal class StorySource(val source: FieldReference, val action: FieldReference, val link: MethodReference)
+
+/**
+ * Where a Search story keeps the source its promos are told by. The presenter that draws them names
+ * [SEASONAL_PROMO] and has one method, taking nothing, that answers the source: the story's own text
+ * field, or the `rs` of the link its action opens (14.47.0: `zs60.I3`, reading `v3f.C`, then `v3f.r`
+ * and `v0f.d()`). Null, with a warning, unless all three are found once and the extension can read them.
+ */
+internal fun storySource(): StorySource? {
+    val reads = methodsWithString(SEASONAL_PROMO).map { it.definingClass }.distinct()
+        .filter { !it.startsWith(EXTENSION_ROOT) }.flatMap { classDefBy(it).methods }.filter { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() && method.returnType == STRING &&
+                SOURCE_PARAMETER in method.strings() && method.calls().any { it.name == "getQueryParameter" }
+        }
+    val read = reads.singleOrNull()
+    val fields = read?.instructions().orEmpty().filter { it.opcode == Opcode.IGET_OBJECT }
+        .map { (it as ReferenceInstruction).reference as FieldReference }.distinctBy { "$it" }
+    val source = fields.singleOrNull { it.type == STRING }
+    val action = fields.singleOrNull { it.definingClass == source?.definingClass && it.type != STRING }
+    val link = read?.calls().orEmpty().singleOrNull {
+        it.definingClass == action?.type && it.parameterTypes.isEmpty() && it.returnType == STRING
+    }
+    if (source == null || action == null || link == null || !readable(source) || !readable(action) || !callable(link)) {
+        patchLog.warning("$PATCH: where a Search story keeps its source wasn't found, so Pinterest's holiday promos in Search stay")
+        return null
+    }
+    return StorySource(source, action, link)
+}
+
+private const val STRING = "Ljava/lang/String;"
+
+private fun readable(field: FieldReference): Boolean {
+    val owner = classDefByOrNull(field.definingClass) ?: return false
+    return AccessFlags.PUBLIC.isSet(owner.accessFlags) && owner.fields.any {
+        it.name == field.name && it.type == field.type && AccessFlags.PUBLIC.isSet(it.accessFlags)
+    }
+}
+
+private fun callable(call: MethodReference): Boolean {
+    val owner = classDefByOrNull(call.definingClass) ?: return false
+    return AccessFlags.PUBLIC.isSet(owner.accessFlags) && owner.methods.any {
+        it.name == call.name && it.parameterTypes.isEmpty() && it.returnType == call.returnType && AccessFlags.PUBLIC.isSet(it.accessFlags)
     }
 }
 
@@ -206,7 +295,7 @@ private val VIEW_METHODS = listOf(
  * nothing, that names the [GOOGLE_MOBILE_ADS] consent vendor. Null, with a warning, unless exactly
  * one method fits.
  */
-private fun BytecodePatchContext.googleAdsStart(): MutableMethod? {
+private fun googleAdsStart(): MutableMethod? {
     val starts = mutableListOf<Method>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -231,7 +320,7 @@ private fun BytecodePatchContext.googleAdsStart(): MutableMethod? {
  * type. Pinterest's ad models keep enums of that name too, and nothing asks them for consent. Null,
  * with a warning, unless exactly one method fits.
  */
-private fun BytecodePatchContext.metaConsentCheck(): MutableMethod? {
+private fun metaConsentCheck(): MutableMethod? {
     val vendors = mutableSetOf<String>()
     val askers = mutableListOf<Method>()
     classDefForEach { owner ->
@@ -261,7 +350,7 @@ private fun BytecodePatchContext.metaConsentCheck(): MutableMethod? {
  * answers no boolean. Null, with a warning, unless exactly one of each fits and each has a local
  * register for its answer.
  */
-private fun BytecodePatchContext.interstitialChecks(): Pair<MutableMethod, MutableMethod>? {
+private fun interstitialChecks(): Pair<MutableMethod, MutableMethod>? {
     val reads = mutableListOf<Method>()
     val checks = mutableListOf<Method>()
     classDefForEach { owner ->
@@ -298,7 +387,7 @@ private fun BytecodePatchContext.interstitialChecks(): Pair<MutableMethod, Mutab
  * result to the superclass. Returns false, changing nothing, when a class above declares the method
  * final, which an override would break at class load.
  */
-private fun BytecodePatchContext.hold(view: MutableClass, name: String, parameters: List<String>, helper: String): Boolean {
+private fun hold(view: MutableClass, name: String, parameters: List<String>, helper: String): Boolean {
     val signature = parameters.joinToString("")
     val rewrite = parameters.indices.joinToString("\n") { index ->
         val register = "p${index + 1}"

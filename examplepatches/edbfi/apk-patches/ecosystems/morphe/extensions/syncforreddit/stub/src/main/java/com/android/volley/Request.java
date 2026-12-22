@@ -24,4 +24,8 @@ public abstract class Request<T> {
     public boolean isCanceled() {
         throw new UnsupportedOperationException("stub");
     }
+
+    public final Request<?> setShouldCache(boolean shouldCache) {
+        throw new UnsupportedOperationException("stub");
+    }
 }

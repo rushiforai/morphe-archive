@@ -95,13 +95,13 @@ final class Updater {
                     + "&aa=" + (thisAppHasAA() ? 1 : 0)
                     + "&clone=" + (isClone() ? 1 : 0)
                     + "&channel=" + updateChannel();
-            GetResult response = httpGetWithFallback(path, 5);
+            final String endpoint = WazeModEndpoints.forConfiguredBase(prefStr("ota_base", ""));
+            String response = httpGet(endpoint + path, 5);
             if (response == null) { if (manual) toast(host, I18n.tr("settings.couldnt_check_for_updates")); return; }
-            JSONObject root = new JSONObject(response.body);
+            JSONObject root = new JSONObject(response);
 
             JSONObject sel = root.optJSONObject("build");
             if (sel == null || !matches(sel)) { if (manual) toast(host, I18n.tr("settings.no_build_matches_this_device")); return; }
-            sel.put("_wazemod_base", response.base);
 
             String changelog = "";
             JSONObject cl = root.optJSONObject("changelog");     // {id,versionId,content}
@@ -130,7 +130,7 @@ final class Updater {
             final JSONObject fsel = sel;
             final String fcl = changelog;
             if (manual && host != null) {
-                host.runOnUiThread(new Runnable() { public void run() { showUpdateDialog(host, fsel, fcl); } });
+                host.runOnUiThread(new Runnable() { public void run() { showUpdateDialog(host, fsel, fcl, endpoint); } });
             } else if (pref("ota_auto", false)) {
                 notifyUpdate(sel.optString("buildName", I18n.tr("settings.new_version")));   // auto path: non-blocking notification
             }
@@ -268,7 +268,7 @@ final class Updater {
         } catch (Throwable t) { Log.w(TAG, "notify", t); }
     }
 
-    private static void showUpdateDialog(final Activity a, final JSONObject sel, String changelog) {
+    private static void showUpdateDialog(final Activity a, final JSONObject sel, String changelog, final String endpoint) {
         try {
             String size = formatSize(sel.optLong("apkSizeBytes", 0));
             android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(a);
@@ -298,7 +298,7 @@ final class Updater {
                 .setTitle(I18n.tr("settings.a_new_update_is_available"))
                 .setView(scroll)
                 .setPositiveButton(I18n.tr("settings.updates"), new android.content.DialogInterface.OnClickListener() {
-                    public void onClick(android.content.DialogInterface d, int w) { downloadAndInstall(a, sel); }
+                    public void onClick(android.content.DialogInterface d, int w) { downloadAndInstall(a, sel, endpoint); }
                 })
                 .setNegativeButton(I18n.tr("settings.later"), new android.content.DialogInterface.OnClickListener() {
                     public void onClick(android.content.DialogInterface d, int w) {
@@ -310,7 +310,7 @@ final class Updater {
     }
 
     // ---------------- download + install ----------------
-    private static void downloadAndInstall(final Activity a, final JSONObject sel) {
+    private static void downloadAndInstall(final Activity a, final JSONObject sel, final String endpoint) {
         if (!Gateway.trustedBuild(a)) {
             toast(a, I18n.tr("settings.this_installation_isnt_allowed_to_update"));
             return;
@@ -337,8 +337,7 @@ final class Updater {
         Thread t = new Thread(new Runnable() { public void run() {
             File dst = new File(a.getCacheDir(), "wazemod-update.apk");   // cache_internal (WazeFileProvider path)
             try {
-                try { if (dst.exists()) dst.delete(); } catch (Throwable e) {}
-                downloadWithFallback(sel, dst, new Progress() {
+                downloadVerified(endpoint, sel, dst, new Progress() {
                     public void on(final int pct) { a.runOnUiThread(new Runnable() { public void run() { pd.setProgress(pct); } }); }
                 });
                 a.runOnUiThread(new Runnable() { public void run() { pd.dismiss(); install(a, dst); } });
@@ -353,30 +352,22 @@ final class Updater {
 
     private interface Progress { void on(int pct); }
 
-    private static void downloadWithFallback(JSONObject selection, File destination,
-                                             Progress progress) throws Exception {
-        Throwable lastError = null;
-        String preferred = selection.optString("_wazemod_base", "");
-        for (String endpoint : orderedDownloadBases(preferred)) {
-            try {
-                if (destination.exists() && !destination.delete())
-                    throw new Exception("cannot reset download file");
-                MessageDigest digest = MessageDigest.getInstance("SHA-256");
-                String url = endpoint + "/api/download/" + selection.optString("id");
-                long total = downloadWithRedirects(url, destination, digest, progress);
-                if (total <= 0) throw new Exception("empty download");
-                String expected = selection.optString("sha256", "");
-                if (!expected.isEmpty() && !hex(digest.digest()).equalsIgnoreCase(expected))
-                    throw new Exception("SHA-256 mismatch");
-                return;
-            } catch (Throwable error) {
-                lastError = error;
-                try { if (destination.exists()) destination.delete(); } catch (Throwable ignored) { }
-                Log.w(TAG, "download endpoint failed " + endpoint, error);
-            }
+    private static void downloadVerified(String endpoint, JSONObject selection, File destination,
+                                         Progress progress) throws Exception {
+        if (destination.exists() && !destination.delete())
+            throw new Exception("cannot reset download file");
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            String url = endpoint + "/api/download/" + selection.optString("id");
+            long total = downloadWithRedirects(url, destination, digest, progress);
+            if (total <= 0) throw new Exception("empty download");
+            String expected = selection.optString("sha256", "");
+            if (!expected.isEmpty() && !hex(digest.digest()).equalsIgnoreCase(expected))
+                throw new Exception("SHA-256 mismatch");
+        } catch (Exception error) {
+            destination.delete();
+            throw error;
         }
-        if (lastError instanceof Exception) throw (Exception) lastError;
-        throw new Exception("all download endpoints failed", lastError);
     }
 
     /** GET with a MANUAL redirect loop (HttpURLConnection won't follow http->https). Streams to dst + hashes. */
@@ -457,40 +448,6 @@ final class Updater {
     }
 
     // ---------------- helpers ----------------
-    private static String[] updateBases() {
-        return WazeModEndpoints.forConfiguredBase(prefStr("ota_base", ""));
-    }
-
-    private static String[] orderedDownloadBases(String preferred) {
-        java.util.LinkedHashSet<String> values = new java.util.LinkedHashSet<String>();
-        String first = WazeModEndpoints.trim(preferred);
-        if (first.length() > 0) values.add(first);
-        for (String value : updateBases()) values.add(value);
-        return values.toArray(new String[values.size()]);
-    }
-
-    private static GetResult httpGetWithFallback(String path, int maxRedirect) {
-        for (String endpoint : updateBases()) {
-            try {
-                String body = httpGet(endpoint + path, maxRedirect);
-                if (body != null) {
-                    new JSONObject(body); // A 200 HTML/error page must also trigger the fallback.
-                    return new GetResult(endpoint, body);
-                }
-                Log.w(TAG, "check endpoint returned no data: " + endpoint);
-            } catch (Throwable error) {
-                Log.w(TAG, "check endpoint failed " + endpoint, error);
-            }
-        }
-        return null;
-    }
-
-    private static final class GetResult {
-        final String base;
-        final String body;
-        GetResult(String base, String body) { this.base = base; this.body = body; }
-    }
-
     private static String httpGet(String url, int maxRedirect) throws Exception {
         for (int hop = 0; hop < maxRedirect; hop++) {
             HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();

@@ -1,8 +1,9 @@
 package me.toidicakhia.patches.shopee
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.shared.Constants.SHOPEE_COMPATIBILITY
 import me.toidicakhia.patches.shared.gms.*
@@ -23,7 +24,7 @@ internal const val SHOPEE_ORIGINAL_CERT_SHA1 = "5c85fff9bcfe8d2da4700256f45abd2b
  * answer with an ID token issued for the original package and certificate.
  */
 @Suppress("unused")
-val shopeeMicroGSupportPatch = bytecodePatch(
+val shopeeMicroGSupportPatch = patch(
     name = "MicroG-RE support",
     description = "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) " +
         "with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. " +

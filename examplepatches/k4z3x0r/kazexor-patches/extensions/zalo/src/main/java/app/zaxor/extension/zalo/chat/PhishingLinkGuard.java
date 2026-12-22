@@ -157,7 +157,7 @@ public final class PhishingLinkGuard {
     }
 
     public static boolean isUnshortenEnabled(Context context) {
-        return isEnabled(context) && ZaxorPrefs.bool(context, ZaxorPrefs.PHISHING_UNSHORTEN_PREVIEW, true);
+        return isEnabled(context) && ZaxorPrefs.bool(context, ZaxorPrefs.PHISHING_UNSHORTEN_PREVIEW, false);
     }
 
     public static final class Analysis {

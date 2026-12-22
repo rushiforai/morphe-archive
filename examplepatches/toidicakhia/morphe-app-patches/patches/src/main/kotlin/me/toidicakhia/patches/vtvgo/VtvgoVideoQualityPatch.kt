@@ -1,8 +1,9 @@
 package me.toidicakhia.patches.vtvgo
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import app.morphe.util.indexOfFirstInstructionOrThrow
@@ -13,7 +14,7 @@ import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
 private const val QUALITY_CONTROL_CLASS = "Lme/toidicakhia/extension/vtvgo/VideoQualityControl;"
 
 @Suppress("unused")
-val vtvgoVideoQualityButtonPatch = bytecodePatch(name = "Unlock 1080p quality",
+val vtvgoVideoQualityButtonPatch = patch(name = "Unlock 1080p quality",
     description = "Unlocks the app's FullHD (1080p) quality option without the premium package.", default = true) {
     compatibleWith(VTVGO_COMPATIBILITY)
     extendWith("extensions/extension.mpe")

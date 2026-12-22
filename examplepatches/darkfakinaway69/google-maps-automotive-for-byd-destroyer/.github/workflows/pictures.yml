@@ -1,0 +1,43 @@
+# The Car info card's pictures (ShotsTest), saved to the "pictures" branch so they can be looked at without downloading
+# the build's files. Started by hand, on any branch; publishes nothing.
+name: Pictures
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix/spotify-like-restart]
+    paths: ["prebuilt/livecards/**"]
+
+permissions:
+  contents: write
+
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21" }
+      - uses: android-actions/setup-android@v3
+        with: { packages: "platform-tools" }
+      - name: Font (Google Sans, as in Maps)
+        run: |
+          pip install -q fonttools brotli
+          cd "$RUNNER_TEMP" && npm pack --silent @fontsource/google-sans && tar xf fontsource-google-sans-*.tgz
+          for w in 400 500; do python3 -c "from fontTools.ttLib import TTFont as T;f=T('package/files/google-sans-latin-$w-normal.woff2');f.flavor=None;f.save('gs$w.ttf')"; done
+      - name: Draw
+        env: { FONTS: "${{ runner.temp }}", SHOTS: "${{ runner.temp }}/shots" }
+        run: |
+          mkdir -p "$SHOTS"; yes | sdkmanager --licenses > /dev/null || true
+          .github/retry.sh sh ./gradlew -p prebuilt/livecards --no-daemon --console=plain :app:testDebugUnitTest --tests '*ShotsTest*'
+      - name: Save them to the pictures branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan pictures
+          git rm -rfq .
+          cp "$RUNNER_TEMP"/shots/*.png .
+          git add *.png
+          git commit -qm "Pictures of ${GITHUB_SHA::7}"
+          git push -f origin pictures

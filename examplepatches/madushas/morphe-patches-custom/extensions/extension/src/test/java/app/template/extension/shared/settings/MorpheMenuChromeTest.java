@@ -14,6 +14,7 @@ public class MorpheMenuChromeTest {
         assertEquals("Morphe settings", MorpheFab.CONTENT_DESCRIPTION);
         assertEquals(56, MorpheFab.SIZE_DP);
         assertEquals(16, MorpheFab.MARGIN_DP);
+        assertEquals(48, MorpheFab.BOTTOM_MARGIN_DP);
     }
 
     @Test
@@ -47,5 +48,24 @@ public class MorpheMenuChromeTest {
         assertEquals(0xFFFFFFFF, MorpheTheme.blend(0xFF000000, 0xFFFFFFFF, 1f));
         assertTrue(MorpheTheme.blend(0xFF000000, 0xFFFFFFFF, 0.5f) != 0xFF000000);
         assertNotEquals(0xFF000000, MorpheTheme.fromHostTheme(null).background);
+    }
+
+    @Test
+    public void contrastRatioMatchesWcagEndpoints() {
+        assertEquals(21.0, MorpheTheme.contrast(0xFFFFFFFF, 0xFF000000), 0.01);
+        assertEquals(21.0, MorpheTheme.contrast(0xFF000000, 0xFFFFFFFF), 0.01);
+        assertEquals(1.0, MorpheTheme.contrast(0xFF35CCB6, 0xFF35CCB6), 0.001);
+    }
+
+    @Test
+    public void ensureContrastKeepsReadableColoursAndLiftsHiddenOnes() {
+        assertEquals(0xFFF2F4F8,
+                MorpheTheme.ensureContrast(0xFFF2F4F8, 0xFF15171C, 4.5f));
+        int lifted = MorpheTheme.ensureContrast(0xFF101010, 0xFF15171C, 4.5f);
+        assertTrue(MorpheTheme.contrast(lifted, 0xFF15171C) >= 4.5);
+        int darkened = MorpheTheme.ensureContrast(0xFFDDDDDD, 0xFFFFFFFF, 4.5f);
+        assertTrue(MorpheTheme.contrast(darkened, 0xFFFFFFFF) >= 4.5);
+        int accent = MorpheTheme.ensureContrast(0xFF880167, 0xFF16161A, 3.0f);
+        assertTrue(MorpheTheme.contrast(accent, 0xFF16161A) >= 3.0);
     }
 }

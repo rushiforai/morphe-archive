@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.12.0",
+  "version": "1.12.1",
   "patches": [
     {
       "name": "Aapam Extended Settings",
@@ -20,6 +20,13 @@
           "targets": [
             {
               "version": "26.11.23.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": null
+            },
+            {
+              "version": "26.12.07.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 21,
@@ -591,6 +598,13 @@
               "isExperimental": false,
               "minSdk": 21,
               "description": null
+            },
+            {
+              "version": "26.12.07.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": null
             }
           ]
         }
@@ -743,6 +757,13 @@
           "targets": [
             {
               "version": "26.11.23.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": null
+            },
+            {
+              "version": "26.12.07.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 21,
@@ -903,6 +924,13 @@
               "isExperimental": false,
               "minSdk": 21,
               "description": null
+            },
+            {
+              "version": "26.12.07.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": null
             }
           ]
         }
@@ -971,6 +999,13 @@
               "isExperimental": false,
               "minSdk": 21,
               "description": null
+            },
+            {
+              "version": "26.12.07.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": null
             }
           ]
         }
@@ -1035,6 +1070,13 @@
           "targets": [
             {
               "version": "26.11.23.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": null
+            },
+            {
+              "version": "26.12.07.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 21,

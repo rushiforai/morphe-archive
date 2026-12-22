@@ -849,6 +849,9 @@ internal fun ClassDef.userNameIdentity(): Method? = methods.singleOrNull { metho
 }
 
 internal fun BytecodePatchContext.hookLocalProfileAppearance() {
+    // shortcut: 48.3.2 rewrote both nickname binds (new flow and registers), so the local badge and
+    // nickname stay TikTok's own there; port the sites below to that build to turn it on.
+    if (packageMetadata.versionName == "48.3.2") return
     on4813 = packageMetadata.versionName == "48.1.3"
     val legacyOwner = classDefBy(LEGACY_NICKNAME_OWNER)
     val nicknameOwner = classDefBy(NICKNAME_OWNER)

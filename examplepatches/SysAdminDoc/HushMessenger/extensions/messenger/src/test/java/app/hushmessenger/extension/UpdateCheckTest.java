@@ -106,6 +106,34 @@ public class UpdateCheckTest {
         assertNotNull(root.findViewWithTag("update_release"));
     }
 
+    @Test public void cancelUpdateCheckHandlesDetachedReleaseButtonAndOverflowBackoff() throws Exception {
+        reply = json(200, release("v99.0.0", RELEASE_PAGE));
+        View root = openWithCheckOn();
+        awaitStatus(root);
+        android.widget.Button releaseButton = root.findViewWithTag("update_release");
+        assertNotNull(releaseButton);
+        ((android.view.ViewGroup) releaseButton.getParent()).removeView(releaseButton);
+        // Must disconnect active in-flight connection off the UI thread and swallow RuntimeException safely.
+        UpdateCheck checker = org.robolectric.util.ReflectionHelpers.getField(lastOpened, "updates");
+        java.util.concurrent.CountDownLatch disconnected = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicReference<Thread> disconnectThread = new java.util.concurrent.atomic.AtomicReference<>();
+        java.net.HttpURLConnection inFlight = new java.net.HttpURLConnection(new java.net.URL("https://example.com")) {
+            @Override public void disconnect() {
+                disconnectThread.set(Thread.currentThread());
+                disconnected.countDown();
+                throw new IllegalStateException("already closed");
+            }
+            @Override public boolean usingProxy() { return false; }
+            @Override public void connect() {}
+        };
+        org.robolectric.util.ReflectionHelpers.setField(checker, "updateConnection", inFlight);
+        checker.cancelUpdateCheck();
+        assertTrue("in-flight connection must be disconnected", disconnected.await(5, java.util.concurrent.TimeUnit.SECONDS));
+        assertNotSame("disconnect() must not run on the main thread", android.os.Looper.getMainLooper().getThread(), disconnectThread.get());
+        // ReleaseCheck.retryAt must not overflow when clock is near Long.MAX_VALUE.
+        assertEquals(Long.MAX_VALUE, ReleaseCheck.retryAt(inFlight, Long.MAX_VALUE - 1000L, 6));
+    }
+
     @Test public void theReleaseButtonIsTheFilledOne() throws Exception {
         reply = json(200, release("v99.0.0", RELEASE_PAGE));
         View root = openWithCheckOn();

@@ -21,6 +21,7 @@ import app.morphe.patches.tumblr.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.tumblr.misc.extension.freeLocalsAt
 import app.morphe.patches.tumblr.misc.extension.patchLog
 import app.morphe.util.ControlFlow
+import app.morphe.util.straight
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -142,8 +143,7 @@ internal fun BytecodePatchContext.resolveTrailSite(patch: String): TrailSite {
     val flow = ControlFlow.of(method)
     requireShape(
         patch,
-        flow.instructions.indices.filter { at in flow.normal[it] || at in flow.exceptional[it] } == listOf(at - 1) &&
-            at !in flow.exceptional[at - 1],
+        flow.straight(at),
         "Tumblr's code can jump straight to the reblog trail entry's read of its cut",
     )
     requireShape(patch, self < 16, "the reblog trail entry's constructor keeps itself in v$self, past v15")

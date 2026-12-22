@@ -1,3 +1,9 @@
+## [1.8.0](https://github.com/abdulrahhmann/morphe-frosted-glass/compare/v1.7.0...v1.8.0) (2026-12-21)
+
+### ✨ New Features
+
+* complete iOS squircle geometry and physical Schlick Fresnel optics in LiquidGlassShader ([c60d223](https://github.com/abdulrahhmann/morphe-frosted-glass/commit/c60d223205cba4fac7bfae0d6f16d0f550224d94))
+
 ## [1.7.0](https://github.com/abdulrahhmann/morphe-frosted-glass/compare/v1.6.0...v1.7.0) (2026-12-18)
 
 ### ✨ New Features

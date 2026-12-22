@@ -42,6 +42,10 @@ test ! -e "$root/migrate/test-signing.p12"
 "${JAVA_HOME:+$JAVA_HOME/bin/}java" -cp "$(just _bcprov)" scripts/dev/tests/LegacyTestKeystore.java \
     "$fresh" "$legacy" "$test_key_password" "$test_key_alias"
 sha256sum "$legacy" > "$root/legacy.sha256"
+imported=$(bash scripts/dev/test-keystore.sh "$root/import" "$root/migrate")
+test ! -e "$root/migrate/test-signing.p12"
+test_keytool -exportcert -keystore "$imported" "${pkcs12[@]}" > "$root/imported.der"
+cmp "$root/original.der" "$root/imported.der"
 race "$root/migrate"
 migrated=$root/migrate/test-signing.p12
 sha256sum "$migrated" > "$root/migrated.sha256"
@@ -50,6 +54,12 @@ test "$(JAVA_HOME="$root/no-jdk" bash scripts/dev/test-keystore.sh "$root/migrat
 sha256sum -c "$root/legacy.sha256" "$root/migrated.sha256"
 test_keytool -exportcert -keystore "$migrated" "${pkcs12[@]}" > "$root/migrated.der"
 cmp "$root/original.der" "$root/migrated.der"
+
+# Reuse the checkout key in durable storage, including when a new checkout has no tmp/ directory.
+persistent=$(bash scripts/dev/test-keystore.sh "$root/signing" "$root/migrate")
+cmp "$persistent" "$migrated"
+test "$(bash scripts/dev/test-keystore.sh "$root/signing" "$root/new-checkout")" = "$persistent"
+cmp "$persistent" "$migrated"
 
 digest=$(sha256sum "$root/original.der")
 digest=${digest%% *}
@@ -76,6 +86,8 @@ unzip -p "$platform" AndroidManifest.xml > "$root/AndroidManifest.xml"
 verify_test_signer "$fresh" "$apksigner" "$root/signed.apk"
 reject verify_test_signer "$fresh" "$apksigner" "$root/unsigned.apk"
 other=$(bash scripts/dev/test-keystore.sh "$root/other")
+reject bash scripts/dev/test-keystore.sh "$root/signing" "$root/other"
+cmp "$persistent" "$migrated"
 reject verify_test_signer "$other" "$apksigner" "$root/signed.apk"
 cp "$legacy" "$root/other/test-signing.keystore"
 sha256sum "$other" > "$root/other.sha256"

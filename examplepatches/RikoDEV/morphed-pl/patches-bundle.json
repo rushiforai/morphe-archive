@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T11:22:17",
-  "description": "## [1.9.0](https://github.com/RikoDEV/morphed-pl/compare/v1.8.9...v1.9.0) (2026-12-20)\n\n### ✨ New Features\n\n* add WP Poczta and Onet patches ([67ed7e9](https://github.com/RikoDEV/morphed-pl/commit/67ed7e953e4b60b7135b97933a5383fcc3eb3b90))",
-  "download_url": "https://github.com/RikoDEV/morphed-pl/releases/download/v1.9.0/patches-1.9.0.mpp",
+  "created_at": "2026-12-21T18:12:06",
+  "description": "## [1.9.1](https://github.com/RikoDEV/morphed-pl/compare/v1.9.0...v1.9.1) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* add Moja Biedronka 2.27.0 support ([08d2783](https://github.com/RikoDEV/morphed-pl/commit/08d2783f5b22ba75abf19f74011ecea8d9d2b2be))",
+  "download_url": "https://github.com/RikoDEV/morphed-pl/releases/download/v1.9.1/patches-1.9.1.mpp",
   "signature_download_url": "",
-  "version": "1.9.0"
+  "version": "1.9.1"
 }

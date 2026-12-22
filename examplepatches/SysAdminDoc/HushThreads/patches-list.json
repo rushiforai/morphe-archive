@@ -693,6 +693,41 @@
       "options": []
     },
     {
+      "name": "Hide live chats",
+      "description": "Removes Live Chats cards from your feed before Threads shows them, leaving ordinary posts untouched. Starts off. Turn it on in HushThreads settings > Feed.",
+      "category": "Feed",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "HushThreads settings"
+      ],
+      "compatiblePackages": {
+        "com.instagram.barcelona": [
+          "459.0.0.50.69"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Threads",
+          "packageName": "com.instagram.barcelona",
+          "description": null,
+          "appIconColor": 0,
+          "signatures": [
+            "5367570bad488d8da6a0fab78d9766a1a4c23c3c70fac0ad2e91c8f0bd58b432",
+            "8f38da6b4dc34b1900353bde4630043198cbe3ef7214151f86679cd000c90500"
+          ],
+          "targets": [
+            {
+              "version": "459.0.0.50.69",
+              "experimental": false,
+              "versionCodes": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide notification prompts",
       "description": "Keeps Threads from asking you to turn on notifications, in Activity and in your messages. Your notification settings don't change. Starts off. Turn it on in HushThreads settings > Appearance.",
       "category": "Interface",
@@ -1296,6 +1331,42 @@
       "use": true,
       "dependencies": [
         "BytecodePatch",
+        "HushThreads settings"
+      ],
+      "compatiblePackages": {
+        "com.instagram.barcelona": [
+          "459.0.0.50.69"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Threads",
+          "packageName": "com.instagram.barcelona",
+          "description": null,
+          "appIconColor": 0,
+          "signatures": [
+            "5367570bad488d8da6a0fab78d9766a1a4c23c3c70fac0ad2e91c8f0bd58b432",
+            "8f38da6b4dc34b1900353bde4630043198cbe3ef7214151f86679cd000c90500"
+          ],
+          "targets": [
+            {
+              "version": "459.0.0.50.69",
+              "experimental": false,
+              "versionCodes": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip analytics batch alarm",
+      "description": "Skip new analytics batch alarms while Disable analytics is on. Existing alarms may still run. This experimental patch isn't selected by default.",
+      "category": "Privacy",
+      "use": false,
+      "dependencies": [
+        "BytecodePatch",
+        "Disable analytics",
         "HushThreads settings"
       ],
       "compatiblePackages": {

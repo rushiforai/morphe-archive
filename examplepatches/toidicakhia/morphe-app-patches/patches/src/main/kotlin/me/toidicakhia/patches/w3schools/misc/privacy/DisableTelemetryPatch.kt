@@ -1,10 +1,9 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/privacy/DisableTelemetryPatch.kt
 package me.toidicakhia.patches.w3schools.misc.privacy
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.util.addMetaData
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
@@ -57,7 +56,7 @@ internal fun applyAdServicesOptOut(doc: Document) {
     }
 }
 
-private val disableTelemetryResourcePatch = resourcePatch {
+private val disableTelemetryResourcePatch = patch {
     execute {
         DisableTelemetryResourceSession.reset()
     }
@@ -78,7 +77,7 @@ private val disableTelemetryResourcePatch = resourcePatch {
 }
 
 @Suppress("unused")
-val disableTelemetryPatch = bytecodePatch(
+val disableTelemetryPatch = patch(
     name = "Disable tracking and analytics",
     description = "Disables Meta AppEvents, AdServices attribution, AAID/InstallReferrer harvesting, RevenueCat diagnostic telemetry, and WebView Google Tag Manager while preserving login and billing. Applied at APK build time (not runtime-toggleable).",
     default = true,

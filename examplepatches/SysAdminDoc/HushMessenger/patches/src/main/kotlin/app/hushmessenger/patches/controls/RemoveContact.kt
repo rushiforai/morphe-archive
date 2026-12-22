@@ -220,7 +220,7 @@ private fun Method.deletesContactIn(case: Int): Boolean {
  * delete finishes. Every class and member the stub names must be public, since it reaches them from the extension.
  */
 internal fun resolveRemoveContact(classes: Iterable<ClassDef>): RemoveContactRecipe? {
-    val byType = classes.associateBy { it.type }
+    val byType = classes.classesByType()
     fun isPublic(flags: Int) = AccessFlags.PUBLIC.isSet(flags)
     fun openClass(type: String) = byType[type]?.let { isPublic(it.accessFlags) } == true
     fun openField(field: FieldReference, static: Boolean) = byType[field.definingClass]?.takeIf { isPublic(it.accessFlags) }?.fields

@@ -34,7 +34,8 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                 || SettingsStatus.fullScreenHoldEnabled || SettingsStatus.stopVideoLoopingEnabled
                 || SettingsStatus.keepPulledSoundsEnabled || SettingsStatus.cleanFullScreenEnabled
                 || SettingsStatus.landscapeEpisodesEnabled || SettingsStatus.subtitleDubPreferenceEnabled
-                || SettingsStatus.backgroundPlayEnabled
+                || SettingsStatus.backgroundPlayEnabled || SettingsStatus.feedMuteEnabled
+                || SettingsStatus.pictureInPictureEnabled
                 || SettingsStatus.showSeekbarEnabled || SettingsStatus.seekbarThumbnailEnabled || SettingsStatus.resumeVideoAfterScrollEnabled;
     }
 
@@ -56,9 +57,10 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                             + "is rebuilt or you change this number.",
                     Settings.AUTO_ADVANCE_LIMIT, "%1$s video", "%1$s videos").zeroMeansOff());
             addPreference(new TogglePreference(context, "Hide PineDrama's Auto scroll button",
-                    "Takes PineDrama's own Auto scroll action out of the video panel and the Auto "
-                            + "scroll switch beside videos on tablets and unfolded foldables. "
-                            + "Works with Auto-advance off too.",
+                    "Takes PineDrama's own Auto scroll action out of the video panel, the round "
+                            + "Auto scroll button over videos, and the Auto scroll switch beside "
+                            + "videos on tablets and unfolded foldables. Works with Auto-advance "
+                            + "off too.",
                     Settings.AUTO_ADVANCE_HIDE_PANEL_ACTION));
             addPreference(new TogglePreference(context, "Auto-advance in search results",
                     "Also turns on PineDrama's own Auto scroll for videos opened from search. "
@@ -145,7 +147,9 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
         // leave. The bar rows were on App and the frame rows under Quality, which they aren't.
         if (SettingsStatus.showSeekbarEnabled || SettingsStatus.seekbarThumbnailEnabled
                 || SettingsStatus.videoFitEnabled || SettingsStatus.cleanFullScreenEnabled
-                || SettingsStatus.keepPulledSoundsEnabled || SettingsStatus.backgroundPlayEnabled) {
+                || SettingsStatus.feedMuteEnabled
+                || SettingsStatus.keepPulledSoundsEnabled || SettingsStatus.backgroundPlayEnabled
+                || SettingsStatus.pictureInPictureEnabled) {
             addPreference(new SectionHeadingPreference(context, "Player"));
         }
         if (SettingsStatus.showSeekbarEnabled) {
@@ -247,9 +251,16 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
         if (SettingsStatus.cleanFullScreenEnabled) {
             addPreference(new TogglePreference(context, "Clean full screen",
                     "In full screen, hides the countdown to the next video and the title over "
-                            + "each new episode. In clear display, the bottom bar shows only after "
-                            + "a tap on the video, and Android's status and navigation bars hide.",
+                            + "each new episode. In clear display, the bottom bar and the progress "
+                            + "bar show only after a tap on the video, Android's status and "
+                            + "navigation bars hide, and the whole video fits the screen.",
                     Settings.CLEAN_FULL_SCREEN));
+        }
+        if (SettingsStatus.feedMuteEnabled) {
+            addPreference(new TogglePreference(context, "Mute feed videos",
+                    "Play feed videos without sound and leave the phone's volume alone. Music "
+                            + "from another app keeps playing while it's on.",
+                    Settings.FEED_MUTED));
         }
         if (SettingsStatus.keepPulledSoundsEnabled) {
             addPreference(new TogglePreference(context, "Play sounds PineDrama pulled",
@@ -270,6 +281,14 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                             + "instead of waiting for you to press Play in the notification. A "
                             + "call or another app's sound still pauses it.",
                     Settings.BACKGROUND_REPLAY));
+        }
+        if (SettingsStatus.pictureInPictureEnabled) {
+            addPreference(new TogglePreference(context, "Keep watching in a small window",
+                    "When you leave PineDrama while a video plays, it keeps playing in a small "
+                            + "window over your other apps, with a button to pause it. Works in the "
+                            + "feed and on videos you open from a profile or search. Needs Android 8 "
+                            + "or later.",
+                    Settings.PICTURE_IN_PICTURE));
         }
 
         if (SettingsStatus.playbackSpeedEnabled) {

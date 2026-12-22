@@ -7,13 +7,19 @@ package app.hushtumblr.extension.tumblr.rootmute;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.ContextWrapper;
+import android.graphics.Paint;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.InputType;
+import android.text.TextPaint;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,16 +27,20 @@ import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.BaseAdapter;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import org.json.JSONException;
+
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -164,8 +174,10 @@ final class RootPostMuteUi {
         final BaseAdapter rows;
         final TextView help, limits, empty;
         final UndoPanel feedback;
-        final Button retry;
+        final Button retry, exportButton, importButton;
+        final LinearLayout backupActions;
         final Runnable accountChanged;
+        AlertDialog childDialog;
         boolean alive = true, busy;
 
         Manager(Context context, Activity owner, RootPostMutes.Session account) {
@@ -215,6 +227,31 @@ final class RootPostMuteUi {
             empty = paragraph(context, L10n.t("No muted posts or blog rules. Use a post's menu to add one on this device."));
             header.addView(empty);
             list.addHeaderView(header, null, false);
+            backupActions = new LinearLayout(context);
+            backupActions.setOrientation(LinearLayout.HORIZONTAL);
+            backupActions.setTag("root_mute_backup_actions");
+            backupActions.setPaddingRelative(0, dp(context, 2), 0, dp(context, 4));
+            exportButton = new Button(context);
+            exportButton.setTag("root_mute_export");
+            exportButton.setText(L10n.t("Export JSON"));
+            exportButton.setSingleLine(false);
+            ScreenColors.DEFAULT.secondaryAction(exportButton);
+            exportButton.setMinimumHeight(dp(context, 40));
+            exportButton.setPaddingRelative(dp(context, 10), dp(context, 6), dp(context, 10), dp(context, 6));
+            exportButton.setOnClickListener(ignored -> exportList());
+            LinearLayout.LayoutParams exportParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            exportParams.setMarginEnd(dp(context, 8));
+            backupActions.addView(exportButton, exportParams);
+            importButton = new Button(context);
+            importButton.setTag("root_mute_import");
+            importButton.setText(L10n.t("Import JSON"));
+            importButton.setSingleLine(false);
+            ScreenColors.DEFAULT.secondaryAction(importButton);
+            importButton.setMinimumHeight(dp(context, 40));
+            importButton.setPaddingRelative(dp(context, 10), dp(context, 6), dp(context, 10), dp(context, 6));
+            importButton.setOnClickListener(ignored -> openImportDialog(context));
+            backupActions.addView(importButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            status.addView(backupActions);
             // The adapter never calls a row off, even during a save. A list moves its key selection
             // off a row that's off, so after a failed unmute a keyboard's next press only found the
             // row again. Clicks check `busy`, and a screen reader hears the row is off from its info.
@@ -258,11 +295,25 @@ final class RootPostMuteUi {
             };
             list.setAdapter(rows);
             // On a short screen the notice takes at most half the room and scrolls past it, and the
-            // list gives up the rest, so neither shuts the other out.
+            // list gives up the rest, so neither shuts the other out. When only the backup actions
+            // show, keep at least one full list row reachable even on a short screen at 2x text.
             ScrollView statusArea = new ScrollView(context) {
                 @Override protected void onMeasure(int width, int height) {
                     if (MeasureSpec.getMode(height) != MeasureSpec.UNSPECIFIED) {
-                        height = MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(height) / 2, MeasureSpec.AT_MOST);
+                        int room = MeasureSpec.getSize(height);
+                        boolean hasNotice = feedback.getVisibility() == View.VISIBLE || retry.getVisibility() == View.VISIBLE;
+                        int cap;
+                        if (hasNotice) {
+                            cap = room / 2;
+                        } else {
+                            TextPaint paint = new TextPaint();
+                            paint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 16, getResources().getDisplayMetrics()));
+                            Paint.FontMetricsInt fm = paint.getFontMetricsInt();
+                            int oneRow = Math.max(dp(getContext(), 56), (fm.bottom - fm.top) + dp(getContext(), 28))
+                                    + list.getPaddingBottom() + list.getDividerHeight();
+                            cap = Math.max(0, Math.min(room / 3, room - oneRow));
+                        }
+                        height = MeasureSpec.makeMeasureSpec(cap, MeasureSpec.AT_MOST);
                     }
                     super.onMeasure(width, height);
                 }
@@ -278,7 +329,7 @@ final class RootPostMuteUi {
             dialog = new AlertDialog.Builder(context).setTitle(L10n.t("Manage muted posts"))
                     .setView(content).setNegativeButton(L10n.t("Done"), null)
                     .setNeutralButton(L10n.t("Clear muted posts"), null).create();
-            dialog.setOnDismissListener(ignored -> { alive = false; feedback.close(); });
+            dialog.setOnDismissListener(ignored -> { alive = false; closeChildDialog(); feedback.close(); });
             list.setOnItemClickListener((parent, view, position, id) -> {
                 if (view != null && view.getTag() instanceof String) unmute((String) view.getTag());
             });
@@ -292,6 +343,7 @@ final class RootPostMuteUi {
             });
             accountChanged = () -> Utils.runOnMainThreadNowOrLater(() -> {
                 if (alive && !RootPostMutes.current(account)) {
+                    closeChildDialog();
                     dialog.dismiss();
                     if (!owner.isFinishing() && !owner.isDestroyed()) Utils.showToastLong(L10n.t("The active account changed. Reopen Manage muted posts to see its list."));
                 }
@@ -334,6 +386,107 @@ final class RootPostMuteUi {
             });
         }
 
+        void closeChildDialog() {
+            if (childDialog != null) {
+                if (childDialog.isShowing()) childDialog.dismiss();
+                childDialog = null;
+            }
+        }
+
+        void exportList() {
+            if (!ready() || busy || roots.isEmpty()) return;
+            RootPostMutes.Session current = RootPostMutes.capture();
+            if (current == null || !RootPostMutes.current(account) || current.roots.isEmpty()) return;
+            try {
+                String json = RootPostMuteStore.encodeAccountBackup(current.roots);
+                ClipboardManager clipboard = (ClipboardManager) owner.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (clipboard == null) {
+                    feedback.clearUndo();
+                    feedback.message(L10n.t("Couldn't copy muted posts. Try again."));
+                    return;
+                }
+                clipboard.setPrimaryClip(ClipData.newPlainText(L10n.t("Manage muted posts"), json));
+                feedback.clearUndo();
+                feedback.message(L10n.f("Copied %1$d muted entries as JSON for this account.", current.roots.size()));
+            } catch (JSONException | RuntimeException failed) {
+                feedback.clearUndo();
+                feedback.message(L10n.t("Couldn't copy muted posts. Try again."));
+            }
+        }
+
+        void openImportDialog(Context context) {
+            if (!ready() || busy) return;
+            closeChildDialog();
+            LinearLayout body = new LinearLayout(context);
+            body.setOrientation(LinearLayout.VERTICAL);
+            int pad = dp(context, 16);
+            body.setPaddingRelative(pad, dp(context, 8), pad, 0);
+            body.addView(paragraph(context, L10n.t("Paste JSON exported from Manage muted posts. Entries merge into this account's list.")));
+            EditText input = new EditText(context);
+            input.setTag("root_mute_import_input");
+            input.setHint(L10n.t("Paste exported JSON"));
+            input.setTextColor(ScreenColors.DEFAULT.title);
+            input.setHintTextColor(ScreenColors.DEFAULT.summary);
+            input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            input.setSingleLine(false);
+            input.setMinLines(3);
+            input.setMaxLines(6);
+            input.setGravity(Gravity.TOP | Gravity.START);
+            ScreenColors.startSide(input);
+            body.addView(input, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            TextView error = paragraph(context, "");
+            error.setTag("root_mute_import_error");
+            error.setTextColor(ScreenColors.DEFAULT.accent);
+            error.setVisibility(View.GONE);
+            body.addView(error);
+            ScrollView scroll = new ScrollView(context);
+            scroll.addView(body);
+            AlertDialog importDialog = new AlertDialog.Builder(context)
+                    .setTitle(L10n.t("Import muted posts"))
+                    .setView(scroll)
+                    .setNegativeButton(L10n.t("Cancel"), null)
+                    .setPositiveButton(L10n.t("Import"), null)
+                    .create();
+            importDialog.setOnDismissListener(ignored -> { if (childDialog == importDialog) childDialog = null; });
+            childDialog = importDialog;
+            importDialog.show();
+            ScreenColors.dialog(importDialog);
+            importDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(ignored -> {
+                if (!ready() || busy) { closeChildDialog(); return; }
+                Set<String> decoded;
+                try {
+                    decoded = RootPostMuteStore.decodeAccountBackup(input.getText() == null ? "" : input.getText().toString());
+                } catch (JSONException invalid) {
+                    error.setText(L10n.t("That doesn't look like a valid muted posts backup."));
+                    error.setVisibility(View.VISIBLE);
+                    return;
+                }
+                closeChildDialog();
+                setBusy(true);
+                feedback.busyMessage(L10n.t("Updating muted posts"));
+                RootPostMutes.mergeImport(account, decoded, result -> {
+                    if (!ready()) return;
+                    setBusy(false);
+                    refreshRows();
+                    if (result.limitExceeded) {
+                        feedback.clearUndo();
+                        feedback.message(L10n.t("Import would exceed the 500-entry limit for this account. Nothing was changed."));
+                    } else if (result.failed) {
+                        if (result.undo != null) feedback.offer(L10n.t("Couldn't update muted posts. Try again."), result.undo);
+                        else {
+                            feedback.clearUndo();
+                            feedback.message(L10n.t("Couldn't update muted posts. Try again."));
+                        }
+                    } else if (result.added == 0) {
+                        feedback.clearUndo();
+                        feedback.message(L10n.t("All entries in that backup are already on this account's list."));
+                    } else {
+                        feedback.offer(L10n.f("Imported %1$d muted entries for this account.", result.added), result.undo);
+                    }
+                });
+            });
+        }
+
         void refreshRows() {
             if (!ready()) return;
             RootPostMutes.Session current = RootPostMutes.capture();
@@ -346,6 +499,7 @@ final class RootPostMuteUi {
             retry.setVisibility(unread ? View.VISIBLE : View.GONE);
             help.setVisibility(unread ? View.GONE : View.VISIBLE);
             limits.setVisibility(unread ? View.GONE : View.VISIBLE);
+            backupActions.setVisibility(unread ? View.GONE : View.VISIBLE);
             roots.clear();
             if (!unread) roots.addAll(current.roots);
             Collections.reverse(roots);
@@ -363,7 +517,9 @@ final class RootPostMuteUi {
         }
 
         void controls() {
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(!roots.isEmpty());
+            boolean hasRows = !roots.isEmpty();
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(hasRows);
+            exportButton.setEnabled(hasRows);
         }
     }
 

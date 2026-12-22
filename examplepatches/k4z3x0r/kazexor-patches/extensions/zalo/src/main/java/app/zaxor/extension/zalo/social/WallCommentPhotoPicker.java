@@ -331,7 +331,7 @@ public final class WallCommentPhotoPicker {
     /** Checks whether Wall / Profile / Post Google Photos Picker is enabled in Zaxor Settings. */
     public static boolean isEnabled(Context context) {
         if (context == null) return false;
-        return ZaxorPrefs.bool(context, ZaxorPrefs.WALL_COMMENT_GOOGLE_PHOTOS, true);
+        return ZaxorPrefs.bool(context, ZaxorPrefs.WALL_COMMENT_GOOGLE_PHOTOS, false);
     }
 
     // -------------------------------------------------------------------------

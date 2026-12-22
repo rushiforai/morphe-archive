@@ -6,9 +6,10 @@
  */
 package app.morphe.patches.pinterest.actions
 
+import app.morphe.PatchContexts
+import app.morphe.execute
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatchContext
 import com.reandroid.apk.ApkModule
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock
 import org.junit.Assert.assertEquals
@@ -61,7 +62,7 @@ class SharePreviewManifestTest {
             module.writeApk(apk)
         }
         val config = PatcherConfig(apkFile = apk, temporaryFilesPath = File(work, "patcher"))
-        ResourcePatchContext::class.java.getConstructor(PatcherConfig::class.java).newInstance(config).use { context ->
+        PatchContexts.resources(config).use { context ->
             val manifest = context["AndroidManifest.xml"]
             manifest.parentFile.mkdirs()
             manifest.writeText("""

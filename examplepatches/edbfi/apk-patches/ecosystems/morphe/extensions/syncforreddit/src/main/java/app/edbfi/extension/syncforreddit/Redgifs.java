@@ -6,6 +6,8 @@ import android.util.Log;
 import app.edbfi.behaviour.redgifs.api.RedgifsApi;
 import app.edbfi.behaviour.redgifs.api.RedgifsAutoplay;
 import app.edbfi.behaviour.redgifs.api.RedgifsRequests;
+import app.edbfi.runtime.net.http.Http;
+import app.edbfi.runtime.redgifs.api.RedgifsClient;
 import com.android.volley.NetworkResponse;
 import com.google.android.exoplayer2.upstream.DataSource;
 import com.google.android.exoplayer2.upstream.DataSpec;
@@ -17,11 +19,7 @@ import java.io.IOException;
  * Enhanced autoplay's Redgifs videos ({@link RedgifsAutoplay}).
  */
 public final class Redgifs {
-    private static final RedgifsApi API = new RedgifsApi(
-            (url, headers, followRedirects) -> {
-                Http.Reply reply = Http.send("GET", url, headers, null, followRedirects);
-                return new RedgifsApi.Reply(reply.status, reply.body, reply.headers);
-            });
+    private static final RedgifsApi API = new RedgifsApi(new RedgifsClient(VolleyHook.TIMEOUT_MS));
     private static final RedgifsAutoplay AUTOPLAY = new RedgifsAutoplay(API::gif);
 
     private Redgifs() {}

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.15.9** (`main`) · **236 patches** across **19 apps** · back to [README](../README.md)
+> Generated from `patches-list.json` — **v1.16.1** (`main`) · **287 patches** across **20 apps** · back to [README](../README.md)
 
 ---
 
@@ -12,10 +12,22 @@
 
 | Patch | Details |
 |---|---|
-| **Bypass SNI censorship** | Rewrites the MASQUE TLS SNI hostnames in libwarp_mobile.so to a frontable Cloudflare hostname so WARP can pass SNI filtering. Pinned gateway certificate checks stay intact.<br><sub>Options: MASQUE SNI hostname</sub> |
+| **Bypass manage-devices gate** | Forces all RolePermissions flags true so parent-device management actions stay enabled. |
+| **Bypass SNI censorship** | Rewrites the MASQUE TLS SNI hostnames in libwarp_mobile.so to a frontable Cloudflare hostname so WARP can pass SNI filtering, and adds a Custom SNI row in WARP Settings > Advanced to override the hostname at runtime. Pinned gateway certificate checks stay intact.<br><sub>Options: MASQUE SNI hostname</sub> |
+| **Custom DNS resolver host** | Routes DoH and DoT queries to custom resolver hostnames instead of the Cloudflare resolver address provider.<br><sub>Options: DoH resolver hostname, DoT resolver hostname</sub> |
 | **Disable analytics / telemetry** | Disables Cloudflare analytics and Firebase event logging. |
+| **Disable crash reporting** | Skips the Crashlytics block in the uncaught exception wrapper and no-ops the Zendesk support entry points. |
 | **Disable SSL pinning** | Bypasses OkHttp certificate pinning for TLS inspection. |
+| **Disable update nag** | Neutralizes AppUpdateManager entry points that register Play update listeners and show update prompts. |
+| **Endpoint overrides** | Overrides the WARP, DoH and API endpoints via AppConfiguration and rewrites the hardcoded API base URLs.<br><sub>Options: WARP endpoint override, DoH endpoint override, API base URL</sub> |
+| **Force Families block type** | Forces the 1.1.1.1 Families block type (none/malware/malware+adult) across resolver routing and the stored preference.<br><sub>Options: Families block type</sub> |
+| **Hide upsell and referral UI** | Hides WARP+ subscribe, invite and refer-friend buttons in the WARP drawer fragments while keeping the DNS mode switch intact. |
+| **Managed device posture bypass** | Bypasses the terms/managed-device tunnel enable policy gate and reports always_on/switch_locked false for device state requests. |
+| **Post-quantum toggle** | Forces the AppConfiguration postQuantum field to the selected PostQuantumSupport value.<br><sub>Options: Post-quantum support</sub> |
+| **Quiet VPN notification** | Lowers the VpnService notification channel importance from high (2) to low (1) so the persistent notification stays quiet. |
 | **Spoof WARP+ unlimited UI** | Shows every account as WARP+ unlimited. |
+| **Tunnel protocol picker** | Exposes the tunnel protocol picker to every account and forces the selected protocol (WireGuard/MASQUE) in AppConfiguration.<br><sub>Options: Tunnel protocol</sub> |
+| **Unlock managed connection modes** | Clears the managed/administrator lock fields on AppConfiguration so modes and settings stay editable. |
 
 ---
 
@@ -23,7 +35,7 @@
 
 ## <img src="../.github/assets/apps/azt.azt.png" alt="" width="24" height="24"> Azota Student (azt.azt)
 
-**Supported versions:** `9.7.2` (Requires Android 8.1+.)
+**Supported versions:** `9.7.3` (Requires Android 8.1+.), `9.7.2` (Requires Android 8.1+.)
 
 | Patch | Details |
 |---|---|
@@ -66,9 +78,17 @@
 
 | Patch | Details |
 |---|---|
+| **Block firmware upgrade prompts** | Blocks device firmware upgrade dialogs and the automatic firmware download service. |
 | **Bypass signature check** | Skips the signature check that closes the repacked app on startup. |
 | **Bypass SSL pinning** | Bypasses certificate pinning and trusts user-installed certificates for TLS inspection. |
-| **Remove ads** | Removes banner, splash and app-open ads. |
+| **Disable app update prompt** | Disables in-app update checks, upgrade tips and the update dialog. |
+| **Disable telemetry & analytics** | Disables EZVIZ DCLOG, SensorsData analytics and mobile stat uploads. |
+| **Hide Mall tab** | Hides the Mall tab from the bottom navigation bar. |
+| **Hide promos & upsells** | Blocks value-add popups, cloud trial prompts and the app rating dialog. |
+| **Hide ShortPlay tab** | Hides the ShortPlay tab from the bottom navigation bar. |
+| **Remove ads** | Removes banner, splash, app-open, reward video ads and the offer wall. |
+| **Remove video watermark (experimental)** | No-ops the player watermark setters and reports the watermark flag as off. Native-rendered watermarks may remain. |
+| **Suppress battery optimization prompt** | Reports battery optimization as already disabled and skips the system exemption prompt. |
 
 ---
 
@@ -76,10 +96,11 @@
 
 ## <img src="../.github/assets/apps/com.gnavigation.mobile.png" alt="" width="24" height="24"> G Navigation (com.gnavigation.mobile)
 
-**Supported versions:** `2.9`, `2.8`, `2.7`
+**Supported versions:** `3.0`, `2.9`, `2.8`, `2.7`
 
 | Patch | Details |
 |---|---|
+| **De-Googled Maps support** | Points G Navigation at the de-Googled Google Maps clone instead of stock Google Maps: install detection, the navigation deep link and launch intent, notification reading and Maps icon lookups all target the selected clone package, and the clone is added to the manifest queries so package visibility checks can see it. Requires that clone to be installed (stock Google Maps may be disabled or absent). Leave off to keep using stock Google Maps.<br><sub>Options: Maps package</sub> |
 | **Disable app & watch update prompts** | Suppresses in-app update dialogs, outdated watch update popups, and automatic background watch update checks while keeping manual watch update checks working. |
 | **Disable signature & license verification** | Disables APK signing certificate verification, invalid-install redirect checks, and PairIP license verification, spoofs the release certificate for Xiaomi watch RPK/BLE and Huawei Wear Engine checks, and routes Xiaomi watch communication via Direct BLE/SPP when a direct pairing profile exists.<br><sub>Options: Use Direct BLE/SPP for Xiaomi transport</sub> |
 | **Disable telemetry & traffic traces** | Disables passive traffic sample collection and trace uploads without affecting Firebase Messaging or local crash logs. |
@@ -101,6 +122,11 @@
 | Patch | Details |
 |---|---|
 | **Bypass PairIP** | Bypasses the PairIP license check and security-check dialog so the repacked app starts without its signature and installer checks. |
+| **Disable ads** | Blocks banner, interstitial and rewarded ads and stops ad requests. |
+| **Extra panel** | Adds an HTTP Sniffer Extra panel (More-page row and httpsniffer://extra/open deep link) with runtime switches for ads, pro features, AI Professional and themes. |
+| **Remove feature restrictions** | Unlocks pro-only features such as request forwarding, cURL copy, bulk domain rules and decrypt tools. |
+| **Unlock AI Professional** | Grants the AI assistant the Professional tier entitlement. |
+| **Unlock themes** | Unlocks all theme colors and removes theme purchase prompts. |
 | **Unlock VIP** | Unlocks permanent VIP, removes ads and upgrade prompts. |
 
 ---
@@ -179,12 +205,12 @@
 | **High-quality JPEG thumbnails** | Uploads 1440px JPEG thumbnails at 92% quality instead of WebP. Applies after restart. |
 | **History search, filters & bookmarks** | Adds live History & Grid search/filters (caption, overlay, friend, media type, date range), an offline Bookmarks Vault, and floating Viewfinder & History quick-action pills. |
 | **Keep deleted Lockets** | Keeps Moments that are already cached in History after they are deleted. Deleted media that was not cached may not load. |
-| **Keep Gold badge toggle state local** | Stores the Gold badge toggle locally so it works without a subscription. |
 | **Keep holiday captions** | Keeps holiday and other dated Remote Config captions available outside their date window. Applies after restart. |
 | **Keep screen awake** | Keeps the screen on while Locket is open. A Locket Extra switch can turn it off. |
 | **Keep unsent messages** | Keeps the cached text of a chat message after the sender unsends it. The sender still sees the message removed. |
 | **Larger History cache & pages** | Fetches 48 moments per History page, caches 12 months of journal and batches friend lookups. Applies after restart. |
 | **Longer video recording** | Allows the configured video lengths (30 seconds standard, 60 seconds with Gold) on Locket 2.6.2 instead of capping recordings at 10 seconds. |
+| **Microphone toggle** | Adds a microphone mute toggle inside the viewfinder drawer to record the next video with or without sound. |
 | **Mirror front camera** | Mirrors the front camera preview and photo. Turn off to keep the unmirrored camera. Applies after restart. |
 | **Moment drafts** | Saves captured photo and video moments locally so you can reload them into the post-capture composer later. Manage saved drafts in Locket Extra. |
 | **Monthly Rewind 24/7** | Keeps the Monthly Rewind recap window available throughout the month. Server availability still applies. Applies after restart. |
@@ -196,16 +222,17 @@
 | **Quick Settings tile** | Registers a Quick Settings 'Locket Snap' tile that opens the camera. |
 | **Quick snap** | Instagram-style instant capture: pressing the shutter immediately sends the Locket without stopping on the review screen. Toggleable in Locket Extra. |
 | **Raise friend limit** | Raises the client-side friend cap from 20 to 1000. The server limit may still apply. Applies after restart. |
-| **Record video** | Shows Locket's video camera mode and records clips without Locket Gold, up to the maximum recording time chosen in Locket Extra (1-60 seconds, default 60). A Locket Extra switch can turn it off and a slider sets the video bitrate. |
+| **Record video** | Shows Locket's video camera mode and records clips with audio without Locket Gold, up to the maximum recording time chosen in Locket Extra (1-60 seconds, default 60). A Locket Extra switch can turn it off and a slider sets the video bitrate. |
 | **Remote Config explorer** | Shows the captured native feature-configuration (Remote Config) snapshot inside Locket Extra, including Extra overrides. |
 | **Remove share watermarks** | Strips Locket overlays when sharing images. A Locket Extra switch can turn it off. |
 | **Screenshot privacy** | Lets you screenshot and screen-record Locket. Clears FLAG_SECURE and disables Sentry screenshot capture. Live switch. |
 | **Show email login** | Keeps the email sign-in and sign-up options visible even when Locket's Remote Config selects a phone-only login screen. Applies after restart. |
+| **Show Locket Gold badge** | Shows your Gold badge in the account menu and profile on this device without a subscription. Toggle from Locket Extra or the in-app Gold badge switch. |
 | **Show usernames in friend lists** | Shows a person's username under their name in search results and friend suggestions, so the right account is easier to pick. |
 | **Skip redundant video crop** | Copies a video that already matches the crop size instead of re-encoding it, caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, and removes the video length limit when sending. Video size can be changed in Locket Extra; the maximum recording time only caps camera clips. An optional toggle fits videos uncropped inside the square instead of centre-cropping. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Spoof location (weather)** | Reports custom coordinates to the weather/location overlays, so weather and place names show for the spoofed location. Set coordinates in Locket Extra. |
-| **Spoof streak** | Shows a custom streak day count instead of the real one, wherever streaks are fetched. Set the count in Locket Extra. Display only; the server streak is unchanged. |
+| **Spoof streak** | Shows a custom streak day count instead of the real one on the widget, profile/journal and streak ring, including offline. Set the count in Locket Extra. Display only; the server streak is unchanged. |
 | **Spoof time** | Freezes the app-level clock (time overlay, weather timestamps, caches) at a custom date/time set in Locket Extra. Display/data only; the device clock and server time are unchanged. |
 | **Streak & nudge silencer** | Silences daily streak reminder nudges. Off by default in Locket Extra. |
 | **Strip upload metadata** | Adds a live switch to strip JPEG metadata and MP4/MOV GPS tags before local file uploads. |
@@ -217,13 +244,14 @@
 | **Unlock Catch Up deck** | Shows the Catch Up swipe deck for moments you missed. Applies after restart. |
 | **Unlock Groups, Rollcall & Birthday** | Enables Groups chat and creation, Rollcall and Birthday frames that are otherwise gated off. |
 | **Unlock Locket Gold** | Treats the account as a Locket Gold subscriber and removes the paywall. |
+| **Unmute video playback** | Plays Locket videos with sound instead of muting them. |
 | **Unsend any message** | Shows Undo Send for your own chat messages even after Locket's 24-hour window. This is a build-time change, so pausing Locket Extra does not restore the 24-hour limit. Experimental: the server may still refuse older messages. |
 | **Upload failure notifications** | Notifies you when a moment upload fails. Applies after restart. |
 | **Upload motion photos as videos** | Optional toggle that extracts the embedded video from a user-uploaded gallery motion (live) photo and sends it through the video pipeline instead of a still photo. Requires the gallery videos patch. Known issue: still uploads still photo on some devices/versions; conversion is being investigated. |
 | **Upload size debug** | Shows the size of the file being uploaded as a toast and in logcat. Useful for checking photo/video compression before sending. Off by default; enable it in Locket Extra. |
 | **Upload videos from camera roll** | Lets Locket's gallery button pick videos and sends them through the recorded-video crop, preview and upload pipeline. |
 | **Username suggestions** | Shows username suggestions while claiming a username. Applies after restart. |
-| **Viewfinder tool drawer** | Adds a collapsible bottom-right camera viewfinder tool drawer (Grid, Timer, Drafts) rendered natively in Jetpack Compose. |
+| **Viewfinder tool drawer** | Adds a collapsible bottom-right camera viewfinder tool drawer (Grid, Timer, Mic, Drafts) rendered natively in Jetpack Compose. |
 | **VIP auto-save** | Automatically archives incoming photos and videos from starred VIP friends into configurable custom per-person folders (e.g. Pictures/image/<FriendName>) with persistent deduplication. |
 | **Volume key zoom** | Volume up/down step through zoom stops while the camera is open. Controlled by a Locket Extra switch (off by default). |
 | **Widget refresh interval** | Changes how often the home-screen widget polls for new Lockets. Choose the interval in Locket Extra. Applies after restart. |
@@ -306,7 +334,7 @@
 
 ## <img src="../.github/assets/apps/com.shopee.vn.png" alt="" width="24" height="24"> Shopee (com.shopee.vn)
 
-**Supported versions:** `3.87.12`
+**Supported versions:** `3.88.15`
 
 | Patch | Details |
 |---|---|
@@ -322,6 +350,27 @@
 | **MicroG-RE support** | Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Remove ads** | Hides sponsored item cards and livestream ad slots in the home feed and disables the live ad refresh handler. |
 | **Shopee Farm assistant** | In-app Shopee VN Farm assistant (harvest, highest free Xu seed planting, up to three watering actions) with dashboard and floating FARM/STOP control. No Accessibility or screenshots. Based on Nity Mods (AGPL-3.0-or-later). |
+
+---
+
+<a id="tdtu-student-tdtueduvnapptdtsinhvien"></a>
+
+## 📦 TDTU Student (tdtu.edu.vn.apptdtsinhvien)
+
+**Supported versions:** `2.0.21`
+
+| Patch | Details |
+|---|---|
+| **Disable activity telemetry** | Blocks client usage telemetry uploads (ActivityLog/WriteLog) inside libapp.so. Requires a merged APK or arm64-v8a split containing libapp.so. |
+| **Disable Impeller renderer** | Forces Flutter to use the Skia rendering backend instead of Impeller Vulkan/GLES to avoid GPU glitches or jank on affected devices. |
+| **Disable in-app update prompts** | Suppresses UpgradeAlert Play Store update dialogs inside TDTU Student without spoofing the displayed app version. |
+| **Disable Play Store auto-updates** | Prevents Google Play Store from overwriting the patched TDTU Student build while preserving the real version code inside the app. |
+| **Fix notification channels** | Replaces placeholder notification channel names/descriptions, routes FCM notifications to the sanitized channel, and registers missing flutter_local_notifications receivers.<br><sub>Options: Notification channel name, Notification channel description, Register missing scheduled notification receivers</sub> |
+| **Keep screen awake** | Keeps the device screen awake while viewing TDTU Student (useful for schedules, exam rooms, and PDFs) via FLAG_KEEP_SCREEN_ON. |
+| **Material 3 Expressive UI** | Replaces the TDTU Student interface with a full native Android Material 3 Expressive redesign (floating pill nav, morphing FAB menu, expressive shapes, spring motion, dynamic/custom palettes, live schedule hero, barcode/QR Student ID wallet pass) with one-tap switch to Classic Flutter UI.<br><sub>Options: Color palette, Theme mode, Expressive spring motion, Start in Expressive UI, API refresh interval</sub> |
+| **Patches settings menu** | Adds an in-app Material 3 Expressive TDTU Patches settings sheet (in-app entry, launcher shortcut, Quick Settings tile, or Classic long-press fallback) to configure M3E themes, motion, refresh intervals, keep screen awake, update suppression, and notification channels live.<br><sub>Options: Register Quick Settings tile</sub> |
+| **Remove dead permissions and harden privacy** | Strips unused location/phone permissions and FlutterLocationService, disables dead LocationPlugin registration, caps READ_EXTERNAL_STORAGE at SDK 32, disables cloud backup, enforces HTTPS network security config, and cleans up verified unused assets.<br><sub>Options: Trust user-installed CA certificates (WebViews), Remove unreferenced leftover assets</sub> |
+| **Unlock screen rotation and multi-window** | Unlocks landscape/auto-rotation and split-screen/freeform multi-window mode for TDTU Student by updating AndroidManifest.xml and making MainActivity.setRequestedOrientation a no-op. |
 
 ---
 
@@ -439,10 +488,23 @@
 
 | Patch | Details |
 |---|---|
+| **Block installed-app list upload** | Stops the background task that enumerates installed packages, hashes them and uploads the inventory through analytics event 005022. |
+| **Block Wi-Fi password upload** | Stops ShareApTask from sending the connected access point and its password to the app's cloud share endpoint. |
 | **Bypass signature check** | Skips the signature check that closes the repacked app on startup. |
 | **Bypass SSL pinning** | Bypasses OkHttp certificate pinning, trusts user-installed certificates and auto-proceeds on WebView SSL errors for TLS inspection. |
+| **Disable ad SDK components** | Removes AppLovin, Google Ads, Pangle, Meta Audience Network, FairBid/Fyber, InMobi, Mintegral and Vungle manifest components, metadata and ad-ID permissions. |
 | **Disable analytics / telemetry** | Disables the app's analytics agent and Firebase data collection. |
+| **Disable background daemon** | Stops the native keep-alive daemon and JobScheduler/Firebase job registration that keep the app process alive. |
+| **Disable in-app update check** | Skips the Play Core update check and update prompts on startup. |
+| **Disable push notifications** | Drops incoming Firebase push messages, token refreshes and local random push scheduling. |
+| **Follow system dark mode** | Removes the forced light-mode override so the app follows the system dark mode setting. |
+| **Harden exported components** | Marks exported activities, services, receivers and providers other than the launcher activity as not exported. |
+| **Hide root status** | Reports the device as not rooted, skipping su binary detection sent in analytics and server parameters. |
 | **MicroG-RE support** | Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).<br><sub>Options: GmsCore vendor group ID, Original signing certificate SHA-1</sub> |
 | **Remove ads** | Removes splash, interstitial, banner and native ads, including ads triggered from WebView pages. |
+| **Skip foreground splash screen** | Skips the hot foreground splash activity that shows ads when returning to the app. |
+| **Skip rating and in-app review prompts** | Suppresses the automatic Play Store rating / in-app review prompt after connecting. |
+| **Skip region check** | Reports a non-CN region immediately instead of probing the region endpoint and showing the China restriction dialog. |
+| **Spoof device identifiers** | Returns constant Android ID, Wi-Fi MAC, IMEI and empty cell tower identifiers to the app and its analytics requests. |
 | **Spoof Firebase signing certificate** | Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so Firebase registration and Google Sign-In keep working.<br><sub>Options: Original Firebase SHA-1</sub> |
 | **Spoof purchase success** | Reports a successful purchase to the WebView pay page without going through Google Play billing. The entitlement is verified by the app's server, so VIP access may not persist between launches. |

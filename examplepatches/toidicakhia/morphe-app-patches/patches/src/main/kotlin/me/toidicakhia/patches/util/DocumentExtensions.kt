@@ -1,7 +1,8 @@
 package me.toidicakhia.patches.util
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatchContext
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
@@ -117,7 +118,7 @@ internal fun Document.addUserTrustAnchors(createIfMissing: Boolean = true) {
  * `res/xml/[defaultConfigName].xml` and points `AndroidManifest.xml` at it while preserving
  * `android:usesCleartextTraffic` (falling back to [fallbackCleartext] or `false` when unset).
  */
-internal fun ResourcePatchContext.trustUserCertificatesConfig(defaultConfigName: String,
+internal fun trustUserCertificatesConfig(defaultConfigName: String,
     fallbackCleartext: Boolean? = null) {
     var configPath: String? = null
     var cleartextPermitted = false
@@ -134,7 +135,7 @@ internal fun ResourcePatchContext.trustUserCertificatesConfig(defaultConfigName:
         val existingAttr = application.getAttribute("android:networkSecurityConfig").trim()
         if (existingAttr.startsWith("@xml/")) {
             val existingPath = "res/xml/${existingAttr.removePrefix("@xml/")}.xml"
-            if (get(existingPath).exists()) {
+            if (resourceFile(existingPath).exists()) {
                 configPath = existingPath
             }
         }
@@ -144,7 +145,7 @@ internal fun ResourcePatchContext.trustUserCertificatesConfig(defaultConfigName:
     }
 
     val targetPath = configPath ?: "res/xml/$defaultConfigName.xml"
-    val targetFile = get(targetPath)
+    val targetFile = resourceFile(targetPath)
     if (targetFile.exists()) {
         document(targetPath).use { config ->
             config.addUserTrustAnchors(createIfMissing = true)

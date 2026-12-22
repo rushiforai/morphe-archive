@@ -172,22 +172,23 @@ public final class ColorOs17Palette {
                     cfg.version
             );
         } else {
-            // Light frosted glass tokens.
+            // Light frosted glass tokens: cooler, deeper tray tint so white keys and panel
+            // stay crisp and legible even over a pure white underlying screen.
             int panelAlpha = solid ? 255
-                    : (cfg.panelOpacity >= 0 ? percentToAlpha(cfg.panelOpacity) : 198);
+                    : (cfg.panelOpacity >= 0 ? percentToAlpha(cfg.panelOpacity) : 216);
             int letterAlpha = solid ? 255
-                    : (cfg.keyOpacity >= 0 ? percentToAlpha(cfg.keyOpacity) : 228);
-            int modAlpha = solid ? 255 : Math.max(120, Math.round(letterAlpha * 0.82f));
-            int spaceAlpha = solid ? 255 : Math.min(244, letterAlpha + 6);
-            int pillAlpha = solid ? 255 : Math.max(180, Math.round(letterAlpha * 0.94f));
+                    : (cfg.keyOpacity >= 0 ? percentToAlpha(cfg.keyOpacity) : 244);
+            int modAlpha = solid ? 255 : Math.max(140, Math.round(letterAlpha * 0.84f));
+            int spaceAlpha = solid ? 255 : Math.min(248, letterAlpha + 4);
+            int pillAlpha = solid ? 255 : Math.max(200, Math.round(letterAlpha * 0.96f));
 
-            int panelFill = Color.argb(panelAlpha, 0xEC, 0xEE, 0xF2);
+            int panelFill = Color.argb(panelAlpha, 0xD2, 0xD7, 0xE2);
             int letterFill = Color.argb(letterAlpha, 0xFF, 0xFF, 0xFF);
-            int modFill = solid ? 0xFFDFE2E8 : Color.argb(modAlpha, 0xDF, 0xE3, 0xEA);
-            int modActiveFill = solid ? 0xFFFFFFFF : Color.argb(245, 0xFF, 0xFF, 0xFF);
+            int modFill = solid ? 0xFFC5CCD8 : Color.argb(modAlpha, 0xBE, 0xC6, 0xD4);
+            int modActiveFill = solid ? 0xFFFFFFFF : Color.argb(248, 0xFF, 0xFF, 0xFF);
             int spaceFill = Color.argb(spaceAlpha, 0xFF, 0xFF, 0xFF);
             int pillFill = Color.argb(pillAlpha, 0xFF, 0xFF, 0xFF);
-            int chipFill = Color.argb(Math.max(150, Math.round(letterAlpha * 0.88f)), 0xFF, 0xFF, 0xFF);
+            int chipFill = Color.argb(Math.max(180, Math.round(letterAlpha * 0.92f)), 0xFF, 0xFF, 0xFF);
             int popupFill = solid ? 0xFFFFFFFF : 0xF5FFFFFF;
 
             return new ColorOs17Palette(
@@ -212,7 +213,7 @@ public final class ColorOs17Palette {
                     (solid ? 0.34f : 0.70f) * contourScale,
                     (solid ? 0.04f : 0.13f) * contourScale,
                     (solid ? 0.16f : 0.28f) * contourScale,
-                    0x14000000,
+                    0,
                     cfg.version
             );
         }

@@ -177,6 +177,15 @@
       "menu": "Always on",
       "highlights": "🎞️",
       "blurb": "Unlocks 2160p 4K60 & 4K HDR quality selection on 720p/1080p TVs"
+    },
+    "com.google.android.googlequicksearchbox": {
+      "name": "Gemini",
+      "slug": "gemini",
+      "category": "AI assistants",
+      "file": "APK",
+      "menu": "Gemini Settings",
+      "highlights": "✨ 🌍 🎬",
+      "blurb": "Web features, all-region unlocks, media tools & clean UI inside native Gemini Settings"
     }
   }
 }

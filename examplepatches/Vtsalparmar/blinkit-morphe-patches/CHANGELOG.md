@@ -1,3 +1,15 @@
+## [0.1.0](https://github.com/Vtsalparmar/blinkit-morphe-patches/compare/v0.0.9...v0.1.0) (2026-12-22)
+
+### ✨ New Features
+
+* add AMOLED dark mode, five launcher icons and animated cart previews for Blinkit and Blinkit Lit ([9c34cb4](https://github.com/Vtsalparmar/blinkit-morphe-patches/commit/9c34cb40e319ba833817bfd44fe21299070038e5))
+
+## [0.1.0-dev.1](https://github.com/Vtsalparmar/blinkit-morphe-patches/compare/v0.0.9...v0.1.0-dev.1) (2026-12-22)
+
+### ✨ New Features
+
+* add AMOLED dark mode, five launcher icons and animated cart previews for Blinkit and Blinkit Lit ([9c34cb4](https://github.com/Vtsalparmar/blinkit-morphe-patches/commit/9c34cb40e319ba833817bfd44fe21299070038e5))
+
 ## [0.0.9](https://github.com/Vtsalparmar/blinkit-morphe-patches/compare/v0.0.8...v0.0.9) (2026-12-17)
 
 ### 🐛 Bug Fixes

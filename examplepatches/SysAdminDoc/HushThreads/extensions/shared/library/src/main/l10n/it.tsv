@@ -484,3 +484,6 @@ Swiping from your feed into Search	Scorrimento dal feed verso Cerca
 # context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
 Copy text, post times and post buttons	Copia testo, orari e pulsanti dei post
 Copy text and the buttons on posts	Copia testo e pulsanti dei post
+Hide live chats	Nascondi chat dal vivo
+Live Chats cards come out of your feed before Threads shows them, leaving ordinary posts untouched.	Le schede delle chat dal vivo vengono rimosse dal feed prima che Threads le mostri, lasciando intatti i post normali.
+Live Chats cards in your feed	Schede delle chat dal vivo nel feed

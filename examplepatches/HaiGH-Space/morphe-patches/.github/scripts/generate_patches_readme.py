@@ -48,368 +48,352 @@ json_path = Path(sys.argv[3]) if len(sys.argv) > 3 else Path("patches-list.json"
 readme_path = Path(sys.argv[4]) if len(sys.argv) > 4 else Path("README.md")
 patches_path = Path(sys.argv[5]) if len(sys.argv) > 5 else Path("PATCHES.md")
 
-if "/" not in repo_full:
-    raise ValueError(f"Invalid repo format: {repo_full} (expected owner/repo)")
 
-owner, repo = repo_full.split("/", 1)
+def load_patches_list():
+    if not json_path.exists():
+        sys.stderr.write(f"Error: {json_path} does not exist. Run ./gradlew generatePatchesList first.\n")
+        sys.exit(1)
 
-# Redirects /<package name> to the Play Store icon of the app, a 404 if the Play Store does not have it.
-PLAY_STORE_ICON_URL = "https://publicmetadata.co.uk"
-
-# Icon of apps the Play Store does not have. Relative to README.md and PATCHES.md.
-BLANK_ICON_PATH = ".github/assets/blank-app-icon.svg"
-
-with open(json_path, encoding="utf-8") as f:
-    data = json.load(f)
-
-
-# Group patches by package; patches with no compatiblePackages are universal.
-# JSON structure: compatiblePackages is a list of objects with
-# { packageName, name, targets: [{ version, isExperimental, description }] }
-by_pkg = {}  # packageName -> { name, patches, targets }
-universal = {}
-
-for patch in data["patches"]:
-    compatible_packages = patch.get("compatiblePackages")
-    if not compatible_packages:
-        # Deduplicate universal patches by name.
-        if patch["name"] not in universal:
-            universal[patch["name"]] = patch
-        continue
-
-    for pkg_entry in compatible_packages:
-        package_name = pkg_entry["packageName"]
-        app_name = pkg_entry.get("name") or package_name
-        if package_name not in by_pkg:
-            by_pkg[package_name] = {
-                "name": app_name,
-                "patches": {},
-                "targets": pkg_entry.get("targets", []),
-            }
-
-        # Deduplicate patches that appear across multiple packages.
-        if patch["name"] not in by_pkg[package_name]["patches"]:
-            by_pkg[package_name]["patches"][patch["name"]] = patch
-
-
-def anchor(name):
-    """Convert a heading to a GitHub-compatible anchor slug (github-slugger rules).
-
-    Spaces become hyphens, then all non-word characters (dots, parens, slashes,
-    etc.) are removed, so `## 1.1.1.1 (com.foo.bar)` anchors as `#1111-comfoobar`.
-    """
-    slug = re.sub(r"\s+", "-", name.lower())
-    slug = re.sub(r"[^\w\-]+", "", slug)
-    slug = re.sub(r"-+", "-", slug)
-    return slug.strip("-")
-
-
-def play_store_link(package_name):
-    """Generate Google Play Store URL from package name."""
-    return f"https://play.google.com/store/apps/details?id={package_name}"
-
-
-def app_icon(package_name, size):
-    """Icon of the app, the "universal" override for the universal patches (no package
-    name), or an empty string if icons are off or there is no icon.
-
-    The alt text is empty because the app name is always next to the icon.
-    """
-    if not INCLUDE_APP_ICONS:
-        return ""
-    src = icons.get(package_name) if package_name else ICON_OVERRIDES.get("universal")
-    if not src:
-        return ""
-    return f'<img src="{escape(src)}" width="{size}" height="{size}" alt="">'
-
-
-class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
-    """Makes a redirect raise an HTTPError instead of being followed."""
-
-    def redirect_request(self, *args, **kwargs):
-        return None
-
-
-_no_redirect_opener = urllib.request.build_opener(_NoRedirectHandler)
-
-
-def icon_api_status(url):
-    """HTTP status of the icon API for a URL, or None if the request failed."""
-    # Cloudflare rejects the default Python user agent with a 403.
-    request = urllib.request.Request(
-        url, method="HEAD", headers={"User-Agent": "patches-readme-generator"}
-    )
     try:
-        with _no_redirect_opener.open(request, timeout=15) as response:
-            return response.status
-    except urllib.error.HTTPError as ex:
-        # Redirects and error responses are raised, the status is the result.
-        return ex.code
-    except OSError as ex:
-        # Network failures, including timeouts.
-        sys.stderr.write(f"Icon lookup failed for {url}: {ex}\n")
+        return json.loads(json_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as err:
+        sys.stderr.write(f"Error parsing {json_path}: {err}\n")
+        sys.exit(1)
+
+
+def fetch_play_store_icon(pkg):
+    if pkg in ICON_OVERRIDES or pkg == "universal":
         return None
 
+    url = f"https://play.google.com/store/apps/details?id={pkg}&hl=en"
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
 
-def existing_icons(readme_text):
-    """Icon of each package in the README index table, keyed by package name."""
-    found = {}
-    for line in readme_text.splitlines():
-        img = re.search(r'<img src="([^"]*)"', line)
-        package = re.search(r"\[`([^`]+)`\]\(https://play\.google\.com/", line)
-        if img and package:
-            found[unescape(package.group(1))] = unescape(img.group(1))
-    return found
+    try:
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            html = resp.read().decode("utf-8", errors="replace")
 
+        # og:image is usually the high-res app icon on Play Store pages.
+        match = re.search(r'<meta\s+property="og:image"\s+content="([^"]+)"', html)
+        if match:
+            icon_url = unescape(match.group(1))
+            # Clean up Google image URL params for a clean 48x48 icon
+            icon_url = re.sub(r"=s\d+.*$", "=s96-rw", icon_url)
+            return icon_url
+    except (urllib.error.URLError, TimeoutError, re.error):
+        pass
 
-def resolve_icon(package_name, existing):
-    """Icon of an app, or None if it could not be looked up.
-
-    An icon in ICON_OVERRIDES is always used. Otherwise an icon already in the README
-    is kept without a lookup: a verified icon, an icon added by hand, or the blank
-    icon of an app the icon API does not have. Only apps without an icon are looked
-    up, and None leaves the app without an icon so the next run looks it up again.
-    """
-    override = ICON_OVERRIDES.get(package_name)
-    if override:
-        return override
-
-    current = existing.get(package_name)
-    if current:
-        return current
-
-    api_url = f"{PLAY_STORE_ICON_URL}/{package_name}"
-    status = icon_api_status(api_url)
-    if status is not None and 300 <= status < 400:
-        print(f"Found icon for {package_name}")
-        return api_url
-    if status == 404:
-        print(f"No icon for {package_name}, using the blank icon")
-        return BLANK_ICON_PATH
-
-    # Other statuses, such as a Cloudflare 403 or a server error, may be temporary.
-    sys.stderr.write(f"Icon lookup failed for {package_name} (HTTP {status}), will retry next run\n")
     return None
 
 
-def resolve_icons(package_names, existing):
-    """Icon of each package, missing icons looked up in parallel."""
-    with ThreadPoolExecutor(max_workers=8) as executor:
-        resolved = executor.map(lambda name: resolve_icon(name, existing), package_names)
-        return dict(zip(package_names, resolved))
+def resolve_icons(packages, existing_icons):
+    icons = {}
+    missing = []
+
+    for pkg in packages:
+        if pkg in ICON_OVERRIDES:
+            icons[pkg] = ICON_OVERRIDES[pkg]
+        elif pkg in existing_icons:
+            icons[pkg] = existing_icons[pkg]
+        else:
+            missing.append(pkg)
+
+    if missing:
+        print(f"Fetching icons from Play Store for {len(missing)} apps...")
+        with ThreadPoolExecutor(max_workers=5) as executor:
+            results = executor.map(fetch_play_store_icon, missing)
+            for pkg, icon in zip(missing, results):
+                if icon:
+                    icons[pkg] = icon
+
+    return icons
 
 
-def app_anchor(app_name, package_name):
-    """Unique anchor for an app section heading: `## Name (package)`."""
-    return anchor(f"{app_name} ({package_name})")
+def existing_icons(content):
+    icons = {}
+    for match in re.finditer(r'<img\s+src="([^"]+)"[^>]*alt="([^"]+)"', content):
+        src, alt = match.groups()
+        if alt != "app-icon":
+            icons[alt] = src
+    return icons
 
 
-def version_labels(targets):
-    """Supported version labels for a package, experimental ones flagged."""
-    labels = []
-    for target in targets:
-        version = target.get("version")
-        if version is None:
+def group_patches_by_package(data):
+    by_pkg = {}
+    universal = []
+
+    for patch in data.get("patches", []):
+        compats = patch.get("compatiblePackages")
+        if compats is None:
+            universal.append(patch)
             continue
-        label = f"experimental {version}" if target.get("isExperimental") else version
-        labels.append(label)
-    return labels
+
+        for compat in compats:
+            pkg = compat["packageName"]
+            if pkg not in by_pkg:
+                by_pkg[pkg] = {
+                    "name": compat.get("name") or pkg,
+                    "description": compat.get("description"),
+                    "apkFileType": compat.get("apkFileType"),
+                    "appIconColor": compat.get("appIconColor"),
+                    "signatures": compat.get("signatures"),
+                    "formFactor": compat.get("formFactor"),
+                    "patches": [],
+                    "targets": compat.get("targets", []),
+                }
+            elif not by_pkg[pkg].get("targets") and compat.get("targets"):
+                by_pkg[pkg]["targets"] = compat.get("targets")
+
+            by_pkg[pkg]["patches"].append(patch)
+
+    return by_pkg, universal
 
 
-def clean_description(text):
-    """Collapse all whitespace in a description into single spaces."""
-    return re.sub(r"\s+", " ", (text or "")).strip()
+def format_icon_html(src, alt="app-icon"):
+    return f'<img src="{escape(src)}" width="24" height="24" alt="{escape(alt)}" style="vertical-align: middle;">'
 
 
-def markdown_cell(text):
-    """Escape HTML and markdown table syntax for use inside a table cell."""
-    text = escape(text, quote=False)
-    return text.replace("|", "\\|").replace("\n", "<br>")
+def format_app_cell(app_name, pkg, icon_url):
+    name_escaped = escape(app_name)
+    pkg_escaped = escape(pkg)
+
+    if icon_url:
+        icon_html = format_icon_html(icon_url, pkg)
+        return f'{icon_html} **{name_escaped}**<br><code>{pkg_escaped}</code>'
+
+    return f"**{name_escaped}**<br><code>{pkg_escaped}</code>"
 
 
-def options_summary(options, visible=3):
-    """Render a compact options summary for a table details cell."""
-    titles = [opt.get("title") or opt.get("key") for opt in options or []]
-    titles = [title for title in titles if title]
-    if not titles:
-        return ""
-
-    shown = titles[:visible]
-    remaining = len(titles) - len(shown)
-    summary = ", ".join(escape(title, quote=False) for title in shown)
-    if remaining > 0:
-        summary += f", +{remaining} more"
-    return f"<br><sub>Options: {summary}</sub>"
+def anchor_for_app(app_name, pkg):
+    # Matches the slug GitHub generates for `## App Name (package.name)`
+    raw = f"{app_name} ({pkg})" if pkg != "universal" else app_name
+    slug = raw.lower()
+    slug = re.sub(r"[^\w\s-]", "", slug)
+    slug = re.sub(r"[\s_]+", "-", slug)
+    return f"#{slug.strip('-')}"
 
 
-def patches_table(patches):
-    """Render a sorted markdown table of patches with full descriptions."""
-    rows = [
-        "| Patch | Details |",
-        "|---|---|",
-    ]
+def format_targets_summary(targets):
+    if not targets:
+        return "ALL"
 
-    for patch in sorted(patches, key=lambda p: p["name"]):
-        description = clean_description(patch.get("description") or "")
-        details = markdown_cell(description) + options_summary(patch.get("options") or [])
-        rows.append(f"| **{escape(patch['name'], quote=False)}** | {details} |")
+    versions = [t["version"] for t in targets if t.get("version")]
+    if not versions:
+        return "ALL"
 
-    return "\n".join(rows)
+    if len(versions) == 1:
+        return f"<code>{escape(versions[0])}</code>"
 
-
-def versions_line(targets):
-    """Render supported versions as compact inline code badges."""
-    labels = version_labels(targets)
-    if not labels:
-        return ""
-    return "**Supported versions:** " + " ".join(f"`{escape(label)}`" for label in labels)
+    return f"<code>{escape(versions[0])}</code> ... <code>{escape(versions[-1])}</code>"
 
 
-def nowrap(text):
-    """Prevent line wrapping in GitHub Markdown table cells using non-breaking spaces/hyphens."""
-    return text.replace(" ", "&nbsp;").replace("-", "&#8209;")
+def format_options_summary(options):
+    if not options:
+        return "-"
 
+    items = []
+    for opt in options:
+        title = opt.get("title") or opt["key"]
+        req = " *(required)*" if opt.get("required") else ""
+        items.append(f"<code>{escape(opt['key'])}</code> ({escape(title)}){req}")
 
-def index_row(index, app_name, package_name, count, labels):
-    """One row of the compact README index table."""
-    app_cell = f'<a href="PATCHES.md#{app_anchor(app_name, package_name)}"><strong>{nowrap(escape(app_name, quote=False))}</strong></a>'
-    icon = app_icon(package_name, 24)
-    if icon:
-        app_cell = f"{icon}&nbsp;{app_cell}"
-    version_cell = (
-        ",&nbsp;".join(f"<code>{nowrap(escape(label))}</code>" for label in labels)
-        if labels
-        else "—"
-    )
-    package_cell = (
-        f'<a href="{play_store_link(package_name)}"><code>{escape(package_name, quote=False)}</code></a>'
-        if package_name
-        else "—"
-    )
-    return (
-        f"  <tr>\n"
-        f"    <td>{index}</td>\n"
-        f"    <td>{app_cell}</td>\n"
-        f"    <td>{count}</td>\n"
-        f"    <td>{version_cell}</td>\n"
-        f"    <td>{package_cell}</td>\n"
-        f"  </tr>"
-    )
+    return ", ".join(items)
 
 
 def build_readme_section():
-    """Build the compact app index table for the README."""
+    data = load_patches_list()
+    ver = data.get("version", "unknown")
+    by_pkg, universal = group_patches_by_package(data)
+
+    all_packages = sorted(by_pkg.keys())
+    if universal:
+        all_packages.insert(0, "universal")
+
+    icons = resolve_icons(all_packages, existing_icons(readme_path.read_text(encoding="utf-8"))) if INCLUDE_APP_ICONS else {}
+
     lines = [
-        f"> **[v{ver}](https://github.com/{owner}/{repo}/releases/tag/v{ver})**"
-        f"&nbsp;&nbsp;&middot;&nbsp;&nbsp;`{branch}`&nbsp;&nbsp;&middot;&nbsp;&nbsp;"
-        f"**{total} patches** across **{len(sorted_packages)} apps**"
-        f"&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)",
+        f"### 📦 Patches List (v{ver})",
         "",
-        "<table>",
-        "  <thead>",
-        "    <tr>",
-        "      <th>#</th>",
-        "      <th>App</th>",
-        "      <th>Patches</th>",
-        "      <th>Version</th>",
-        '      <th width="260">Package</th>',
-        "    </tr>",
-        "  </thead>",
-        "  <tbody>",
+        "For full patch descriptions and options, see [PATCHES.md](PATCHES.md).",
+        "",
+        "| App | Patches | Target Versions |",
+        "| :--- | :---: | :--- |",
     ]
 
-    for index, (package_name, entry) in enumerate(sorted_packages, start=1):
-        patches = list(entry["patches"].values())
-        lines.append(
-            index_row(
-                index,
-                entry["name"],
-                package_name,
-                len(patches),
-                version_labels(entry["targets"]),
-            )
-        )
-
     if universal:
-        lines.append(index_row(len(sorted_packages) + 1, "Universal", "", len(universal), []))
+        anchor = anchor_for_app("Universal Patches", "universal")
+        icon_url = icons.get("universal")
+        if icon_url:
+            icon_html = format_icon_html(icon_url, "universal")
+            app_cell = f"{icon_html} [**Universal Patches**]({anchor})"
+        else:
+            app_cell = f"[**Universal Patches**]({anchor})"
 
-    lines.extend(["  </tbody>", "</table>"])
+        lines.append(f"| {app_cell} | {len(universal)} | ALL |")
+
+    sorted_pkg_items = sorted(by_pkg.items(), key=lambda item: item[1]["name"].lower())
+
+    for pkg, info in sorted_pkg_items:
+        app_name = info["name"]
+        patch_count = len(info["patches"])
+        targets = info.get("targets", [])
+        targets_cell = format_targets_summary(targets)
+        anchor = anchor_for_app(app_name, pkg)
+
+        icon_url = icons.get(pkg)
+        if icon_url:
+            icon_html = format_icon_html(icon_url, pkg)
+            app_cell = f'{icon_html} [**{escape(app_name)}**]({anchor})<br><code>{escape(pkg)}</code>'
+        else:
+            app_cell = f'[**{escape(app_name)}**]({anchor})<br><code>{escape(pkg)}</code>'
+
+        lines.append(f"| {app_cell} | {patch_count} | {targets_cell} |")
+
+    lines.append("")
+    lines.append(
+        f"[![Add to Morphe](.github/assets/add-to-morphe.svg)]"
+        f"(https://morphe.software/add-source?github={repo_full})"
+    )
+
     return "\n".join(lines)
 
 
-def icon_lines(package_name):
-    """Icon below an app section heading, or nothing if there is no icon.
-
-    Not in the heading, which would change its anchor.
-    """
-    icon = app_icon(package_name, 48)
-    return [icon, ""] if icon else []
-
-
 def build_patches_doc():
-    """Build the full PATCHES.md reference with one section per app."""
-    sections = [
-        "# Patches",
+    data = load_patches_list()
+    ver = data.get("version", "unknown")
+    by_pkg, universal = group_patches_by_package(data)
+
+    all_packages = sorted(by_pkg.keys())
+    if universal:
+        all_packages.insert(0, "universal")
+
+    icons = resolve_icons(all_packages, existing_icons(patches_path.read_text(encoding="utf-8"))) if INCLUDE_APP_ICONS else {}
+
+    lines = [
+        "# 🧩 Patches Reference",
         "",
-        f"> Generated from `patches-list.json` — **v{ver}** (`{branch}`) · "
-        f"**{total} patches** across **{len(sorted_packages)} apps** · "
-        f"back to [README](README.md)",
-        "",
-        "---",
+        f"> Automatically generated for **v{ver}** from `patches-list.json`. Do not edit by hand.",
         "",
     ]
 
-    for package_name, entry in sorted_packages:
-        patches = list(entry["patches"].values())
-        sections.append(f"## {entry['name']} ({package_name})")
-        sections.append("")
-        sections.extend(icon_lines(package_name))
-
-        versions = versions_line(entry["targets"])
-        if versions:
-            sections.append(versions)
-            sections.append("")
-
-        sections.append(patches_table(patches))
-        sections.append("")
-        sections.append("---")
-        sections.append("")
-
     if universal:
-        sections.append("## Universal")
-        sections.append("")
-        sections.extend(icon_lines(""))
-        sections.append(patches_table(list(universal.values())))
-        sections.append("")
+        icon_url = icons.get("universal")
+        header = f"## Universal Patches"
+        if icon_url:
+            header += f' <img src="{escape(icon_url)}" width="28" height="28" alt="universal" style="vertical-align: middle;">'
+        lines.append(header)
+        lines.append("")
+        lines.append("Patches that apply to any package.")
+        lines.append("")
 
-    return "\n".join(sections).rstrip() + "\n"
+        for patch in universal:
+            lines.append(f"### {escape(patch.get('name', 'Unnamed'))}")
+            if patch.get("description"):
+                lines.append(f"*{escape(patch['description'])}*")
+                lines.append("")
+            lines.append(f"- **Default**: `{patch.get('default', True)}`")
+            if patch.get("category"):
+                lines.append(f"- **Category**: `{escape(patch['category'])}`")
+            opts = patch.get("options", [])
+            if opts:
+                lines.append(f"- **Options**: {format_options_summary(opts)}")
+            lines.append("")
+
+    sorted_pkg_items = sorted(by_pkg.items(), key=lambda item: item[1]["name"].lower())
+
+    for pkg, info in sorted_pkg_items:
+        app_name = info["name"]
+        icon_url = icons.get(pkg)
+
+        header = f"## {escape(app_name)} (`{escape(pkg)}`)"
+        if icon_url:
+            header += f' <img src="{escape(icon_url)}" width="28" height="28" alt="{escape(pkg)}" style="vertical-align: middle;">'
+
+        lines.append(header)
+        lines.append("")
+
+        if info.get("description"):
+            lines.append(f"*{escape(info['description'])}*")
+            lines.append("")
+
+        targets = info.get("targets", [])
+        if targets:
+            versions = [t["version"] for t in targets if t.get("version")]
+            if versions:
+                v_str = ", ".join(f"`{v}`" for v in versions)
+                lines.append(f"**Supported Versions**: {v_str}")
+                lines.append("")
+
+        lines.append("### Patches")
+        lines.append("")
+
+        for patch in info["patches"]:
+            p_name = patch.get("name", "Unnamed")
+            lines.append(f"#### {escape(p_name)}")
+            if patch.get("description"):
+                lines.append(f"*{escape(patch['description'])}*")
+                lines.append("")
+            lines.append(f"- **Default**: `{patch.get('default', True)}`")
+            if patch.get("category"):
+                lines.append(f"- **Category**: `{escape(patch['category'])}`")
+            opts = patch.get("options", [])
+            if opts:
+                lines.append(f"- **Options**: {format_options_summary(opts)}")
+
+            lines.append("")
+
+    return "\n".join(lines)
 
 
-# Build and inject.
-raw_ver = data["version"]
+data = load_patches_list()
+ver = data.get("version", "unknown")
+raw_ver = data.get("version", "unknown")
+by_pkg, universal = group_patches_by_package(data)
 ver = raw_ver.lstrip("v")
 total = sum(len(entry["patches"]) for entry in by_pkg.values()) + len(universal)
 sorted_packages = sorted(by_pkg.items(), key=lambda item: item[1]["name"].lower())
 
 readme = readme_path.read_text(encoding="utf-8")
 
+readme = re.sub(
+    r"https://github\.com/[^/\s]+/([^/\s]+-patches)",
+    rf"https://github.com/{repo_full}",
+    readme,
+)
+readme = readme.replace(
+    "https://morphe.software/add-source?github=xyz-user/xyz-patches",
+    f"https://morphe.software/add-source?github={repo_full}",
+)
+readme = readme.replace("https://github.com/xyz-user/xyz-patches", f"https://github.com/{repo_full}")
+
 icons = (
-    resolve_icons([package_name for package_name, _ in sorted_packages], existing_icons(readme))
+    resolve_icons(
+        # The same package can be listed for more than one form factor.
+        list(dict.fromkeys(pkg for pkg, _ in sorted_packages)),
+        existing_icons(readme),
+    )
     if INCLUDE_APP_ICONS
     else {}
 )
 
-# Marker pattern matches both <!-- PATCHES_START --> and <!-- PATCHES_START EXPANDED -->.
+# EXPANDED has no effect, but the README of older projects can still have it.
 START_PATTERN = r"<!-- PATCHES_START(?:\s+EXPANDED)?\s*-->"
 END_MARKER = "<!-- PATCHES_END -->"
 
 marker_match = re.search(START_PATTERN, readme)
 
+if not marker_match and END_MARKER not in readme:
+    # Both markers were removed, so the README patches list is updated by hand.
+    readme_path.write_text(readme, encoding="utf-8")
+    patches_path.write_text(build_patches_doc(), encoding="utf-8")
+    print(f"No patches list markers in {readme_path}, only wrote {patches_path}")
+    sys.exit(0)
+
 if not marker_match or END_MARKER not in readme:
-    # Fallback: print to stdout so CI can catch the issue.
+    # Only one marker is present. Print to stdout so CI can catch the issue.
     print(build_readme_section())
     sys.stderr.write(
-        f"Markers <!-- PATCHES_START [EXPANDED] --> / {END_MARKER} not found in {readme_path}. "
+        f"Markers <!-- PATCHES_START --> / {END_MARKER} not found in {readme_path}. "
         "Printed to stdout instead.\n"
     )
     sys.exit(1)
@@ -417,9 +401,11 @@ if not marker_match or END_MARKER not in readme:
 actual_start = marker_match.group(0)
 
 generated = build_readme_section()
+# A function replacement inserts the section as is: a string replacement would treat
+# backslashes in it (e.g. in an app name) as regex escapes.
 new_readme = re.sub(
     rf"{START_PATTERN}.*?{re.escape(END_MARKER)}",
-    f"{actual_start}\n{generated}\n{END_MARKER}",
+    lambda _: f"{actual_start}\n{generated}\n{END_MARKER}",
     readme,
     flags=re.DOTALL,
 )

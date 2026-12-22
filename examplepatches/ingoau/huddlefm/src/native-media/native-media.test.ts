@@ -11,7 +11,7 @@ import {
 import { decodeFrame, encodeFrame, rawFrameType } from "./signaling.ts";
 import { normalizedVolume, SpeechSignals } from "./speech.ts";
 import { iceServers } from "./chime-link.ts";
-import { readLines, withLocalAudio } from "./session.ts";
+import { NativeMediaSession, readLines, withLocalAudio } from "./session.ts";
 
 describe("signaling frames", () => {
   test("round-trip through the Chime protobuf with a type byte", () => {
@@ -284,6 +284,23 @@ describe("audio helpers", () => {
 });
 
 describe("native session messages", () => {
+  test("an unused media warmup never connects and is reaped on close", async () => {
+    const events: unknown[] = [];
+    const media = new NativeMediaSession((event) => events.push(event));
+    try {
+      media.warm();
+      const child = Reflect.get(media, "waiting").child;
+      expect(media.connected).toBeFalse();
+      media.warm();
+      expect(Reflect.get(media, "waiting").child).toBe(child);
+      await media.close();
+      expect(await child.exited).toBe(0);
+      expect(events).toEqual([]);
+      expect(Reflect.get(media, "waiting")).toBeUndefined();
+    } finally {
+      await media.close();
+    }
+  });
   const paths: Record<string, string> = { a: "/data/media/a.opus" };
   const audioPath = (entryId: string) => paths[entryId];
 

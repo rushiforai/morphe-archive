@@ -6,8 +6,10 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
 import app.morphe.patches.pinterest.misc.extension.handleTargets
@@ -39,7 +41,7 @@ internal const val CONTENT_OBSERVER = "Landroid/database/ContentObserver;"
  * find what they registered.
  */
 @Suppress("unused")
-val hideScreenshotSharePatch = bytecodePatch(
+val hideScreenshotSharePatch = patch(
     name = PATCH,
     description = "Stops Pinterest from popping up sharing suggestions after you take a screenshot. Screenshots " +
         "still work as usual. Starts off. Turn it on in HushPinterest settings > Interface.",
@@ -50,7 +52,7 @@ val hideScreenshotSharePatch = bytecodePatch(
     execute {
         requireStatusMethod("hideScreenshotShare")
         requireStatusMethod("screenshotShare")
-        val listeners = listOf<BytecodePatchContext.() -> String?>(
+        val listeners = listOf<() -> String?>(
             { screenshotManager() }, { screenCaptureCallbacks() }, { screenshotEventReceivers() },
         )
         handleTargets(PATCH, "screenshot listeners", listeners) { it() }
@@ -60,7 +62,7 @@ val hideScreenshotSharePatch = bytecodePatch(
 }
 
 /** Home's manager method that signs up for a screenshot, through the callback or the watcher. */
-private fun BytecodePatchContext.screenshotManager(): String? {
+private fun screenshotManager(): String? {
     val found = methodsWithString("sg_android_new_screenshot_api_14").filter {
         it.returnType == "V" && it.parameterTypes.size == 2 &&
             it.parameterTypes.last().toString() == "Landroidx/fragment/app/FragmentActivity;" &&
@@ -77,7 +79,7 @@ private fun BytecodePatchContext.screenshotManager(): String? {
  * Every `onScreenCaptured()` in Pinterest's own code. In 14.44.0 one lambda class serves Home's
  * manager and both pin closeups, picking its owner by a number it was built with.
  */
-private fun BytecodePatchContext.screenCaptureCallbacks(): String? {
+private fun screenCaptureCallbacks(): String? {
     val owners = mutableListOf<String>()
     classDefForEach { owner ->
         if (!owner.type.startsWith(EXTENSION_ROOT) && SCREEN_CAPTURE_CALLBACK in owner.interfaces &&
@@ -104,7 +106,7 @@ private fun Method.isScreenCaptured() =
  * both post the same event to Pinterest's bus. Home, both pin closeups, boards and two Pear screens
  * each receive it, so the receivers are guarded and the watchers themselves are left alone.
  */
-private fun BytecodePatchContext.screenshotEventReceivers(): String? {
+private fun screenshotEventReceivers(): String? {
     val watchers = methodsWithString("date_added").filter {
         it.name == "onChange" && it.returnType == "V" && it.parameters() == listOf("Z", "Landroid/net/Uri;") &&
             "_data" in it.strings() && classDefByOrNull(it.definingClass)?.superclass == CONTENT_OBSERVER

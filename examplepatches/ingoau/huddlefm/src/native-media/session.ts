@@ -168,6 +168,10 @@ export function withLocalAudio(
  */
 export class NativeMediaSession {
   private link?: MediaLink;
+  private waiting?: {
+    child: MediaProcess;
+    timer: ReturnType<typeof setTimeout>;
+  };
   private closing = false;
   // The child exits by itself after reporting `ended`; that exit is expected.
   private ended = false;
@@ -203,7 +207,44 @@ export class NativeMediaSession {
     this.sessionId = sessionId;
   }
 
+  /** Load the native libraries while Slack checks channel access. No
+   * meeting details or tokens go to the process until start(). */
+  warm() {
+    if (this.host || this.link || this.waiting) return;
+    try {
+      const child = spawnMediaProcess();
+      const timer = setTimeout(() => {
+        this.waiting = undefined;
+        void endMediaProcess(child);
+      }, 10_000);
+      this.waiting = { child, timer };
+    } catch (err) {
+      log.debug(
+        { event: "media_warmup_failed", err },
+        "Will start media at join",
+      );
+    }
+  }
+
+  private takeWaiting() {
+    const waiting = this.waiting;
+    if (!waiting) return;
+    clearTimeout(waiting.timer);
+    this.waiting = undefined;
+    if (waiting.child.exitCode === null && waiting.child.signalCode === null)
+      return waiting.child;
+    log.debug(
+      {
+        event: "media_warmup_exited",
+        exitCode: waiting.child.exitCode,
+        signal: waiting.child.signalCode,
+      },
+      "Media process exited before the join",
+    );
+  }
+
   async start(bootstrap: ChimeBootstrap) {
+    const warmed = this.takeWaiting();
     await this.close();
     this.reset(bootstrap.sessionId);
     const childLog = log.child({ mediaSessionId: bootstrap.sessionId });
@@ -221,7 +262,7 @@ export class NativeMediaSession {
       );
       return;
     }
-    const child = spawnMediaProcess();
+    const child = warmed ?? spawnMediaProcess();
     this.link = this.childLink(child, childLog);
     childLog.info(
       { event: "native_media_started", pid: child.pid },
@@ -324,6 +365,8 @@ export class NativeMediaSession {
   }
 
   async close() {
+    const waiting = this.takeWaiting();
+    if (waiting) await endMediaProcess(waiting);
     const link = this.link;
     if (!link) return;
     this.closing = true;

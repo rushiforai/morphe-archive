@@ -31,6 +31,9 @@ import app.morphe.patches.tumblr.misc.extension.requireStatusMethod
 import app.morphe.patches.tumblr.misc.extension.requireThisIntact
 import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
 import app.morphe.patches.tumblr.misc.settings.settingsPatch
+import app.morphe.util.branchTarget
+import app.morphe.util.isJumpTarget
+import app.morphe.util.writesRegister
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -285,28 +288,15 @@ private fun List<Instruction>.screenQuestionAt(method: Method, at: Int): ScreenQ
     while (branch < size) {
         val next = this[branch]
         if (next.opcode == Opcode.IF_EQZ && (next as OneRegisterInstruction).registerA == answer) break
-        if (next is OffsetInstruction || !next.opcode.canContinue() || next.writes(answer)) return null
+        if (next is OffsetInstruction || !next.opcode.canContinue() || writesRegister(next, answer)) return null
         branch++
     }
     if (branch >= size) return null
-    val target = method.jumpTargetOf(branch)
+    val target = method.branchTarget(branch)
     val search = (branch + 1 until target).firstOrNull { index ->
         this[index].opcode == Opcode.INVOKE_STATIC && this[index].methodRef()?.let {
             it.definingClass == BLOG_TAG_SEARCH && it.hasShape(listOf(TAG_CONTEXT, TAG_STRING, TAG_BLOG_INFO, "Z"), "V")
         } == true
     } ?: return null
     return ScreenQuestion(at, answer, branch, search)
-}
-
-/** Whether the instruction puts a value in [register]. */
-private fun Instruction.writes(register: Int): Boolean =
-    opcode.setsRegister() && (this as? OneRegisterInstruction)?.registerA?.let {
-        it == register || (opcode.setsWideRegister() && it + 1 == register)
-    } == true
-
-/** The index of the instruction the branch at [index] jumps to. */
-private fun Method.jumpTargetOf(index: Int): Int {
-    val body = instructionList()
-    val addresses = body.runningFold(0) { address, instruction -> address + instruction.codeUnits }
-    return addresses.indexOf(addresses[index] + (body[index] as OffsetInstruction).codeOffset)
 }

@@ -68,11 +68,11 @@ public final class CommentFilter {
     /**
      * Injected first thing where Threads parses an opened post's answer, before the reply list
      * reaches {@link #filter}. Notes which post the answer is for, so the list the filter hands back
-     * can be kept for a saved video's text file ({@link LoadedReplies}). Only while Save replies
-     * with a video is on. Never throws.
+     * can be kept for a saved video's text file ({@link LoadedReplies}). Later pages can omit the
+     * post; only this permalink loader's previous answer can supply it. Never throws.
      */
-    public static void captureResponse(Object response) {
-        capture(response, CommentFilter::repliesRootId);
+    public static void captureResponse(Object response, Object coordinator) {
+        capture(response, coordinator, CommentFilter::repliesRootId);
     }
 
     /** How the post an answer is for is read: the patch's read in the app, a stand-in in tests. */
@@ -81,13 +81,13 @@ public final class CommentFilter {
     }
 
     /** {@link #captureResponse} with the answer's post read by [root]. */
-    static void capture(Object response, RootRead root) {
+    static void capture(Object response, Object coordinator, RootRead root) {
         try {
             ROOT.remove();
-            if (response == null || !LoadedReplies.wanted()) return;
-            ROOT.set(root.of(response));
+            if (!LoadedReplies.wanted() || response == null) return;
+            String post = LoadedReplies.rootFor(coordinator, root.of(response));
+            if (post != null) ROOT.set(post);
         } catch (Throwable t) {
-            ROOT.remove();
             HookStatus.threw(FamilyNames.FILTER_COMMENTS, "replies answer", t);
         }
     }

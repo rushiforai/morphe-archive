@@ -160,7 +160,7 @@ public class CopyImageTest {
         assertFalse(asked.followsRedirects());
         assertTrue(asked.disconnected);
 
-        assertEquals(CopyImage.Result.COPIED, CopyImage.publish(app, fetched, tapped));
+        assertEquals(CopyImage.Result.COPIED, CopyImage.publish(app, fetched, tapped, CopyImage::active));
         ClipData clip = clipboard().getPrimaryClip();
         assertEquals(1, clip.getItemCount());
         Uri uri = clip.getItemAt(0).getUri();
@@ -224,7 +224,7 @@ public class CopyImageTest {
         assertEquals(0, body.served);
         assertNull(fetched.file);
         assertEquals(0, ownedFiles());
-        CopyImage.publish(app, fetched, tap());
+        CopyImage.publish(app, fetched, tap(), CopyImage::active);
         assertEquals("That image is too big to copy.", ShadowToast.getTextOfLatestToast());
         assertEquals("kept text", copiedText());
     }
@@ -242,7 +242,7 @@ public class CopyImageTest {
             assertEquals(String.valueOf(type), CopyImage.Result.NOT_IMAGE, fetched.result);
             assertEquals(String.valueOf(type), 0, body.served);
             assertEquals(0, ownedFiles());
-            CopyImage.publish(app, fetched, tap());
+            CopyImage.publish(app, fetched, tap(), CopyImage::active);
             assertEquals("Pinterest didn't send a usable image.", ShadowToast.getTextOfLatestToast());
             assertEquals("kept text", copiedText());
         }
@@ -270,7 +270,7 @@ public class CopyImageTest {
                 .failing(new SocketTimeoutException("slow")));
         CopyImage.Fetch refused = CopyImage.fetch(app, media());
         assertEquals(CopyImage.Result.TIMED_OUT, refused.result);
-        CopyImage.publish(app, refused, tap());
+        CopyImage.publish(app, refused, tap(), CopyImage::active);
         assertEquals("Copying the image took too long. Try again.", ShadowToast.getTextOfLatestToast());
         assertEquals("kept text", copiedText());
 
@@ -290,7 +290,7 @@ public class CopyImageTest {
                 .failing(new IOException("connection reset")));
         CopyImage.Fetch reset = CopyImage.fetch(app, media());
         assertEquals(CopyImage.Result.FAILED, reset.result);
-        CopyImage.publish(app, reset, tap());
+        CopyImage.publish(app, reset, tap(), CopyImage::active);
         assertEquals(TOAST_FAILED, ShadowToast.getTextOfLatestToast());
 
         for (int status : new int[]{403, 404, 500, 301, 206}) {
@@ -299,7 +299,7 @@ public class CopyImageTest {
                     FileHostForTests.picture(8, 8, Bitmap.CompressFormat.PNG))).header("Content-Type", "image/png"));
             CopyImage.Fetch refused = CopyImage.fetch(app, media());
             assertEquals("status " + status, CopyImage.Result.FAILED, refused.result);
-            CopyImage.publish(app, refused, tap());
+            CopyImage.publish(app, refused, tap(), CopyImage::active);
             assertEquals(TOAST_FAILED, ShadowToast.getTextOfLatestToast());
         }
         assertEquals(0, ownedFiles());
@@ -320,7 +320,7 @@ public class CopyImageTest {
         table.picture(ORIGINAL, "image/png", first);
         CopyImage.Mark askedOne = tap();
         CopyImage.Fetch one = CopyImage.fetch(app, media());
-        CopyImage.settle(one, CopyImage.publish(app, one, askedOne));
+        CopyImage.settle(one, CopyImage.publish(app, one, askedOne, CopyImage::active));
         Uri firstUri = clipboard().getPrimaryClip().getItemAt(0).getUri();
         assertTrue(one.file.isFile());
 
@@ -328,7 +328,7 @@ public class CopyImageTest {
         CopyImage.Mark askedTwo = tap();
         CopyImage.Fetch two = CopyImage.fetch(app, media());
         assertTrue("the newest clip stays readable while the next copy fetches", one.file.isFile());
-        CopyImage.Result shown = CopyImage.publish(app, two, askedTwo);
+        CopyImage.Result shown = CopyImage.publish(app, two, askedTwo, CopyImage::active);
         assertTrue("setting the clip on the main thread deletes nothing", one.file.isFile());
         CopyImage.settle(two, shown);
         Uri secondUri = clipboard().getPrimaryClip().getItemAt(0).getUri();
@@ -360,7 +360,7 @@ public class CopyImageTest {
         CopyImage.Mark asked = tap();
         CopyImage.Fetch fetched = CopyImage.fetch(app, media());
         assertFalse("a part left by a dead copy goes", stale.exists());
-        CopyImage.settle(fetched, CopyImage.publish(app, fetched, asked));
+        CopyImage.settle(fetched, CopyImage.publish(app, fetched, asked, CopyImage::active));
         assertFalse("an older copy goes", old.exists());
         assertTrue(stranger.exists());
         assertTrue(notes.exists());
@@ -409,11 +409,40 @@ public class CopyImageTest {
         CopyImage.Mark asked = tap();
         CopyImage.Fetch fetched = CopyImage.fetch(app, media());
         Settings.COPY_IMAGE.save(false);
-        assertEquals(CopyImage.Result.SKIPPED, CopyImage.publish(app, fetched, asked));
+        assertEquals(CopyImage.Result.SKIPPED, CopyImage.publish(app, fetched, asked, CopyImage::active));
         CopyImage.settle(fetched, CopyImage.Result.SKIPPED);
         assertFalse(fetched.file.exists());
         assertEquals("kept text", copiedText());
         assertEquals(0, ShadowToast.shownToastCount());
+    }
+
+    /** The long-press menu's Copy (#72) runs on its own switch: the menu row and Download pins can both be off. */
+    @Test public void aCopyUnderAnotherSwitchNeedsOnlyThatSwitchAndStopsWithIt() throws Exception {
+        Settings.COPY_IMAGE.save(false);
+        Settings.DOWNLOAD_PINS.save(false);
+        PatchFamilyForTests.capabilities(EnumSet.noneOf(PatchFamily.Capability.class));
+        byte[] png = FileHostForTests.picture(40, 30, Bitmap.CompressFormat.PNG);
+        table.picture(ORIGINAL, "image/png", png);
+        assertFalse("off at the tap", CopyImage.start(IMAGE_PIN, app, () -> false));
+        assertTrue("nothing was asked of the network", table.asked.isEmpty());
+
+        assertTrue(CopyImage.start(IMAGE_PIN, app, () -> true));
+        Utils.awaitBackgroundTasksForTests();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        Utils.awaitBackgroundTasksForTests();
+        Uri copied = clipboard().getPrimaryClip().getItemAt(0).getUri();
+        try (InputStream in = resolver.openInputStream(copied)) {
+            assertArrayEquals(png, in.readAllBytes());
+        }
+
+        // Switched off while the next one loads: it's dropped and the last clip stays.
+        java.util.concurrent.atomic.AtomicBoolean on = new java.util.concurrent.atomic.AtomicBoolean(true);
+        assertTrue(CopyImage.start(IMAGE_PIN, app, on::get));
+        on.set(false);
+        Utils.awaitBackgroundTasksForTests();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        Utils.awaitBackgroundTasksForTests();
+        assertEquals(copied, clipboard().getPrimaryClip().getItemAt(0).getUri());
     }
 
     @Test public void aTapRunsTheWholeCopyAndToastsOnlyAfterTheClipIsSet() throws Exception {

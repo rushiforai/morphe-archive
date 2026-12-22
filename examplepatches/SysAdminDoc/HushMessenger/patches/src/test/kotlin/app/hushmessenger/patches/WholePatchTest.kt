@@ -35,19 +35,32 @@ import app.hushmessenger.patches.controls.SCHEDULED_SEND_TEXT
 import app.hushmessenger.patches.controls.SEARCH_ICON_STUB
 import app.hushmessenger.patches.controls.TAB_SWIPE_ROUTE
 import app.hushmessenger.patches.controls.UNSEND_MORE_STUBS
+import app.hushmessenger.patches.controls.HOST_SCREENS
+import app.hushmessenger.patches.controls.activeStringTables
 import app.hushmessenger.patches.controls.collectLifecycle
+import app.hushmessenger.patches.controls.discoveredControls
 import app.hushmessenger.patches.controls.hookId
+import app.hushmessenger.patches.controls.keepMessageLogPatch
+import app.hushmessenger.patches.controls.messageIdGetterName
+import app.hushmessenger.patches.controls.messageIsUnsentGetterName
+import app.hushmessenger.patches.controls.messageOtidGetterName
+import app.hushmessenger.patches.controls.messageRowInterface
+import app.hushmessenger.patches.controls.messageTextGetterName
 import app.hushmessenger.patches.controls.lifecycleDex
 import app.hushmessenger.patches.controls.lifecycleExtension
 import app.hushmessenger.patches.misc.GMS_CORE_BUNDLED
 import app.morphe.patcher.Patcher
 import app.morphe.patcher.PatcherConfig
+import app.morphe.patcher.PatcherContext
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.Patch
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -93,6 +106,34 @@ class WholePatchTest {
 
     @Test fun gmsCoreAndASpoofedVersionLeaveTheExtensionAsBuilt(@TempDir temporary: Path) =
         assertExtensionAsBuilt(temporary, withDefaults("GmsCore support", "Spoof package version"), intendedWrites + GMS_CORE_BUNDLED)
+
+    /**
+     * Keep a message log reads the hidden chats list with the same hooks as Hide chosen chats, so on its own it has to hand
+     * the extension that route too. Its key took a branch of its own that only the shared default branch wrote routes
+     * after, and the route stayed empty unless another control that shares the hooks was selected with it.
+     */
+    @Test fun aMessageLogOnItsOwnHandsTheExtensionTheHiddenChatRoute(@TempDir temporary: Path) {
+        val root = System.getenv("HUSH_NATIVE_FIXTURES")
+        assumeTrue(root != null, "Set HUSH_NATIVE_FIXTURES to the exact stock fixture directory")
+        val apk = File(root!!, "messenger-590.0-348023504.apk")
+        assertTrue(apk.isFile, "$apk is missing")
+        Patcher(PatcherConfig(apk, temporary.resolve("patcher").toFile())).use { patcher ->
+            patcher += setOf(keepMessageLogPatch)
+            val failed = collectLifecycle(patcher).mapNotNull { result -> result.exception?.let { "${result.patch.name ?: result.patch}: $it" } }
+            assertEquals(emptyList(), failed, "patches that failed on the stock build")
+            val bytecode = PatcherContext::class.java.getMethod("getBytecodeContext\$morphe_patcher")
+                .invoke(patcher.context) as BytecodePatchContext
+            val host = mutableListOf<ClassDef>().also { list -> bytecode.classDefForEach { if (it.type == HOST_SCREENS) list.add(it) } }.single()
+            val route = host.methods.single { it.hookId() == HIDDEN_CHAT_ROUTE }.implementation!!.instructions.first()
+            assertTrue(((route as ReferenceInstruction).reference as StringReference).string.isNotEmpty(),
+                "Keep a message log alone left the hidden chat route empty")
+            // The run is over, so nothing discovery found on this build is kept for the next one.
+            assertEquals(emptyMap(), activeStringTables, "string tables kept after the run")
+            assertEquals(listOf("", "", "", "", ""), listOf(messageTextGetterName, messageIdGetterName, messageIsUnsentGetterName,
+                messageOtidGetterName, messageRowInterface), "message row getters kept after the run")
+            assertEquals(emptyMap(), discoveredControls, "found hooks kept after the run")
+        }
+    }
 
     private fun assertExtensionAsBuilt(temporary: Path, patches: Set<Patch>, intended: Set<String>) {
         val root = System.getenv("HUSH_NATIVE_FIXTURES")

@@ -34,8 +34,10 @@ import app.hushpinterest.extension.shared.diagnostics.HookStatus;
 
 /** The private request history. Files and active jobs remain under Android's control. */
 @SuppressWarnings("deprecation")
-public final class DownloadHistoryPreference extends DialogPreference {
+public final class DownloadHistoryPreference extends DialogPreference implements HistoryReturn.Listed {
     private Session session;
+    /** Where the next list to open was when one of its pins opened, or null for the top. */
+    private Bundle landing;
 
     public DownloadHistoryPreference(Context context) {
         super(HushPinterestPreferenceFragment.themed(context));
@@ -50,9 +52,9 @@ public final class DownloadHistoryPreference extends DialogPreference {
 
     @Override protected void onBindView(View view) {
         super.onBindView(view);
-        HushPinterestPreferenceFragment.showAllText(view);
+        SettingsRows.showAllText(view);
         ScreenColors.row(view, this);
-        view.setAccessibilityDelegate(new HushPinterestPreferenceFragment.RowSemantics(this, Button.class));
+        view.setAccessibilityDelegate(new SettingsRows.RowSemantics(this, Button.class));
     }
 
     @Override protected View onCreateDialogView() {
@@ -71,10 +73,19 @@ public final class DownloadHistoryPreference extends DialogPreference {
         builder.setNeutralButton(L10n.t(getContext(), "Refresh"), null);
     }
 
+    @Override public void reopenAt(Bundle at) {
+        if (getDialog() != null && getDialog().isShowing()) return;
+        landing = at;
+        showDialog(null);
+    }
+
     @Override protected void showDialog(Bundle state) {
+        Bundle at = landing;
+        landing = null;
         try {
             super.showDialog(state);
             Session opened = session;
+            opened.landing = at;
             opened.dialog = (AlertDialog) getDialog();
             ScreenColors.dialog(opened.dialog);
             opened.dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view -> opened.refresh(null));
@@ -129,6 +140,8 @@ public final class DownloadHistoryPreference extends DialogPreference {
         AlertDialog dialog;
         AlertDialog jobDialog;
         boolean busy;
+        /** Where the list goes once it's read, after Back from one of its pins. */
+        Bundle landing;
 
         Session() {
             content.setOrientation(LinearLayout.VERTICAL);
@@ -187,6 +200,8 @@ public final class DownloadHistoryPreference extends DialogPreference {
                         details[i] = detail(jobs.get(i));
                     }
                     list.setAdapter(new ChoiceCards(ScreenColors.DEFAULT, names, details));
+                    if (landing != null) HistoryReturn.scrollTo(list, landing);
+                    landing = null;
                     list.setVisibility(jobs.isEmpty() ? View.GONE : View.VISIBLE);
                     messageStyle(jobs.isEmpty());
                     message.setText(L10n.t(getContext(), found == null ? "Couldn't check Downloads. Try again."
@@ -247,9 +262,12 @@ public final class DownloadHistoryPreference extends DialogPreference {
             details.add(job.state == DownloadLedger.State.FAILED
                     ? L10n.t(getContext(), "Open the pin again to get a fresh download link.") : null);
             actions.add(() -> {
-                // Pinterest shows the pin in the activity these screens sit over, so they close for it.
+                // Pinterest shows the pin in the activity these screens sit over, so they close for
+                // it, and Back on the pin opens the list again.
                 if (!DownloadLedger.reopenPin(getContext(), job)) return;
                 Context context = getContext();
+                HistoryReturn.arm(context, PatchFamily.Capability.DOWNLOAD_RETURN, job.pinId, getKey(),
+                        HistoryReturn.scrollOf(list));
                 if (jobDialog != null) jobDialog.dismiss();
                 if (dialog != null) dialog.dismiss();
                 SettingsDialog.closeOver(context);

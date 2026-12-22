@@ -11,7 +11,7 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -61,7 +61,7 @@ class NavigationBadgeFixtureTest {
             assertTrue("${build.name}: the update skips to its return when nothing else changed", toReturn.isNotEmpty())
 
             val context = PatchContexts.of(ExtensionDex.classes() + indicator)
-            context.navigationBadge()
+            context.asCurrent { navigationBadge() }
             assertEquals("${build.name}: navBadge", 1, flag(context, "navBadge"))
 
             val body = patched(context, update)
@@ -129,7 +129,7 @@ class NavigationBadgeFixtureTest {
         for ((reason, case) in cases) {
             val (input, message) = case
             val context = PatchContexts.of(input)
-            val thrown = assertThrows(reason, PatchException::class.java) { context.navigationBadge() }
+            val thrown = assertThrows(reason, PatchException::class.java) { context.asCurrent { navigationBadge() } }
             assertTrue("$reason: ${thrown.message}", thrown.message.orEmpty().contains(message))
             if (context.mutableClassDefBy(SETTINGS_STATUS).methods.any { it.name == "navBadge" }) {
                 assertEquals("$reason left navBadge set", 0, flag(context, "navBadge"))
@@ -149,10 +149,10 @@ class NavigationBadgeFixtureTest {
 
     private fun kind(opcode: Opcode) = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
 
-    private fun flag(context: BytecodePatchContext, name: String) =
+    private fun flag(context: TestPatchContext, name: String) =
         (context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.implementation!!.instructions.first() as NarrowLiteralInstruction).narrowLiteral
 
-    private fun patched(context: BytecodePatchContext, method: Method) =
+    private fun patched(context: TestPatchContext, method: Method) =
         context.mutableClassDefBy(method.definingClass).methods.single {
             it.name == method.name && it.parameterTypes == method.parameterTypes && it.returnType == method.returnType
         }.implementation!!.instructions.toList()

@@ -3,6 +3,7 @@ import app.morphe.patches.gradle.ExtensionPlugin
 import app.morphe.patches.gradle.PatchesExtension
 import org.gradle.api.artifacts.component.ComponentIdentifier
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.component.ModuleComponentSelector
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
@@ -751,7 +752,7 @@ group = "app.morphe"
 patches {
     about {
         name = "HushTumblr"
-        description = "HushTumblr patches for Tumblr, built for Morphe. Turns off Firebase analytics, hides your advertising ID from Tumblr and the ad companies inside it, and adds a HushTumblr settings page."
+        description = "HushTumblr patches for Tumblr, built for Morphe. They turn off tracking, hide ads and clutter, give you more control over your feed and posts, and make Tumblr easier to look at and read. You can turn most of them on or off in Tumblr settings > HushTumblr."
         source = "https://github.com/SysAdminDoc/HushTumblr"
         author = "SysAdminDoc"
         contact = "https://github.com/SysAdminDoc/HushTumblr/issues"
@@ -777,64 +778,72 @@ val safeBouncyCastleVersion = libs.versions.bouncycastle.get()
 // else is a version nobody has read the advisories for, and the gate below stops the build on
 // it rather than rewriting it away in silence.
 val reviewedBouncyCastleRequests = setOf("1.77", "1.79", "1.80.2", safeBouncyCastleVersion)
-// Guarded by hand rather than with a synchronized collection wrapper: in a Kotlin build script
-// `java` is the Java extension, so the java.util package cannot be named here.
-val requestedBouncyCastleVersions = sortedSetOf<String>()
 
 configurations.configureEach {
     resolutionStrategy.eachDependency {
         if (requested.group == "org.bouncycastle") {
-            // Recorded before the rewrite, and recorded as a name rather than dropped when the
-            // request carries no version of its own: a request arriving through a platform or
-            // a constraint would otherwise be rewritten and never counted.
-            // Blank as well as null: a declaration with no version reports "" rather than null,
-            // and a plain ?: leaves the failure message with an empty name in it.
-            val asked = requested.version?.takeIf { it.isNotBlank() } ?: "a request with no version of its own"
-            synchronized(requestedBouncyCastleVersions) { requestedBouncyCastleVersions.add(asked) }
             useVersion(safeBouncyCastleVersion)
             because("The build classpath must use the reviewed Bouncy Castle release.")
         }
     }
 }
 
-val verifyBouncyCastleBuildGraph = tasks.register("verifyBouncyCastleBuildGraph") {
-    group = "verification"
-    description = "Checks this module's resolvable graphs for unreviewed Bouncy Castle requests."
+/**
+ * Fails on a Bouncy Castle request nobody has reviewed. Checking the resolved version would prove
+ * nothing: the rewrite above guarantees that answer, so its failure branch could never run. The
+ * request underneath it is the live fact, and each edge of a resolved graph keeps the version its
+ * declaration asked for under the rewrite. A set the rewrite filled while it ran was a second copy
+ * once the configuration cache was on, and stayed empty in a build that reused a stored graph.
+ */
+abstract class VerifyBouncyCastleGraph : DefaultTask() {
+    @get:Input
+    abstract val graphs: MapProperty<String, ResolvedComponentResult>
 
-    doLast {
-        // Resolving is what runs the rewrite above, so the requests are collected here rather
-        // than read out of a set nothing has filled yet. Checking the resolved version instead
-        // would prove nothing: the rewrite guarantees that answer, so its failure branch could
-        // never run. The request underneath it is the live fact.
-        // Named rather than "every resolvable configuration": the ones the patcher's graph
-        // actually arrives on. Resolution failures are not caught. A swallowed one is how this
-        // gate first passed while reporting a single module, because dependency verification
-        // was refusing the very artifacts the force had just introduced.
-        val inspected = listOf("patcherProvidedClasspath", "compileClasspath", "runtimeClasspath",
-            "testCompileClasspath", "testRuntimeClasspath")
-        val seen = sortedMapOf<String, String>()
-        val missing = mutableListOf<String>()
-        for (name in inspected) {
-            val configuration = configurations.findByName(name)
-            if (configuration == null || !configuration.isCanBeResolved) {
-                missing += name
-                continue
-            }
-            val modules = configuration.incoming.resolutionResult.allComponents
-                .mapNotNull { it.moduleVersion?.takeIf { module -> module.group == "org.bouncycastle" } }
-            for (module in modules) seen[module.name] = module.version
-        }
-        if (missing.isNotEmpty()) {
+    /** Configurations the gate names that weren't there to inspect, or can't be resolved. */
+    @get:Input
+    abstract val missing: ListProperty<String>
+
+    @get:Input
+    abstract val reviewedVersion: Property<String>
+
+    @get:Input
+    abstract val reviewedRequests: SetProperty<String>
+
+    @TaskAction
+    fun verify() {
+        val absentConfigurations = missing.get()
+        if (absentConfigurations.isNotEmpty()) {
             throw GradleException(
-                "These configurations were not there to inspect: " + missing.joinToString(", ") +
+                "These configurations were not there to inspect: " + absentConfigurations.joinToString(", ") +
                     ". The plugin renamed them, so this gate is looking at the wrong graph."
             )
         }
-        // Named, not merely non-empty. A module that fails to resolve is absent from
-        // allComponents rather than raising, so a force at a version that does not publish a
-        // module leaves this reporting the ones that did resolve and passing. That is exactly
-        // what 1.85.2 did: it is a bcprov-only release, and bcpkix and bcutil read FAILED in
-        // the dependency report while this gate said the graph was clean.
+        val reviewed = reviewedVersion.get()
+        val seen = sortedMapOf<String, String>()
+        val requested = sortedSetOf<String>()
+        for (root in graphs.get().values) {
+            val visited = mutableSetOf<ComponentIdentifier>()
+            val queue = ArrayDeque(listOf(root))
+            while (queue.isNotEmpty()) {
+                val component = queue.removeFirst()
+                if (!visited.add(component.id)) continue
+                component.moduleVersion?.takeIf { it.group == "org.bouncycastle" }?.let { seen[it.name] = it.version }
+                for (dependency in component.dependencies) {
+                    // Counted as a name rather than dropped when the request carries no version of
+                    // its own, as one arriving through a platform does. Blank as well as null: a
+                    // declaration with no version reports "".
+                    (dependency.requested as? ModuleComponentSelector)?.takeIf { it.group == "org.bouncycastle" }?.let {
+                        requested += it.version.takeIf { version -> version.isNotBlank() } ?: "a request with no version of its own"
+                    }
+                    if (dependency is ResolvedDependencyResult) queue.addLast(dependency.selected)
+                }
+            }
+        }
+        // Named, not merely non-empty. A module that fails to resolve is absent from the graph
+        // rather than raising, so a force at a version that does not publish a module leaves this
+        // reporting the ones that did resolve and passing. That is exactly what 1.85.2 did: it is
+        // a bcprov-only release, and bcpkix and bcutil read FAILED in the dependency report while
+        // this gate said the graph was clean.
         val expected = setOf("bcpkix-jdk18on", "bcprov-jdk18on", "bcutil-jdk18on")
         val absent = expected - seen.keys
         if (absent.isNotEmpty()) {
@@ -844,28 +853,48 @@ val verifyBouncyCastleBuildGraph = tasks.register("verifyBouncyCastleBuildGraph"
                     "patcher stopped bringing it and this gate is now blind."
             )
         }
-        val wrong = seen.filterValues { it != safeBouncyCastleVersion }
+        val wrong = seen.filterValues { it != reviewed }
         if (wrong.isNotEmpty()) {
             throw GradleException(
                 "Bouncy Castle resolved at " + wrong.entries.joinToString(", ") { "${it.key}:${it.value}" } +
-                    " rather than the reviewed $safeBouncyCastleVersion."
+                    " rather than the reviewed $reviewed."
             )
         }
         logger.lifecycle(
-            "Bouncy Castle on the build graph: " + seen.entries.joinToString(", ") { "${it.key}:${it.value}" }
+            "Bouncy Castle on the build graph: " + seen.entries.joinToString(", ") { "${it.key}:${it.value}" } +
+                ", asked for as " + requested.joinToString(", ")
         )
 
-        val requested = synchronized(requestedBouncyCastleVersions) { requestedBouncyCastleVersions.toSet() }
-        val unreviewed = requested - reviewedBouncyCastleRequests
+        val unreviewed = requested - reviewedRequests.get()
         if (unreviewed.isNotEmpty()) {
             throw GradleException(
                 "The build graph now asks for Bouncy Castle " + unreviewed.sorted().joinToString(", ") +
-                    ", which nobody has reviewed. It is being rewritten to $safeBouncyCastleVersion. " +
+                    ", which nobody has reviewed. It is being rewritten to $reviewed. " +
                     "Check the advisory for the requested release, then add it to " +
                     "reviewedBouncyCastleRequests or move the pin."
             )
         }
     }
+}
+
+val verifyBouncyCastleBuildGraph = tasks.register<VerifyBouncyCastleGraph>("verifyBouncyCastleBuildGraph") {
+    group = "verification"
+    description = "Checks this module's resolvable graphs for unreviewed Bouncy Castle requests."
+    // Named rather than "every resolvable configuration": the ones the patcher's graph actually
+    // arrives on. Looked up while configuring, since a task action that reaches the project
+    // breaks the configuration cache. Resolution failures are not caught. A swallowed one is how
+    // this gate first passed while reporting a single module, because dependency verification
+    // was refusing the very artifacts the force had just introduced.
+    graphs.convention(emptyMap())
+    missing.convention(emptyList())
+    for (name in listOf("patcherProvidedClasspath", "compileClasspath", "runtimeClasspath",
+        "testCompileClasspath", "testRuntimeClasspath")) {
+        val configuration = configurations.findByName(name)
+        if (configuration == null || !configuration.isCanBeResolved) missing.add(name)
+        else graphs.put(name, configuration.incoming.resolutionResult.rootComponent)
+    }
+    reviewedVersion.set(safeBouncyCastleVersion)
+    reviewedRequests.set(reviewedBouncyCastleRequests)
 }
 
 // By type rather than by the one name, so a second test task cannot start on a graph nothing
@@ -884,23 +913,17 @@ dependencies {
     // Required due to smali, or build fails. Can be removed once smali is bumped.
     implementation(libs.guava)
 
-    // Android API stubs defined here.
-    compileOnly(project(":patches:stub"))
-
     // The register and instruction helpers under app.morphe.util are the only thing tested
     // here. They take dexlib2 methods, so the patcher has to be on the test runtime classpath
     // as well as the compile one.
-    testImplementation("junit:junit:4.13.2")
+    testImplementation(libs.junit)
     testImplementation(libs.morphe.patcher)
     // Reads the signing certificate of every retained fixture. The patcher already brings this
     // exact version at run time; this puts it on the test compile classpath as well.
-    testImplementation("com.android.tools.build:apksig:9.1.1")
-    // Reads the resource tables of the fixtures, for the Material You theme's colour table. This is
-    // the module and commit patcher 2.9.0 brings at run time (2.8.2 and 2.7.0 brought the same), on the test
-    // compile classpath as well. Gradle keeps whichever of two commits sorts higher, not the newer
-    // one, so this pin moves with the patcher. REAndroid's own arsclib is a different module
-    // sharing the com.reandroid classes, so it can't stand in for this one.
-    testImplementation("com.github.MorpheApp:ARSCLib:e016e76dcc")
+    testImplementation(libs.apksig)
+    // Reads the resource tables of the fixtures, for the Material You theme's colour table. The
+    // catalog says why the pin moves with the patcher.
+    testImplementation(libs.arsclib)
 }
 
 val buildDependencyReport = tasks.register<WriteBuildDependencyReport>("buildDependencyReport") {
@@ -955,6 +978,10 @@ tasks {
         inputs.file(rootProject.file("patches-list.json"))
             .withPropertyName("patchList")
             .withPathSensitivity(PathSensitivity.RELATIVE)
+        // PatchCategoriesTest holds the GitHub bug report form's selected_patches list to the catalog.
+        inputs.file(rootProject.file(".github/ISSUE_TEMPLATE/bug_report.yml"))
+            .withPropertyName("bugReportForm")
+            .withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.file(rootProject.file("provenance.json"))
             .withPropertyName("provenance")
             .withPathSensitivity(PathSensitivity.RELATIVE)
@@ -970,7 +997,6 @@ tasks {
             .withPathSensitivity(PathSensitivity.RELATIVE)
         inputs.files(
             rootProject.fileTree("patches/src/main"),
-            rootProject.fileTree("patches/stub/src/main"),
             rootProject.fileTree("extensions") {
                 include("**/src/main/**")
                 exclude("**/build/**")

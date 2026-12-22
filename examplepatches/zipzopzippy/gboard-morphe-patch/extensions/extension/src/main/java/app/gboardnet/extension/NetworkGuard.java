@@ -44,6 +44,10 @@ public final class NetworkGuard {
 
     static final String CONFIG_FILE = "gboardnet_network_guard.properties";
     static final String LOG_FILE = "gboardnet_network_guard.log";
+    /** Everything that was ever blocked, one "kind entry" per line; shown as checkboxes in settings. */
+    static final String BLOCKED_FILE = "gboardnet_network_guard.blocked";
+    static final String KIND_HOST = "host";
+    static final String KIND_GMS = "gms";
     static final String KEY_ENABLED = "enabled";
     static final String KEY_LOGGING = "logging";
     static final String KEY_RULES = "rules";
@@ -61,6 +65,7 @@ public final class NetworkGuard {
 
     private static final long RELOAD_INTERVAL_MS = 1000;
     private static final long MAX_LOG_BYTES = 256 * 1024;
+    private static final int MAX_BLOCKED_ENTRIES = 500;
 
     private static volatile Context appContext;
     private static volatile Config config;
@@ -72,13 +77,18 @@ public final class NetworkGuard {
     private static long lastLogTime;
     private static ExecutorService logWriter;
 
+    private static final Object BLOCKED_LOCK = new Object();
+    /** Contents of BLOCKED_FILE; null until first needed. */
+    private static java.util.LinkedHashSet<String> blockedEntries;
+
     private NetworkGuard() {
     }
 
     // region Patch time defaults (method bodies are replaced by the patch)
 
     public static String patchDefaultRules() {
-        return "*.gstatic.com\ntenor.googleapis.com\ntranslation.googleapis.com\ndl.google.com/android/voice/gboard/";
+        return "*.gstatic.com\ntenor.googleapis.com\n*.tenor.com\nmedia.tenor.co\nmedia.googleusercontent.com\nsticker-pa.googleapis.com\n"
+                + "translation.googleapis.com\ndl.google.com/android/voice/gboard/";
     }
 
     public static boolean patchDefaultEnabled() {
@@ -94,8 +104,7 @@ public final class NetworkGuard {
     }
 
     public static String patchDefaultGmsRules() {
-        return "com.google.android.gms.chimera.container.moduleinstall.ModuleInstallService.START\n"
-                + "com.google.android.chimera.BoundService.START";
+        return "";
     }
 
     // endregion
@@ -181,6 +190,7 @@ public final class NetworkGuard {
                     : component != null ? component.getClassName() : "(no action)";
             boolean allowed = c.allowsGms(target);
             record(c, allowed, "gms", target);
+            if (!allowed) rememberBlocked(KIND_GMS, target);
             if (!allowed && connection != null) {
                 synchronized (refusedConnections) {
                     refusedConnections.put(connection, Boolean.TRUE);
@@ -271,6 +281,7 @@ public final class NetworkGuard {
         if (!c.enabled || isLocalHost(host)) return true;
         boolean allowed = c.allowsUrl(host, path);
         record(c, allowed, layer, host + (path == null ? "" : path));
+        if (!allowed && host != null) rememberBlocked(KIND_HOST, normalizeHost(host));
         return allowed;
     }
 
@@ -279,6 +290,8 @@ public final class NetworkGuard {
         if (!c.enabled || isLocalHost(host)) return true;
         boolean allowed = c.allowsHost(host);
         record(c, allowed, layer, host);
+        // Bare IP addresses only go to the log: they change constantly and say nothing about the feature.
+        if (!allowed && host != null && !isIpLiteral(host)) rememberBlocked(KIND_HOST, normalizeHost(host));
         return allowed;
     }
 
@@ -563,6 +576,8 @@ public final class NetworkGuard {
         if (!tmp.renameTo(target)) throw new IOException("Could not write " + target);
         synchronized (NetworkGuard.class) {
             lastReloadCheck = 0;
+            // Two saves within the file system's timestamp resolution would look unchanged.
+            loadedMtime = Long.MIN_VALUE;
         }
     }
 
@@ -581,15 +596,87 @@ public final class NetworkGuard {
             lastLogKey = key;
             lastLogTime = now;
             line = new SimpleDateFormat("MM-dd HH:mm:ss", Locale.US).format(new Date(now)) + " " + key;
+        }
+        final Context ctx = context();
+        if (ctx == null) return;
+        writer().execute(() -> appendLog(ctx, line));
+    }
+
+    private static ExecutorService writer() {
+        synchronized (LOG_LOCK) {
             if (logWriter == null) logWriter = Executors.newSingleThreadExecutor(r -> {
                 Thread t = new Thread(r, "GboardNetworkGuardLog");
                 t.setDaemon(true);
                 return t;
             });
+            return logWriter;
         }
+    }
+
+    /** Kept separately from the log, so it survives log trimming, clearing and logging being off. */
+    static void rememberBlocked(String kind, String entry) {
         final Context ctx = context();
-        if (ctx == null) return;
-        logWriter.execute(() -> appendLog(ctx, line));
+        if (ctx == null || entry.isEmpty()) return;
+        final String line = kind + " " + entry;
+        synchronized (BLOCKED_LOCK) {
+            if (blockedEntries != null
+                    && (blockedEntries.contains(line) || blockedEntries.size() >= MAX_BLOCKED_ENTRIES)) return;
+        }
+        // File access stays off the calling thread, which may be Gboard's main thread.
+        writer().execute(() -> {
+            synchronized (BLOCKED_LOCK) {
+                if (loadBlocked(ctx).size() < MAX_BLOCKED_ENTRIES) addBlocked(ctx, line);
+            }
+        });
+    }
+
+    /** Call with BLOCKED_LOCK held. */
+    private static void addBlocked(Context ctx, String line) {
+        if (!loadBlocked(ctx).add(line)) return;
+        try {
+            Writer w = new FileWriter(new File(storageDir(ctx), BLOCKED_FILE), true);
+            try {
+                w.write(line + "\n");
+            } finally {
+                w.close();
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Could not remember blocked entry", t);
+        }
+    }
+
+    /** Same, but immediately; for the settings screen. */
+    static void keepListed(Context ctx, String kind, String entry) {
+        synchronized (BLOCKED_LOCK) {
+            addBlocked(ctx, kind + " " + entry);
+        }
+    }
+
+    private static java.util.LinkedHashSet<String> loadBlocked(Context ctx) {
+        if (blockedEntries == null) {
+            blockedEntries = new java.util.LinkedHashSet<>(readLines(new File(storageDir(ctx), BLOCKED_FILE)));
+        }
+        return blockedEntries;
+    }
+
+    /** Entries of one kind that have been blocked before, oldest first. */
+    static List<String> blocked(Context ctx, String kind) {
+        List<String> result = new ArrayList<>();
+        String prefix = kind + " ";
+        synchronized (BLOCKED_LOCK) {
+            for (String line : loadBlocked(ctx)) {
+                if (line.startsWith(prefix)) result.add(line.substring(prefix.length()));
+            }
+        }
+        return result;
+    }
+
+    static void clearBlocked(Context ctx) {
+        synchronized (BLOCKED_LOCK) {
+            blockedEntries = new java.util.LinkedHashSet<>();
+            //noinspection ResultOfMethodCallIgnored
+            new File(storageDir(ctx), BLOCKED_FILE).delete();
+        }
     }
 
     private static void appendLog(Context ctx, String line) {
@@ -617,8 +704,11 @@ public final class NetworkGuard {
     }
 
     static List<String> readLog(Context ctx) {
+        return readLines(new File(storageDir(ctx), LOG_FILE));
+    }
+
+    private static List<String> readLines(File file) {
         List<String> lines = new ArrayList<>();
-        File file = new File(storageDir(ctx), LOG_FILE);
         if (!file.exists()) return lines;
         try {
             java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(file));
@@ -629,7 +719,7 @@ public final class NetworkGuard {
                 r.close();
             }
         } catch (IOException e) {
-            Log.w(TAG, "Could not read log", e);
+            Log.w(TAG, "Could not read " + file.getName(), e);
         }
         return lines;
     }

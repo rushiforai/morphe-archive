@@ -7,9 +7,9 @@
 package app.morphe.patches.pinterest.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.actions.PIN_CLOSEUP_PRESENTER
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
@@ -61,7 +61,7 @@ internal class PinchHandler(
     val zoomViews: String,
 )
 
-internal fun BytecodePatchContext.pinchHandler(): PinchHandler {
+internal fun pinchHandler(): PinchHandler {
     val presenter = classDefByOrNull(PIN_CLOSEUP_PRESENTER) ?: throw PatchException("$PATCH: no pin page presenter $PIN_CLOSEUP_PRESENTER")
     val method = presenter.methods.filter {
         it.name == PINCH_HANDLER && it.parameters() == listOf(PINCH_CONTEXT) && it.returnType == "V" && it.implementation != null
@@ -95,7 +95,7 @@ internal fun BytecodePatchContext.pinchHandler(): PinchHandler {
  * that, the next pin was out of reach until a small pinch sprang back (#48).
  */
 @Suppress("unused")
-val pinchToZoomOnlyPatch = bytecodePatch(
+val pinchToZoomOnlyPatch = patch(
     name = PATCH,
     description = "Pinching a pin's picture opens it full screen to zoom and drag, at the size and place your fingers " +
         "left it, instead of loading pins that look like it. Starts off. Turn it on in HushPinterest settings > Interface.",

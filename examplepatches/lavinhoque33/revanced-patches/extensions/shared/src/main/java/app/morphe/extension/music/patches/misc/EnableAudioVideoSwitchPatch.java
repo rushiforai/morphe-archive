@@ -80,8 +80,8 @@ public final class EnableAudioVideoSwitchPatch {
     static final String SEARCH_URL = INNERTUBE_URL + "search" + INNERTUBE_KEY_QUERY;
     static final String NEXT_URL = INNERTUBE_URL + "next" + INNERTUBE_KEY_QUERY;
 
-    static final String AUDIO_TYPE = "MUSIC_VIDEO_TYPE_ATV";
-    static final String VIDEO_TYPE = "MUSIC_VIDEO_TYPE_OMV";
+    public static final String AUDIO_TYPE = "MUSIC_VIDEO_TYPE_ATV";
+    public static final String VIDEO_TYPE = "MUSIC_VIDEO_TYPE_OMV";
 
     private static volatile boolean busy;
 
@@ -544,7 +544,7 @@ public final class EnableAudioVideoSwitchPatch {
         return value.replaceAll("\\s*[(\\[].*?[)\\]]", " ");
     }
 
-    static String normalize(String value) {
+    public static String normalize(String value) {
         String text = stripDecorations(value).toLowerCase(Locale.ROOT);
         // Keep letters of every script.
         text = text.replaceAll("[^\\p{L}\\p{N} ]+", " ");

@@ -17,6 +17,13 @@ public final class SettingsNavigation {
     }
 
     private SettingsPage currentPage = SettingsPage.ROOT;
+    private boolean directAppearance;
+
+    /** 公式フォント画面から来た場合は、外観から一度の戻る操作で呼び出し元へ戻ります。 */
+    void openFromFontSettings() {
+        currentPage = SettingsPage.THEME;
+        directAppearance = true;
+    }
 
     /**
      * 現在表示すべきページを返します。
@@ -48,7 +55,7 @@ public final class SettingsNavigation {
      * @return ROOT へ戻ったこと、または Activity 終了が必要なことを表す結果
      */
     public PopResult pop() {
-        if (currentPage == SettingsPage.ROOT) {
+        if (directAppearance || currentPage == SettingsPage.ROOT) {
             return PopResult.FINISH_ACTIVITY;
         }
 
@@ -73,7 +80,12 @@ public final class SettingsNavigation {
      * 安全のため ROOT として扱います。</p>
      */
     public void restore(String[] serializedPath) {
+        restore(serializedPath, false);
+    }
+
+    void restore(String[] serializedPath, boolean fromFonts) {
         currentPage = restoredPage(serializedPath);
+        directAppearance = fromFonts && currentPage == SettingsPage.THEME;
     }
 
     private static SettingsPage restoredPage(String[] serializedPath) {

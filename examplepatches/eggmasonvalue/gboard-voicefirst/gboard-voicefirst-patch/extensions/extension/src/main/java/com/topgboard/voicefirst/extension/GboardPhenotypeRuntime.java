@@ -1,13 +1,14 @@
 package com.topgboard.voicefirst.extension;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Restores baseline GMS Phenotype flag values when Gboard is re-signed or renamed.
- * Runs first in {@code GboardFlagFamilyComposer} so feature-specific PixelBoard hooks keep precedence.
+ * Runs first in {@code VoiceFirstRuntime.applyFlagValue} so feature-specific hooks keep precedence.
  */
 public final class GboardPhenotypeRuntime {
 
@@ -293,12 +294,18 @@ public final class GboardPhenotypeRuntime {
         Class<?> current = receiverClass;
         while (current != null && current != Object.class) {
             try {
-                Field field = current.getDeclaredField("a");
-                if (field.getType() == String.class) {
-                    field.setAccessible(true);
-                    return field;
+                Field candidate = null;
+                int matches = 0;
+                for (Field field : current.getDeclaredFields()) {
+                    if (!Modifier.isStatic(field.getModifiers()) && field.getType() == String.class) {
+                        candidate = field;
+                        matches++;
+                    }
                 }
-            } catch (NoSuchFieldException ignored) {
+                if (matches == 1 && candidate != null) {
+                    candidate.setAccessible(true);
+                    return candidate;
+                }
             } catch (Throwable ignored) {
                 return MISSING_FIELD_SENTINEL;
             }

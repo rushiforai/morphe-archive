@@ -16,15 +16,14 @@ import app.morphe.patches.tumblr.misc.extension.*
 import app.morphe.patches.tumblr.misc.settings.settingsPatch
 import app.morphe.patches.tumblr.rootmute.accountIdentityPatch
 import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.util.branchTarget
 import app.morphe.util.namedRegisters
 import app.morphe.util.writesRegister
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -265,11 +264,6 @@ internal fun BytecodePatchContext.applyMutualMarkers(plan: MutualPlan) {
 
 private fun BytecodePatchContext.mutualMethod(owner: String, name: String, parameters: List<String>, result: String): Method =
     classDefByOrNull(owner)?.methods?.filter { it.name == name && it.hasShape(parameters, result) }.orEmpty().only(PATCH, "$owner->$name native ABI")
-private fun List<Instruction>.branchTarget(index: Int): Int {
-    val branch = get(index) as? OffsetInstruction ?: return -1
-    val addresses = runningFold(0) { address, instruction -> address + instruction.codeUnits }
-    return addresses.indexOf(addresses[index] + branch.codeOffset)
-}
 private fun BytecodePatchContext.requireField(owner: String, field: String, type: String, immutable: Boolean) {
     requireShape(PATCH, classDefByOrNull(owner)?.fields?.any { it.name == field && it.type == type && !AccessFlags.STATIC.isSet(it.accessFlags)
         && AccessFlags.PRIVATE.isSet(it.accessFlags) && (!immutable || AccessFlags.FINAL.isSet(it.accessFlags)) } == true, "$owner->$field provenance changed")
@@ -282,14 +276,8 @@ private fun BytecodePatchContext.requireDirectGetter(descriptor: String, field: 
         && body[1].namedRegisters() == listOf(0), "$descriptor direct getter changed")
 }
 private fun BytecodePatchContext.mutualJsonGetter(owner: String, key: String, result: String): String {
-    val writer = mutualMethod(owner.removeSuffix(";") + "JsonAdapter;", "toJson", listOf("Lslb;", OBJECT), "V").instructionList()
-    val at = writer.indexOfFirst { it.stringRef() == key }
-    requireShape(PATCH, at >= 0, "$owner JSON key $key is missing")
-    val getter = writer.drop(at + 1).takeWhile { it.stringRef() == null }.firstNotNullOfOrNull {
-        it.methodRef()?.takeIf { ref -> it.opcode == Opcode.INVOKE_VIRTUAL && ref.definingClass == owner }
-    }
-    requireShape(PATCH, getter != null && getter.hasShape(emptyList(), result), "$owner JSON key $key raw getter changed")
-    mutualMethod(owner, getter!!.name, emptyList(), result)
+    val getter = moshiGetter(PATCH, owner, key, result)
+    mutualMethod(owner, getter.name, emptyList(), result)
     return getter.toString()
 }
 private fun getter(method: String, result: String): String = "invoke-virtual { p0 }, $method\nmove-result${if (result == "Z" || result == "I") "" else "-object"} v0\nreturn${if (result == "Z" || result == "I") "" else "-object"} v0"

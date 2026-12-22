@@ -41,23 +41,43 @@ import java.util.regex.Pattern;
 final class RAllUi {
     private RAllUi() {}
 
-    // region Palette (Reddit dark theme)
+    // region Palette (set by RAllTheme when an r/all screen opens; Reddit's dark theme until then)
 
-    static final int BG = Color.parseColor("#0E1113");
-    static final int SURFACE = Color.parseColor("#161B1E");
-    static final int DIVIDER = Color.parseColor("#1F2629");
-    static final int TEXT = Color.parseColor("#F2F4F5");
-    static final int TEXT_2 = Color.parseColor("#8BA2AD");
-    static final int PILL = Color.parseColor("#1D2529");
-    static final int PILL_ACTIVE = Color.parseColor("#2A3236");
-    static final int ACCENT = Color.parseColor("#FF4500");
-    static final int UPVOTE = Color.parseColor("#FF4500");
-    static final int DOWNVOTE = Color.parseColor("#6A5CFF");
-    static final int LINK = Color.parseColor("#4FBCFF");
-    static final int NSFW = Color.parseColor("#E00055");
-    static final int MEDIA_BG = Color.parseColor("#181C1F");
+    static int BG, SURFACE, DIVIDER, TEXT, TEXT_2, PILL, PILL_ACTIVE, ACCENT, UPVOTE, DOWNVOTE, LINK, NSFW, SPOILER;
+    static int MEDIA_BG, RIPPLE, INCOGNITO_BANNER, SIGN_IN_BANNER;
+    static boolean DARK_THEME;
     static final int SCRIM = Color.parseColor("#99000000");
-    static final int RIPPLE = Color.parseColor("#33FFFFFF");
+
+    static {
+        setPalette(RAllTheme.DARK);
+    }
+
+    static void setPalette(RAllTheme.Palette p) {
+        BG = p.bg;
+        SURFACE = p.surface;
+        DIVIDER = p.divider;
+        TEXT = p.text;
+        TEXT_2 = p.text2;
+        PILL = p.pill;
+        PILL_ACTIVE = p.pillActive;
+        ACCENT = p.accent;
+        UPVOTE = p.upvote;
+        DOWNVOTE = p.downvote;
+        LINK = p.link;
+        NSFW = p.nsfw;
+        SPOILER = p.spoiler;
+        MEDIA_BG = p.mediaBg;
+        RIPPLE = p.ripple;
+        INCOGNITO_BANNER = p.incognitoBanner;
+        SIGN_IN_BANNER = p.signInBanner;
+        DARK_THEME = p.dark;
+    }
+
+    /** Alert dialog theme matching the r/all palette. */
+    static int dialogTheme() {
+        return DARK_THEME ? android.R.style.Theme_DeviceDefault_Dialog_Alert
+            : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+    }
 
     // endregion
 
@@ -392,15 +412,20 @@ final class RAllUi {
 
     /** Standard top bar: back/close icon, title, and room for trailing icon buttons. */
     static LinearLayout topBar(Context ctx, Icon navIcon, String title, View.OnClickListener onNav, int bg) {
+        return topBar(ctx, navIcon, title, onNav, bg, TEXT);
+    }
+
+    /** Top bar with its own icon and title color, such as white over the image viewer and video player. */
+    static LinearLayout topBar(Context ctx, Icon navIcon, String title, View.OnClickListener onNav, int bg, int fg) {
         LinearLayout bar = new LinearLayout(ctx);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(ctx, 4), 0, dp(ctx, 4), 0);
         bar.setBackgroundColor(bg);
-        ImageView nav = iconButton(ctx, navIcon, TEXT);
+        ImageView nav = iconButton(ctx, navIcon, fg);
         nav.setOnClickListener(onNav);
         bar.addView(nav);
-        TextView t = text(ctx, 16, TEXT, true);
+        TextView t = text(ctx, 16, fg, true);
         t.setText(title);
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);

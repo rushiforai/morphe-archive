@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Nothing to reconnect: the toolchain is installed by .agents/setup and
+# credentials come from orb secrets at shell startup. Just sanity-check it.
+set -euo pipefail
+
+command -v java >/dev/null || echo "warning: java missing; rerun .agents/setup" >&2
+[[ -d "$HOME/android-sdk/platforms" ]] || echo "warning: Android SDK missing; rerun .agents/setup" >&2

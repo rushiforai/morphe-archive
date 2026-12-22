@@ -2,11 +2,15 @@
 # Ground-truth stall comparison on the phone: screen recording + ffmpeg freezedetect per period.
 # Usage: freeze-ab.sh OUTDIR [ROUNDS] [PERIOD_S] [VIDEO_ID] [START_S] ["OFF A B P"]
 # Modes: OFF native, A one request per segment, B multi-connection, P = B + preload to
-# PRELOAD_S (default 300) seconds of media within PRELOAD_MIB (default 250) of buffer memory.
-# Each period cold-starts YouTube at a new, uncached position (START + 600 s per period; keep it
-# inside the video length). Needs scripts/device/sample.sh pushed to /data/local/tmp (done here).
-PRELOAD_S=${PRELOAD_S:-300}; PRELOAD_MIB=${PRELOAD_MIB:-250}
+# PRELOAD_S (default 900) seconds of media within PRELOAD_MIB (default 250) of buffer memory.
+# Keep every start inside the video. Needs sample.sh on the phone (pushed below).
+PRELOAD_S=${PRELOAD_S:-900}; PRELOAD_MIB=${PRELOAD_MIB:-250}
 W="$1"; ROUNDS=${2:-3}; PERIOD=${3:-45}; VID=${4:-3YTohytF9oE}; START=${5:-1800}; MODES=${6:-"OFF B"}
+# Skip the preload window even at a lower override (official Maximum can load more),
+# playback at up to 4x, and a margin for whole segments and time between periods.
+ahead=$PRELOAD_S
+[ "$ahead" -ge 900 ] || ahead=900
+step=$((ahead + 4 * PERIOD + 60))
 mkdir -p "$W"; OUT="$W/rows.txt"; : > "$OUT"
 MSYS_NO_PATHCONV=1 adb push "$(dirname "$0")/sample.sh" /data/local/tmp/sample.sh >/dev/null
 MSYS_NO_PATHCONV=1 adb shell chmod 755 /data/local/tmp/sample.sh
@@ -30,7 +34,7 @@ for r in $(seq 1 $ROUNDS); do
     sleep 4
     adb logcat -d -v monotonic -s ThreadRipper:* | grep -E "Closed|Load " | sed "s/^/LOG $mode r$r /" >> "$OUT"
     MSYS_NO_PATHCONV=1 adb pull $rec "$W/$mode-$r.mp4" >/dev/null && MSYS_NO_PATHCONV=1 adb shell rm $rec
-    pos=$((pos + 600))
+    pos=$((pos + step))
   done
 done
-adb shell "setprop debug.tr.enabled true; setprop debug.tr.threads 8; setprop debug.tr.chunk_kib 1024; setprop debug.tr.preload_s 300"
+adb shell "setprop debug.tr.enabled true; setprop debug.tr.threads 8; setprop debug.tr.chunk_kib 1024; setprop debug.tr.preload_s 900"

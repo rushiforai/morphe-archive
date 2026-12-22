@@ -3711,12 +3711,15 @@ public final class Haiagaru {
         gestureGuideInputMinDirections.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         live.number(gestureGuideInputMinDirections, GestureGuide.INPUT_MIN_DIRECTIONS_KEY, 1,
                 GestureGuide.MAX_DIRECTIONS);
+        int gestureGuideHoldMillis = SettingsProfiles.rowValue(preferences, GestureGuide.HOLD_MILLIS_KEY,
+                GestureGuide.holdMillis(preferences));
         EditText gestureGuideHoldSeconds = addTextField(gestures, activity,
-                text("候補を残すまでの長押し時間（秒、1〜30）", "Hold time to keep gesture suggestions (seconds, 1–30)"),
-                Integer.toString(SettingsProfiles.rowValue(preferences, GestureGuide.HOLD_SECONDS_KEY,
-                        GestureGuide.DEFAULT_HOLD_SECONDS)));
-        gestureGuideHoldSeconds.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        live.number(gestureGuideHoldSeconds, GestureGuide.HOLD_SECONDS_KEY, 1, GestureGuide.MAX_HOLD_SECONDS);
+                text("候補を残すまでの長押し時間（0.1〜10秒）", "Hold time to keep gesture suggestions (0.1–10 seconds)"),
+                GestureGuide.holdMillisText(gestureGuideHoldMillis));
+        gestureGuideHoldSeconds.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
+                | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        live.decimalSeconds(gestureGuideHoldSeconds, GestureGuide.HOLD_MILLIS_KEY,
+                GestureGuide.MIN_HOLD_MILLIS, GestureGuide.MAX_HOLD_MILLIS);
         TextView gesturePriorityHelp = new TextView(activity);
         gesturePriorityHelp.setText(text(
                 "同じ方向列を複数の機能に登録したときは、長押し後の候補にある「短い操作の優先機能」で指定できます。1方向の候補を使う場合は、候補の表示を1方向からに設定してください。",

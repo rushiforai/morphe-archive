@@ -390,7 +390,7 @@ internal fun Method.publishesPinnedJumps(manager: String, classOf: (String) -> C
 internal fun resolvePinnedBar(classes: Iterable<ClassDef>, handover: Method?): PinnedBarRecipe? {
     if (handover == null || messageRowInterface.isEmpty() || messageIdGetterName.isEmpty() || messageTextGetterName.isEmpty() ||
         messageTimestampGetterName.isEmpty()) return null
-    val types = classes.associateBy { it.type }
+    val types = classes.classesByType()
     val classOf = { type: String -> types[type] }
     val chat = types[handover.definingClass] ?: return null
     // jumpToPin reads the chat as the androidx fragment it is.

@@ -4,7 +4,19 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
+
+
+def _print_warning(message):
+    # Giữ nguyên cấu hình stdout của chương trình gọi và hỗ trợ cả StringIO.
+    stream = sys.stdout
+    if hasattr(stream, "buffer") and stream.encoding != "utf-8":
+        stream.flush()
+        stream.buffer.write((message + "\n").encode("utf-8"))
+        stream.buffer.flush()
+    else:
+        print(message, file=stream)
 
 
 def verify(log, patches, device_api=None):
@@ -20,7 +32,7 @@ def verify(log, patches, device_api=None):
                                      "but the APK declares minSdkVersion 32,")):
             if device_api is None or device_api < 32:
                 raise ValueError("Bộ split Zalo này yêu cầu API 32. Cần chỉ rõ --device-api phù hợp.")
-            print("Cảnh báo: bộ split Zalo yêu cầu API 32. Chưa kiểm chứng bản phổ thông API 26.")
+            _print_warning("Cảnh báo: bộ split Zalo yêu cầu API 32. Chưa kiểm chứng bản phổ thông API 26.")
         else:
             raise ValueError(f"{package} {version}: Morphe báo lỗi. Xem nhật ký cục bộ.")
     expected = {
@@ -30,7 +42,10 @@ def verify(log, patches, device_api=None):
         if target.get("version") == version and not target.get("isExperimental")
     }
     applied = re.findall(r"^INFO: Applied: (.+)$", log, re.M)
-    if not expected or set(applied) != expected or len(applied) != len(expected):
+    if not expected:
+        raise ValueError(f"{package} {version}: danh mục không có bản vá mặc định ổn định "
+                         f"cho phiên bản này. Morphe đã áp dụng {len(applied)} bản vá.")
+    if set(applied) != expected or len(applied) != len(expected):
         raise ValueError(f"{package} {version}: cần {len(expected)}, nhận {len(applied)}, "
                          f"thiếu {sorted(expected - set(applied))}, dư {sorted(set(applied) - expected)}")
     return package, version, len(expected)

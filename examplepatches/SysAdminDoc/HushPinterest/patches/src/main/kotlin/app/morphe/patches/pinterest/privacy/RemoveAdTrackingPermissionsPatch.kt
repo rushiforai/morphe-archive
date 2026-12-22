@@ -7,8 +7,8 @@
 package app.morphe.patches.pinterest.privacy
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinterest.misc.extension.enableStatus
 import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
 import app.morphe.patches.pinterest.misc.extension.requireStatusMethod
@@ -54,18 +54,18 @@ internal fun removeAdTrackingDeclarations(document: Document) {
 }
 
 /** Checks the status flag first, so a broken extension refuses before the manifest is changed. */
-internal val adTrackingPreflightPatch = bytecodePatch {
+internal val adTrackingPreflightPatch = patch {
     dependsOn(settingsPatch, pinterestExtensionPatch)
     execute { requireStatusMethod("removeAdTrackingPermissions") }
 }
 
-internal val removeAdTrackingManifestPatch = resourcePatch {
+internal val removeAdTrackingManifestPatch = patch {
     dependsOn(adTrackingPreflightPatch)
     execute { document("AndroidManifest.xml").use(::removeAdTrackingDeclarations) }
 }
 
 @Suppress("unused")
-val removeAdTrackingPermissionsPatch = bytecodePatch(
+val removeAdTrackingPermissionsPatch = patch(
     name = PATCH,
     description = "Removes Google's advertising ID permission and Android's Privacy Sandbox ad services from " +
         "Pinterest, so it can't use them. Google Play services then answers with zeros. Works as soon as " +

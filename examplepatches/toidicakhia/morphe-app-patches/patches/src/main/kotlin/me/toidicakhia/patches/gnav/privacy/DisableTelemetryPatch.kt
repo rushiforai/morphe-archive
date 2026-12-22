@@ -1,7 +1,8 @@
 package me.toidicakhia.patches.gnav.privacy
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import me.toidicakhia.patches.gnav.integrity.gnavBypassIntegrityPatch
@@ -32,7 +33,7 @@ internal object TrafficTraceUploadFingerprint : Fingerprint(returnType = "Z",
     parameters = listOf("Landroid/content/Context;"), strings = listOf("/v1/traffic/trace"))
 
 @Suppress("unused")
-val gnavDisableTelemetryPatch = bytecodePatch(
+val gnavDisableTelemetryPatch = patch(
     name = "Disable telemetry & traffic traces",
     description = "Disables passive traffic sample collection and trace uploads without affecting Firebase Messaging or local crash logs.",
     default = true,

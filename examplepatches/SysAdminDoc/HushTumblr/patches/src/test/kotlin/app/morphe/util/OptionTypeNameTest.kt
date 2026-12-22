@@ -8,6 +8,7 @@
  */
 package app.morphe.util
 
+import app.morphe.RepoFiles
 import com.google.gson.JsonParser
 import java.io.File
 import kotlin.reflect.typeOf
@@ -37,7 +38,8 @@ class OptionTypeNameTest {
 
     @Test
     fun theShippedCatalogNamesEveryOptionTypeTheKotlinWay() {
-        val file = listOf(File("../patches-list.json"), File("patches-list.json")).first { it.isFile }
+        val file = File(RepoFiles.root, "patches-list.json")
+        assertTrue("could not find the patch list under ${RepoFiles.root}", file.isFile)
         val types = JsonParser.parseString(file.readText()).asJsonObject["patches"].asJsonArray
             .flatMap { patch -> patch.asJsonObject["options"]?.asJsonArray ?: emptyList() }
             .map { option -> option.asJsonObject["type"].asString }

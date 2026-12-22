@@ -121,6 +121,7 @@ internal fun BytecodePatchContext.resolveBadgePopIn(): MutableMethod {
     val method = mutableOf(popIn)
     val first = method.instructionList().firstOrNull()
     val badge = method.parameterRegisterNumber(0)
+    requireShape(PATCH, badge <= 15, "the bottom bar's badge pop-in keeps its badge in v$badge, past what the added call can name")
     requireShape(
         PATCH,
         first?.opcode == Opcode.IF_EQZ && (first as OneRegisterInstruction).registerA == badge,

@@ -61,6 +61,10 @@ import app.hushpinterest.extension.shared.diagnostics.HookStatus;
  * screen in {@link PinViewer}. It has its own switch and needs neither Download pins nor Download,
  * and a video pin, which has no picture to show, never gets it.
  *
+ * <p>Long-press copy (#72) adds a last button the same way, with Pinterest's clipboard icon and its own
+ * localized "Copy" string. Releasing on it puts the pin's full-size picture on the clipboard through
+ * {@link CopyImage}. Like View it has its own switch, needs nothing of Download, and skips videos.
+ *
  * <p>Keep the long-press menu open (#48) changes what the lift that opened the round menu does when it
  * lands on no button: Pinterest closes the menu, and with the switch on it stays open for a tap.
  * {@link #menuTouch} runs ahead of the menu's own touch handling for that. The newer list closes
@@ -71,6 +75,7 @@ public final class LongPressDownload {
 
     static final String ITEM_TAG = "hushpinterest_long_press_download";
     static final String VIEW_TAG = "hushpinterest_long_press_view";
+    static final String COPY_TAG = "hushpinterest_long_press_copy";
 
     /** What {@link #buttonKind} answers: one of Pinterest's buttons the switches can hide, or anything else. */
     static final int OTHER = 0, SAVE = 1, SEND = 2, SEARCH = 3, SEND_APP = 4;
@@ -113,16 +118,30 @@ public final class LongPressDownload {
     /** Rewritten to Pinterest's Pair of its full-screen icon and the string resource [label]. */
     private static Object composeViewIconAndLabel(int label) { return null; }
 
-    private static volatile int foundViewLabel;
+    /** Rewritten to build the menu button Copy gets: Pinterest's clipboard icon and the string resource [label]. */
+    private static View copyItem(Context context, int label) { return null; }
+
+    /** Rewritten to Pinterest's Pair of its clipboard icon and the string resource [label]. */
+    private static Object composeCopyIconAndLabel(int label) { return null; }
+
+    private static volatile int foundViewLabel, foundCopyLabel;
 
     /** Pinterest's own "View" string, translated in every language it ships, or 0 in a build without it. */
     static int viewLabel(Context context) {
         int known = foundViewLabel;
-        if (known != 0 || context == null) return known;
-        int found = context.getResources().getIdentifier("view", "string", context.getPackageName());
-        if (found == 0) found = context.getResources().getIdentifier("view", "string", "com.pinterest");
-        foundViewLabel = found;
-        return found;
+        return known != 0 ? known : (foundViewLabel = label(context, "view"));
+    }
+
+    /** Pinterest's own "Copy" string, the same way. */
+    static int copyLabel(Context context) {
+        int known = foundCopyLabel;
+        return known != 0 ? known : (foundCopyLabel = label(context, "copy"));
+    }
+
+    private static int label(Context context, String name) {
+        if (context == null) return 0;
+        int found = context.getResources().getIdentifier(name, "string", context.getPackageName());
+        return found != 0 ? found : context.getResources().getIdentifier(name, "string", "com.pinterest");
     }
 
     /**
@@ -196,6 +215,17 @@ public final class LongPressDownload {
         }
     }
 
+    /** Whether Copy goes in. It needs its switch and its hook, and nothing of Download or Copy image. */
+    static boolean copying() {
+        try {
+            return Utils.settingsReady() && PatchFamily.Capability.LONG_PRESS_COPY.installed()
+                    && Settings.LONG_PRESS_COPY.get();
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "copy switch read", failure);
+            return false;
+        }
+    }
+
     /** Whether a lift on no button leaves the round menu open. It needs its switch and its hook only. */
     static boolean staying() {
         try {
@@ -207,7 +237,7 @@ public final class LongPressDownload {
         }
     }
 
-    /** True when the pin carries a picture View can show. */
+    /** True when the pin carries a picture View can show and Copy can copy. */
     private static boolean viewable(Object pin) {
         return PinViewer.offered(PinMedia.resolve(pin));
     }
@@ -229,8 +259,8 @@ public final class LongPressDownload {
     /** Extend the newer native menu's options. Its separate app shortcuts stay native. */
     public static ArrayList<Object> composeItems(ArrayList<Object> nativeItems, Object event) {
         HookStatus.invoked(FamilyNames.LONG_PRESS_DOWNLOAD);
-        boolean download = active(), choosing = choosing(), viewing = viewing();
-        if (!(download || choosing || viewing) || nativeItems == null) return nativeItems;
+        boolean download = active(), choosing = choosing(), viewing = viewing(), copying = copying();
+        if (!(download || choosing || viewing || copying) || nativeItems == null) return nativeItems;
         try {
             Object pin = eventPin(event);
             if (pin == null) return nativeItems;
@@ -243,18 +273,28 @@ public final class LongPressDownload {
                 Class<?> face = composeOptionType();
                 Object icon = composeIconAndLabel();
                 if (face == null || icon == null) return nativeItems;
-                items.add(Proxy.newProxyInstance(face.getClassLoader(), new Class<?>[]{face}, new MenuOption(id, icon, false)));
+                items.add(Proxy.newProxyInstance(face.getClassLoader(), new Class<?>[]{face}, new MenuOption(id, icon, DOWNLOAD)));
                 added++;
                 HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "download added to newer long-press menu");
             }
-            int label = viewing && id != null && viewable(pin) ? viewLabel(Utils.getContext()) : 0;
+            boolean picture = (viewing || copying) && id != null && viewable(pin);
+            int label = viewing && picture ? viewLabel(Utils.getContext()) : 0;
             if (label != 0) {
                 Class<?> face = composeOptionType();
                 Object icon = composeViewIconAndLabel(label);
                 if (face == null || icon == null) return nativeItems;
-                items.add(Proxy.newProxyInstance(face.getClassLoader(), new Class<?>[]{face}, new MenuOption(id, icon, true)));
+                items.add(Proxy.newProxyInstance(face.getClassLoader(), new Class<?>[]{face}, new MenuOption(id, icon, VIEW)));
                 added++;
                 HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "view added to newer long-press menu");
+            }
+            int copyLabel = copying && picture ? copyLabel(Utils.getContext()) : 0;
+            if (copyLabel != 0) {
+                Class<?> face = composeOptionType();
+                Object icon = composeCopyIconAndLabel(copyLabel);
+                if (face == null || icon == null) return nativeItems;
+                items.add(Proxy.newProxyInstance(face.getClassLoader(), new Class<?>[]{face}, new MenuOption(id, icon, COPY)));
+                added++;
+                HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "copy added to newer long-press menu");
             }
             if (items.isEmpty() || items.equals(nativeItems)) return nativeItems;
             if (choosing && items.size() < nativeItems.size() + added) {
@@ -271,7 +311,7 @@ public final class LongPressDownload {
     public static boolean composeClick(Object item, Object selectedPin) {
         MenuOption option = owned(item);
         if (option == null) return false;
-        if (option.view) {
+        if (option.kind == VIEW) {
             try {
                 if (!option.used.compareAndSet(false, true) || !viewing() || selectedPin == null
                         || !option.id.equals(modelId(selectedPin))) {
@@ -281,6 +321,19 @@ public final class LongPressDownload {
                 }
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "newer long-press view", failure);
+            }
+            return true;
+        }
+        if (option.kind == COPY) {
+            try {
+                if (!option.used.compareAndSet(false, true) || !copying() || selectedPin == null
+                        || !option.id.equals(modelId(selectedPin))) {
+                    HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "stale newer menu copy refused");
+                } else if (CopyImage.start(selectedPin, Utils.getContext(), LongPressDownload::copying)) {
+                    HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "newer long-press copy started");
+                }
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "newer long-press copy", failure);
             }
             return true;
         }
@@ -303,26 +356,29 @@ public final class LongPressDownload {
         return handler instanceof MenuOption ? (MenuOption) handler : null;
     }
 
-    /** Our Download option, or with [view] our View option, in the newer list. */
+    /** Which of our options a {@link MenuOption} is. */
+    private static final int DOWNLOAD = 0, VIEW = 1, COPY = 2;
+
+    /** Our Download, View or Copy option in the newer list. */
     private static final class MenuOption implements InvocationHandler {
         final String id;
         final Object icon;
-        final boolean view;
+        final int kind;
         final AtomicBoolean used = new AtomicBoolean();
 
-        MenuOption(String id, Object icon, boolean view) {
+        MenuOption(String id, Object icon, int kind) {
             this.id = id;
             this.icon = icon;
-            this.view = view;
+            this.kind = kind;
         }
 
         @Override public Object invoke(Object proxy, Method method, Object[] args) {
             switch (method.getName()) {
                 case "iconAndLabel": return icon;
-                case "getAnalyticsName": return view ? "view" : "download";
+                case "getAnalyticsName": return kind == VIEW ? "view" : kind == COPY ? "copy" : "download";
                 case "equals": return args != null && args.length == 1 && proxy == args[0];
                 case "hashCode": return System.identityHashCode(proxy);
-                case "toString": return view ? "View pin option" : "Download pin option";
+                case "toString": return kind == VIEW ? "View pin option" : kind == COPY ? "Copy pin option" : "Download pin option";
                 default: throw new UnsupportedOperationException("Unknown menu option method");
             }
         }
@@ -336,8 +392,8 @@ public final class LongPressDownload {
     public static void show(Object menu, Object event) {
         HookStatus.invoked(FamilyNames.LONG_PRESS_DOWNLOAD);
         opened(menu);
-        boolean download = active(), choosing = choosing(), viewing = viewing();
-        if (!(download || choosing || viewing) || !(menu instanceof ViewGroup)) return;
+        boolean download = active(), choosing = choosing(), viewing = viewing(), copying = copying();
+        if (!(download || choosing || viewing || copying) || !(menu instanceof ViewGroup)) return;
         try {
             Object pin = eventPin(event);
             if (pin == null) return;
@@ -350,7 +406,7 @@ public final class LongPressDownload {
             for (Object laid : laidOut) {
                 if (!(laid instanceof View)) return;
                 Object tag = ((View) laid).getTag();
-                if (ITEM_TAG.equals(tag) || VIEW_TAG.equals(tag)) return;
+                if (ITEM_TAG.equals(tag) || VIEW_TAG.equals(tag) || COPY_TAG.equals(tag)) return;
             }
             List<Object> buttons = new ArrayList<>();
             int dropped = 0;
@@ -367,7 +423,8 @@ public final class LongPressDownload {
                 item.setOnClickListener(clicked -> download(clicked, heldMenu, heldPin, id));
                 buttons.add(item);
             }
-            int label = viewing && id != null && viewable(pin) ? viewLabel(group.getContext()) : 0;
+            boolean picture = (viewing || copying) && id != null && viewable(pin);
+            int label = viewing && picture ? viewLabel(group.getContext()) : 0;
             View view = label != 0 ? viewItem(group.getContext(), label) : null;
             if (view != null) {
                 view.setTag(VIEW_TAG);
@@ -376,7 +433,16 @@ public final class LongPressDownload {
                 view.setOnClickListener(clicked -> openView(clicked, heldMenu, heldPin, id));
                 buttons.add(view);
             }
-            if (item == null && view == null && dropped == 0) return;
+            int copyLabel = copying && picture ? copyLabel(group.getContext()) : 0;
+            View copy = copyLabel != 0 ? copyItem(group.getContext(), copyLabel) : null;
+            if (copy != null) {
+                copy.setTag(COPY_TAG);
+                WeakReference<Object> heldMenu = new WeakReference<>(menu);
+                WeakReference<Object> heldPin = new WeakReference<>(pin);
+                copy.setOnClickListener(clicked -> copy(clicked, heldMenu, heldPin, id));
+                buttons.add(copy);
+            }
+            if (item == null && view == null && copy == null && dropped == 0) return;
             if (buttons.isEmpty()) {
                 // A menu with no button would open on nothing, so this pin keeps Pinterest's.
                 HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "long-press menu kept whole, every button was hidden");
@@ -388,11 +454,12 @@ public final class LongPressDownload {
             laidOut.clear();
             layoutItems(menu, buttons);
             // Pinterest's buttons went out of the menu and back in, so they get their springs back
-            // before the show method springs them in. Download and View were never out.
+            // before the show method springs them in. Download, View and Copy were never out.
             for (int at = 0; at < kept; at++) springsReattached(buttons.get(at));
             Logger.printDebug(() -> "Long-press menu after changes: " + laidOut.size() + " laid out, " + group.getChildCount() + " children");
             if (item != null) HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "download button added to long-press menu");
             if (view != null) HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "view button added to long-press menu");
+            if (copy != null) HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "copy button added to long-press menu");
             if (dropped > 0) HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "Pinterest buttons hidden in long-press menu");
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "change long-press menu", failure);
@@ -432,6 +499,24 @@ public final class LongPressDownload {
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "long-press view", failure);
+        }
+    }
+
+    /** The finger let go on Copy: the pin's full-size picture goes on the clipboard. */
+    private static void copy(View clicked, WeakReference<Object> heldMenu, WeakReference<Object> heldPin, String id) {
+        try {
+            if (!copying()) return;
+            Object menu = heldMenu.get();
+            Object pin = heldPin.get();
+            if (menu == null || pin == null || !id.equals(menuModel(menu))) {
+                HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "closed menu copy refused");
+                return;
+            }
+            if (CopyImage.start(pin, clicked.getContext(), LongPressDownload::copying)) {
+                HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "long-press copy started");
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "long-press copy", failure);
         }
     }
 

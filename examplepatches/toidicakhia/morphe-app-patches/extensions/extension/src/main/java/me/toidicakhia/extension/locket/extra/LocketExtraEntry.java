@@ -33,6 +33,8 @@ import java.lang.ref.WeakReference;
 import java.util.Collections;
 import java.util.concurrent.atomic.AtomicBoolean;
 import kotlin.jvm.functions.Function1;
+import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.debug.LocketStorageCleaner;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
@@ -66,6 +68,7 @@ public final class LocketExtraEntry {
         activityResumed = true;
         registerLifecycleCleanup(activity);
         LocketPreferences.init(activity);
+        LocketStrings.setLanguage(LocketSettings.resolveEffectiveLanguage());
         removeLegacyShortcut(activity);
         try {
             LocketStorageCleaner.maybeRunScheduledCleanupAsync(activity);

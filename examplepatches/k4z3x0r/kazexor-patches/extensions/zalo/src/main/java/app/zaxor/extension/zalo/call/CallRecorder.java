@@ -138,7 +138,7 @@ public final class CallRecorder {
         try {
             if (!awaitingVideo) return;
             Context context = ZaloEnv.appContext(Patch.CALL_RECORDING);
-            if (!ZaxorPrefs.bool(context, ZaxorPrefs.CALL_RECORDING_VIDEO, true)) return;
+            if (!ZaxorPrefs.bool(context, ZaxorPrefs.CALL_RECORDING_VIDEO, false)) return;
             if (!Boolean.TRUE.equals(isVideoCall())) return;
             synchronized (CallRecorder.class) {
                 if (!recording || video != null || !awaitingVideo) return;
@@ -219,8 +219,8 @@ public final class CallRecorder {
      * and an unreadable type then skips auto-record rather than guessing.
      */
     private static boolean autoRecordsThisCallType(Context context) {
-        boolean voice = ZaxorPrefs.bool(context, ZaxorPrefs.CALL_RECORDING_AUTO_VOICE, true);
-        boolean video = ZaxorPrefs.bool(context, ZaxorPrefs.CALL_RECORDING_AUTO_VIDEO, true);
+        boolean voice = ZaxorPrefs.bool(context, ZaxorPrefs.CALL_RECORDING_AUTO_VOICE, false);
+        boolean video = ZaxorPrefs.bool(context, ZaxorPrefs.CALL_RECORDING_AUTO_VIDEO, false);
         if (voice && video) return true;
         if (!voice && !video) return false;
         Boolean isVideo = isVideoCall();
@@ -294,7 +294,7 @@ public final class CallRecorder {
             // Read now: Zalo resets it to -1 while tearing the call down.
             peerUid = callPeerUid();
             outgoing = nextOutgoing;
-            boolean videoOption = ZaxorPrefs.bool(app, ZaxorPrefs.CALL_RECORDING_VIDEO, true);
+            boolean videoOption = ZaxorPrefs.bool(app, ZaxorPrefs.CALL_RECORDING_VIDEO, false);
             boolean videoCall = Boolean.TRUE.equals(isVideoCall());
             CallScreen.ensureRegistered(app);
             startedAudio = new JavaAudioCaptureSession(file, JavaAudioCaptureSession.currentPlayoutRate(), "1to1");

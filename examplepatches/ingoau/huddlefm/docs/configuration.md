@@ -4,14 +4,21 @@ Every option HuddleFM reads from `.env`. Only the Slack credentials are required
 
 ## Required
 
-| Variable                | Purpose                                                             |
-| ----------------------- | ------------------------------------------------------------------- |
-| `SLACK_WORKSPACE_URL`   | Workspace URL, e.g. `https://example.slack.com`                     |
-| `SLACK_XOXP`            | User OAuth token used for Slack Web API calls                       |
-| `SLACK_XAPP`            | App-level token used for Socket Mode                                |
-| `SLACK_XOXC`            | Client token from the bot user's browser session                    |
-| `SLACK_ENTERPRISE_XOXC` | Enterprise Grid client token; used instead of `SLACK_XOXC` when set |
-| `SLACK_XOXD`            | `d` cookie from the same browser session                            |
+| Variable                | Purpose                                                                         |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| `SLACK_WORKSPACE_URL`   | Workspace URL, e.g. `https://example.slack.com`                                 |
+| `SLACK_XOXC`            | Client token from the bot user's browser session; sets up HuddleFM's Slack app  |
+| `SLACK_ENTERPRISE_XOXC` | Enterprise Grid client token; used instead of `SLACK_XOXC` for huddles when set |
+| `SLACK_XOXD`            | `d` cookie from the same browser session                                        |
+
+## Your own Slack app
+
+HuddleFM makes and installs its own Slack app unless both of these are set, for an app you made yourself. Set both or neither: startup fails if only one is set. It needs the user scopes in [`src/slack-setup.ts`](../src/slack-setup.ts), Socket Mode and interactivity.
+
+| Variable     | Purpose                                        |
+| ------------ | ---------------------------------------------- |
+| `SLACK_XOXP` | The app's user token, for the bot's Slack user |
+| `SLACK_XAPP` | The app's app-level token, for Socket Mode     |
 
 ## Optional Slack behavior
 

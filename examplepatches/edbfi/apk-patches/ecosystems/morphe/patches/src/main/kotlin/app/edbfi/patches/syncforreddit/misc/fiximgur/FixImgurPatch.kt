@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package app.edbfi.patches.syncforreddit.misc.fiximgur
 
+import app.edbfi.behaviour.imgur.options.ImgurOptions
 import app.edbfi.patches.shared.returnEarlyEdit
 import app.edbfi.patches.syncforreddit.SYNC_FOR_REDDIT
 import app.edbfi.patches.syncforreddit.misc.extension.EXTENSION
@@ -31,14 +32,14 @@ val fixImgurPatch =
             default = DEFAULT_CLIENT_ID,
             description = "The Imgur API client ID to load albums and upload images with. The default is RedReader's.",
             required = true,
-        ) { it?.matches(Regex("[A-Za-z0-9]+")) == true }
+        ) { ImgurOptions.clientIdProblem(it) == null }
 
         execute {
             imgurRequestFingerprints.forEach { it.matchSingle() }
             // Newer Imgur links put a title before the ID (/a/funny-cat-AbC1234), which the app would cut to "funny".
             val idMethod = ImgurIdFingerprint.matchSingle().method
             if ((idMethod.implementation?.registerCount ?: 0) > 16) throw PatchException("${idMethod.name} has too many registers")
-            val setClientId = ClientIdOptionFingerprint.matchSingle().method.returnEarlyEdit(clientId!!)
+            val setClientId = ClientIdOptionFingerprint.matchSingle().method.returnEarlyEdit(ImgurOptions.clientId(clientId!!))
             val enable = extensionSwitch("Imgur")
 
             setClientId.apply()

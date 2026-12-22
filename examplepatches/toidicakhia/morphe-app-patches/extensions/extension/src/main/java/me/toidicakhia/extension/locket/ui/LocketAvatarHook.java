@@ -42,6 +42,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
@@ -58,6 +59,10 @@ public final class LocketAvatarHook {
 
     public static final int ACTION_VIEW_FULL_RES_AVATAR_ID = 0x5F4C4F43;
     public static final String ACTION_VIEW_FULL_RES_AVATAR_LABEL = "View full-res profile picture";
+
+    public static String actionViewFullResLabel() {
+        return LocketStrings.t("locket.view_full_res_profile_picture");
+    }
 
     private static volatile WeakReference<Activity> currentActivity = new WeakReference<>(null);
     private static volatile String lastSeenAvatarUrl;
@@ -105,8 +110,8 @@ public final class LocketAvatarHook {
                 public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
                     super.onInitializeAccessibilityNodeInfo(host, info);
                     if (LocketSettings.FULL_RES_AVATAR.isActive() && lastSeenAvatarUrl != null) {
-                        info.addAction(new AccessibilityNodeInfo.AccessibilityAction(ACTION_VIEW_FULL_RES_AVATAR_ID,
-                                ACTION_VIEW_FULL_RES_AVATAR_LABEL));
+                        info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                                ACTION_VIEW_FULL_RES_AVATAR_ID, actionViewFullResLabel()));
                     }
                 }
 
@@ -584,7 +589,8 @@ public final class LocketAvatarHook {
                             }
                             return "LocketAvatarA11yAction";
                         });
-                Object customAction = customActionCtor.newInstance(ACTION_VIEW_FULL_RES_AVATAR_LABEL, actionCallback);
+                Object customAction =
+                        customActionCtor.newInstance(actionViewFullResLabel(), actionCallback);
                 List<Object> actionList = Collections.singletonList(customAction);
 
                 Object propertiesBlock =

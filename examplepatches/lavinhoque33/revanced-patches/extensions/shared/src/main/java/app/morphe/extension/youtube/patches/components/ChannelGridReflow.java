@@ -701,7 +701,7 @@ public final class ChannelGridReflow {
         return indexOf(bytes, pattern, 0);
     }
 
-    private static int indexOf(byte[] bytes, byte[] pattern, int from) {
+    static int indexOf(byte[] bytes, byte[] pattern, int from) {
         final int last = bytes.length - pattern.length;
         for (int index = from; index <= last; index++) {
             if (matches(bytes, index, pattern)) {

@@ -1,3 +1,36 @@
+## [1.12.1](https://github.com/WZSE/aapam-patches/compare/v1.12.0...v1.12.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **jiohotstartv:** block pause banner ads ([706ec9d](https://github.com/WZSE/aapam-patches/commit/706ec9d3c73cddda81878bd6c16e9481278529a9))
+* **jiohotstartv:** potential fix for incorrect title playing on mobile only accounts ([6e32ab1](https://github.com/WZSE/aapam-patches/commit/6e32ab1e3a88a917af8ba1e0fd557a20851c0cca))
+* **jiohotstartv:** preserve extended settings focus ([72f6cc2](https://github.com/WZSE/aapam-patches/commit/72f6cc27bfff0d0994a59cc1a37310174cb4cd18))
+* **jiohotstartv:** support ads patch changes in v26.12.07.0 ([4be438e](https://github.com/WZSE/aapam-patches/commit/4be438e354addbeb20809c7a17a70819c746e742))
+
+## [1.12.1-dev.4](https://github.com/WZSE/aapam-patches/compare/v1.12.1-dev.3...v1.12.1-dev.4) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **jiohotstartv:** potential fix for incorrect title playing on mobile only accounts ([6e32ab1](https://github.com/WZSE/aapam-patches/commit/6e32ab1e3a88a917af8ba1e0fd557a20851c0cca))
+
+## [1.12.1-dev.3](https://github.com/WZSE/aapam-patches/compare/v1.12.1-dev.2...v1.12.1-dev.3) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **jiohotstartv:** preserve extended settings focus ([72f6cc2](https://github.com/WZSE/aapam-patches/commit/72f6cc27bfff0d0994a59cc1a37310174cb4cd18))
+
+## [1.12.1-dev.2](https://github.com/WZSE/aapam-patches/compare/v1.12.1-dev.1...v1.12.1-dev.2) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **jiohotstartv:** support ads patch changes in v26.12.07.0 ([4be438e](https://github.com/WZSE/aapam-patches/commit/4be438e354addbeb20809c7a17a70819c746e742))
+
+## [1.12.1-dev.1](https://github.com/WZSE/aapam-patches/compare/v1.12.0...v1.12.1-dev.1) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* **jiohotstartv:** block pause banner ads ([706ec9d](https://github.com/WZSE/aapam-patches/commit/706ec9d3c73cddda81878bd6c16e9481278529a9))
+
 ## [1.12.0](https://github.com/WZSE/aapam-patches/compare/v1.11.0...v1.12.0) (2026-12-19)
 
 ### ✨ New Features

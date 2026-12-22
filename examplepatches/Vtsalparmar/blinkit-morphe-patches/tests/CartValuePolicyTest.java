@@ -30,6 +30,14 @@ public final class CartValuePolicyTest {
         equal(CartValuePolicy.label("5 items",new BigDecimal("299")),"5 items · ₹299");
         equal(CartValuePolicy.label("5 items · ₹341",new BigDecimal("299")),"5 items · ₹299");
         equal(CartValuePolicy.label("5 items · ₹341",null),"5 items");
-        System.out.println("21 live cart value policy cases passed");
+        equal(CartValuePolicy.source(3,true,3,3,true,2,2),1);
+        equal(CartValuePolicy.source(3,true,2,2,true,3,3),2);
+        equal(CartValuePolicy.source(3,true,5,3,true,2,2),1);
+        equal(CartValuePolicy.source(3,true,2,2,true,4,4),0);
+        equal(CartValuePolicy.source(0,true,3,3,true,3,3),0);
+        equal(CartValuePolicy.source(-1,true,5,3,true,4,3),2);
+        equal(CartValuePolicy.source(3,true,3,3,true,3,3),1);
+        equal(CartValuePolicy.source(3,false,3,3,true,3,3),2);
+        System.out.println("29 live cart value policy cases passed");
     }
 }

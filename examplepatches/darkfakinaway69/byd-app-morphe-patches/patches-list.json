@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.3.0",
+  "version": "1.3.5",
   "patches": [
     {
       "name": "Android 10 support",
@@ -94,7 +94,7 @@
     },
     {
       "name": "BYD battery planner",
-      "description": "Maps' own electric-car planner (battery on arrival, charging) with the car's battery and battery size from BYD Destroyer Services. For plug-in hybrids (DM-i) the battery on arrival stops at the level the car keeps, and Maps adds no charging stops unless chosen. Off, EV or Hybrid in BYD Settings → Battery. Don't use it with another patch that feeds Maps the battery.",
+      "description": "Maps' own electric-car planner (battery on arrival, charging) with the car's battery and battery size from BYD Destroyer Services. For plug-in hybrids (DM-i) the battery on arrival stops at the level the car keeps, and Maps adds no charging stops unless chosen. The search card's shortcut shows fuel or charging stations, as chosen. Off, EV or Hybrid in BYD Settings → EV/Hybrid. Don't use it with another patch that feeds Maps the battery.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -125,6 +125,36 @@
     {
       "name": "BYD navigation voice volume",
       "description": "Maps speaks directions on the BYD head unit's navigation volume instead of the media volume, so turning the music down no longer makes Maps quiet. Other head units keep Maps' own volume. Based on fangkampanat's BYD navigation volume.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.maps",
+          "name": "Google Maps Automotive",
+          "description": "darkfakinaway69 Automotive: for Google Maps Automotive, the car head unit version of Maps (Android Automotive). Not for the phone app.",
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#4285F4",
+          "signatures": [
+            "1975b2f17177bc89a5dff31f9e64a6cae281a53dc1d1d59b1d147fe1c82afa00",
+            "d22cc500299fb22873a01a010de1c82fbe4d061119b94814dd301dab50cb7678"
+          ],
+          "formFactor": "AUTOMOTIVE",
+          "targets": [
+            {
+              "version": "26.11.300005.E",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "BYD vehicle icon",
+      "description": "Your vehicle instead of the arrow while navigating, as phone Maps offers it: Google's 3D car, truck or SUV, chosen in BYD Settings → Vehicle icon (the arrow until chosen). Maps downloads the model from Google once.",
       "default": true,
       "category": null,
       "compatiblePackages": [

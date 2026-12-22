@@ -258,150 +258,19 @@ public final class FacebookSettingsPage {
                 content.addView(card);
             }
 
-            // 2. Privacy & Protection
-            if (FacebookSettings.anonymousStoryViewRegistered()
-                || FacebookSettings.storyHoldRegistered()
-                || FacebookSettings.allowScreenshotsRegistered()) {
-                FacebookUi.addCategoryHeader(content, activity, vi ? "Quyền riêng tư & Bảo vệ" : "Privacy & Protection", dark);
+            // 2. Floating Bar & Navigation
+            if (FacebookSettings.liquidGlassNavRegistered()
+                || FacebookSettings.hideNavTabsRegistered()) {
+                FacebookUi.addCategoryHeader(content, activity, vi ? "Thanh tab nổi & Điều hướng" : "Floating Bar & Navigation", dark);
                 LinearLayout card = FacebookUi.makeCard(activity, dark);
                 boolean first = true;
-
-                if (FacebookSettings.anonymousStoryViewRegistered()) {
-                    FacebookUi.addSwitchRow(
-                        card, activity,
-                        vi ? "Xem Story ẩn danh" : "Anonymous Story view",
-                        vi ? "Xem Story bạn bè không gửi trạng thái đã xem."
-                            : "View Stories without sending seen receipts.",
-                        FacebookPrefs.bool(activity, FacebookPrefs.ANONYMOUS_STORY_VIEW, FacebookPrefs.DEFAULT_ANONYMOUS_STORY_VIEW),
-                        dark, !first,
-                        checked -> FacebookPrefs.setBool(activity, FacebookPrefs.ANONYMOUS_STORY_VIEW, checked)
-                    );
-                    first = false;
-                }
-
-                if (FacebookSettings.storyHoldRegistered()) {
-                    FacebookUi.addSwitchRow(
-                        card, activity,
-                        vi ? "Giữ Story không tự chuyển" : "Hold Stories at the end",
-                        vi ? "Giữ Story đứng yên khi hết thời lượng thay vì tự chuyển sang Story tiếp theo."
-                            : "Prevent Stories from auto-advancing when a timer or video ends.",
-                        FacebookPrefs.bool(activity, FacebookPrefs.STORY_HOLD, FacebookPrefs.DEFAULT_STORY_HOLD),
-                        dark, !first,
-                        checked -> FacebookPrefs.setBool(activity, FacebookPrefs.STORY_HOLD, checked)
-                    );
-                    first = false;
-                }
-
-                if (FacebookSettings.allowScreenshotsRegistered()) {
-                    FacebookUi.addSwitchRow(
-                        card, activity,
-                        vi ? "Vượt Khiên ảnh đại diện & Mở chụp màn hình" : "Allow screenshots & bypass Profile Guard",
-                        vi ? "Gỡ FLAG_SECURE và Khiên bảo vệ ảnh đại diện (Bật/tắt trực tiếp)."
-                            : "Remove FLAG_SECURE and Profile Picture Guard restrictions (Live).",
-                        FacebookPrefs.bool(activity, FacebookPrefs.ALLOW_SCREENSHOTS, FacebookPrefs.DEFAULT_ALLOW_SCREENSHOTS),
-                        dark, !first,
-                        checked -> {
-                            FacebookPrefs.setBool(activity, FacebookPrefs.ALLOW_SCREENSHOTS, checked);
-                            FacebookPrivacy.refresh(activity);
-                        }
-                    );
-                }
-                content.addView(card);
-            }
-
-            // 3. Utilities & Links
-            if (FacebookSettings.mediaDownloaderRegistered()
-                || FacebookSettings.externalBrowserRegistered()) {
-                FacebookUi.addCategoryHeader(content, activity, vi ? "Tiện ích & Liên kết" : "Utilities & Links", dark);
-                LinearLayout card = FacebookUi.makeCard(activity, dark);
-                boolean first = true;
-
-                if (FacebookSettings.mediaDownloaderRegistered()) {
-                    FacebookUi.addSwitchRow(
-                        card, activity,
-                        vi ? "Nút tải nhanh Video / Reels / Ảnh gốc" : "One-tap Media Downloader",
-                        vi ? "Hiện nút nổi ↓ Tải khi xem Video, Reels, Story hoặc Ảnh (lưu vào thư mục Aqua)."
-                            : "Show floating ↓ Save button on Videos, Reels, Stories, and Photos.",
-                        FacebookPrefs.bool(activity, FacebookPrefs.MEDIA_DOWNLOADER, FacebookPrefs.DEFAULT_MEDIA_DOWNLOADER),
-                        dark, !first,
-                        checked -> {
-                            FacebookPrefs.setBool(activity, FacebookPrefs.MEDIA_DOWNLOADER, checked);
-                            FacebookMediaDownloader.refresh(activity);
-                        }
-                    );
-                    first = false;
-                }
-
-
-                if (FacebookSettings.externalBrowserRegistered()) {
-                    FacebookUi.addSwitchRow(
-                        card, activity,
-                        vi ? "Mở link bằng trình duyệt ngoài" : "Open links in external browser",
-                        vi ? "Bỏ trình duyệt tích hợp Facebook, mở thẳng trình duyệt mặc định."
-                            : "Bypass Facebook's in-app browser and open in your default browser.",
-                        FacebookPrefs.bool(activity, FacebookPrefs.EXTERNAL_BROWSER, FacebookPrefs.DEFAULT_EXTERNAL_BROWSER),
-                        dark, !first,
-                        checked -> FacebookPrefs.setBool(activity, FacebookPrefs.EXTERNAL_BROWSER, checked)
-                    );
-                    FacebookUi.addSwitchRow(
-                        card, activity,
-                        vi ? "Xóa mã theo dõi liên kết (Clean Link)" : "Strip tracking params from links",
-                        vi ? "Tự động xóa fbclid, mibextid, utm_* khi mở link hoặc sao chép liên kết."
-                            : "Automatically remove fbclid, mibextid, utm_* on open and clipboard copy.",
-                        FacebookPrefs.bool(activity, FacebookPrefs.CLEAN_LINKS, FacebookPrefs.DEFAULT_CLEAN_LINKS),
-                        dark, true,
-                        checked -> FacebookPrefs.setBool(activity, FacebookPrefs.CLEAN_LINKS, checked)
-                    );
-                }
-                content.addView(card);
-            }
-
-            // 4. Interface & Navigation
-            boolean hasAlternateIcons = FacebookAppIconSwitcher.hasAlternateIcons(activity);
-            if (hasAlternateIcons
-                || FacebookSettings.liquidGlassNavRegistered()
-                || FacebookSettings.hideMetaAiRegistered()
-                || FacebookSettings.hideNavTabsRegistered()
-                || FacebookSettings.disableUpdatePromptsRegistered()) {
-                FacebookUi.addCategoryHeader(content, activity, vi ? "Giao diện & Thanh điều hướng" : "Interface & Navigation", dark);
-                LinearLayout card = FacebookUi.makeCard(activity, dark);
-                boolean first = true;
-
-                if (hasAlternateIcons) {
-                    final TextView[] iconValueHolder = new TextView[1];
-                    FacebookUi.addActionRow(
-                        card, activity,
-                        vi ? "Đổi icon Facebook" : "Change Facebook app icon",
-                        vi ? "Mở khóa các biểu tượng ứng dụng ẩn có sẵn trong Facebook."
-                            : "Unlock built-in alternate Facebook launcher app icons.",
-                        FacebookAppIconSwitcher.activeIconLabel(activity, vi),
-                        dark, !first,
-                        v -> FacebookAppIconSwitcher.showIconPickerDialog(activity, dark, vi, () -> {
-                            if (iconValueHolder[0] != null) {
-                                iconValueHolder[0].setText(FacebookAppIconSwitcher.activeIconLabel(activity, vi));
-                            }
-                        })
-                    );
-                    if (card.getChildCount() > 0) {
-                        View addedRow = card.getChildAt(card.getChildCount() - 1);
-                        if (addedRow instanceof ViewGroup) {
-                            ViewGroup vg = (ViewGroup) addedRow;
-                            View last = vg.getChildAt(vg.getChildCount() - 1);
-                            if (last instanceof TextView) {
-                                iconValueHolder[0] = (TextView) last;
-                            }
-                        }
-                    }
-                    first = false;
-                }
-
 
                 if (FacebookSettings.liquidGlassNavRegistered()) {
                     FacebookUi.addSwitchRow(
                         card, activity,
                         vi ? "Chuyển thanh điều hướng xuống dưới (Bottom Bar)" : "Move navigation tabs to bottom",
-                        vi ? "Đưa toàn bộ thanh tab Facebook xuống cạnh dưới màn hình giống iPhone (Tự làm mới ngay)."
-                            : "Move Facebook's navigation tab bar to the bottom of the screen (Applies immediately).",
+                        vi ? "Đưa thanh tab Facebook xuống cạnh dưới màn hình (Tự làm mới ngay)."
+                            : "Move Facebook's navigation tab bar to the bottom (Applies immediately).",
                         FacebookPrefs.bool(activity, FacebookPrefs.BOTTOM_NAV_BAR, FacebookPrefs.DEFAULT_BOTTOM_NAV_BAR),
                         dark, !first,
                         checked -> {
@@ -429,8 +298,8 @@ public final class FacebookSettingsPage {
                     FacebookUi.addOptionRow(
                         card, activity,
                         vi ? "Kiểu thanh tab nổi" : "Floating tab bar style",
-                        vi ? "Nhấn để đổi giữa nền màu Facebook chuẩn và kính khúc xạ thời gian thực (Android 13+)."
-                            : "Tap to switch between classic Facebook surface and real-time refractive Liquid Glass (Android 13+).",
+                        vi ? "Đổi giữa nền màu Facebook chuẩn và kính khúc xạ thời gian thực (Android 13+)."
+                            : "Switch between classic Facebook surface and real-time Liquid Glass (Android 13+).",
                         vi
                             ? new String[]{"Màu Facebook", "Kính khúc xạ"}
                             : new String[]{"Classic", "Liquid Glass"},
@@ -447,30 +316,13 @@ public final class FacebookSettingsPage {
                     FacebookUi.addSwitchRow(
                         card, activity,
                         vi ? "Ẩn thanh tab khi cuộn" : "Hide tab bar on scroll",
-                        vi ? "Tự động trượt ẩn thanh tab dưới khi cuộn xuống và hiện lại khi cuộn lên hoặc về đầu trang."
-                            : "Automatically hide the bottom tab bar while scrolling down and reveal it when scrolling up or at top.",
+                        vi ? "Tự động trượt ẩn khi cuộn xuống và hiện lại khi cuộn lên hoặc về đầu trang."
+                            : "Automatically hide when scrolling down and reveal on scroll up or at top.",
                         FacebookPrefs.bool(activity, FacebookPrefs.HIDE_TAB_BAR_ON_SCROLL, FacebookPrefs.DEFAULT_HIDE_TAB_BAR_ON_SCROLL),
                         dark, true,
                         checked -> FacebookLiquidGlassNavBar.toggleHideOnScroll(activity, checked)
                     );
                 }
-
-                if (FacebookSettings.hideMetaAiRegistered()) {
-                    FacebookUi.addSwitchRow(
-                        card, activity,
-                        vi ? "Ẩn Meta AI" : "Hide Meta AI",
-                        vi ? "Ẩn gợi ý Meta AI trong bình luận, tìm kiếm và nút AI nổi."
-                            : "Hide Meta AI comment pills, banners, search prompts, and buttons.",
-                        FacebookPrefs.bool(activity, FacebookPrefs.HIDE_META_AI, FacebookPrefs.DEFAULT_HIDE_META_AI),
-                        dark, !first,
-                        checked -> {
-                            FacebookPrefs.setBool(activity, FacebookPrefs.HIDE_META_AI, checked);
-                            FacebookCleanUi.refresh(activity);
-                        }
-                    );
-                    first = false;
-                }
-
 
                 if (FacebookSettings.hideNavTabsRegistered()) {
                     FacebookUi.addSwitchRow(
@@ -484,7 +336,6 @@ public final class FacebookSettingsPage {
                             FacebookCleanUi.refresh(activity);
                         }
                     );
-                    first = false;
 
                     FacebookUi.addSwitchRow(
                         card, activity,
@@ -534,6 +385,61 @@ public final class FacebookSettingsPage {
                         }
                     );
                 }
+                content.addView(card);
+            }
+
+            // 3. Appearance & Cleanup
+            boolean hasAlternateIcons = FacebookAppIconSwitcher.hasAlternateIcons(activity);
+            if (hasAlternateIcons
+                || FacebookSettings.hideMetaAiRegistered()
+                || FacebookSettings.disableUpdatePromptsRegistered()) {
+                FacebookUi.addCategoryHeader(content, activity, vi ? "Giao diện & Ẩn bớt" : "Appearance & Cleanup", dark);
+                LinearLayout card = FacebookUi.makeCard(activity, dark);
+                boolean first = true;
+
+                if (hasAlternateIcons) {
+                    final TextView[] iconValueHolder = new TextView[1];
+                    FacebookUi.addActionRow(
+                        card, activity,
+                        vi ? "Đổi icon Facebook" : "Change Facebook app icon",
+                        vi ? "Mở khóa các biểu tượng ứng dụng ẩn có sẵn trong Facebook."
+                            : "Unlock built-in alternate Facebook launcher app icons.",
+                        FacebookAppIconSwitcher.activeIconLabel(activity, vi),
+                        dark, !first,
+                        v -> FacebookAppIconSwitcher.showIconPickerDialog(activity, dark, vi, () -> {
+                            if (iconValueHolder[0] != null) {
+                                iconValueHolder[0].setText(FacebookAppIconSwitcher.activeIconLabel(activity, vi));
+                            }
+                        })
+                    );
+                    if (card.getChildCount() > 0) {
+                        View addedRow = card.getChildAt(card.getChildCount() - 1);
+                        if (addedRow instanceof ViewGroup) {
+                            ViewGroup vg = (ViewGroup) addedRow;
+                            View last = vg.getChildAt(vg.getChildCount() - 1);
+                            if (last instanceof TextView) {
+                                iconValueHolder[0] = (TextView) last;
+                            }
+                        }
+                    }
+                    first = false;
+                }
+
+                if (FacebookSettings.hideMetaAiRegistered()) {
+                    FacebookUi.addSwitchRow(
+                        card, activity,
+                        vi ? "Ẩn Meta AI" : "Hide Meta AI",
+                        vi ? "Ẩn gợi ý Meta AI trong bình luận, tìm kiếm và nút AI nổi."
+                            : "Hide Meta AI comment pills, banners, search prompts, and buttons.",
+                        FacebookPrefs.bool(activity, FacebookPrefs.HIDE_META_AI, FacebookPrefs.DEFAULT_HIDE_META_AI),
+                        dark, !first,
+                        checked -> {
+                            FacebookPrefs.setBool(activity, FacebookPrefs.HIDE_META_AI, checked);
+                            FacebookCleanUi.refresh(activity);
+                        }
+                    );
+                    first = false;
+                }
 
                 if (FacebookSettings.disableUpdatePromptsRegistered()) {
                     FacebookUi.addSwitchRow(
@@ -549,7 +455,104 @@ public final class FacebookSettingsPage {
                 content.addView(card);
             }
 
-            // 5. Aqua Updates
+            // 4. Privacy & Stories
+            if (FacebookSettings.anonymousStoryViewRegistered()
+                || FacebookSettings.storyHoldRegistered()
+                || FacebookSettings.allowScreenshotsRegistered()) {
+                FacebookUi.addCategoryHeader(content, activity, vi ? "Quyền riêng tư & Story" : "Privacy & Stories", dark);
+                LinearLayout card = FacebookUi.makeCard(activity, dark);
+                boolean first = true;
+
+                if (FacebookSettings.anonymousStoryViewRegistered()) {
+                    FacebookUi.addSwitchRow(
+                        card, activity,
+                        vi ? "Xem Story ẩn danh" : "Anonymous Story view",
+                        vi ? "Xem Story bạn bè không gửi trạng thái đã xem."
+                            : "View Stories without sending seen receipts.",
+                        FacebookPrefs.bool(activity, FacebookPrefs.ANONYMOUS_STORY_VIEW, FacebookPrefs.DEFAULT_ANONYMOUS_STORY_VIEW),
+                        dark, !first,
+                        checked -> FacebookPrefs.setBool(activity, FacebookPrefs.ANONYMOUS_STORY_VIEW, checked)
+                    );
+                    first = false;
+                }
+
+                if (FacebookSettings.storyHoldRegistered()) {
+                    FacebookUi.addSwitchRow(
+                        card, activity,
+                        vi ? "Giữ Story không tự chuyển" : "Hold Stories at the end",
+                        vi ? "Giữ Story đứng yên khi hết thời lượng thay vì tự chuyển sang Story tiếp theo."
+                            : "Prevent Stories from auto-advancing when a timer or video ends.",
+                        FacebookPrefs.bool(activity, FacebookPrefs.STORY_HOLD, FacebookPrefs.DEFAULT_STORY_HOLD),
+                        dark, !first,
+                        checked -> FacebookPrefs.setBool(activity, FacebookPrefs.STORY_HOLD, checked)
+                    );
+                    first = false;
+                }
+
+                if (FacebookSettings.allowScreenshotsRegistered()) {
+                    FacebookUi.addSwitchRow(
+                        card, activity,
+                        vi ? "Vượt Khiên ảnh đại diện & Mở chụp màn hình" : "Allow screenshots & bypass Profile Guard",
+                        vi ? "Gỡ FLAG_SECURE và Khiên bảo vệ ảnh đại diện (Bật/tắt trực tiếp)."
+                            : "Remove FLAG_SECURE and Profile Picture Guard restrictions (Live).",
+                        FacebookPrefs.bool(activity, FacebookPrefs.ALLOW_SCREENSHOTS, FacebookPrefs.DEFAULT_ALLOW_SCREENSHOTS),
+                        dark, !first,
+                        checked -> {
+                            FacebookPrefs.setBool(activity, FacebookPrefs.ALLOW_SCREENSHOTS, checked);
+                            FacebookPrivacy.refresh(activity);
+                        }
+                    );
+                }
+                content.addView(card);
+            }
+
+            // 5. Utilities & Links
+            if (FacebookSettings.mediaDownloaderRegistered()
+                || FacebookSettings.externalBrowserRegistered()) {
+                FacebookUi.addCategoryHeader(content, activity, vi ? "Tiện ích & Liên kết" : "Utilities & Links", dark);
+                LinearLayout card = FacebookUi.makeCard(activity, dark);
+                boolean first = true;
+
+                if (FacebookSettings.mediaDownloaderRegistered()) {
+                    FacebookUi.addSwitchRow(
+                        card, activity,
+                        vi ? "Nút tải nhanh Video / Reels / Ảnh gốc" : "One-tap Media Downloader",
+                        vi ? "Hiện nút nổi ↓ Tải khi xem Video, Reels, Story hoặc Ảnh (mặc định tắt)."
+                            : "Show floating ↓ Save button on Videos, Reels, Stories, and Photos (off by default).",
+                        FacebookPrefs.bool(activity, FacebookPrefs.MEDIA_DOWNLOADER, FacebookPrefs.DEFAULT_MEDIA_DOWNLOADER),
+                        dark, !first,
+                        checked -> {
+                            FacebookPrefs.setBool(activity, FacebookPrefs.MEDIA_DOWNLOADER, checked);
+                            FacebookMediaDownloader.refresh(activity);
+                        }
+                    );
+                    first = false;
+                }
+
+                if (FacebookSettings.externalBrowserRegistered()) {
+                    FacebookUi.addSwitchRow(
+                        card, activity,
+                        vi ? "Mở link bằng trình duyệt ngoài" : "Open links in external browser",
+                        vi ? "Bỏ trình duyệt tích hợp Facebook, mở thẳng trình duyệt mặc định."
+                            : "Bypass Facebook's in-app browser and open in your default browser.",
+                        FacebookPrefs.bool(activity, FacebookPrefs.EXTERNAL_BROWSER, FacebookPrefs.DEFAULT_EXTERNAL_BROWSER),
+                        dark, !first,
+                        checked -> FacebookPrefs.setBool(activity, FacebookPrefs.EXTERNAL_BROWSER, checked)
+                    );
+                    FacebookUi.addSwitchRow(
+                        card, activity,
+                        vi ? "Xóa mã theo dõi liên kết (Clean Link)" : "Strip tracking params from links",
+                        vi ? "Tự động xóa fbclid, mibextid, utm_* khi mở link hoặc sao chép liên kết."
+                            : "Automatically remove fbclid, mibextid, utm_* on open and clipboard copy.",
+                        FacebookPrefs.bool(activity, FacebookPrefs.CLEAN_LINKS, FacebookPrefs.DEFAULT_CLEAN_LINKS),
+                        dark, true,
+                        checked -> FacebookPrefs.setBool(activity, FacebookPrefs.CLEAN_LINKS, checked)
+                    );
+                }
+                content.addView(card);
+            }
+
+            // 6. Aqua Updates
             if (FacebookSettings.checkPatchUpdatesRegistered()) {
                 FacebookUi.addCategoryHeader(content, activity, vi ? "Cập nhật Aqua" : "Aqua Updates", dark);
                 LinearLayout card = FacebookUi.makeCard(activity, dark);
@@ -884,8 +887,125 @@ public final class FacebookSettingsPage {
             @Override public void onStopTrackingTouch(SeekBar seekBar) { }
         });
 
+        addSizeSlider(
+            container, activity, dark,
+            vi ? "Chiều dài thanh nổi" : "Floating bar width",
+            75, 120,
+            FacebookLiquidGlassNavBar.glassWidthPercent(activity),
+            "%",
+            val -> {
+                FacebookLiquidGlassNavBar.setGlassWidthPercent(activity, val);
+                ViewGroup.LayoutParams plp = previewPill.getLayoutParams();
+                if (plp != null) {
+                    plp.width = Math.round(FacebookUi.dp(activity, 240) * (val / 100f));
+                    previewPill.setLayoutParams(plp);
+                }
+            }
+        );
+
+        addSizeSlider(
+            container, activity, dark,
+            vi ? "Chiều cao thanh nổi" : "Floating bar height",
+            42, 68,
+            FacebookLiquidGlassNavBar.glassHeightDp(activity),
+            "dp",
+            val -> {
+                FacebookLiquidGlassNavBar.setGlassHeightDp(activity, val);
+                ViewGroup.LayoutParams plp = previewPill.getLayoutParams();
+                if (plp != null) {
+                    plp.height = FacebookUi.dp(activity, val);
+                    previewPill.setLayoutParams(plp);
+                }
+            }
+        );
+
+        // Apply initial preview dimensions
+        ViewGroup.LayoutParams initPlp = previewPill.getLayoutParams();
+        if (initPlp != null) {
+            initPlp.width = Math.round(
+                FacebookUi.dp(activity, 240) * (FacebookLiquidGlassNavBar.glassWidthPercent(activity) / 100f)
+            );
+            initPlp.height = FacebookUi.dp(activity, FacebookLiquidGlassNavBar.glassHeightDp(activity));
+            previewPill.setLayoutParams(initPlp);
+        }
+
         card.addView(container);
         applyPreview.run();
         return applyPreview;
+    }
+
+    private interface IntCallback {
+        void onChanged(int value);
+    }
+
+    private static void addSizeSlider(
+        LinearLayout container,
+        Activity activity,
+        boolean dark,
+        String title,
+        int min,
+        int max,
+        int initialValue,
+        String unit,
+        IntCallback onChanged
+    ) {
+        LinearLayout header = new LinearLayout(activity);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        hLp.topMargin = FacebookUi.dp(activity, 12);
+
+        TextView titleView = FacebookUi.label(
+            activity,
+            title,
+            14f,
+            dark ? 0xFFE4E6EB : 0xFF050505,
+            false
+        );
+        header.addView(titleView, new LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        ));
+
+        TextView valueLabel = FacebookUi.label(
+            activity,
+            initialValue + unit,
+            13.5f,
+            FacebookUi.accent(dark),
+            true
+        );
+        header.addView(valueLabel);
+        container.addView(header, hLp);
+
+        SeekBar seekBar = new SeekBar(activity);
+        seekBar.setMax(max - min);
+        seekBar.setProgress(Math.max(0, Math.min(max - min, initialValue - min)));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            ColorStateList accentList = ColorStateList.valueOf(FacebookUi.accent(dark));
+            seekBar.setThumbTintList(accentList);
+            seekBar.setProgressTintList(accentList);
+        }
+        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        sLp.topMargin = FacebookUi.dp(activity, 4);
+        container.addView(seekBar, sLp);
+
+        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
+                int val = min + progress;
+                valueLabel.setText(val + unit);
+                if (fromUser && onChanged != null) {
+                    onChanged.onChanged(val);
+                }
+            }
+
+            @Override public void onStartTrackingTouch(SeekBar sb) { }
+            @Override public void onStopTrackingTouch(SeekBar sb) { }
+        });
     }
 }

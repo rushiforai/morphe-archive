@@ -11,7 +11,8 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -205,11 +206,11 @@ class TopicSuggestionsFixtureTest {
         }
     }
 
-    private fun flag(context: BytecodePatchContext, name: String) =
+    private fun flag(context: TestPatchContext, name: String) =
         (context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.implementation!!.instructions.first()
             as NarrowLiteralInstruction).narrowLiteral
 
-    private fun snapshot(context: BytecodePatchContext, classes: List<ClassDef>): ByteArray {
+    private fun snapshot(context: TestPatchContext, classes: List<ClassDef>): ByteArray {
         val pool = DexPool(Opcodes.getDefault())
         classes.forEach { pool.internClass(context.mutableClassDefBy(it.type)) }
         val store = MemoryDataStore()
@@ -221,7 +222,7 @@ class TopicSuggestionsFixtureTest {
         }
     }
 
-    private fun patched(context: BytecodePatchContext, method: Method) =
+    private fun patched(context: TestPatchContext, method: Method) =
         context.mutableClassDefBy(method.definingClass).methods.single {
             it.name == method.name && it.parameterTypes == method.parameterTypes && it.returnType == method.returnType
         }.implementation!!.instructions.toList()

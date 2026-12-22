@@ -2334,6 +2334,9 @@ private val haiagaruBytecodePatch = bytecodePatch {
         patchDistributedIntegrityComparisons(
             includeAllObfuscatedClasses = packageMetadata.versionName == "0.8.10.191 dev"
         )
+        if (packageMetadata.versionName == "0.8.10.226 dev") {
+            patchExcludeListIntegrityDivide226()
+        }
         patchCommonAdSdkInitialization()
 
         buildList {
@@ -6566,7 +6569,7 @@ val haiagaruPatch = resourcePatch(
                     })
                 })
             })
-            for(permission in listOf("android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_DATA_SYNC", "android.permission.POST_NOTIFICATIONS")){
+            for(permission in listOf("android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_DATA_SYNC", "android.permission.POST_NOTIFICATIONS", "android.permission.ACCESS_NETWORK_STATE")){
                 val exists=(0 until document.getElementsByTagName("uses-permission").length).any {
                     (document.getElementsByTagName("uses-permission").item(it) as Element).getAttributeNS(ANDROID_XML_NAMESPACE,"name")==permission
                 }
@@ -8087,6 +8090,28 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.patchDistributedIntegr
                 }
         }
     }
+}
+
+/** The exclusion screen derives a zero numerator divided by an integrity-dependent value.
+ * Its result is the first (zero) flag of the native Compose content constructor. */
+private fun app.morphe.patcher.patch.BytecodePatchContext.patchExcludeListIntegrityDivide226() {
+    val method = mutableClassDefBy("Ljp/syoboi/chmate2/feature/excludelist/ExcludeListSettingActivity;")
+        .methods.single { it.name == "onCreate" && it.parameterTypes == listOf("Landroid/os/Bundle;") }
+    val code = method.implementation!!.instructions.toList()
+    val index = code.indices.single { i ->
+        if (i == 0 || i + 1 >= code.size) return@single false
+        val divide = code[i] as? ThreeRegisterInstruction ?: return@single false
+        val multiply = code[i - 1] as? NarrowLiteralInstruction ?: return@single false
+        val next = (code[i + 1] as? ReferenceInstruction)?.reference
+        divide.opcode == Opcode.DIV_INT && divide.registerA == 0 && divide.registerB == 6 &&
+            divide.registerC == 0 && code[i - 1].opcode == Opcode.MUL_INT_LIT16 &&
+            multiply.narrowLiteral == 0x466 && next.toString() == "Lo/PAGNativeAdsLoadListener;"
+    }
+    check(code.take(index).any {
+        it.opcode == Opcode.CONST_4 && it is OneRegisterInstruction &&
+            it.registerA == 6 && (it as NarrowLiteralInstruction).narrowLiteral == 0
+    })
+    method.replaceInstruction(index, "const/16 v0, 0x0")
 }
 
 private fun app.morphe.patcher.patch.BytecodePatchContext.patchLegacyImageUploadTempName() {

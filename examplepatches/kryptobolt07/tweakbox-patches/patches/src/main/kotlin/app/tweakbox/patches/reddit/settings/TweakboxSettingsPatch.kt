@@ -2,11 +2,16 @@ package app.tweakbox.patches.reddit.settings
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.readXml
 import app.morphe.patcher.patch.resourceXml
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 private const val SETTINGS = "Lapp/tweakbox/extension/reddit/TweakboxSettings;"
+private const val INSTALLED_PATCHES = "Lapp/tweakbox/extension/reddit/InstalledPatches;"
 private const val BASE_SCREEN = "Lcom/reddit/screen/BaseScreen;"
 
 private object SettingsResources
@@ -51,5 +56,33 @@ internal val tweakboxSettingsPatch = patch {
         )
         wireRedditCompose()
         installSettingsEntry()
+        enablePatch("patchActive")
     }
+}
+
+/** Marks a flag method on `InstalledPatches` as active by replacing its body with `return true`. */
+internal fun enablePatch(flag: String) {
+    val match = Fingerprint(definingClass = INSTALLED_PATCHES, name = flag).match()
+    val original = match.method
+    val replacement = MutableMethod(
+        ImmutableMethod(
+            INSTALLED_PATCHES,
+            flag,
+            original.parameters,
+            original.returnType,
+            original.accessFlags,
+            original.annotations,
+            original.hiddenApiRestrictions,
+            MutableMethodImplementation(1),
+        ),
+    )
+    replacement.addInstructions(
+        0,
+        """
+            const/4 v0, 0x1
+            return v0
+        """,
+    )
+    match.classDef.methods.remove(original)
+    match.classDef.methods.add(replacement)
 }

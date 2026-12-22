@@ -103,9 +103,27 @@ class HoldToRepostFixtureTest {
                     method.body().any { it.getReference<MethodReference>()?.definingClass == POST_REPOSITORY }
             }
             assertEquals("$where: the model's repost", 1, reposts.size)
+            // The factory picks the menu's repost row with one static of the model's, handed a value
+            // and a list: it adds Remove for a post you've reposted, Repost, or Repost greyed out.
+            val rowCalls = create.body().mapNotNull { instruction ->
+                instruction.getReference<MethodReference>()?.takeIf {
+                    instruction.opcode == Opcode.INVOKE_STATIC && it.definingClass == model && it.returnType == "V" &&
+                        it.parameterTypes.size == 2 && it.parameterTypes[1].toString() == "Ljava/util/List;"
+                }?.signature()
+            }.distinct()
+            assertEquals("$where: the factory's repost row choice", 1, rowCalls.size)
+            val rowChoice = models.single().methods.single { it.signature() == rowCalls.single() }
+            val rowTypes = rowChoice.body().mapNotNull {
+                it.takeIf { it.opcode == Opcode.SGET_OBJECT }?.getReference<FieldReference>()?.takeIf { field -> field.definingClass == field.type }?.type
+            }.distinct()
+            assertEquals("$where: the row enums ${rowChoice.signature()} adds", 1, rowTypes.size)
+            val rowEnum = FixtureDex.classes(build, rowTypes.toSet()).values.single()
+            assertEquals(where, "Ljava/lang/Enum;", rowEnum.superclass)
+            val rowNames = rowEnum.methods.single { it.name == "<clinit>" }.body().mapNotNull { it.getReference<StringReference>()?.string }
+            assertTrue("$where: $rowNames", rowNames.containsAll(listOf("REPOST", "REMOVE", "REPOST_DISABLED")))
 
             val held = holders.map { it.type }.toSet()
-            val context = PatchContexts.of(ExtensionDex.classes() + holders + newed.values.filter { it.type !in held })
+            val context = PatchContexts.of(ExtensionDex.classes() + holders + newed.values.filter { it.type !in held } + rowEnum)
             assertEquals(where, 0, status(context))
             holdToRepostPatch.execute(context)
             assertEquals(where, 1, status(context))
@@ -162,12 +180,26 @@ class HoldToRepostFixtureTest {
             // The repost is the model's own, and the reads are of the model and its post.
             assertEquals(where, reposts.single().signature(),
                 context.stub("repostWith").single { it.opcode == Opcode.INVOKE_STATIC }.getReference<MethodReference>()!!.signature())
-            assertEquals(where, model, context.stub("post").single { it.opcode == Opcode.IGET_OBJECT }.getReference<FieldReference>()!!.definingClass)
+            val postField = context.stub("post").single { it.opcode == Opcode.IGET_OBJECT }.getReference<FieldReference>()!!
+            assertEquals(where, model, postField.definingClass)
             val asksFirst = context.stub("asksFirst").single { it.opcode == Opcode.IGET_BOOLEAN }.getReference<FieldReference>()!!
             assertEquals(where, model, asksFirst.definingClass)
-            val reposted = context.stub("reposted").filter { it.opcode == Opcode.INVOKE_INTERFACE || it.opcode == Opcode.INVOKE_VIRTUAL }
-            assertEquals(where, 2, reposted.size)
-            assertEquals(where, "Ljava/lang/Boolean;", reposted.last().getReference<MethodReference>()!!.returnType)
+
+            // #39: the repost row is the factory's own choice, run on the model's post and a new list
+            // the stub answers, never a Boolean read off the post (459's first retarget read the flag
+            // that picks Markup, true on posts nobody reposted, so every hold opened the menu).
+            val rows = context.stub("repostRows")
+            assertEquals(where, Opcode.CHECK_CAST, rows.first().opcode)
+            assertEquals(where, postField.type, rows.first().getReference<TypeReference>()!!.type)
+            val choice = rows.single { it.opcode == Opcode.INVOKE_STATIC && it.getReference<MethodReference>()!!.definingClass == model }
+            assertEquals(where, rowCalls.single(), choice.getReference<MethodReference>()!!.signature())
+            val list = (choice as FiveRegisterInstruction).registerD
+            val made = rows.filter { it.opcode == Opcode.NEW_INSTANCE }.associate { (it as OneRegisterInstruction).registerA to it.getReference<TypeReference>()!!.type }
+            assertEquals(where, "Ljava/util/ArrayList;", made[list])
+            assertEquals(where, rowChoice.parameterTypes[0].toString(), made[choice.registerC])
+            assertEquals(where, Opcode.RETURN_OBJECT, rows.last().opcode)
+            assertEquals(where, list, (rows.last() as OneRegisterInstruction).registerA)
+            assertTrue(where, rows.none { it.getReference<MethodReference>()?.returnType == "Ljava/lang/Boolean;" })
         }
     }
 

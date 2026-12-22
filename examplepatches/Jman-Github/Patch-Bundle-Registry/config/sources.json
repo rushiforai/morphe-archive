@@ -1420,11 +1420,6 @@
     "integrations": false,
     "disabled": false
   },
-  "anilili": {
-    "patches": "https://github.com/thegibbonn/morphe-patches-anilili",
-    "integrations": false,
-    "disabled": false
-  },
   "aidans": {
     "patches": "https://github.com/ihatenodejs/aidans-patches",
     "integrations": false,
@@ -1672,11 +1667,6 @@
   },
   "youtube-thread-ripper": {
     "patches": "https://github.com/bennytsai1234/youtube-thread-ripper",
-    "integrations": false,
-    "disabled": false
-  },
-  "railone": {
-    "patches": "https://github.com/VipinVIP/railone-patches",
     "integrations": false,
     "disabled": false
   },
@@ -5970,11 +5960,6 @@
     "integrations": false,
     "disabled": false
   },
-  "rex-2": {
-    "patches": "https://github.com/syrupderg/ReX",
-    "integrations": false,
-    "disabled": false
-  },
   "amoled-dither-patch": {
     "patches": "https://github.com/MSIITS-2/AMOLED-dither-patch",
     "integrations": false,
@@ -6092,6 +6077,31 @@
   },
   "morphe-detox-patches": {
     "patches": "https://github.com/tshrwbl/morphe-detox-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "vbook-patche": {
+    "patches": "https://github.com/HaoDH/vbook-patche",
+    "integrations": false,
+    "disabled": false
+  },
+  "crunchyroll-evolved": {
+    "patches": "https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved",
+    "integrations": false,
+    "disabled": false
+  },
+  "morphe-patches-62": {
+    "patches": "https://github.com/hexain99/morphe-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "crispytoken-morphe-patches": {
+    "patches": "https://github.com/CrispyToken/crispytoken-morphe-patches",
+    "integrations": false,
+    "disabled": false
+  },
+  "firetv-youtube-patches": {
+    "patches": "https://github.com/imursatyam/firetv-youtube-patches",
     "integrations": false,
     "disabled": false
   }

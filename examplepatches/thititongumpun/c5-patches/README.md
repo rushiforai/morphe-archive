@@ -15,7 +15,7 @@ Upstream stays as remote `upstream` for cherry-picks. GPL-3: keep `LICENSE` and 
 
 # Google Maps for MicroG-RE
 
-Patch Google Maps with [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop) and use it with [MicroG-RE 7.2.1](https://github.com/MorpheApp/MicroG-RE/releases/tag/7.2.1). This is the only supported provider for the current patch.
+Patch Google Maps with [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop) and use it with [MicroG-RE 7.6.1](https://github.com/MorpheApp/MicroG-RE/releases/tag/7.6.1). This is the only supported provider for the current patch.
 
 This repository provides `.mpp` patch bundles. Supply a clean Google Maps APK to patch.
 
@@ -28,7 +28,7 @@ Eligible versions: Any version.
 
 | Patch | Description |
 | --- | --- |
-| Google Maps for MicroG-RE | Connects supported Google Maps builds to MicroG-RE 7.2.1 and prefers synthesized navigation speech with the existing audio fallback. |
+| Google Maps for MicroG-RE | Connects supported Google Maps builds to MicroG-RE 7.6.1 and prefers synthesized navigation speech with the existing audio fallback. |
 
 <!-- PATCHES_END -->
 
@@ -55,7 +55,7 @@ Phone use with this provider, 16 KiB devices, English-script street-name maneuve
 
 Use the official MorpheApp release listed below. Older patch releases retain their original provider requirements.
 
-1. Download `microg-7.2.1-icon-arm64-v8a.apk` from [MicroG-RE 7.2.1](https://github.com/MorpheApp/MicroG-RE/releases/tag/7.2.1).
+1. Download `microg-7.6.1-icon-arm64-v8a.apk` from [MicroG-RE 7.6.1](https://github.com/MorpheApp/MicroG-RE/releases/tag/7.6.1).
 2. If Android rejects an update from another provider because the signing key differs, uninstall that provider first. This removes its accounts and settings, so you will need to sign in again. **Keep official Google Play services installed.**
 3. Install MicroG-RE. On BYD, complete the setup below before signing in. On other devices, grant the requested permissions, allow background activity and sign in.
 4. Check Maps and your Morphe media apps. Compatible existing YouTube and YouTube Music APKs do not need to be patched again just to switch providers.

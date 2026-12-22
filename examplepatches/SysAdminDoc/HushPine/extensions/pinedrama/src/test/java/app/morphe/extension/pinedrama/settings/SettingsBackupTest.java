@@ -1884,4 +1884,16 @@ public class SettingsBackupTest {
         }
         return null;
     }
+
+    @Test public void exportedSettingKeysAreCanonicallySorted() throws Exception {
+        JSONObject backup = new JSONObject(SettingsBackup.create(false));
+        JSONArray keys = backup.getJSONArray("setting_keys");
+        assertTrue("expected non-empty setting_keys", keys.length() > 10);
+        for (int i = 1; i < keys.length(); i++) {
+            String prev = keys.getString(i - 1);
+            String curr = keys.getString(i);
+            assertTrue("setting_keys out of canonical order: " + prev + " before " + curr,
+                    prev.compareTo(curr) < 0);
+        }
+    }
 }

@@ -1,7 +1,8 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/learning/SkipCompletionScreensPatch.kt
 package me.toidicakhia.patches.w3schools.learning
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_LEARNING
@@ -60,7 +61,7 @@ internal fun skipCompletionScreensRules(): List<ChunkRule> {
 }
 
 @Suppress("unused")
-val skipCompletionScreensPatch = rawResourcePatch(
+val skipCompletionScreensPatch = patch(
     name = PATCH_NAME,
     description = "Automatically invokes Collect XP on the lesson completion screen and skips both haptic count-up animations so XP, lesson unlocks, and map auto-walk apply immediately. Off by default; enable in Settings -> W3Schools patches.",
     default = true,

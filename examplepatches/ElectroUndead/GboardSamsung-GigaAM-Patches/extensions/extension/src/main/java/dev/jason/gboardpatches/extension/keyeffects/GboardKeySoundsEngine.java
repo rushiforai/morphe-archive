@@ -35,6 +35,8 @@ public final class GboardKeySoundsEngine {
     private static SoundPool soundPool;
     private static String loadedPackName = null;
     private static final int[] LOADED_IDS = new int[] {0, 0, 0};
+    private static int lastBackStreamId = 0;
+    private static final float REPEAT_BACK_VOLUME_SCALE = 0.85f;
 
     private GboardKeySoundsEngine() {
     }
@@ -234,6 +236,40 @@ public final class GboardKeySoundsEngine {
         playPack(context, packName, role);
     }
 
+    public static void playRepeatBack(Context context) {
+        if (context == null || !GboardKeyEffectsSettings.isCustomSoundEnabled(context)) {
+            return;
+        }
+        String packName = GboardKeyEffectsSettings.getActiveSoundPack(context);
+        if (packName.isEmpty()) {
+            return;
+        }
+        try {
+            AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+            if (am != null && am.getRingerMode() != AudioManager.RINGER_MODE_NORMAL) {
+                return;
+            }
+            ensurePackLoaded(context.getApplicationContext(), packName);
+            int soundId = LOADED_IDS[ROLE_BACK];
+            if (soundId <= 0) {
+                soundId = LOADED_IDS[ROLE_KEY];
+            }
+            if (soundPool == null || soundId <= 0) {
+                return;
+            }
+            if (lastBackStreamId > 0) {
+                try {
+                    soundPool.stop(lastBackStreamId);
+                } catch (Throwable ignored) {
+                }
+            }
+            float volume = (GboardKeyEffectsSettings.getCustomSoundVolume(context) / 100.0f)
+                    * REPEAT_BACK_VOLUME_SCALE;
+            lastBackStreamId = soundPool.play(soundId, volume, volume, 1, 0, 1.0f);
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void previewPack(Context context, String packName) {
         if (context == null || packName == null || packName.isEmpty()) {
             return;
@@ -266,6 +302,7 @@ public final class GboardKeySoundsEngine {
         synchronized (LOCK) {
             loadedPackName = null;
             Arrays.fill(LOADED_IDS, 0);
+            lastBackStreamId = 0;
             if (soundPool != null) {
                 try {
                     soundPool.release();

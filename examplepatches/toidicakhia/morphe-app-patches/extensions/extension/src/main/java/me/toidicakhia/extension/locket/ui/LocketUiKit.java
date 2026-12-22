@@ -63,6 +63,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.LocketFonts;
 
 /**
@@ -549,7 +550,7 @@ public final class LocketUiKit {
 
     public static TextView buildModalButton(Context context, String label, int variant, Runnable onClick) {
         TextView btn = new TextView(context);
-        btn.setText(label);
+        btn.setText(LocketStrings.t(label));
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         btn.setTypeface(LocketFonts.brandSemiBold(context));
         btn.setGravity(Gravity.CENTER);
@@ -601,7 +602,7 @@ public final class LocketUiKit {
 
     public static TextView createModalTitle(Context context, String titleText) {
         TextView title = new TextView(context);
-        title.setText(titleText);
+        title.setText(LocketStrings.t(titleText));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
         title.setTextColor(COLOR_TEXT_PRIMARY);
         title.setTypeface(LocketFonts.brandBold(context));
@@ -612,7 +613,7 @@ public final class LocketUiKit {
 
     public static TextView createModalSubtitle(Context context, String text) {
         TextView sub = new TextView(context);
-        sub.setText(text);
+        sub.setText(LocketStrings.t(text));
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         sub.setTextColor(COLOR_TEXT_SECONDARY);
         sub.setTypeface(LocketFonts.brandRegular(context));
@@ -657,7 +658,7 @@ public final class LocketUiKit {
 
     public static Dialog showTextInputDialog(Activity activity, String title, String subtitle, String initialValue,
             String hint, int inputType, InputValidator validator, OnTextSaved onSave) {
-        return showTextInputDialog(activity, title, subtitle, initialValue, hint, inputType, "Save", validator, onSave);
+        return showTextInputDialog(activity, title, subtitle, initialValue, hint, inputType, "locket.save", validator, onSave);
     }
 
     public static Dialog showTextInputDialog(Activity activity, String title, String subtitle, String initialValue,
@@ -688,7 +689,7 @@ public final class LocketUiKit {
             input.setSelection(initialValue.length());
         }
         if (hint != null) {
-            input.setHint(hint);
+            input.setHint(LocketStrings.t(hint));
         }
         input.setTextColor(COLOR_TEXT_PRIMARY);
         input.setHintTextColor(COLOR_TEXT_SECONDARY);
@@ -740,7 +741,7 @@ public final class LocketUiKit {
             if (validator != null) {
                 String error = validator.validate(text);
                 if (error != null && !error.isEmpty()) {
-                    errorView.setText(error);
+                    errorView.setText(LocketStrings.t(error));
                     errorView.setVisibility(View.VISIBLE);
                     input.setBackground(errorBg);
                     return;
@@ -765,12 +766,12 @@ public final class LocketUiKit {
             return false;
         });
 
-        TextView cancelBtn = buildModalButton(activity, "Cancel", BUTTON_TEXT_SECONDARY, () -> {
+        TextView cancelBtn = buildModalButton(activity, "locket.cancel", BUTTON_TEXT_SECONDARY, () -> {
             if (dialogRef[0] != null) {
                 dialogRef[0].dismiss();
             }
         });
-        String saveText = (positiveLabel != null && !positiveLabel.isEmpty()) ? positiveLabel : "Save";
+        String saveText = (positiveLabel != null && !positiveLabel.isEmpty()) ? positiveLabel : "locket.save";
         TextView saveBtn = buildModalButton(activity, saveText, BUTTON_PRIMARY, submit);
 
         LinearLayout actionBar = createActionBar(activity, cancelBtn, saveBtn);
@@ -790,7 +791,7 @@ public final class LocketUiKit {
 
     public static Dialog showConfirmDialog(Activity activity, String title, String message, String positiveLabel,
             boolean destructive, Runnable onConfirm) {
-        return showConfirmDialog(activity, title, message, positiveLabel, "Cancel", destructive, onConfirm);
+        return showConfirmDialog(activity, title, message, positiveLabel, "locket.cancel", destructive, onConfirm);
     }
 
     public static Dialog showConfirmDialog(Activity activity, String title, String message, String positiveLabel,
@@ -809,13 +810,13 @@ public final class LocketUiKit {
         }
 
         final Dialog[] dialogRef = new Dialog[1];
-        String cancelText = (negativeLabel != null && !negativeLabel.isEmpty()) ? negativeLabel : "Cancel";
+        String cancelText = (negativeLabel != null && !negativeLabel.isEmpty()) ? negativeLabel : "locket.cancel";
         TextView cancelBtn = buildModalButton(activity, cancelText, BUTTON_TEXT_SECONDARY, () -> {
             if (dialogRef[0] != null) {
                 dialogRef[0].dismiss();
             }
         });
-        String confirmText = (positiveLabel != null && !positiveLabel.isEmpty()) ? positiveLabel : "Confirm";
+        String confirmText = (positiveLabel != null && !positiveLabel.isEmpty()) ? positiveLabel : "locket.confirm";
         TextView confirmBtn =
                 buildModalButton(activity, confirmText, destructive ? BUTTON_DANGER : BUTTON_PRIMARY, () -> {
                     if (dialogRef[0] != null) {

@@ -116,7 +116,7 @@
   "about_installed": "Εγκατεστημένη",
   "about_changelog_heading": "Ιστορικό αλλαγών",
   "about_oss_heading": "Αναφορά ανοιχτού κώδικα",
-  "about_oss_body": "Βασίζεται στο Morphe Patcher (GPL-3.0). Το Aurora X0R Design System είναι αυθεντική μηχανή UI 100% χωρίς Root. Αποθετήριο: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · Έργο GitHub και εκδόσεις: %1$s",
   "lang_title": "Γλώσσα και περιοχή",
   "lang_subtitle": "%1$d επαληθευμένες γλώσσες • Υποστήριξη RTL",
   "lang_search_hint": "Αναζήτηση γλώσσας, γραφής ή κωδικού...",

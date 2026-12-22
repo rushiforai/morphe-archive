@@ -18,6 +18,23 @@ public final class SettingsNavigationTest {
     }
 
     @Test
+    public void officialFontEntryReturnsToCallerWithoutPassingThroughRoot() {
+        SettingsNavigation navigation = new SettingsNavigation();
+        navigation.openFromFontSettings();
+        assertEquals(SettingsPage.THEME, navigation.getCurrentPage());
+        assertEquals(SettingsNavigation.PopResult.FINISH_ACTIVITY, navigation.pop());
+
+        SettingsNavigation rotated = new SettingsNavigation();
+        rotated.restore(navigation.serialize(), true);
+        assertEquals(SettingsPage.THEME, rotated.getCurrentPage());
+        assertEquals(SettingsNavigation.PopResult.FINISH_ACTIVITY, rotated.pop());
+
+        // 通常の入口から開いた外観の戻り先は、従来どおり Linimal のトップです。
+        navigation.restore(new String[]{"ROOT", SettingsPage.THEME.getId()});
+        assertEquals(SettingsNavigation.PopResult.RETURNED_TO_ROOT, navigation.pop());
+    }
+
+    @Test
     public void pushRejectsRootNullDuplicateAndAdditionalDepth() {
         SettingsNavigation navigation = new SettingsNavigation();
 

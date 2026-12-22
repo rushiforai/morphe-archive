@@ -21,11 +21,12 @@
 
 package me.toidicakhia.patches.locket.history
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -77,7 +78,7 @@ private const val STOCK_PRE_FLING_DEADZONE_BITS = 0x38d1b717 // 1e-4f
 private const val PATCHED_PRE_FLING_DEADZONE_BITS = 0x3ca3d70a // 0.02f
 
 @Suppress("unused")
-val locketFixHistorySwipeStallPatch = bytecodePatch(
+val locketFixHistorySwipeStallPatch = patch(
     name = "Fix history swipe stall",
     description = "Fixes rapid upward swipes in History stalling or stopping by disabling " +
         "overscroll stretch on the outer Camera/History pager, tightening settle springs " +

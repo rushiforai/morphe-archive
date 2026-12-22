@@ -8,10 +8,10 @@ package app.morphe.patches.pinedrama.interaction.looping
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinedrama.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -44,6 +44,7 @@ private const val RIGHT_COLUMN = "Lcom/ss/android/ugc/feed/platform/cell/interac
 private const val RAIL_SWITCH = "Lcom/ss/android/ugc/feed/platform/panel/autoscroll/AutoScrollSwitchAssem;"
 internal const val TABLET_BUTTON = "Lcom/ss/android/ugc/feed/platform/panel/autoscroll/TabletDefaultAutoScrollComponent;"
 private const val TABLET_DEFAULT_KEY = "ITabletAutoScroll.isDefaultAutoScroll"
+private const val TABLET_EXP_FLAG = "tablet_fyp_auto_scroll"
 private const val LAZY = "LAZY"
 private const val IMMEDIATE = "IMMEDIATE"
 private const val SEARCH_FLAG = "search_auto_scroll"
@@ -83,7 +84,7 @@ private class Registration(
  * read, so every copy is taken. They are required to agree on the strategy type, because two
  * different ones would mean these are not copies of one registration after all.
  */
-private fun BytecodePatchContext.resolveLazyRegistrations(): List<Registration> {
+private fun resolveLazyRegistrations(): List<Registration> {
     val found = mutableListOf<Registration>()
     for (match in LazyRegistrationFingerprint.matchAll()) {
         val method = match.originalMethod
@@ -198,13 +199,23 @@ internal fun MutableMethod.answerRailGate(gate: Method): Int {
     return reads.size
 }
 
-// The tablet service's default auto scroll read, found by the trace label it loads first. The
-// interface the button calls it through is one the defining class implements.
+// The tablet service's default auto scroll read, found by the trace label it loads first (up to
+// 48.2.4). 48.3.3 stripped the trace label so the service method delegates straight to
+// TabletAutoScrollExpGate ("tablet_fyp_auto_scroll") and is identified by TABLET_BUTTON's own
+// zero-arg boolean interface call in onViewCreated(View).
 internal object TabletDefaultGate : Fingerprint(
     returnType = "Z",
     parameters = emptyList(),
     strings = listOf(TABLET_DEFAULT_KEY),
     custom = { method, _ -> method.loadsExactly(TABLET_DEFAULT_KEY) },
+)
+
+private object TabletAutoScrollExpGate : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Z",
+    parameters = emptyList(),
+    strings = listOf(TABLET_EXP_FLAG),
+    custom = { method, _ -> method.loadsExactly(TABLET_EXP_FLAG) },
 )
 
 /**
@@ -499,10 +510,28 @@ val autoAdvancePatch = bytecodePatch(
         // shows or hides on the tablet's default auto scroll read rather than on the feed gate.
         // The button's own reads go through the same hide switch; the read's other callers keep
         // their answer (#234).
-        val tabletGate = TabletDefaultGate.originalMethod
-        val tabletServices = TabletDefaultGate.originalClassDef.interfaces
-        val tabletReads = mutableClassDefBy(TABLET_BUTTON).methods
-            .sumOf { it.answerTabletGate(tabletGate.name, tabletServices) }
+        val tabletButton = mutableClassDefBy(TABLET_BUTTON)
+        val (tabletGateName, tabletServices) = TabletDefaultGate.originalMethodOrNull?.let { gate ->
+            gate.name to TabletDefaultGate.originalClassDef.interfaces
+        } ?: run {
+            TabletAutoScrollExpGate.originalMethod
+            val onViewCreated = tabletButton.methods.singleOrNull {
+                it.name == "onViewCreated" &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/View;")
+            } ?: throw PatchException("Auto advance: $TABLET_BUTTON has no onViewCreated(View).")
+            val calls = onViewCreated.implementation?.instructions.orEmpty().mapNotNull { ins ->
+                if (ins.opcode != Opcode.INVOKE_INTERFACE) return@mapNotNull null
+                ins.getReference<MethodReference>()?.takeIf {
+                    it.parameterTypes.isEmpty() && it.returnType == "Z"
+                }
+            }.distinctBy { "${it.definingClass}->${it.name}" }
+            val gateRef = calls.singleOrNull() ?: throw PatchException(
+                "Auto advance: $TABLET_BUTTON.onViewCreated calls ${calls.size} zero-arg boolean interface gates, not one.",
+            )
+            gateRef.name to listOf(gateRef.definingClass)
+        }
+        val tabletReads = tabletButton.methods
+            .sumOf { it.answerTabletGate(tabletGateName, tabletServices) }
         check(tabletReads > 0) {
             "Auto advance: the tablet Auto scroll button no longer reads the default auto scroll answer."
         }

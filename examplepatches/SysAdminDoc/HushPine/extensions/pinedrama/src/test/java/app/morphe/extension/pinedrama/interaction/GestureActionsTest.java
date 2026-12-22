@@ -253,6 +253,8 @@ public class GestureActionsTest {
             assertNotNull("a long press opened nothing", pressed);
             assertEquals(android.content.Intent.ACTION_VIEW, pressed.getAction());
             assertEquals(GestureActions.SEARCH_PAGE_URI, String.valueOf(pressed.getData()));
+            assertTrue("must use PineDrama's snssdk845221 scheme, not TikTok's snssdk1233",
+                    String.valueOf(pressed.getData()).startsWith("snssdk845221://search?"));
             assertEquals("PineDrama's own router, never a browser", activity.getPackageName(), pressed.getPackage());
             assertTrue(String.valueOf(pressed.getData()).contains("enter_blank_page=1"));
 

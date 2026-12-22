@@ -61,7 +61,7 @@ public final class UrlCleaner {
     )));
 
     public static boolean isEnabled(Context context) {
-        return context == null || ZaxorPrefs.bool(context, ZaxorPrefs.CLEAN_TRACKING_URLS, true);
+        return context == null || ZaxorPrefs.bool(context, ZaxorPrefs.CLEAN_TRACKING_URLS, false);
     }
 
     /** Hook entry point for smali / callers without an explicit Context. */

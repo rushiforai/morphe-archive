@@ -74,7 +74,11 @@ final class WazeOverlay implements FrameRelay.Overlay {
         WazeData data = this.data;
         int style = settings.style;
         boolean v3 = style == OverlaySettings.STYLE_INTEGRATED;
+        boolean showSpeed = settings.showV3Speed;
         if (!v3) integrated = null;
+        else if (integrated == null || integrated.showSpeed != showSpeed) {
+            integrated = new IntegratedSpeedometer(icons, showSpeed);
+        }
         int leadMeters = settings.xadas ? this.leadMeters : -1;
         if (!settings.enabled || (!v3 && data == null && leadMeters < 0)) return false;
         if (data == null) data = WazeData.NONE;
@@ -83,7 +87,7 @@ final class WazeOverlay implements FrameRelay.Overlay {
         float diameter = Math.max(48, 88 * density * scale);
 
         // The cluster, as AaSpeedo lays it out.
-        float clusterWidth = v3 ? IntegratedSpeedometer.width(diameter)
+        float clusterWidth = v3 ? integrated.width(diameter)
                 : waze ? WazeSpeedometer.width(style, diameter) : 0;
         Bitmap average = data.averageZone ? icons.icon("alerts/no_passing_in.png") : null;
         float gap = Math.max(3, 6 * density * scale);
@@ -115,7 +119,7 @@ final class WazeOverlay implements FrameRelay.Overlay {
         int capacity = v3 ? 2 : 0;
         OverlayPlacement.Result placement;
         while (true) {
-            float tail = v3 ? IntegratedSpeedometer.height(diameter, capacity) - diameter : 0;
+            float tail = v3 ? integrated.height(diameter, capacity) - diameter : 0;
             // OverlayPlacement retains the request as its cache key.
             requested = new Rect(x, y, x + boxWidth, y + (int) Math.ceil(leadTop + leadSize + tail));
             placement = speedometerPlacements[capacity].fit(viewport, requested, right, minimum, overlayGap, speedometerCards);
@@ -172,7 +176,6 @@ final class WazeOverlay implements FrameRelay.Overlay {
         boolean animating = false;
         if (waze) {
             if (v3) {
-                if (integrated == null) integrated = new IntegratedSpeedometer(icons);
                 animating = integrated.draw(canvas, signsLeft, diameter, data, capacity);
                 leadTop = integrated.visibleHeight(diameter) + gap;
             } else {

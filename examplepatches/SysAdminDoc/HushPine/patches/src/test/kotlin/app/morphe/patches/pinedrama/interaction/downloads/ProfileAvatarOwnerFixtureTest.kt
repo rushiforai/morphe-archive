@@ -34,12 +34,26 @@ class ProfileAvatarOwnerFixtureTest {
             val ownHolds = classes.values.flatMap { it.methods }.filter { method ->
                 listOf("long_press", "long_hold_head", "photo", "video").all { method.hasString(it) }
             }
-            assertEquals("${apk.name}: one own-profile avatar hold", 1, ownHolds.size)
-            val nativeReads = ownHolds.single().implementation!!.instructions
-                .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-                .filter { it.parameterTypes.isEmpty() && it.returnType == user }
-                .map { "${it.definingClass}->${it.name}" }
-                .distinct()
+            val nativeReads = if (ownHolds.isNotEmpty()) {
+                assertEquals("${apk.name}: one own-profile avatar hold", 1, ownHolds.size)
+                ownHolds.single().implementation!!.instructions
+                    .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+                    .filter { it.parameterTypes.isEmpty() && it.returnType == user }
+                    .map { "${it.definingClass}->${it.name}" }
+                    .distinct()
+            } else {
+                // 48.3.3 moved the avatar sheet builder into ProfileAvatarAssem->HF(String, Rect)
+                // called from the long_hold_head Function0 lambdas.
+                val holdBuilders = classes.getValue("${avatar}ProfileAvatarAssem;").methods.filter { method ->
+                    method.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "Landroid/graphics/Rect;")
+                }
+                assertEquals("${apk.name}: one ProfileAvatarAssem hold builder", 1, holdBuilders.size)
+                holdBuilders.single().implementation!!.instructions
+                    .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+                    .filter { it.parameterTypes.isEmpty() && it.returnType == user }
+                    .map { "${it.definingClass}->${it.name}" }
+                    .distinct()
+            }
             assertEquals("${apk.name}: the native hold reads one profile getter", 1, nativeReads.size)
 
             for (owner in listOf("${avatar}OtherProfileAvatarAssem;", "${avatar}MyProfileAvatarAssem;")) {

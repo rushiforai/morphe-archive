@@ -161,7 +161,7 @@ public class SettingsScreenStatesTest {
     @Test
     public void aDisabledRowIsDimmedAndAnEnabledOneIsNot() {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
-            HushPinterestPreferenceFragment.Row row = new HushPinterestPreferenceFragment.Row(controller.get());
+            SettingsRows.Row row = new SettingsRows.Row(controller.get());
             row.setTitle("Import settings");
             row.setSummary("Waiting for the export.");
             ListView list = new ListView(controller.get());
@@ -211,8 +211,7 @@ public class SettingsScreenStatesTest {
     public void theMountErrorAndItsActionsStayReadableAtDoubleTextSizeInEveryShippedLanguage() {
         RuntimeEnvironment.setFontScale(2f);
         try {
-            // Arabic exercises right-to-left layout with the documented English fallback.
-            for (String language : new String[]{"de-rDE", "es-rES", "in-rID", "pt-rBR", "ru-rRU", "tr-rTR", "ar"}) {
+            for (String language : new String[]{"de-rDE", "es-rES", "in-rID", "pt-rBR", "ru-rRU", "tr-rTR", "uk-rUA", "pl-rPL", "ar"}) {
                 RuntimeEnvironment.setQualifiers(language + "-w411dp-h891dp-notnight-xxhdpi");
                 RuntimeEnvironment.setFontScale(2f);
                 SettingsDialog.failNextMount = new IllegalStateException("mount failure");
@@ -231,7 +230,7 @@ public class SettingsScreenStatesTest {
                     TextView title = recovery.findViewById(android.R.id.title);
                     TextView summary = recovery.findViewById(android.R.id.summary);
                     assertEquals(L10n.t(controller.get(), "HushPinterest settings couldn't open"), title.getText().toString());
-                    if (!language.equals("ar")) assertFalse(language + " fell back to English",
+                    assertFalse(language + " fell back to English",
                             "HushPinterest settings couldn't open".contentEquals(title.getText()));
                     assertEquals(L10n.t(controller.get(), "Try again, or go back to Pinterest."), summary.getText().toString());
                     assertTrue(title.isAccessibilityHeading());

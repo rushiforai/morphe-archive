@@ -2,7 +2,7 @@
 
 Start with the original APK for the [supported app version](../../README.md#supported-apps).
 For an update, keep the installed app and follow the [signing-key steps](#already-have-a-patched-version). Reuse its
-**Spoof client** settings.
+**Spoof client** settings. The patched apps require Android 7.0 or later, and Morphe Manager needs Android 8.0.
 
 ## Morphe Manager
 
@@ -28,15 +28,15 @@ or [Sync](../syncforreddit.md#spoof-client).
 
 ## Morphe CLI
 
-Use Java 21 or newer. Download the [Morphe desktop JAR](https://github.com/MorpheApp/morphe-desktop/releases) and use
-its version in the command:
+Use Java 21 or newer. Download the [latest stable Morphe desktop JAR](https://github.com/MorpheApp/morphe-desktop/releases/latest)
+and use its version in the command:
 
 ```sh
 java -jar morphe-desktop-VERSION-all.jar patch -p https://github.com/edbfi/apk-patches app.apk
 ```
 
-Install the output APK on Android 7.0 or later. For updates, supply the original keystore with `--keystore`,
-`--keystore-entry-alias` and the matching password options (see `patch --help`).
+Install the output APK. For updates, supply the original keystore with `--keystore`,
+`--keystore-entry-alias`, `--keystore-password` and `--keystore-entry-password`.
 
 ## Verify a download
 
@@ -54,7 +54,7 @@ gh attestation verify patches-X.Y.Z.mpp --repo edbfi/apk-patches
 <summary>Updating the bundle signer from v0.4.0 to v0.5.0</summary>
 
 Re-add the source in Manager and check that **Signed by** changes from `bb0f 2749 5a09 70ea` to `655a fbc8 7122 68b2`.
-For CLI 2.2.0, open `patches/edbfi-apk-patches/` under the data root printed by the CLI. Replace `signing.key` with
+For the CLI, open `patches/edbfi-apk-patches/` under the data root printed by the CLI. Replace `signing.key` with
 [the v0.5.0 public key](https://github.com/edbfi/apk-patches/blob/v0.5.0/keys/morphe-signing.pub) and retry.
 
 </details>

@@ -425,6 +425,8 @@ class NativeMediaControlsTest {
         val hoisted = listOf(
             "no window" to screenshotViewerFixture(quick, 445).apply { replaceInstruction(25, "nop") },
             "window overwritten" to screenshotViewerFixture(quick, 445).apply { replaceInstruction(28, "move-object v1, v0") },
+            // int-to-long writes v0 and v1, and its name doesn't say wide.
+            "window overwritten by a wide write" to screenshotViewerFixture(quick, 445).apply { replaceInstruction(28, "int-to-long v0, v2") },
             "session check returns" to screenshotViewerFixture(quick, 445).apply { replaceInstruction(28, "return-object v0") },
             "tail keeps a value" to screenshotViewerFixture(quick, 445).apply { replaceInstruction(443, "const/4 v1, 0x1") },
             "tail goes on" to screenshotViewerFixture(quick, 445).apply { replaceInstruction(444, "return-object v0") },

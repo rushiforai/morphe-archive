@@ -1,8 +1,9 @@
 package me.toidicakhia.patches.vtvgo
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import app.morphe.util.indexOfFirstInstructionOrThrow
@@ -12,7 +13,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
 
 @Suppress("unused")
-val vtvgoDisableAnalyticsPatch = bytecodePatch(name = "Disable analytics / telemetry",
+val vtvgoDisableAnalyticsPatch = patch(name = "Disable analytics / telemetry",
     description = "Disables Firebase, Sentry and Facebook analytics and telemetry.", default = true) {
     compatibleWith(VTVGO_COMPATIBILITY)
     dependsOn(vtvgoAnalyticsManifestPatch)

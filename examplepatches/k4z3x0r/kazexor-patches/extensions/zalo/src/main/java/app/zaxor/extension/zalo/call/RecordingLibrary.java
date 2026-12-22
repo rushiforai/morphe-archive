@@ -225,7 +225,7 @@ public final class RecordingLibrary {
     /** True when call recording (in-call button or auto-record) is active in preferences. */
     public static boolean isCallRecordingEnabled(Context context) {
         if (context == null) return false;
-        return ZaxorPrefs.bool(context, ZaxorPrefs.CALL_RECORDING, true)
+        return ZaxorPrefs.bool(context, ZaxorPrefs.CALL_RECORDING, false)
             || ZaxorPrefs.bool(context, ZaxorPrefs.CALL_RECORDING_AUTO, false);
     }
 
@@ -561,7 +561,7 @@ public final class RecordingLibrary {
                 win.setDimAmount(darkMode ? 0.62f : 0.40f);
                 win.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                        && ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, true)) {
+                        && ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, false)) {
                     try {
                         win.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
                         WindowManager.LayoutParams lp = win.getAttributes();

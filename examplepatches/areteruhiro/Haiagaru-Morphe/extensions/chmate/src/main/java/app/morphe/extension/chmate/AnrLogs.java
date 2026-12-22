@@ -20,7 +20,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Android-confirmed ANR exits, imported on next startup without blocking main. */
+/** Android ANR traces and exit reports, imported on next startup without blocking main. */
 final class AnrLogs {
     private static final int TRACE_LIMIT = 1024 * 1024;
     private static final int MAIN_SECTION_LIMIT = 8_000;
@@ -43,10 +43,22 @@ final class AnrLogs {
             List<ApplicationExitInfo> exits = manager.getHistoricalProcessExitReasons(context.getPackageName(), 0, 32);
             Set<String> done = new HashSet<>(saved.getStringSet("recorded", Collections.emptySet()));
             for (ApplicationExitInfo exit : exits) {
-                if (exit.getReason() != ApplicationExitInfo.REASON_ANR) continue;
+                int reason = exit.getReason();
+                if (reason != ApplicationExitInfo.REASON_ANR
+                        && reason != ApplicationExitInfo.REASON_USER_REQUESTED) continue;
                 String key = exit.getTimestamp() + ":" + exit.getPid() + ":" + exit.getProcessName();
                 if (done.contains(key)) continue;
-                StringBuilder report = new StringBuilder("Haiagaru ANR log\nType: Android confirmed ANR exit\n");
+                String trace;
+                try (InputStream input = exit.getTraceInputStream()) {
+                    trace = input == null ? "" : readTrace(input);
+                } catch (IOException | RuntimeException unavailable) {
+                    trace = "";
+                }
+                if (!isAnrExit(reason, trace, exit.getPid())) continue;
+                boolean confirmedExit = reason == ApplicationExitInfo.REASON_ANR;
+                StringBuilder report = new StringBuilder("Haiagaru ANR log\nType: ");
+                report.append(confirmedExit ? "Android confirmed ANR exit" : "Android retained ANR trace after user exit")
+                        .append('\n');
                 try {
                     report.append("Installed version at collection: ").append(context.getPackageManager()
                             .getPackageInfo(context.getPackageName(), 0).versionName).append('\n');
@@ -56,15 +68,9 @@ final class AnrLogs {
                         .append("\nProcess: ").append(exit.getProcessName()).append("\nPID: ").append(exit.getPid())
                         .append("\nAndroid: ").append(Build.VERSION.RELEASE).append("\nDevice: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
                         .append("\nDescription: ").append(exit.getDescription()).append("\nRecorded on next startup; this is not a Java exception.\n\n");
-                String trace;
-                try (InputStream input = exit.getTraceInputStream()) {
-                    trace = input == null ? "" : readTrace(input);
-                } catch (IOException | RuntimeException unavailable) {
-                    trace = "";
-                }
                 String main = mainSection(trace, exit.getPid());
                 boolean hasJavaFrames = hasJavaFrames(main);
-                AnrMainThreadSampler.Sample sample = !hasJavaFrames
+                AnrMainThreadSampler.Sample sample = confirmedExit && !hasJavaFrames
                         && context.getPackageName().equals(exit.getProcessName())
                         ? AnrMainThreadSampler.forExit(context, exit.getPid(), exit.getTimestamp()) : null;
                 appendTrace(report, trace, main, hasJavaFrames, sample);
@@ -100,6 +106,14 @@ final class AnrLogs {
     static void appendTrace(StringBuilder report, String trace, int pid, AnrMainThreadSampler.Sample sample) {
         String main = mainSection(trace, pid);
         appendTrace(report, trace, main, hasJavaFrames(main), sample);
+    }
+
+    static boolean isAnrExit(int reason, String trace, int pid) {
+        if (reason == ApplicationExitInfo.REASON_ANR) return true;
+        // Android may attach a prior ANR trace to a later user-requested exit.
+        // An ordinary force-stop or a trace for a different process is not an ANR report.
+        return reason == ApplicationExitInfo.REASON_USER_REQUESTED && pid > 0
+                && PROCESS_START.matcher(trace).find() && !mainSection(trace, pid).isEmpty();
     }
 
     private static boolean hasJavaFrames(String main) {

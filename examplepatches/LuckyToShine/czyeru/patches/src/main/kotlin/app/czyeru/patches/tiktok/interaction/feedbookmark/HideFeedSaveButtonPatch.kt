@@ -34,7 +34,7 @@ private object FeedFavoriteStateFingerprint : Fingerprint(
             method.implementation?.instructions?.count { instruction ->
                 instruction.opcode == Opcode.INVOKE_STATIC &&
                     instruction.getReference<MethodReference>()?.isFavoriteRootVisibilityCall() == true
-            } == 1
+            } in 1..2
     },
 )
 
@@ -54,21 +54,24 @@ val hideFeedSaveButtonPatch = bytecodePatch(
                 "Lapp/czyeru/extension/tiktok/settings/SettingsStatus;->enableHideFeedSaveButton()V",
         )
 
-        val visibilityCallIndex = FeedFavoriteStateFingerprint.method.implementation!!.instructions
-            .indexOfFirst { instruction ->
+        // 48.3.2 sets the root's visibility on two paths; each gets the same answer.
+        val visibilityCallIndexes = FeedFavoriteStateFingerprint.method.implementation!!.instructions
+            .withIndex().filter { (_, instruction) ->
                 instruction.opcode == Opcode.INVOKE_STATIC &&
                     instruction.getReference<MethodReference>()?.isFavoriteRootVisibilityCall() == true
-            }
-        val visibilityRegister = FeedFavoriteStateFingerprint.method
-            .getInstruction<FiveRegisterInstruction>(visibilityCallIndex)
-            .registerC
+            }.map { it.index }
 
-        FeedFavoriteStateFingerprint.method.addInstructions(
-            visibilityCallIndex,
-            """
-                invoke-static {v$visibilityRegister}, $FEATURE_CONTROLS_DESCRIPTOR->hideFeedSaveButtonVisibility(I)I
-                move-result v$visibilityRegister
-            """,
-        )
+        visibilityCallIndexes.asReversed().forEach { visibilityCallIndex ->
+            val visibilityRegister = FeedFavoriteStateFingerprint.method
+                .getInstruction<FiveRegisterInstruction>(visibilityCallIndex)
+                .registerC
+            FeedFavoriteStateFingerprint.method.addInstructions(
+                visibilityCallIndex,
+                """
+                    invoke-static {v$visibilityRegister}, $FEATURE_CONTROLS_DESCRIPTOR->hideFeedSaveButtonVisibility(I)I
+                    move-result v$visibilityRegister
+                """,
+            )
+        }
     }
 }

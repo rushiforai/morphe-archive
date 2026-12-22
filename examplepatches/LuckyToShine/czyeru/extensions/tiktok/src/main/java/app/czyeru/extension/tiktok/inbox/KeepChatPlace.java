@@ -66,6 +66,15 @@ public final class KeepChatPlace {
      * the decider's answer (non-zero for yes), {@code layoutManager} the chat list's layout
      * manager and {@code event} the change's event.
      */
+    /**
+     * {@link #scrollToNewest} for a decider that answers with an object, null for "stay" (48.3.2).
+     * Returns TikTok's answer to move, or null to keep the place.
+     */
+    @Nullable
+    public static Object scrollToNewestAnswer(@Nullable Object tiktok, @Nullable Object layoutManager, @Nullable Object event) {
+        return scrollToNewest(tiktok == null ? 0 : 1, layoutManager, event) ? tiktok : null;
+    }
+
     public static boolean scrollToNewest(int tiktok, @Nullable Object layoutManager, @Nullable Object event) {
         if (tiktok == 0) return false;
         try {

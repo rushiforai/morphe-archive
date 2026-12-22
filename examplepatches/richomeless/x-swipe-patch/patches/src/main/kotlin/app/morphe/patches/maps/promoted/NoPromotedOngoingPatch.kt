@@ -27,6 +27,7 @@ internal object RequestPromotedOngoingFingerprint : Fingerprint(
     strings = listOf("android.requestPromotedOngoing")
 )
 
+/* Disabled 2026-12-21: bundle is X-only now; Maps patch will move to its own repo. Kept for revival.
 @Suppress("unused")
 val noPromotedOngoingPatch = bytecodePatch(
     name = "Maps: no Live Update request",
@@ -51,3 +52,4 @@ val noPromotedOngoingPatch = bytecodePatch(
         method.addInstructions(0, earlyReturn)
     }
 }
+*/

@@ -1,7 +1,8 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/ui/InstantDialoguePatch.kt
 package me.toidicakhia.patches.w3schools.misc.ui
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
@@ -31,7 +32,7 @@ internal fun instantDialogueRules(): List<ChunkRule> {
 }
 
 @Suppress("unused")
-val instantDialoguePatch = rawResourcePatch(
+val instantDialoguePatch = patch(
     name = "Instant dialogue",
     description = "Renders Lynx speech bubbles and lesson intros immediately instead of revealing text character-by-character. Off by default; enable in Settings -> W3Schools patches.",
     default = true,

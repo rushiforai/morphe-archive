@@ -634,8 +634,38 @@ class KeepProgressBarReelsFixtureTest {
         val call = hook[4] as FiveRegisterInstruction
         assertEquals("$where: with the look asked for and the parked one", listOf(method.implementation!!.registerCount - 1, free),
             listOf(call.registerC, call.registerD))
+        // The selector may reject the request after the skip. Only its successful pending-state
+        // swap actually replaces the hide. A retry must get a fresh state without counting.
+        val written = "$PROGRESS_BAR->parkedLookWritten(Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;)V"
+        val report = patched.indexOfFirst { it.reference() == written }
+        assertTrue("$where: the selector never reports an accepted parked look", report >= 7)
+        val swap = report - 6
+        assertEquals("$where: report after a successful swap only",
+            listOf(Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CHECK_CAST,
+                Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.INVOKE_STATIC, Opcode.RETURN_VOID),
+            patched.subList(swap, report + 2).map { it.opcode })
+        val flow = ControlFlow.of(method)
+        val retry = flow.normal[swap + 2].single { it != swap + 3 }
+        assertEquals("$where: on failure read the state again", skip.read, patched[retry].reference())
+        val old = (patched[swap] as FiveRegisterInstruction).registerD
+        assertEquals("$where: compare the old state", old, (patched[retry + 1] as OneRegisterInstruction).registerA)
+        assertEquals("$where: cast the old state", old, (patched[report - 3] as OneRegisterInstruction).registerA)
+        assertEquals("$where: cast to the state type", skip.state, patched[report - 3].reference())
+        val current = (patched[report - 2] as TwoRegisterInstruction)
+        val parked = (patched[report - 1] as TwoRegisterInstruction)
+        assertEquals("$where: both looks come from the old state", listOf(old, old), listOf(current.registerB, parked.registerB))
+        assertEquals("$where: the old parked look", skip.parked, patched[report - 1].reference())
+        val first = state.fields.single { it.type == "Ljava/lang/Integer;" && !AccessFlags.STATIC.isSet(it.accessFlags) && it.toString() != skip.parked }
+        assertEquals("$where: the previous look", first.toString(), patched[report - 2].reference())
+        val accepted = patched[report] as FiveRegisterInstruction
+        assertEquals("$where: report the previous, requested and parked looks",
+            listOf(current.registerA, call.registerC, parked.registerA), listOf(accepted.registerC, accepted.registerD, accepted.registerE))
+        assertTrue("$where: the extension has no $written", ExtensionDex.classDef(PROGRESS_BAR).methods.any {
+            "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == written &&
+                AccessFlags.STATIC.isSet(it.accessFlags)
+        })
         assertEquals("$where: Facebook's code stays", original.map { it.opcode },
-            (patched.take(skip.branch) + patched.drop(skip.branch + 7)).map { it.opcode })
+            (patched.take(skip.branch) + patched.subList(skip.branch + 7, swap + 3) + patched.drop(report + 1)).map { it.opcode })
         assertEquals("$where: a no reaches the skip and a yes the code past it", setOf(skip.branch + 7, skip.branch + 8),
             ControlFlow.of(method).normal[skip.branch + 6].toSet())
 
@@ -1056,12 +1086,27 @@ class KeepProgressBarReelsFixtureTest {
             original[built!!].reference()?.startsWith("${bar.barClass}-><init>(") == true &&
                 read.dataType in original[built].reference()!!)
 
-        val context = PatchContexts.of(holders.filter { it.type == render.definingClass })
+        val parents = FixtureDex.classesHolding(bundle, "swipe_right_nux_key")
+        val pip = FixtureDex.classesHolding(bundle, "reels_pip_container")
+        val media = original.indexOfFirst { it.reference()?.endsWith("()Lcom/facebook/graphql/model/GraphQLMedia;") == true }
+        assertTrue("$where: no attachment media in the upload fallback", media >= 6)
+        val wrapped = original[media + 3].opcode == Opcode.INVOKE_STATIC
+        val getter = if (wrapped) {
+            val type = original[media + 3].reference()!!.substringBefore("->")
+            FixtureDex.classes(bundle, setOf(type)).values.toList()
+        } else emptyList()
+        val extension = ExtensionDex.classDef(PROGRESS_BAR)
+        val context = PatchContexts.of((holders.filter { it.type == render.definingClass } + parents + pip + getter + extension).distinctBy { it.type })
         borrowsReelVideo(read, bar)
+        assertUploadVideoId(where, context, render, media)
+        assertWindowGate(where, context, parents, pip, render)
+        val defer = firstReelDefer(read)
+        assertNotNull("$where: expected first-reel defer store in scrubber render", defer)
+        val deferAdded = 2
         val owner = context.mutableClassDefBy(render.definingClass)
         val patched = owner.methods.single { it.sameAs(render) }.code()
         val reread = if (read.registryGetter == null) 0 else 2
-        assertEquals("$where gains three instructions", original.size + 3 + reread, patched.size)
+        assertEquals("$where gains five instructions", original.size + 3 + reread + deferAdded, patched.size)
         if (reread > 0) {
             assertEquals("$where: the registry isn't got again", read.registryGetter, patched[read.at + 1].reference())
             assertEquals("$where: from a static getter", Opcode.INVOKE_STATIC, patched[read.at + 1].opcode)
@@ -1069,7 +1114,14 @@ class KeepProgressBarReelsFixtureTest {
             assertEquals("$where: into the register the helper is handed", read.registry,
                 (patched[read.at + 2] as OneRegisterInstruction).registerA)
         }
-        val keyed = bar.at + 2 + reread
+        val deferred = defer!!.at + 2 + reread
+        assertEquals("$where: first-reel defer isn't handed to the extension", DEFER_FIRST_REEL_BAR, patched[deferred].reference())
+        assertEquals("$where: with the equals result register", defer.register, (patched[deferred] as FiveRegisterInstruction).registerC)
+        assertEquals("$where: and its answer kept in the same register", Opcode.MOVE_RESULT, patched[deferred + 1].opcode)
+        assertEquals("$where: in the same register", defer.register, (patched[deferred + 1] as OneRegisterInstruction).registerA)
+        assertEquals("$where: right ahead of the flag store", Opcode.IPUT_BOOLEAN, patched[deferred + 2].opcode)
+        extensionHas(where, DEFER_FIRST_REEL_BAR)
+        val keyed = bar.at + 2 + reread + deferAdded
         assertEquals("$where: the bar isn't handed to the key helper", bar.helper(read), patched[keyed].reference())
         assertEquals("$where: as the register it's returned in", bar.register, (patched[keyed] as RegisterRangeInstruction).startRegister)
         assertEquals("$where: the bar's return moved", Opcode.RETURN_OBJECT, patched[keyed + 1].opcode)
@@ -1082,7 +1134,7 @@ class KeepProgressBarReelsFixtureTest {
         assertEquals("$where: in the read's register", read.own, (patched[asked + 1] as OneRegisterInstruction).registerA)
         assertEquals("$where: the render's own test moved", Opcode.IF_NEZ, patched[asked + 2].opcode)
         assertEquals("$where: Facebook's code stays", original.map { it.opcode },
-            patched.filterIndexed { at, _ -> at !in read.at + 1..asked + 1 && at != keyed }.map { it.opcode })
+            patched.filterIndexed { at, _ -> at !in read.at + 1..asked + 1 && at !in deferred..deferred + 1 && at != keyed }.map { it.opcode })
         // Only the built bar reaches the key helper. 588 also returns null through this return, by a jump that has to skip it.
         val patchedFlow = ControlFlow.of(owner.methods.single { it.sameAs(render) })
         assertEquals("$where: something other than the bar's constructor reaches the key helper", setOf(keyed - 1),
@@ -1122,6 +1174,80 @@ class KeepProgressBarReelsFixtureTest {
         assertEquals("$where: a key is set only when there is one", Opcode.IF_EQZ, keyBody[3].opcode)
         assertEquals("$where: through Litho's own setter", "${bar.component}->$SET_KEY", keyBody[4].reference())
         extensionHas(where, SCRUBBER_KEY)
+    }
+
+    private fun assertWindowGate(
+        where: String,
+        context: BytecodePatchContext,
+        parents: List<ClassDef>,
+        pip: List<ClassDef>,
+        render: Method,
+    ) {
+        // A PiP expansion can rebuild this parent before the old fragment clears the window flag.
+        // Verify the original skip now checks the extension's result and all other checks stay intact.
+        val parent = parents.flatMap { it.methods }.single { method ->
+            method.name == "render" && method.code().any { it.opcode == Opcode.NEW_INSTANCE && it.reference() == render.definingClass }
+        }
+        val before = parent.code()
+        val after = context.mutableClassDefBy(parent.definingClass).methods.single { it.sameAs(parent) }.code()
+        val suppress = "$PROGRESS_BAR->suppressForWindow(ZLjava/lang/Object;)Z"
+        val call = after.indexOfFirst { it.reference() == suppress }
+        assertTrue("$where: the PiP flag still skips the entire scrubber", call >= 2)
+        val at = call - 2
+        assertEquals(Opcode.SGET_BOOLEAN, before[at].opcode)
+        assertTrue("$where: the flag isn't the one the PiP handler writes", pip.any { owner ->
+            owner.methods.any { m -> m.implementation?.instructions?.any {
+                it.opcode == Opcode.SPUT_BOOLEAN && it.reference() == before[at].reference()
+            } == true }
+        })
+        val flag = (before[at] as OneRegisterInstruction).registerA
+        val copy = after[call - 1] as TwoRegisterInstruction
+        assertEquals(Opcode.MOVE_OBJECT_FROM16, copy.opcode)
+        val session = parent.writersReaching(at, copy.registerB).single()
+        assertEquals(Opcode.MOVE_OBJECT_FROM16, before[session].opcode)
+        val source = before[session - 1]
+        assertEquals(Opcode.IGET_OBJECT, source.opcode)
+        assertEquals((source as TwoRegisterInstruction).registerA, (before[session] as TwoRegisterInstruction).registerB)
+        assertEquals("Lcom/facebook/auth/usersession/FbUserSession;", ((source as ReferenceInstruction).reference as FieldReference).type)
+        val ask = after[call] as FiveRegisterInstruction
+        assertEquals(listOf(2, flag, copy.registerA), listOf(ask.registerCount, ask.registerC, ask.registerD))
+        assertEquals(Opcode.MOVE_RESULT, after[call + 1].opcode)
+        assertEquals(flag, (after[call + 1] as OneRegisterInstruction).registerA)
+        assertEquals(Opcode.CONST_HIGH16, after[call + 2].opcode)
+        assertEquals(copy.registerA, (after[call + 2] as OneRegisterInstruction).registerA)
+        assertEquals(Opcode.IF_NEZ, after[call + 3].opcode)
+        assertEquals(flag, (after[call + 3] as OneRegisterInstruction).registerA)
+        val skip = (after[call + 3] as BuilderOffsetInstruction).target.location.index
+        assertTrue("$where: this branch doesn't bypass the scrubber", after.subList(call + 4, skip).any {
+            it.reference()?.startsWith("${render.definingClass}-><init>(") == true
+        })
+        assertEquals(before.map(::kind), (after.take(at + 1) + after.drop(call + 2)).map(::kind))
+        extensionHas(where, suppress)
+    }
+
+    private fun assertUploadVideoId(where: String, context: BytecodePatchContext, render: Method, media: Int) {
+        val signature = "(Ljava/lang/Object;)Ljava/lang/String;"
+        extensionHas(where, "$PROGRESS_BAR->uploadVideoId$signature")
+        val stub = context.mutableClassDefBy(PROGRESS_BAR).methods.single { it.name == "uploadVideoId" }.code()
+        val helper = context.mutableClassDefBy(render.definingClass).methods.single { it.name == "hushfacebookUploadVideoId" }
+        assertEquals("$where: the upload lookup is confined to the stub",
+            "${render.definingClass}->${helper.name}$signature", stub.first().reference())
+        assertEquals("$where: stub returns the result", listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),
+            stub.take(3).map { it.opcode })
+        val code = helper.code()
+        val source = render.code()
+        val calls = code.filter { it is FiveRegisterInstruction }.map { it.reference() }
+        assertEquals("$where: exact story, attachment, media and ID reader",
+            listOf(source[media - 6].reference(), source[media - 3].reference(), source[media].reference(),
+                "Lcom/facebook/graphql/modelutil/BaseModelWithTree;->getCachedString(I)Ljava/lang/String;"), calls)
+        assertTrue("$where: read the media ID", code.any { (it as? NarrowLiteralInstruction)?.narrowLiteral == 3355 })
+        val flow = ControlFlow.of(helper)
+        val tests = code.indices.filter { code[it].opcode == Opcode.IF_EQZ }
+        assertEquals("$where: check the model type and each nullable result", 4, tests.size)
+        assertEquals(Opcode.INSTANCE_OF, code.first().opcode)
+        assertTrue("$where: all missing values return null", tests.all { code.lastIndex - 1 in flow.normal[it] })
+        assertEquals(0, (code[code.lastIndex - 1] as NarrowLiteralInstruction).narrowLiteral)
+        assertEquals(Opcode.RETURN_OBJECT, code.last().opcode)
     }
 
     private fun extensionHas(where: String, descriptor: String) {
@@ -1683,6 +1809,54 @@ class KeepProgressBarReelsFixtureTest {
      * starts it again, so a tap in the kept look froze the bar and its time. The bar's release tells the
      * extension first thing, with the scrubber and the bar, so it can run the update again.
      */
+    @Test
+    fun `dragging a kept reel skips interim player seeks but keeps the preview and release`() = bundles { bundle ->
+        val base = scrubber(bundle).progress.base
+        val listeners = mutableListOf<ClassDef>()
+        val request = seekRequestOf(bundle)
+        val checks = mutableListOf<LiveSeekCheck>()
+        FixtureDex.forEach(bundle) { dex ->
+            dex.classes.filterTo(listeners) { SEEK_BAR_LISTENER in it.interfaces }
+            if (dex.stringSection.any { it == request.type }) {
+                for (clazz in dex.classes) {
+                    if (!clazz.type.startsWith(EXTENSION_CLASSES)) checks += liveSeekChecks(clazz, request)
+                }
+            }
+        }
+        val check = checks.single()
+        val release = barRelease(listeners, base.type)
+        val listener = listeners.single { it.type == release.method.definingClass }
+        val context = PatchContexts.of(listOf(listener))
+        val patched = context.mutableClassDefBy(listener.type)
+        val progress = patched.methods.single { it.name == "onProgressChanged" }
+        val old = progress.code()
+        val originalRelease = release.method.code()
+        progress.releaseOnly(release, check)
+        val now = progress.code()
+        val hook = "$PROGRESS_BAR->seekOnRelease(Z)Z"
+        val calls = now.indices.filter { now[it].reference() == hook }
+        assertEquals("${bundle.name}: both routes still seek while dragging", 2, calls.size)
+        for (at in calls) {
+            assertEquals(check.live.toString(), now[at - 2].reference())
+            assertEquals(Opcode.MOVE_RESULT, now[at - 1].opcode)
+            assertEquals(Opcode.MOVE_RESULT, now[at + 1].opcode)
+            assertEquals(Opcode.IF_NEZ, now[at + 2].opcode)
+            val original = now[at + 3]
+            assertEquals(Opcode.INVOKE_VIRTUAL, original.opcode)
+            val to = (original as ReferenceInstruction).reference as MethodReference
+            assertTrue(to.definingClass.startsWith("LX/"))
+            assertEquals(listOf("I"), to.parameterTypes.map(CharSequence::toString))
+            assertEquals("V", to.returnType)
+            assertEquals(at + 4, (now[at + 2] as BuilderOffsetInstruction).target.location.index)
+            assertEquals(Opcode.IF_EQZ, now[at - 3].opcode)
+            assertEquals(at + 3, (now[at - 3] as BuilderOffsetInstruction).target.location.index)
+        }
+        val injected = calls.flatMap { (it - 4)..(it + 2) }.toSet()
+        assertEquals(old.map(::kind), now.filterIndexed { i, _ -> i !in injected }.map(::kind))
+        assertEquals(originalRelease.map(::kind), patched.methods.single { it.sameAs(release.method) }.code().map(::kind))
+        extensionHas(bundle.name, hook)
+    }
+
     @Test
     fun `each declared build tells the extension when the bar is let go`() = bundles { bundle ->
         val name = bundle.name

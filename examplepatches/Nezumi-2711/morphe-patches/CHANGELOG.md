@@ -1,3 +1,14 @@
+## [2.1.0-dev.1](https://github.com/Nezumi-2711/morphe-patches/compare/v2.0.0...v2.1.0-dev.1) (2026-12-21)
+
+### ✨ New Features
+
+* **Zalo:** collapse chat header buttons into overflow ([1b12dba](https://github.com/Nezumi-2711/morphe-patches/commit/1b12dba57bc23e859a3a26bce008cf89239f6f9d)), closes [#107](https://github.com/Nezumi-2711/morphe-patches/issues/107)
+* **Zalo:** hide Me tab promotions ([dda3129](https://github.com/Nezumi-2711/morphe-patches/commit/dda31298cc57f6283dfab56b2d1b10f279fb6a54)), closes [#108](https://github.com/Nezumi-2711/morphe-patches/issues/108)
+
+### 🐛 Bug Fixes
+
+* **Zalo:** keep Zalo snackbars above the Liquid glass bar ([0e5f6eb](https://github.com/Nezumi-2711/morphe-patches/commit/0e5f6ebdb9c7cd46f659e1e02f6545cc427c3c3b)), closes [#106](https://github.com/Nezumi-2711/morphe-patches/issues/106)
+
 ## [2.0.0](https://github.com/Nezumi-2711/morphe-patches/compare/v1.11.0...v2.0.0) (2026-12-19)
 
 ### ⚠ BREAKING CHANGES

@@ -6,11 +6,13 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
@@ -110,7 +112,7 @@ internal data class AndroidToast(val method: Method, val index: Int)
 internal data class AndroidToasts(val sites: List<AndroidToast>, val unsure: Int)
 
 @Suppress("unused")
-val hideSaveToastsPatch = bytecodePatch(
+val hideSaveToastsPatch = patch(
     name = PATCH,
     description = "Stops the pop-up Pinterest shows after you save a pin, such as the Saved to your board message " +
         "or a suggestion to follow the creator. The pin is still saved. A second switch does the same for the " +
@@ -182,7 +184,7 @@ val hideSaveToastsPatch = bytecodePatch(
         // hides it only when it reads as a save, since the same models say "Moved Pin" too.
         if (messages.isNotEmpty()) writeStub(UI_HOOKS, "isMessageToast", 2, instanceChecks(messages))
         standIns.forEach { (target, index, standIn) -> target.sendToStandIn(index, standIn) }
-        method.addInstructionsWithLabels(0, """
+        method.addInstructions(0, """
             invoke-static { v$toast }, $UI_HOOKS->hideSaveToast(Ljava/lang/Object;)Z
             move-result v$register
             if-eqz v$register, :hush_show_toast
@@ -209,7 +211,7 @@ private fun instanceChecks(types: List<String>) = types.joinToString("\n") { typ
 } + "\nconst/4 v0, 0x0\nreturn v0\n:hush_save_toast\nconst/4 v0, 0x1\nreturn v0"
 
 /** Throws unless UiHooks has a public static androidToast for each shape Toast.makeText comes in. */
-private fun BytecodePatchContext.requireAndroidToastStandIns() {
+private fun requireAndroidToastStandIns() {
     val hooks = mutableClassDefBy(UI_HOOKS)
     ANDROID_TOAST_SHAPES.forEach { shape ->
         hooks.methods.singleOrNull { method ->
@@ -249,7 +251,7 @@ internal fun Method.showsAtOnce(index: Int): Boolean {
  * and the screens that save a pin and word the confirmation themselves. The extension's own
  * classes are left out.
  */
-internal fun BytecodePatchContext.saveTextReaders(): List<Method> {
+internal fun saveTextReaders(): List<Method> {
     val readers = mutableListOf<Method>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -271,7 +273,7 @@ internal fun BytecodePatchContext.saveTextReaders(): List<Method> {
  * class it extends. [own], the model HushPinterest's messages are built with, is never one: the
  * extension tells these toasts by their words, and a message of ours can start with "Saved to".
  */
-internal fun BytecodePatchContext.messageToasts(model: String, readers: List<Method>, named: Set<String>, own: String?): List<String> =
+internal fun messageToasts(model: String, readers: List<Method>, named: Set<String>, own: String?): List<String> =
     readers.flatMap { it.instructions() }.filter { it.opcode == Opcode.NEW_INSTANCE }
         .map { ((it as ReferenceInstruction).reference as TypeReference).type }.distinct()
         .filter { type ->
@@ -290,7 +292,7 @@ internal fun BytecodePatchContext.messageToasts(model: String, readers: List<Met
  * what makeText takes and answers nothing. The same calls show other messages, a moved pin for
  * one, so the extension goes by the text.
  */
-internal fun BytecodePatchContext.androidToasts(readers: List<Method>): AndroidToasts {
+internal fun androidToasts(readers: List<Method>): AndroidToasts {
     val helpers = readers.flatMap { it.instructions() }
         .filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
         .map { (it as ReferenceInstruction).reference as MethodReference }
@@ -310,7 +312,7 @@ internal fun BytecodePatchContext.androidToasts(readers: List<Method>): AndroidT
 }
 
 /** The container's one method that takes a toast model and asks it for its view. */
-internal fun BytecodePatchContext.toastShowMethod(): Method {
+internal fun toastShowMethod(): Method {
     val container = classDefByOrNull(TOAST_CONTAINER) ?: throw PatchException("$PATCH: Pinterest's toast container wasn't found")
     return container.methods.filter { method ->
         val model = method.parameterTypes.singleOrNull()?.toString()
@@ -323,7 +325,7 @@ internal fun BytecodePatchContext.toastShowMethod(): Method {
  * Concrete toast models whose own methods read a save confirmation's text or name the "more ideas"
  * confirmation, and the follow suggestion's.
  */
-internal fun BytecodePatchContext.saveToastModels(model: String): Pair<List<String>, List<String>> {
+internal fun saveToastModels(model: String): Pair<List<String>, List<String>> {
     val saved = mutableListOf<String>()
     val follow = mutableListOf<String>()
     classDefForEach { owner ->
@@ -339,7 +341,7 @@ internal fun BytecodePatchContext.saveToastModels(model: String): Pair<List<Stri
 }
 
 /** Concrete toast models whose own methods read the text that says a pin was downloaded to the phone. */
-internal fun BytecodePatchContext.downloadToastModels(model: String): List<String> {
+internal fun downloadToastModels(model: String): List<String> {
     val found = mutableListOf<String>()
     classDefForEach { owner ->
         if (AccessFlags.ABSTRACT.isSet(owner.accessFlags) || AccessFlags.INTERFACE.isSet(owner.accessFlags) ||
@@ -350,7 +352,7 @@ internal fun BytecodePatchContext.downloadToastModels(model: String): List<Strin
 }
 
 /** True when one of Pinterest's methods reads the text shown after a picture or video finishes downloading. */
-private fun BytecodePatchContext.downloadTextIsRead(): Boolean {
+private fun downloadTextIsRead(): Boolean {
     var read = false
     classDefForEach { owner ->
         if (read || owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -371,7 +373,7 @@ private fun BytecodePatchContext.downloadTextIsRead(): Boolean {
  * through the interface's other classes, a removal for one, so the model alone isn't a save toast.
  * Everything the extension's check names has to be public, since it runs outside Pinterest's packages.
  */
-internal fun BytecodePatchContext.saveTextToasts(model: String): List<TextToast> {
+internal fun saveTextToasts(model: String): List<TextToast> {
     val asks = mutableListOf<Triple<String, String, String>>()
     val sources = mutableMapOf<String, MutableList<String>>()
     classDefForEach { owner ->

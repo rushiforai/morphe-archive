@@ -6,11 +6,11 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.enableCapability
@@ -46,7 +46,7 @@ private const val OVERFLOW_PADDING = "overflow_top_padding"
  * The static step that answers a grid pin's title. The grid cell calls it with its own two
  * parameters just before it reads [SHORT_TITLES], and a blank answer leaves the title line out.
  */
-private fun BytecodePatchContext.gridTitleSource(): Method {
+private fun gridTitleSource(): Method {
     val cell = methodsWithString(SHORT_TITLES).filter { it.returnType == "V" && it.parameterTypes.isNotEmpty() }
         .one("$DESCRIPTION_PATCH: the grid cell that reads $SHORT_TITLES")
     val own = cell.parameters()
@@ -76,7 +76,7 @@ private class MenuButtonCheck(val method: Method, val index: Int, val register: 
  * (14.45.0's `e30/j.n`, 14.46.0's `nl0.C`); 14.46.0 dropped the overflow tooltip experiment that
  * marked it before.
  */
-private fun BytecodePatchContext.gridMenuButtonCheck(): MenuButtonCheck {
+private fun gridMenuButtonCheck(): MenuButtonCheck {
     val step = methodsWithString(OVERFLOW_PADDING).filter { SHORT_TITLES in it.strings() }
         .one("$DESCRIPTION_PATCH: the grid footer's actions step")
     val body = step.instructions()
@@ -90,7 +90,7 @@ private fun BytecodePatchContext.gridMenuButtonCheck(): MenuButtonCheck {
 }
 
 @Suppress("unused")
-val hidePinDescriptionPatch = bytecodePatch(
+val hidePinDescriptionPatch = patch(
     name = DESCRIPTION_PATCH,
     description = "Removes the title and description under a pin you open. The likes and comments bar stays, and so " +
         "do the posted date and image size when they're on. Two more switches take the title and the \"...\" " +
@@ -110,7 +110,7 @@ val hidePinDescriptionPatch = bytecodePatch(
         optionalTarget(DESCRIPTION_PATCH, "the titles under grid pins") {
             val source = mutable(gridTitleSource())
             val answer = source.freeLocalsAt("$DESCRIPTION_PATCH: a grid pin's title", 0, 1, listOf(0)).single()
-            source.addInstructionsWithLabels(
+            source.addInstructions(
                 0,
                 """
                     invoke-static {}, $GRID_TITLES_HOOK

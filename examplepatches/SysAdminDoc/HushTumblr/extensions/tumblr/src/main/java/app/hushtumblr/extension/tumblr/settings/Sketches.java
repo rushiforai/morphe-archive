@@ -97,6 +97,7 @@ final class Sketches {
         toggle(Settings.HIDE_FOLLOW_BUTTON, Sketches::hideFollowButton);
         toggle(Settings.HIDE_JOIN_BUTTONS, Sketches::hideJoinButtons);
         toggle(Settings.HIDE_NOTE_COUNTS, Sketches::hideNoteCounts);
+        toggle(Settings.ONE_NOTES_COUNT, Sketches::oneNotesCount);
         toggle(Settings.HIDE_LIKE_BUTTON, (p, on) -> hideButton(p, on, LIKE));
         toggle(Settings.HIDE_REBLOG_BUTTON, (p, on) -> hideButton(p, on, REBLOG));
         toggle(Settings.HIDE_COMMENT_BUTTON, (p, on) -> hideButton(p, on, COMMENT));
@@ -314,6 +315,36 @@ final class Sketches {
         Post post = p.post();
         post.notes = on ? 0 : p.accent;
         dashboardWith(p, post);
+    }
+
+    /**
+     * The footer as Tumblr draws it now, the comment, reblog and like buttons each in a third of the
+     * row with its own count beside it in the accent, then one longer count beside the comment
+     * button and none beside the other two.
+     */
+    private static void oneNotesCount(Phone p, boolean on) {
+        Post post = p.post();
+        post.notes = 0;
+        post.save = 0;
+        post.share = 0;
+        post.comment = 0;
+        post.reblog = 0;
+        post.like = 0;
+        p.statusBar();
+        float top = p.header(STATUS, 0, 0);
+        float end = p.draw(post, top + 2);
+        float footer = end - 4;
+        float[] buttons = {6, 28, 50};
+        for (float button : buttons) {
+            p.circle(button, footer, 1.9f, p.line);
+            if (!on) p.text(button + 3.5f, footer, 5, 1.8f, p.accent);
+        }
+        if (on) p.text(buttons[0] + 3.5f, footer, 17, 1.8f, p.accent);
+        p.circle(70, footer, 1.9f, p.line);
+        p.circle(78, footer, 1.9f, p.line);
+        p.feed(end + 4, TABS_TOP);
+        p.tabBar(ALL_TABS, -1, 0, -1, 0);
+        p.navigationBar();
     }
 
     /** One of the footer's buttons in the accent, then gone. */

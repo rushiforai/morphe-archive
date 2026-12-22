@@ -325,7 +325,7 @@ internal fun Method.galleryItemsIntent(byType: Map<String, ClassDef>): FieldRefe
 internal fun findExternalGallery(classes: Iterable<ClassDef>, tables: Map<String, Map<Int, String>> = activeStringTables): List<Method> {
     galleryRoute = null
     val all = classes.toList()
-    val byType = all.associateBy { it.type }
+    val byType = classes.classesByType()
     val readers = composerResults.methods(classes)
     val reader = readers.singleOrNull() ?: return emptyList()
     if (AccessFlags.STATIC.isSet(reader.accessFlags) ||

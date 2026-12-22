@@ -21,6 +21,8 @@
 
 package me.toidicakhia.extension.locket.ui;
 
+import me.toidicakhia.extension.locket.LocketStrings;
+
 import android.app.Activity;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
@@ -235,6 +237,22 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
     // Pure-Java validators, parsers & formatters
     // ------------------------------------------------------------------
 
+    /** Carries both the English contract message and its explicit translation ID. */
+    private static final class ValidationFailure extends IllegalArgumentException {
+        final String id;
+        final Object[] args;
+
+        ValidationFailure(String english, String id, Object... args) {
+            super(english);
+            this.id = id;
+            this.args = args;
+        }
+
+        String localized() {
+            return LocketStrings.t(id, args);
+        }
+    }
+
     /** Returns {@code null} when {@code raw} is a valid integer in {@code [minValue, maxValue]}. */
     public static String validateNumeric(String raw, int minValue, int maxValue) {
         if (raw == null || raw.trim().isEmpty()) {
@@ -251,13 +269,31 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         }
     }
 
+    /** Localized variant of {@link #validateNumeric} used by the picker UI. */
+    public static String validateNumericLocalized(String raw, int minValue, int maxValue) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return LocketStrings.t("locket.enter_a_number_between_d_and_d", minValue, maxValue);
+        }
+        try {
+            int val = Integer.parseInt(raw.trim());
+            if (val < minValue || val > maxValue) {
+                return LocketStrings.t("locket.must_be_between_d_and_d", minValue, maxValue);
+            }
+            return null;
+        } catch (NumberFormatException ex) {
+            return LocketStrings.t("locket.enter_a_valid_whole_number");
+        }
+    }
+
     /**
      * Parses {@code raw} into a sorted, deduplicated list of 1-decimal-rounded zoom stops.
      * Throws {@link IllegalArgumentException} on empty, malformed, out-of-range, or too few/many stops.
      */
     public static List<Double> parseZoomStops(String raw) {
         if (raw == null || raw.trim().isEmpty()) {
-            throw new IllegalArgumentException("Enter at least " + MIN_ZOOM_STOPS + " zoom stops (e.g. 0.5, 1, 3).");
+            throw new ValidationFailure(
+                    "Enter at least " + MIN_ZOOM_STOPS + " zoom stops (e.g. 0.5, 1, 3).",
+                    "locket.enter_at_least_d_zoom_stops_e_g_0_5_1_3", MIN_ZOOM_STOPS);
         }
         String cleaned = raw.replace('\u00D7', ' ')
                 .replace('x', ' ')
@@ -270,7 +306,9 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
                 .replace(']', ' ')
                 .trim();
         if (cleaned.isEmpty()) {
-            throw new IllegalArgumentException("Enter at least " + MIN_ZOOM_STOPS + " zoom stops (e.g. 0.5, 1, 3).");
+            throw new ValidationFailure(
+                    "Enter at least " + MIN_ZOOM_STOPS + " zoom stops (e.g. 0.5, 1, 3).",
+                    "locket.enter_at_least_d_zoom_stops_e_g_0_5_1_3", MIN_ZOOM_STOPS);
         }
         String[] tokens = cleaned.split("\\s+");
         List<Double> parsed = new ArrayList<>(tokens.length);
@@ -282,11 +320,16 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
             try {
                 v = Double.parseDouble(tok);
             } catch (NumberFormatException ex) {
-                throw new IllegalArgumentException("Invalid zoom value '" + tok + "'. Use numbers like 0.5, 1, 3.");
+                throw new ValidationFailure(
+                        "Invalid zoom value '" + tok + "'. Use numbers like 0.5, 1, 3.",
+                        "locket.invalid_zoom_value_s_use_numbers_like_0_5_1_3", tok);
             }
             if (Double.isNaN(v) || Double.isInfinite(v) || v < MIN_ZOOM || v > MAX_ZOOM) {
-                throw new IllegalArgumentException("Zoom values must be between " + formatZoomNumber(MIN_ZOOM)
-                        + "\u00D7 and " + formatZoomNumber(MAX_ZOOM) + "\u00D7.");
+                throw new ValidationFailure(
+                        "Zoom values must be between " + formatZoomNumber(MIN_ZOOM)
+                                + "\u00D7 and " + formatZoomNumber(MAX_ZOOM) + "\u00D7.",
+                        "locket.zoom_values_must_be_between_s_and_s",
+                        formatZoomNumber(MIN_ZOOM), formatZoomNumber(MAX_ZOOM));
             }
             double rounded = Math.round(v * 10.0d) / 10.0d;
             if (!containsApprox(parsed, rounded)) {
@@ -295,11 +338,14 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         }
         Collections.sort(parsed);
         if (parsed.size() < MIN_ZOOM_STOPS) {
-            throw new IllegalArgumentException(
-                    "Enter at least " + MIN_ZOOM_STOPS + " distinct zoom stops (e.g. 0.5, 1, 3).");
+            throw new ValidationFailure(
+                    "Enter at least " + MIN_ZOOM_STOPS + " distinct zoom stops (e.g. 0.5, 1, 3).",
+                    "locket.enter_at_least_d_distinct_zoom_stops_e_g_0_5_1_3", MIN_ZOOM_STOPS);
         }
         if (parsed.size() > MAX_ZOOM_STOPS) {
-            throw new IllegalArgumentException("At most " + MAX_ZOOM_STOPS + " zoom stops are allowed.");
+            throw new ValidationFailure(
+                    "At most " + MAX_ZOOM_STOPS + " zoom stops are allowed.",
+                    "locket.at_most_d_zoom_stops_are_allowed", MAX_ZOOM_STOPS);
         }
         return parsed;
     }
@@ -309,6 +355,18 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         try {
             parseZoomStops(raw);
             return null;
+        } catch (IllegalArgumentException ex) {
+            return ex.getMessage();
+        }
+    }
+
+    /** Localized variant of {@link #validateZoomStops} used by the picker UI. */
+    public static String validateZoomStopsLocalized(String raw) {
+        try {
+            parseZoomStops(raw);
+            return null;
+        } catch (ValidationFailure ex) {
+            return ex.localized();
         } catch (IllegalArgumentException ex) {
             return ex.getMessage();
         }
@@ -345,8 +403,10 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         int effMin = Math.max(MIN_EMOJIS, minCount);
         int effMax = Math.max(effMin, Math.min(MAX_EMOJIS, maxCount));
         if (raw == null || raw.trim().isEmpty()) {
-            throw new IllegalArgumentException(
-                    effMax == 1 ? "Reaction emoji must not be empty." : "Quick-reaction emojis must not be empty.");
+            boolean single = effMax == 1;
+            throw new ValidationFailure(
+                    single ? "Reaction emoji must not be empty." : "Quick-reaction emojis must not be empty.",
+                    single ? "locket.reaction_emoji_must_not_be_empty" : "locket.quick_reaction_emojis_must_not_be_empty");
         }
         String[] chunks = raw.trim().split("[\\s,|]+");
         List<String> result = new ArrayList<>();
@@ -363,13 +423,18 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         }
         if (result.size() < effMin || result.size() > effMax) {
             if (effMin == 1 && effMax == 1) {
-                throw new IllegalArgumentException("Enter exactly 1 emoji (got " + result.size() + ").");
+                throw new ValidationFailure(
+                        "Enter exactly 1 emoji (got " + result.size() + ").",
+                        "locket.enter_exactly_1_emoji_got_d", result.size());
             }
-            throw new IllegalArgumentException(
-                    "Enter between " + effMin + " and " + effMax + " emojis (got " + result.size() + ").");
+            throw new ValidationFailure(
+                    "Enter between " + effMin + " and " + effMax + " emojis (got " + result.size() + ").",
+                    "locket.enter_between_d_and_d_emojis_got_d", effMin, effMax, result.size());
         }
         if (effMax == 1 && result.get(0).length() > MAX_SINGLE_EMOJI_CHARS) {
-            throw new IllegalArgumentException("Emoji must be at most " + MAX_SINGLE_EMOJI_CHARS + " characters.");
+            throw new ValidationFailure(
+                    "Emoji must be at most " + MAX_SINGLE_EMOJI_CHARS + " characters.",
+                    "locket.emoji_must_be_at_most_d_characters", MAX_SINGLE_EMOJI_CHARS);
         }
         return result;
     }
@@ -379,6 +444,18 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         try {
             parseEmojis(raw, minCount, maxCount);
             return null;
+        } catch (IllegalArgumentException ex) {
+            return ex.getMessage();
+        }
+    }
+
+    /** Localized variant of {@link #validateEmojis} used by the picker UI. */
+    public static String validateEmojisLocalized(String raw, int minCount, int maxCount) {
+        try {
+            parseEmojis(raw, minCount, maxCount);
+            return null;
+        } catch (ValidationFailure ex) {
+            return ex.localized();
         } catch (IllegalArgumentException ex) {
             return ex.getMessage();
         }
@@ -407,8 +484,9 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
      */
     public static String normalizeFolderPath(String raw) {
         if (raw == null || raw.trim().isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Enter a folder path (e.g. Pictures/Locket, DCIM/Locket, or Movies/Locket).");
+            throw new ValidationFailure(
+                    "Enter a folder path (e.g. Pictures/Locket, DCIM/Locket, or Movies/Locket).",
+                    "locket.enter_a_folder_path_e_g_pictures_locket_dcim_locket_or_movie");
         }
         String unified = raw.trim().replace('\\', '/');
         while (unified.startsWith("/")) {
@@ -418,8 +496,9 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
             unified = unified.substring(0, unified.length() - 1);
         }
         if (unified.isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Enter a folder path (e.g. Pictures/Locket, DCIM/Locket, or Movies/Locket).");
+            throw new ValidationFailure(
+                    "Enter a folder path (e.g. Pictures/Locket, DCIM/Locket, or Movies/Locket).",
+                    "locket.enter_a_folder_path_e_g_pictures_locket_dcim_locket_or_movie");
         }
         String[] rawSegments = unified.split("/");
         List<String> segments = new ArrayList<>(rawSegments.length);
@@ -429,20 +508,26 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
                 continue;
             }
             if (".".equals(trimmed) || "..".equals(trimmed) || trimmed.contains("..")) {
-                throw new IllegalArgumentException("Path traversal segments ('.' or '..') are not allowed.");
+                throw new ValidationFailure(
+                        "Path traversal segments ('.' or '..') are not allowed.",
+                        "locket.path_traversal_segments_or_are_not_allowed");
             }
             if (trimmed.length() > MAX_FOLDER_SEGMENT_LEN) {
-                throw new IllegalArgumentException(
-                        "Folder names must be at most " + MAX_FOLDER_SEGMENT_LEN + " characters.");
+                throw new ValidationFailure(
+                        "Folder names must be at most " + MAX_FOLDER_SEGMENT_LEN + " characters.",
+                        "locket.folder_names_must_be_at_most_d_characters", MAX_FOLDER_SEGMENT_LEN);
             }
             if (hasIllegalFolderChar(trimmed)) {
-                throw new IllegalArgumentException("Folder names cannot contain : * ? \" < > | or control characters.");
+                throw new ValidationFailure(
+                        "Folder names cannot contain : * ? \" < > | or control characters.",
+                        "locket.folder_names_cannot_contain_or_control_characters");
             }
             segments.add(trimmed);
         }
         if (segments.isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Enter a folder path (e.g. Pictures/Locket, DCIM/Locket, or Movies/Locket).");
+            throw new ValidationFailure(
+                    "Enter a folder path (e.g. Pictures/Locket, DCIM/Locket, or Movies/Locket).",
+                    "locket.enter_a_folder_path_e_g_pictures_locket_dcim_locket_or_movie");
         }
         String firstLower = segments.get(0).toLowerCase(Locale.US);
         if ("pictures".equals(firstLower)) {
@@ -458,8 +543,9 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
             segments.add("Locket");
         }
         if (segments.size() > MAX_FOLDER_BASE_SEGMENTS) {
-            throw new IllegalArgumentException(
-                    "Folder path can have at most " + MAX_FOLDER_BASE_SEGMENTS + " segments.");
+            throw new ValidationFailure(
+                    "Folder path can have at most " + MAX_FOLDER_BASE_SEGMENTS + " segments.",
+                    "locket.folder_path_can_have_at_most_d_segments", MAX_FOLDER_BASE_SEGMENTS);
         }
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < segments.size(); i++) {
@@ -476,6 +562,18 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         try {
             normalizeFolderPath(raw);
             return null;
+        } catch (IllegalArgumentException ex) {
+            return ex.getMessage();
+        }
+    }
+
+    /** Localized variant of {@link #validateFolderPath} used by the picker UI. */
+    public static String validateFolderPathLocalized(String raw) {
+        try {
+            normalizeFolderPath(raw);
+            return null;
+        } catch (ValidationFailure ex) {
+            return ex.localized();
         } catch (IllegalArgumentException ex) {
             return ex.getMessage();
         }
@@ -601,37 +699,40 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
                 }
                 addPresetRow(host, presetCard, preset, selected);
             }
-            ui.addSection(body, "PRESETS", presetCard);
+            ui.addSection(body, LocketStrings.t("locket.presets"), presetCard);
         }
 
         if (spec.kind != InputKind.PRESET_ONLY) {
             LinearLayout customCard = ui.buildCard();
             customCard.setPadding(theme.dp(14), theme.dp(14), theme.dp(14), theme.dp(14));
-            String activeSuffix = (matchedPreset || spec.currentValue.isEmpty()) ? "" : " \u00B7 ACTIVE";
+            String activeSuffix = (matchedPreset || spec.currentValue.isEmpty())
+                    ? ""
+                    : " · " + LocketStrings.t("locket.active");
             switch (spec.kind) {
                 case NUMERIC:
                     buildCustomNumberSection(host, customCard);
+                    String rangeLabel = spec.minValue + "\u2013" + spec.maxValue
+                            + (spec.unit.isEmpty() ? "" : " " + spec.unit);
                     ui.addSection(
                             body,
-                            "CUSTOM (" + spec.minValue + "\u2013" + spec.maxValue
-                                    + (spec.unit.isEmpty() ? "" : " " + spec.unit) + ")" + activeSuffix,
+                            LocketStrings.t("locket.custom_s", rangeLabel) + activeSuffix,
                             customCard);
                     break;
                 case ZOOM_STOPS:
                     buildCustomZoomStopsSection(host, customCard);
-                    ui.addSection(body, "CUSTOM STOPS (2\u20138)" + activeSuffix, customCard);
+                    ui.addSection(body, LocketStrings.t("locket.custom_stops_28") + activeSuffix, customCard);
                     break;
                 case EMOJI_TEXT:
                     buildCustomEmojiSection(host, customCard);
                     String emojiTitle = spec.maxValue == 1
-                            ? "CUSTOM EMOJI"
-                            : ("CUSTOM EMOJIS (" + Math.max(MIN_EMOJIS, spec.minValue) + "\u2013"
-                                    + Math.min(MAX_EMOJIS, Math.max(1, spec.maxValue)) + ")");
+                            ? LocketStrings.t("locket.custom_emoji")
+                            : LocketStrings.t("locket.custom_emojis_d_d", Math.max(MIN_EMOJIS, spec.minValue),
+                                    Math.min(MAX_EMOJIS, Math.max(1, spec.maxValue)));
                     ui.addSection(body, emojiTitle + activeSuffix, customCard);
                     break;
                 case FOLDER_PATH:
                     buildCustomFolderSection(host, customCard);
-                    ui.addSection(body, "CUSTOM FOLDER" + activeSuffix, customCard);
+                    ui.addSection(body, LocketStrings.t("locket.custom_folder") + activeSuffix, customCard);
                     break;
                 default:
                     break;
@@ -656,7 +757,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         titles.setPadding(0, 0, theme.dp(10), 0);
 
         TextView title = new TextView(host);
-        title.setText(spec.title);
+        title.setText(LocketStrings.t(spec.title));
         title.setTextColor(LocketTheme.COLOR_WHITE);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         title.setTypeface(theme.fontBold);
@@ -664,7 +765,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
 
         if (!spec.subtitle.isEmpty()) {
             TextView subtitle = new TextView(host);
-            subtitle.setText(spec.subtitle);
+            subtitle.setText(LocketStrings.t(spec.subtitle));
             subtitle.setTextColor(LocketTheme.COLOR_WHITE_60);
             subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             subtitle.setTypeface(theme.fontMedium);
@@ -676,8 +777,8 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
 
         if (spec.isModified() && (spec.onReset != null || spec.onSave != null)) {
             TextView resetBtn = new TextView(host);
-            resetBtn.setText("Reset");
-            resetBtn.setContentDescription("Reset option to default");
+            resetBtn.setText(LocketStrings.t("locket.reset"));
+            resetBtn.setContentDescription(LocketStrings.t("locket.reset_option_to_default"));
             resetBtn.setGravity(Gravity.CENTER);
             resetBtn.setMinimumHeight(theme.dp(48));
             resetBtn.setTextColor(LocketTheme.COLOR_GOLD_LIGHT);
@@ -700,7 +801,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
             header.addView(resetBtn);
         }
 
-        View closeBtn = ui.buildCloseButton("Close", this::dismiss);
+        View closeBtn = ui.buildCloseButton("locket.close", this::dismiss);
         header.addView(closeBtn);
         return header;
     }
@@ -712,9 +813,11 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(theme.dp(48));
-        String contentDesc = preset.label + (selected ? ", selected" : "");
+        String displayLabel = LocketStrings.t(preset.label);
+        String displayDesc = LocketStrings.t(preset.description);
+        String contentDesc = displayLabel + (selected ? ", " + LocketStrings.t("locket.selected") : "");
         if (preset.description != null && !preset.description.isEmpty()) {
-            contentDesc = contentDesc + ". " + preset.description;
+            contentDesc = contentDesc + ". " + displayDesc;
         }
         row.setContentDescription(contentDesc);
         row.setPadding(theme.dp(16), theme.dp(13), theme.dp(16), theme.dp(13));
@@ -732,7 +835,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         textCol.setPadding(0, 0, theme.dp(10), 0);
 
         TextView label = new TextView(host);
-        label.setText(preset.label);
+        label.setText(displayLabel);
         label.setTextColor(selected ? LocketTheme.COLOR_GOLD : LocketTheme.COLOR_WHITE);
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         label.setTypeface(selected ? theme.fontBold : theme.fontSemibold);
@@ -740,7 +843,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
 
         if (preset.description != null && !preset.description.isEmpty()) {
             TextView desc = new TextView(host);
-            desc.setText(preset.description);
+            desc.setText(displayDesc);
             desc.setTextColor(LocketTheme.COLOR_WHITE_60);
             desc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             desc.setTypeface(theme.fontMedium);
@@ -762,7 +865,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         if (checkIcon != null) {
             return checkIcon;
         }
-        return ui.buildPill("ACTIVE", LocketTheme.COLOR_GOLD_TINT, LocketTheme.COLOR_GOLD);
+        return ui.buildPill(LocketStrings.t("locket.active"), LocketTheme.COLOR_GOLD_TINT, LocketTheme.COLOR_GOLD);
     }
 
     private void addPickerDivider(Activity host, LinearLayout card) {
@@ -784,30 +887,33 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
                 : InputType.TYPE_CLASS_NUMBER;
         String defaultHint = spec.minValue + "\u2013" + spec.maxValue + (spec.unit.isEmpty() ? "" : " " + spec.unit);
         buildValidatedInputSection(host, container, spec.currentValue, spec.hint != null ? spec.hint : defaultHint,
-                numberInputType, raw -> validateNumeric(raw, spec.minValue, spec.maxValue), raw -> raw.trim());
+                numberInputType, raw -> validateNumericLocalized(raw, spec.minValue, spec.maxValue), raw -> raw.trim());
     }
 
     private void buildCustomEmojiSection(Activity host, LinearLayout container) {
-        String defaultHint = spec.maxValue == 1 ? "e.g. \u2764\uFE0F" : "e.g. \u2764\uFE0F \uD83D\uDD25 \uD83D\uDE02 \uD83D\uDE2D \uD83D\uDC80";
+        String defaultHint = spec.maxValue == 1
+                ? LocketStrings.t("locket.e_g")
+                : LocketStrings.t("locket.e_g_2");
         final int minC = Math.max(MIN_EMOJIS, spec.minValue);
         final int maxC = spec.maxValue > 0 ? Math.min(MAX_EMOJIS, spec.maxValue) : MAX_EMOJIS;
         buildValidatedInputSection(host, container, spec.currentValue, spec.hint != null ? spec.hint : defaultHint,
                 InputType.TYPE_CLASS_TEXT,
-                raw -> validateEmojis(raw, minC, maxC), raw -> formatEmojisDisplay(raw, minC, maxC));
+                raw -> validateEmojisLocalized(raw, minC, maxC), raw -> formatEmojisDisplay(raw, minC, maxC));
     }
 
     private void buildCustomZoomStopsSection(Activity host, LinearLayout container) {
         buildValidatedInputSection(host, container, spec.currentValue,
-                spec.hint != null ? spec.hint : "e.g. 0.5, 1, 3 or 0.5, 1, 2, 3",
+                spec.hint != null ? spec.hint : LocketStrings.t("locket.e_g_0_5_1_3_or_0_5_1_2_3"),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
-                LocketOptionPickerDialog::validateZoomStops, LocketOptionPickerDialog::formatZoomStopsEditable);
+                LocketOptionPickerDialog::validateZoomStopsLocalized, LocketOptionPickerDialog::formatZoomStopsEditable);
     }
 
     private void buildCustomFolderSection(Activity host, LinearLayout container) {
         buildValidatedInputSection(host, container, spec.currentValue,
-                spec.hint != null ? spec.hint : "e.g. Pictures/image, DCIM/Locket, or Movies/Locket",
+                spec.hint != null ? spec.hint
+                        : LocketStrings.t("locket.e_g_pictures_image_dcim_locket_or_movies_locket"),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
-                LocketOptionPickerDialog::validateFolderPath, LocketOptionPickerDialog::normalizeFolderPath);
+                LocketOptionPickerDialog::validateFolderPathLocalized, LocketOptionPickerDialog::normalizeFolderPath);
     }
 
     private interface Validator {
@@ -905,8 +1011,8 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
         String safeInitial = initialText != null ? initialText : "";
         input.setText(safeInitial);
         input.setSelection(safeInitial.length());
-        input.setHint(hint);
-        input.setContentDescription(hint);
+        input.setHint(LocketStrings.t(hint));
+        input.setContentDescription(LocketStrings.t(hint));
         input.setMinimumHeight(theme.dp(48));
         input.setHintTextColor(LocketTheme.COLOR_WHITE_50);
         input.setTextColor(LocketTheme.COLOR_WHITE);
@@ -925,7 +1031,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
 
     private TextView buildSaveButton(Activity host) {
         TextView btn = new TextView(host);
-        btn.setText("Apply");
+        btn.setText(LocketStrings.t("locket.apply"));
         btn.setGravity(Gravity.CENTER);
         btn.setMinimumHeight(theme.dp(48));
         btn.setTextColor(LocketTheme.COLOR_SHEET_BG);
@@ -952,7 +1058,7 @@ public final class LocketOptionPickerDialog extends LocketBaseSheetDialog {
     }
 
     private static void setError(TextView errorView, TextView saveBtn, String message) {
-        errorView.setText(message);
+        errorView.setText(LocketStrings.t(message));
         errorView.setVisibility(View.VISIBLE);
         saveBtn.setAlpha(0.45f);
         saveBtn.setEnabled(false);

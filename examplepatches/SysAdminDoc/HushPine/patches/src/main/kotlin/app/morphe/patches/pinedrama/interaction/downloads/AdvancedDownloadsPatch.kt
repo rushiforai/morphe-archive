@@ -8,6 +8,8 @@ package app.morphe.patches.pinedrama.interaction.downloads
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -30,10 +32,12 @@ import app.morphe.patches.pinedrama.shared.shipsStories
 import app.morphe.util.getReference
 import app.morphe.util.implementationOrPatchException
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val VIDEO = "Lcom/ss/android/ugc/aweme/feed/model/Video;"
 private const val URL = "Lcom/ss/android/ugc/aweme/base/model/UrlModel;"
@@ -146,17 +150,37 @@ private fun Method.containsString(value: String) =
         it.getReference<StringReference>()?.string?.contains(value) == true
     } == true
 
+private const val MY_PROFILE_AVATAR_ASSEM =
+    "Lcom/ss/android/ugc/profile/business/avatar/MyProfileAvatarAssem;"
+private const val OTHER_PROFILE_AVATAR_ASSEM =
+    "Lcom/ss/android/ugc/profile/business/avatar/OtherProfileAvatarAssem;"
+
+private fun Method.checksCastTo(descriptor: String) =
+    implementation?.instructions?.any {
+        it.opcode == Opcode.CHECK_CAST && it.getReference<TypeReference>()?.type == descriptor
+    } == true
+
 private object OwnProfileAvatarLongPressFingerprint : Fingerprint(
     returnType = "V",
-    strings = listOf("long_press", "long_hold_head", "photo", "video"),
-    custom = { method, classDef -> method.isAvatarLongPressHandler(classDef) },
+    strings = listOf("long_press"),
+    custom = { method, classDef ->
+        method.isAvatarLongPressHandler(classDef) && (
+            (method.containsString("long_hold_head") &&
+                method.containsString("photo") &&
+                method.containsString("video")) ||
+                method.checksCastTo(MY_PROFILE_AVATAR_ASSEM)
+            )
+    },
 )
 
 private object OtherProfileAvatarLongPressFingerprint : Fingerprint(
     returnType = "V",
-    strings = listOf("long_press", "long_hold_head"),
+    strings = listOf("long_press"),
     custom = { method, classDef ->
-        method.isAvatarLongPressHandler(classDef) && !method.containsString("photo")
+        method.isAvatarLongPressHandler(classDef) && (
+            (method.containsString("long_hold_head") && !method.containsString("photo")) ||
+                method.checksCastTo(OTHER_PROFILE_AVATAR_ASSEM)
+            )
     },
 )
 

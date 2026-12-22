@@ -5,11 +5,14 @@
 package app.morphe.patches.pinedrama.feedfilter
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinedrama.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -56,12 +59,12 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 
-private const val EXTENSION_CLASS_DESCRIPTOR = "Lapp/morphe/extension/pinedrama/feedfilter/FeedItemsFilter;"
+internal const val EXTENSION_CLASS_DESCRIPTOR = "Lapp/morphe/extension/pinedrama/feedfilter/FeedItemsFilter;"
 private const val PROFILE_DETAIL_PANEL_DESCRIPTOR =
     "Lcom/ss/android/ugc/aweme/detail/panel/ProfileDetailFragmentPanel;"
 private const val FOLLOWING_LATEST_FIRST_CLASS_DESCRIPTOR =
     "Lapp/morphe/extension/pinedrama/feedfilter/FollowingLatestFirst;"
-private const val TAKO_AI_FILTER_CLASS_DESCRIPTOR = "Lapp/morphe/extension/pinedrama/feedfilter/TakoAiFilter;"
+internal const val TAKO_AI_FILTER_CLASS_DESCRIPTOR = "Lapp/morphe/extension/pinedrama/feedfilter/TakoAiFilter;"
 private const val AI_CAST_FILTER_CLASS_DESCRIPTOR = "Lapp/morphe/extension/pinedrama/feedfilter/AiCastFilter;"
 private const val CARD_FILTERS_CLASS_DESCRIPTOR = "Lapp/morphe/extension/pinedrama/feedfilter/CardFilters;"
 private const val SEARCH_LYNX_CARDS_CLASS_DESCRIPTOR = "Lapp/morphe/extension/pinedrama/feedfilter/SearchLynxCards;"
@@ -315,6 +318,10 @@ val feedFilterPatch = bytecodePatch(
         // cache insert or Tako entrances outside search, and its ads go through the rest (#294).
         val declaredBuild = packageMetadata.buildName in declaredVersions()
         fun requiredWhenDeclared(fingerprint: Fingerprint) = if (declaredBuild) fingerprint.method else fingerprint.methodOrNull
+        // Hooks for TikTok-only surfaces absent from PineDrama (Friends tab, LIVE feed, Lemon8
+        // card, play-lag cache insert, and Tako entrances outside search). Kept optional even on
+        // declared PineDrama builds so PineDrama-expected hooks above can fail loudly.
+        fun optionalOnPineDrama(fingerprint: Fingerprint) = fingerprint.methodOrNull
         val holderBound = "invoke-static/range {p0 .. p2}, $SEARCH_LYNX_CARDS_CLASS_DESCRIPTOR->onHolderBound(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
         requiredWhenDeclared(SearchLynxHolderBindFingerprint)?.addInstructions(0, holderBound)
         requiredWhenDeclared(SearchDynamicHolderBindFingerprint)?.addInstructions(0, holderBound)
@@ -335,7 +342,7 @@ val feedFilterPatch = bytecodePatch(
         // handler calls right after loading following_window_live_cell_loadmore to compare the
         // two, so the filter gets the type as well and leaves those rows to the block list. At
         // index 0 no local holds anything yet, so v1 and v2 carry the arguments into reach.
-        val livePage = if (declaredBuild) LiveDrawRoomPageFingerprint.method else LiveDrawRoomPageFingerprint.methodOrNull
+        val livePage = optionalOnPineDrama(LiveDrawRoomPageFingerprint)
         livePage?.apply {
             val requestType = liveRequestTypeGetter()
             requireLocals("Feed filter", 3)
@@ -355,40 +362,6 @@ val feedFilterPatch = bytecodePatch(
                 0,
                 "invoke-static {}, $LIVE_FEED_FILTER_CLASS_DESCRIPTOR->installed()V",
             )
-        }
-
-        // The Friends tab is a separate feed with its own response type, so none of the
-        // hooks above ever see it, and every consumer reads its list straight off the field.
-        // The getter and the success callback carry a response whose fields are filled in;
-        // the constructor only catches the ones the app builds itself, because gson writes
-        // the fields after calling it.
-        requiredWhenDeclared(FriendsFeedAwemeListFingerprint)?.addInstruction(
-            0,
-            "invoke-static/range {p0 .. p0}, " +
-                "$EXTENSION_CLASS_DESCRIPTOR->filterFriendsFeed(Ljava/lang/Object;)V",
-        )
-
-        requiredWhenDeclared(FriendsFeedSuccessFingerprint)?.addInstruction(
-            0,
-            "invoke-static/range {p1 .. p1}, " +
-                "$EXTENSION_CLASS_DESCRIPTOR->filterFriendsFeed(Ljava/lang/Object;)V",
-        )
-
-        requiredWhenDeclared(FriendsFeedResponseFingerprint)?.apply {
-            val returns = implementation!!.instructions.withIndex()
-                .filter { it.value.opcode == Opcode.RETURN_VOID }
-                .map { it.index }
-                .toList()
-            check(returns.isNotEmpty()) {
-                "Feed filter: the Friends feed response constructor does not return."
-            }
-            returns.asReversed().forEach { index ->
-                addInstructionsAtControlFlowLabel(
-                    index,
-                    "invoke-static/range {p0 .. p0}, " +
-                        "$EXTENSION_CLASS_DESCRIPTOR->filterFriendsFeed(Ljava/lang/Object;)V",
-                )
-            }
         }
 
         val repostFeedData = if (declaredBuild) RepostFeedDataFingerprint.method else RepostFeedDataFingerprint.methodOrNull
@@ -478,8 +451,7 @@ val feedFilterPatch = bytecodePatch(
         val legacyCacheChain = if (cacheNormalizer == null) CacheChainDeliveryFingerprint.methodOrNull else null
         if (cacheNormalizer == null && legacyCacheChain == null) {
             throw PatchException(
-                "Expected a cache delivery strategy, found legacy=" +
-                    "${legacyCacheChain != null}, normalizer=${cacheNormalizer != null}",
+                "Expected a cache delivery strategy, found neither legacy nor normalizer",
             )
         }
         when {
@@ -501,7 +473,7 @@ val feedFilterPatch = bytecodePatch(
             }
         }
 
-        requiredWhenDeclared(InsertCacheWhenPlayLagFingerprint)?.filterPlayLagCacheInsertion()
+        optionalOnPineDrama(InsertCacheWhenPlayLagFingerprint)?.filterPlayLagCacheInsertion()
 
         ReachBottomCacheDeliveryFingerprint.method.let { method ->
             if (method.parameterTypes.single().toString() != cacheResultType) {
@@ -625,7 +597,7 @@ val feedFilterPatch = bytecodePatch(
         // The "Ask" strip under the caption is a slot component bound per video, and it is not
         // the floating button the two hooks above cover (issue #6). Asked at the top of its bind:
         // with the switch on the slot's view is hidden and the bind never fills it.
-        requiredWhenDeclared(TakoAskBarBindFingerprint)?.guardAtEntry(
+        optionalOnPineDrama(TakoAskBarBindFingerprint)?.guardAtEntry(
             "Feed filter",
             "invoke-static {}, $TAKO_AI_FILTER_CLASS_DESCRIPTOR->shouldHideAskBar()Z",
             """
@@ -643,7 +615,7 @@ val feedFilterPatch = bytecodePatch(
         // Returning before any of that runs is enough: nothing fills the strip and nothing makes
         // it visible. The obfuscated view-getter name changes on every build, so calling it from
         // the guard would need a name that matches only one; returning early avoids that.
-        requiredWhenDeclared(TakoAskBarTriggerBindFingerprint)?.guardAtEntry(
+        optionalOnPineDrama(TakoAskBarTriggerBindFingerprint)?.guardAtEntry(
             "Feed filter",
             "invoke-static {}, $TAKO_AI_FILTER_CLASS_DESCRIPTOR->shouldHideAskBar()Z",
             "return-void",
@@ -744,14 +716,9 @@ val feedFilterPatch = bytecodePatch(
             """,
         )
 
-        // The camera's AI Cast button. The recorder adds the AI Theater toolbar component only
-        // when this gate says yes, and the gate already says no for stories, duets and the DM
-        // camera, so a no here builds a camera PineDrama knows. Its row shows only where the gate was found.
-        val aiCastGate = if (declaredBuild) {
-            AiTheaterRecordEntranceFingerprint.method
-        } else {
-            AiTheaterRecordEntranceFingerprint.methodOrNull
-        }
+        // The camera's AI Cast button. PineDrama ships without TikTok's camera recorder toolbar,
+        // so this gate stays optional here and its row shows only where the gate was found.
+        val aiCastGate = optionalOnPineDrama(AiTheaterRecordEntranceFingerprint)
         aiCastGate?.let { gate ->
             gate.guardAtEntry(
                 "Feed filter",
@@ -852,7 +819,7 @@ val feedFilterPatch = bytecodePatch(
             TakoRightBottomFixedEntranceBindFingerprint,
             TakoRightBottomInCellEntranceBindFingerprint,
         ).forEach {
-            requiredWhenDeclared(it)?.guardAtEntry(
+            optionalOnPineDrama(it)?.guardAtEntry(
                 "Feed filter",
                 "invoke-static {}, $TAKO_AI_FILTER_CLASS_DESCRIPTOR->shouldHideRightBottomEntrance()Z",
                 "return-void",
@@ -862,7 +829,7 @@ val feedFilterPatch = bytecodePatch(
             TakoRightBottomFixedEntranceCreatedFingerprint,
             TakoRightBottomInCellEntranceCreatedFingerprint,
         ).forEachIndexed { ordinal, fingerprint ->
-            requiredWhenDeclared(fingerprint)?.apply {
+            optionalOnPineDrama(fingerprint)?.apply {
                 requireLocals("Feed filter", 1)
                 val superIndex = indexOfFirstInstructionOrThrow {
                     opcode == Opcode.INVOKE_SUPER &&
@@ -930,7 +897,7 @@ val feedFilterPatch = bytecodePatch(
         // An empty list is the app's own "no card to ask for", so the Lemon8 promo is never
         // requested and never arrives. Remove feed ads also drops it from the list if it came
         // another way.
-        requiredWhenDeclared(Lemon8CardRequestFingerprint)?.apply {
+        optionalOnPineDrama(Lemon8CardRequestFingerprint)?.apply {
             requireLocals("Feed filter", 1)
             guardAtEntry(
                 "Feed filter",
@@ -1076,7 +1043,7 @@ internal fun MutableMethod.raiseFollowFeedFirstReadCount() {
  * it, so the saved post played first and the newest posts were sorted below it. While the switch
  * is on the extension answers true and the hook hands the restore a null cache, which is the path
  * PineDrama takes when nothing was saved: it logs "no_cache" and the fresh read fills the feed.
- * A restore handed the cache gets it nulled at entry; 48.2.4's list refresh, which asks the cache
+ * A restore handed the cache gets it nulled at entry; 48.3.3's list refresh, which asks the cache
  * service itself, gets each answer passed through the extension, which hands back null instead.
  */
 internal fun MutableMethod.skipSavedFollowingFirstVideo() {
@@ -1144,460 +1111,4 @@ internal fun selectRecUserCardInsertion(
         )
     }
     return insertion
-}
-
-/**
- * Every read of the profile ad response's `awemeList`, answered by the extension instead.
- *
- * <p>The field keeps its real name because gson fills it, and the three methods reading it on
- * each retained build (the request, the coroutine that inserts the ads and the ad measurement)
- * are all named by R8, so the reads are found by the field rather than by their methods. The
- * hook goes after the read, on the fall-through, and a branch into the next instruction keeps
- * its target: the register holds the list only on the path that read it.
- */
-internal fun BytecodePatchContext.filterProfileAdResponseReads() {
-    val matches = ProfileAdResponseReadFingerprint.matchAllOrNull()
-        ?.filterNot { it.originalClassDef.type.startsWith("Lapp/morphe/extension/") }
-        .orEmpty()
-    if (matches.isEmpty()) {
-        throw PatchException(
-            "Feed filter: nothing reads awemeList of $PROFILE_AD_RESPONSE_DESCRIPTOR any more.",
-        )
-    }
-    matches.forEach { match ->
-        val reader = match.method
-        reader.implementation!!.instructions.withIndex()
-            .filter { it.value.readsProfileAdList() }
-            .map { it.index }
-            .asReversed()
-            .forEach { index ->
-                val register = reader.getInstruction<TwoRegisterInstruction>(index).registerA
-                reader.addInstructions(
-                    index + 1,
-                    """
-                        invoke-static/range {v$register .. v$register}, $EXTENSION_CLASS_DESCRIPTOR->filterProfileAdResponse(Ljava/util/List;)Ljava/util/List;
-                        move-result-object v$register
-                    """,
-                )
-            }
-    }
-}
-
-private fun Instruction.readsProfileAdList(): Boolean =
-    opcode == Opcode.IGET_OBJECT && getReference<FieldReference>()?.let { field ->
-        field.definingClass == PROFILE_AD_RESPONSE_DESCRIPTOR &&
-            field.name == "awemeList" &&
-            field.type == "Ljava/util/List;"
-    } == true
-
-/**
- * Hands the Tako questions card's view, p1 of `SearchTakoSugCardAssem.onViewCreated(View)V`, to
- * the extension at every return. The view is the method's last register; a build that writes
- * over it would hand the extension something else and fail verification on the way, so that
- * build and one with no return to hook go without the hook: a [PatchException] when [required],
- * the method left as it is otherwise.
- */
-internal fun MutableMethod.hideTakoSugCardAtReturns(required: Boolean) {
-    fun skip(why: String) {
-        if (required) throw PatchException("Feed filter: SearchTakoSugCardAssem.onViewCreated $why")
-    }
-    val code = implementation ?: return skip("has no implementation")
-    if (code.instructions.any { it.writes(code.registerCount - 1) }) return skip("writes over its view parameter")
-    val returnIndices = code.instructions.withIndex()
-        .filter { it.value.opcode == Opcode.RETURN_VOID }
-        .map { it.index }
-    if (returnIndices.isEmpty()) return skip("has no return to hook")
-    returnIndices.asReversed().forEach { returnIndex ->
-        addInstructionsAtControlFlowLabel(
-            returnIndex,
-            "invoke-static/range {p1 .. p1}, $TAKO_AI_FILTER_CLASS_DESCRIPTOR->hideSearchSugCard(Landroid/view/View;)V",
-        )
-    }
-}
-
-/**
- * Hands the search card holder's view (p1) and card protocol (p4) to the extension at every
- * return of `SearchCardViewHolder.<init>`. A build that writes over either would hand the
- * extension something else, and one whose two registers no longer fit a plain invoke can't take
- * it, so that build and one with no return to hook go without the hook: a [PatchException] when
- * [required], the constructor left as it is otherwise.
- */
-internal fun MutableMethod.hideSearchAnswerCardAtReturns(required: Boolean) {
-    fun skip(why: String) {
-        if (required) throw PatchException("Feed filter: SearchCardViewHolder.<init> $why")
-    }
-    val code = implementation ?: return skip("has no implementation")
-    // p0 is the holder, then one register for each of the six object parameters.
-    val view = code.registerCount - 6
-    val protocol = code.registerCount - 3
-    if (protocol > 15) return skip("keeps its parameters past v15")
-    if (code.instructions.any { it.writes(view) || it.writes(protocol) }) {
-        return skip("writes over its view or protocol parameter")
-    }
-    val returnIndices = code.instructions.withIndex()
-        .filter { it.value.opcode == Opcode.RETURN_VOID }
-        .map { it.index }
-    if (returnIndices.isEmpty()) return skip("has no return to hook")
-    returnIndices.asReversed().forEach { returnIndex ->
-        addInstructionsAtControlFlowLabel(
-            returnIndex,
-            "invoke-static {p1, p4}, $TAKO_AI_FILTER_CLASS_DESCRIPTOR->hideSearchAnswerCard(Landroid/view/View;Ljava/lang/Object;)V",
-        )
-    }
-}
-
-/**
- * Hands the drama tab's feed list to the extension at every return of `SeriesFeedResp.<init>`
- * and writes the answer back (#294). PineDrama's own feed requests convert their answer straight
- * into this object, so the list never passes FeedItemList.getItems; the preload, the end-of-drama
- * picks and the copy helper all come through this constructor too. The list parameter p1 carries
- * the list at the return, where nothing reads it any more, so the hook needs no local. A build
- * whose first parameter isn't the list, or whose p1 sits past v15 (the field instructions name
- * four bits), fails the patch rather than writing over something else.
- */
-internal fun MutableMethod.filterDramaFeedOnConstruct() {
-    val code = implementationOrPatchException("Feed filter drama feed")
-    if (parameterTypes.firstOrNull()?.toString() != "Ljava/util/List;") {
-        throw PatchException("Feed filter: SeriesFeedResp.<init> no longer takes the feed list first")
-    }
-    if (code.registerCount - numberOfParameterRegisters + 1 > 15) {
-        throw PatchException("Feed filter: SeriesFeedResp.<init> keeps its list parameter past v15")
-    }
-    val returnIndices = code.instructions.withIndex()
-        .filter { it.value.opcode == Opcode.RETURN_VOID }
-        .map { it.index }
-        .toList()
-    if (returnIndices.isEmpty()) throw PatchException("Feed filter: SeriesFeedResp.<init> has no return to hook")
-    returnIndices.asReversed().forEach { returnIndex ->
-        addInstructionsAtControlFlowLabel(
-            returnIndex,
-            """
-                iget-object p1, p0, $SERIES_FEED_RESP_CLASS_DESCRIPTOR->feedItemList:Ljava/util/List;
-                invoke-static/range {p1 .. p1}, $EXTENSION_CLASS_DESCRIPTOR->filterDramaFeed(Ljava/util/List;)Ljava/util/List;
-                move-result-object p1
-                iput-object p1, p0, $SERIES_FEED_RESP_CLASS_DESCRIPTOR->feedItemList:Ljava/util/List;
-            """,
-        )
-    }
-}
-
-/**
- * Filters the result before the rebuilt cache stack forwards it to any callback.
- *
- * The host's one local is v0 and its only parameter is p0. A rejected payload becomes null,
- * which is the cache stack's own signal to advance to the next source. Both known normalizers
- * use two registers in all, so p0 is v1 and every field instruction remains four-bit safe.
- */
-internal fun MutableMethod.filterNormalizedCacheDelivery(
-    cachePayloadField: FieldReference,
-    cachedAwemeField: FieldReference,
-) {
-    requireLocals("Feed filter", 1)
-    val registers = implementation?.registerCount
-        ?: throw PatchException("Feed filter: cache normalizer has no implementation")
-    if (registers > 16) {
-        throw PatchException(
-            "Feed filter: cache normalizer holds $registers registers, and its result parameter " +
-                "cannot be named by an object field instruction.",
-        )
-    }
-
-    addInstructionsWithLabels(
-        0,
-        """
-            iget-object v0, p0, $cachePayloadField
-            if-eqz v0, :morphe_keep_normalized_cache_result
-            iget-object v0, v0, $cachedAwemeField
-            invoke-static/range {v0 .. v0}, $EXTENSION_CLASS_DESCRIPTOR->shouldKeepNormalizedCache(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)Z
-            move-result v0
-            if-nez v0, :morphe_keep_normalized_cache_result
-            const/4 v0, 0x0
-            iput-object v0, p0, $cachePayloadField
-        """,
-        ExternalLabel("morphe_keep_normalized_cache_result", getInstruction(0)),
-    )
-}
-
-private fun MutableMethod.filterChainedCacheDelivery(
-    cachePayloadField: FieldReference,
-    cachedAwemeField: FieldReference,
-) {
-    val instructions = implementation?.instructions
-        ?: throw PatchException("Chained cache delivery method has no implementation")
-    val payloadReadIndices = instructions.withIndex()
-        .filter { (_, instruction) ->
-            instruction.opcode == Opcode.IGET_OBJECT &&
-                instruction.getReference<FieldReference>() == cachePayloadField
-        }
-        .map { it.index }
-        .toList()
-    if (payloadReadIndices.size != 1) {
-        throw PatchException(
-            "Expected one cache payload read in chained cache delivery, " +
-                "found ${payloadReadIndices.size}",
-        )
-    }
-
-    val payloadReadIndex = payloadReadIndices.single()
-    val payloadRead = getInstruction<TwoRegisterInstruction>(payloadReadIndex)
-    val payloadRegister = payloadRead.registerA
-    val resultRegister = payloadRead.registerB
-    val nextSourceIndex = payloadReadIndex + 2
-    if (instructions.getOrNull(payloadReadIndex + 1)?.opcode != Opcode.IF_NEZ) {
-        throw PatchException("Chained cache delivery no longer branches on its payload")
-    }
-
-    // The block used to do its work in the payload's own register, so both labels it re-enters
-    // at were reached with a boolean sitting in a register the native path holds a reference in.
-    // On 46.2.3 the instruction at each label writes that register before anything reads it
-    // (index 6 and index 8 of LX/0R4T;->LIZ), so nothing was actually wrong; the block no longer
-    // depends on the host doing that. A register of its own also leaves the payload read the
-    // patcher branched on exactly as the host wrote it.
-    val scratchRegister = getFreeRegisterProvider(
-        payloadReadIndex,
-        1,
-        listOf(payloadRegister, resultRegister),
-    ).getFreeRegister4Bit()
-
-    addInstructionsWithLabels(
-        payloadReadIndex,
-        """
-            iget-object v$scratchRegister, v$resultRegister, $cachePayloadField
-            if-eqz v$scratchRegister, :morphe_cache_chain_native
-            iget-object v$scratchRegister, v$scratchRegister, $cachedAwemeField
-            invoke-static/range {v$scratchRegister .. v$scratchRegister}, $EXTENSION_CLASS_DESCRIPTOR->shouldKeepChainedCache(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)Z
-            move-result v$scratchRegister
-            if-eqz v$scratchRegister, :morphe_cache_chain_next_source
-        """,
-        ExternalLabel("morphe_cache_chain_native", getInstruction(payloadReadIndex)),
-        ExternalLabel("morphe_cache_chain_next_source", getInstruction(nextSourceIndex)),
-    )
-}
-
-private fun MutableMethod.filterPlayLagCacheInsertion() {
-    // v0 is written ahead of the host's own first instruction.
-    requireLocals("Feed filter", 1)
-    addInstructionsWithLabels(
-        0,
-        """
-            invoke-static/range {p1 .. p1}, $EXTENSION_CLASS_DESCRIPTOR->shouldKeepPlayLagCache(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)Z
-            move-result v0
-            if-nez v0, :morphe_keep_play_lag_cache_item
-            return-void
-        """,
-        ExternalLabel("morphe_keep_play_lag_cache_item", getInstruction(0)),
-    )
-}
-
-internal fun MutableMethod.filterReachBottomCacheDelivery(
-    cachePayloadField: FieldReference,
-    cachedAwemeField: FieldReference,
-    cacheSuccessField: FieldReference,
-) {
-    // v0 and v1 are written ahead of the host's own first instruction.
-    requireLocals("Feed filter", 2)
-    addInstructions(
-        0,
-        """
-            move-object/from16 v0, p1
-            iget-object v0, v0, $cachePayloadField
-            if-eqz v0, :morphe_keep_reach_bottom_cache_result
-            iget-object v0, v0, $cachedAwemeField
-            invoke-static/range {v0 .. v0}, $EXTENSION_CLASS_DESCRIPTOR->shouldKeepReachBottomCache(Lcom/ss/android/ugc/aweme/feed/model/Aweme;)Z
-            move-result v0
-            if-nez v0, :morphe_keep_reach_bottom_cache_result
-            const/4 v0, 0x0
-            move-object/from16 v1, p1
-            iput-boolean v0, v1, $cacheSuccessField
-            :morphe_keep_reach_bottom_cache_result
-            nop
-        """,
-    )
-}
-
-/** The parameters of the final feed insertion payload constructor, sorted so order does not matter. */
-private val INSERTION_PAYLOAD_PARAMETERS =
-    listOf("I", "Ljava/lang/String;", "Ljava/util/List;").sorted()
-
-/**
- * Whether the method is the payload's constructor: an int, a feed key and a list, in whatever
- * order this build's R8 put them.
- *
- * <p>The static factory beside it takes the same three, so being a `<init>` returning void is
- * what separates them, not the parameters.
- */
-internal fun Method.isInsertionPayloadConstructor() =
-    name == "<init>" &&
-        returnType == "V" &&
-        parameterTypes.map(CharSequence::toString).sorted() == INSERTION_PAYLOAD_PARAMETERS
-
-/**
- * The `pN` the feed key arrives in, which is whichever parameter is the String.
- *
- * <p>It was `p2` on 46.2.3 and the constructor takes `(int, List, String)` on 46.7.3 and 46.8.3,
- * so a written `p2` would have handed a List to something that takes a String. Registers are
- * counted rather than indexed, because a wide parameter takes two of them.
- */
-internal fun MutableMethod.insertionPayloadKeyRegister(): String {
-    val keyIndex = parameterTypes.indexOfFirst { it.toString() == "Ljava/lang/String;" }
-    if (keyIndex < 0) {
-        throw PatchException(
-            "Final feed insertion payload constructor takes no feed key: $parameterTypes",
-        )
-    }
-    var register = if (AccessFlags.STATIC.value and accessFlags != 0) 0 else 1
-    parameterTypes.take(keyIndex).forEach { register += if (it == "J" || it == "D") 2 else 1 }
-    return "p$register"
-}
-
-/**
- * The provider's request-type getter, as the LIVE page handler calls it, written for an invoke.
- *
- * <p>The handler loads `following_window_live_cell_loadmore`, asks the provider (its first
- * parameter, p0) for the request type through a no-argument String getter, and compares the two,
- * so the first such virtual call after that load is the getter (#212). It has to be the
- * provider's own, since the hook calls it on p0 without a cast. The strings sit in the handler's
- * fingerprint, so a build that renames them never gets this far.
- */
-internal fun MutableMethod.liveRequestTypeGetter(): String {
-    val load = indexOfFirstInstructionOrThrow {
-        (opcode == Opcode.CONST_STRING || opcode == Opcode.CONST_STRING_JUMBO) &&
-            getReference<StringReference>()?.string == "following_window_live_cell_loadmore"
-    }
-    val call = indexOfFirstInstructionOrThrow(load) {
-        (opcode == Opcode.INVOKE_VIRTUAL || opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
-            getReference<MethodReference>()?.let { it.returnType == "Ljava/lang/String;" && it.parameterTypes.isEmpty() } == true
-    }
-    val getter = getInstruction<ReferenceInstruction>(call).getReference<MethodReference>()!!
-    val provider = parameterTypes.firstOrNull()?.toString()
-    if (getter.definingClass != provider) {
-        throw PatchException(
-            "Feed filter: the LIVE page handler's request-type getter ${getter.definingClass}->${getter.name} " +
-                "is not the provider's ($provider)",
-        )
-    }
-    return "${getter.definingClass}->${getter.name}()Ljava/lang/String;"
-}
-
-private fun MutableMethod.filterLateInsertedAds(payloadType: String) {
-    val listStoreIndices = implementation?.instructions?.withIndex()
-        ?.filter { (_, instruction) ->
-            instruction.opcode == Opcode.IPUT_OBJECT &&
-                instruction.getReference<FieldReference>()?.let { reference ->
-                    reference.definingClass == payloadType &&
-                        reference.type == "Ljava/util/List;"
-                } == true
-        }
-        ?.map { it.index }
-        ?.toList()
-        ?: throw PatchException("Final feed insertion payload constructor has no implementation")
-    if (listStoreIndices.size != 1) {
-        throw PatchException(
-            "Expected one List field store in final feed insertion payload constructor, " +
-                "found ${listStoreIndices.size}",
-        )
-    }
-
-    // The register the store actually reads from, not p3. They are the same on 46.2.3 and the
-    // filtered list would have gone nowhere on a build that assembled the list somewhere else.
-    val listStoreIndex = listStoreIndices.single()
-    val listRegister = getInstruction<TwoRegisterInstruction>(listStoreIndex).registerA
-
-    val call = callThroughLocals(
-        "Feed filter",
-        "invoke-static",
-        "$EXTENSION_CLASS_DESCRIPTOR->filterLateInsertedAds(Ljava/lang/String;Ljava/util/List;)Ljava/util/List;",
-        false,
-        objectIn(insertionPayloadKeyRegister()),
-        objectIn("v$listRegister"),
-    )
-
-    addInstructions(
-        listStoreIndex,
-        """
-            $call
-            move-result-object v$listRegister
-        """,
-    )
-}
-
-private fun MutableMethod.filterProfileAdsAfterNativeTransform() {
-    val instructions = implementation?.instructions
-        ?: throw PatchException("Profile video result method has no implementation")
-    val transformIndices = instructions.withIndex()
-        .filter { (index, instruction) ->
-            instruction.getReference<MethodReference>()?.let { reference ->
-                reference.definingClass == definingClass &&
-                    reference.parameterTypes == listOf("Ljava/util/List;") &&
-                    reference.returnType == "Ljava/util/List;" &&
-                    instructions.getOrNull(index + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT
-            } == true
-        }
-        .map { it.index }
-        .toList()
-    if (transformIndices.size != 1) {
-        throw PatchException(
-            "Expected one native profile list transform in $definingClass->$name, " +
-                "found ${transformIndices.size}",
-        )
-    }
-
-    val resultIndex = transformIndices.single() + 1
-    val resultRegister = getInstruction<OneRegisterInstruction>(resultIndex).registerA
-    addInstructions(
-        resultIndex + 1,
-        """
-            invoke-static/range {v$resultRegister .. v$resultRegister}, $EXTENSION_CLASS_DESCRIPTOR->filterProfileAds(Ljava/util/List;)Ljava/util/List;
-            move-result-object v$resultRegister
-        """,
-    )
-}
-
-private fun MutableMethod.filterProfileDetailAdEvent() {
-    val pagerUpdateIndices = implementation?.instructions?.withIndex()
-        ?.filter { (_, instruction) ->
-            instruction.getReference<MethodReference>()?.let { reference ->
-                reference.definingClass ==
-                    "Lcom/ss/android/ugc/aweme/detail/platform/IDetailPageAbility;" &&
-                    reference.parameterTypes == listOf("Ljava/util/List;") &&
-                    reference.returnType == "V"
-            } == true
-        }
-        ?.map { it.index }
-        ?.toList()
-        ?: throw PatchException("Profile detail ad event method has no implementation")
-    if (pagerUpdateIndices.size != 1) {
-        throw PatchException(
-            "Expected one profile detail pager list update in $definingClass->$name, " +
-                "found ${pagerUpdateIndices.size}",
-        )
-    }
-
-    val pagerUpdateIndex = pagerUpdateIndices.single()
-    val pagerUpdate = getInstruction<FiveRegisterInstruction>(pagerUpdateIndex)
-    if (pagerUpdate.registerCount != 2) {
-        throw PatchException(
-            "Expected profile detail pager update to use receiver and list registers, " +
-                "found ${pagerUpdate.registerCount}",
-        )
-    }
-
-    val listRegister = pagerUpdate.registerD
-    addInstructionsAtControlFlowLabel(
-        pagerUpdateIndex,
-        """
-            invoke-static/range {v$listRegister .. v$listRegister}, $EXTENSION_CLASS_DESCRIPTOR->filterProfileDetailAds(Ljava/util/List;)Ljava/util/List;
-            move-result-object v$listRegister
-        """,
-    )
-}
-
-/** The cold start's orchestrator, a method of its own, found by what it calls. */
-private fun BytecodePatchContext.findColdStartOrchestrators(golden: Method, offline: Method): List<MutableMethod> {
-    val sites = invokeSitesOf(setOf(golden.coldStartCall(), offline.coldStartCall()), static = true)
-    val calls = sites.groupBy { it.method.coldStartCall() }.values.associate { group ->
-        mutableClassDefBy(group.first().owner).findMutableMethodOf(group.first().method) to
-            group.map { it.target }.toSet()
-    }
-    return coldStartOrchestrators(golden, offline, calls)
 }

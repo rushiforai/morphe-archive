@@ -29,7 +29,7 @@ val holdFor2xSpeedPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        PlayerFragmentOnResumeFingerprint.method.addInstructions(
+        PlayerFragmentOnStartFingerprint.method.addInstructions(
             0,
             """
                 invoke-static { p0 }, $EXTENSION_CLASS->onPlayerResumeHold(Ljava/lang/Object;)V

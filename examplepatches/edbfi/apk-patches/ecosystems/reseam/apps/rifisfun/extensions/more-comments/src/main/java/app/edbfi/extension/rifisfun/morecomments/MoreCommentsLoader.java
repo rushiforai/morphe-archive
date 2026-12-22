@@ -5,19 +5,15 @@ package app.edbfi.extension.rifisfun.morecomments;
 import android.net.Uri;
 import android.util.Log;
 import androidx.core.util.c;
-import app.edbfi.behaviour.reddit.api.AppToken;
 import app.edbfi.behaviour.reddit.api.MoreComments;
 import app.edbfi.behaviour.reddit.api.MoreComments.Page;
 import app.edbfi.behaviour.reddit.api.MoreComments.Wanted;
+import app.edbfi.runtime.net.http.Http;
+import app.edbfi.runtime.reddit.api.RedditApi;
 import app.reseam.runtime.Export;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URI;
-import java.net.URISyntaxException;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -37,7 +33,6 @@ import org.json.JSONArray;
  */
 public final class MoreCommentsLoader {
     private static final String TAG = "edbfi";
-    static final int MAX_REDIRECTS = 5;
 
     private static ExecutorService pool;
 
@@ -80,7 +75,8 @@ public final class MoreCommentsLoader {
         final String host = uri.getHost();
         final Thread caller = Thread.currentThread();
         try {
-            JSONArray firstPage = new JSONArray(new String(readAll(body), StandardCharsets.UTF_8));
+            byte[] page = Http.read(body, RedditApi.MAX_BYTES);
+            JSONArray firstPage = new JSONArray(new String(page, StandardCharsets.UTF_8));
             String answer = MoreComments.answer((Wanted) wanted, uri.getScheme() + "://" + uri.getEncodedAuthority(),
                     null, firstPage, url -> page(url, host, token, userAgent),
                     () -> isLoadCanceled(loader) || caller.isInterrupted(), pool(),
@@ -109,73 +105,20 @@ public final class MoreCommentsLoader {
     }
 
     /**
-     * One comment page with rif's token and User-Agent, through the system's proxy. Redirects are followed by hand, at
-     * most {@link #MAX_REDIRECTS}, and each hop must be an https Reddit API URL on {@code host}, the one rif's engine
-     * sent the token to.
+     * One comment page with rif's token and User-Agent, through the system's proxy. Each hop must be an https Reddit
+     * API URL on {@code host}, the one rif's engine sent the token to ({@link RedditApi}).
      */
     private static Page page(String url, String host, String token, String userAgent) throws IOException {
+        Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("User-Agent", userAgent);
+        if (token != null && !token.isEmpty()) headers.put("Authorization", "bearer " + token);
         try {
-            for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
-                if (!allowed(url, host)) throw new IOException("Not a Reddit API URL on " + host + ": " + url);
-                HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
-                try {
-                    connection.setInstanceFollowRedirects(false);
-                    connection.setConnectTimeout(MoreComments.PAGE_TIMEOUT_MS);
-                    connection.setReadTimeout(MoreComments.PAGE_TIMEOUT_MS);
-                    connection.setUseCaches(false);
-                    connection.setRequestProperty("User-Agent", userAgent);
-                    if (token != null && !token.isEmpty()) connection.setRequestProperty("Authorization", "bearer " + token);
-                    int status = connection.getResponseCode();
-                    String target = redirectTarget(url, status, connection.getHeaderField("Location"));
-                    if (target != null) {
-                        url = target;
-                        continue;
-                    }
-                    InputStream in = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
-                    byte[] page = in == null ? new byte[0] : readAll(in);
-                    if (status != 200) Log.w(TAG, "Reddit returned " + status + " for " + url);
-                    return new Page(status, connection.getHeaderField("X-Ratelimit-Remaining"),
-                            connection.getHeaderField("X-Ratelimit-Reset"), page);
-                } finally {
-                    connection.disconnect();
-                }
-            }
-            throw new IOException("Too many redirects, last to " + url);
+            Http.Reply reply = RedditApi.get(Http.NETWORK, url, host, headers, MoreComments.PAGE_TIMEOUT_MS);
+            if (reply.status != 200) Log.w(TAG, "Reddit returned " + reply.status + " for " + url);
+            return RedditApi.commentPage(reply);
         } catch (IOException error) {
             Log.w(TAG, "Comment page failed: " + url, error);
             throw error;
-        }
-    }
-
-    /** Whether {@code url} is an https URL on {@code host} that takes Reddit's API token. */
-    static boolean allowed(String url, String host) {
-        try {
-            URI uri = new URI(url);
-            return "https".equalsIgnoreCase(uri.getScheme()) && host.equalsIgnoreCase(uri.getHost())
-                    && uri.getRawUserInfo() == null && uri.getPort() == -1
-                    && AppToken.usesAppToken(uri.getScheme(), uri.getHost(), uri.getPath());
-        } catch (URISyntaxException error) {
-            return false;
-        }
-    }
-
-    /** Where a redirect reply to {@code url} points, or null for a reply that isn't a redirect. */
-    static String redirectTarget(String url, int status, String location) throws IOException {
-        boolean redirect = status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
-        if (!redirect || location == null) return null;
-        try {
-            return new URI(url).resolve(location.trim()).toString();
-        } catch (URISyntaxException | IllegalArgumentException error) {
-            throw new IOException("Bad redirect from " + url, error);
-        }
-    }
-
-    private static byte[] readAll(InputStream input) throws IOException {
-        try (InputStream stream = input) {
-            ByteArrayOutputStream output = new ByteArrayOutputStream();
-            byte[] buffer = new byte[16 * 1024];
-            for (int read; (read = stream.read(buffer)) != -1; ) output.write(buffer, 0, read);
-            return output.toByteArray();
         }
     }
 

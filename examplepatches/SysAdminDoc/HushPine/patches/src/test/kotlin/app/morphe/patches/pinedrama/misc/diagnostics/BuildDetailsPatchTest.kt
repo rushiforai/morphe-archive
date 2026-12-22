@@ -20,7 +20,7 @@ import org.junit.rules.TemporaryFolder
 
 class BuildDetailsPatchTest {
     @get:Rule val temporary = TemporaryFolder()
-    private val target = packageMetadata("com.ss.android.ttmd.video", "48.2.4", "2024802040")
+    private val target = packageMetadata("com.ss.android.ttmd.video", "48.3.3", "2024803030")
     private val fingerprint = "A1234567890123456789B" + "c".repeat(43)
 
     @Test fun `bundle manifest paths preserve plus spaces percent and unicode and release the jar`() {

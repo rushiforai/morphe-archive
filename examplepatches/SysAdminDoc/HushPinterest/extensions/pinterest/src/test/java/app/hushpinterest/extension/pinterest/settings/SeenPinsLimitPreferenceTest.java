@@ -131,6 +131,9 @@ public class SeenPinsLimitPreferenceTest {
             assertEquals(100, SeenPins.limit());
             row.typed("100.000.000");
             assertEquals(100_000_000, SeenPins.limit());
+            // An Arabic keyboard types Arabic digits, and groups them with a mark of their own.
+            row.typed(new String(new char[]{0x0662, 0x0665, 0x066C, 0x0660, 0x0660, 0x0660}));
+            assertEquals(25_000, SeenPins.limit());
         });
     }
 

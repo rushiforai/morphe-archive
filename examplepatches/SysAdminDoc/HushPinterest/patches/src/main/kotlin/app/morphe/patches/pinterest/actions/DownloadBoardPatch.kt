@@ -7,9 +7,12 @@
 package app.morphe.patches.pinterest.actions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinterest.ads.feedListHoldersHooked
 import app.morphe.patches.pinterest.ads.feedListHookPatch
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
@@ -110,7 +113,7 @@ internal class BoardMenu(
 )
 
 @Suppress("unused")
-val downloadBoardPatch = bytecodePatch(
+val downloadBoardPatch = patch(
     name = PATCH,
     description = "Adds Download board to a board's menu. It saves every pin Pinterest has loaded for that board, up to 500, " +
         "and skips ones already in Download history, so you can keep a board without picking pins one at a time. " +
@@ -200,7 +203,7 @@ val downloadBoardPatch = bytecodePatch(
 }
 
 /** Finds and checks every part of [BoardMenu]. Throws naming the part that isn't there exactly once. */
-internal fun BytecodePatchContext.boardMenu(): BoardMenu {
+internal fun boardMenu(): BoardMenu {
     val titles = mutableListOf<Field>()
     val posts = mutableListOf<Method>()
     classDefForEach { owner ->
@@ -328,7 +331,7 @@ private fun MethodReference.startsWithOptions() =
  * into a class that also lists the board's options, answering an option group ([group]) for a list
  * of options and a handler, with the call's index. [builders] caches each callee class's builders.
  */
-private fun BytecodePatchContext.menuBuilds(
+private fun menuBuilds(
     owner: ClassDef,
     group: String,
     builders: MutableMap<String, List<Method>>,
@@ -345,7 +348,7 @@ private fun BytecodePatchContext.menuBuilds(
 }
 
 /** The static methods of [type] that build an option group from the board's options. */
-private fun BytecodePatchContext.boardBuilders(type: String, group: String): List<Method> {
+private fun boardBuilders(type: String, group: String): List<Method> {
     val owner = classDefByOrNull(type) ?: return emptyList()
     val options = mutableMapOf<String, Boolean>()
     return owner.methods.filter { method ->
@@ -359,7 +362,7 @@ private fun BytecodePatchContext.boardBuilders(type: String, group: String): Lis
 }
 
 /** True for an enum with a constant for every one of [BOARD_OPTIONS]. */
-private fun BytecodePatchContext.isBoardOptions(type: String): Boolean {
+private fun isBoardOptions(type: String): Boolean {
     val owner = classDefByOrNull(type) ?: return false
     if (owner.superclass != "Ljava/lang/Enum;") return false
     return owner.fields.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == type }.map { it.name }.containsAll(BOARD_OPTIONS)

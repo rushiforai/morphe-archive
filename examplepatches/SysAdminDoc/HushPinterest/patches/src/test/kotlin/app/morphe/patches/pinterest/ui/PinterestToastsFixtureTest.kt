@@ -47,7 +47,7 @@ class PinterestToastsFixtureTest {
             }.map { ImmutableClassDef.of(it) }
             val context = PatchContexts.of(ExtensionDex.classes() + selected)
 
-            val toast = context.nativeToast()
+            val toast = context.asCurrent { nativeToast() }
             assertTrue("${build.name}: ${toast.activity} is one of the home activity's classes", toast.activity in home)
             assertTrue("${build.name}: ${toast.show} is the activity's and takes the container's model",
                 toast.show.startsWith("${toast.activity}->") && toast.show.endsWith("($model)V"))
@@ -63,7 +63,7 @@ class PinterestToastsFixtureTest {
             val called = show.implementation!!.instructions.mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() }
             assertTrue("${build.name}: it sets up ${toast.setup} first", toast.setup in called)
 
-            assertTrue(build.name, context.routeToastsToPinterest())
+            assertTrue(build.name, context.asCurrent { routeToastsToPinterest() })
             fun stub(name: String) = context.mutableClassDefBy(PINTEREST_TOASTS).methods.single { it.name == name }
                 .implementation!!.instructions.toList()
             fun references(name: String) = stub(name).mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }

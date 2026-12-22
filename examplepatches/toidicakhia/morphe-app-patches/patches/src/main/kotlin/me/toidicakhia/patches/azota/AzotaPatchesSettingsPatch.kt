@@ -1,8 +1,9 @@
 package me.toidicakhia.patches.azota
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -30,9 +31,10 @@ private const val CONTENT_WORLD_TYPE =
 private const val SETTINGS_SCRIPT_HELPER_NAME = "azotaAddSettingsScript"
 private const val BUILD_FLAG_PAIRIP = 1
 private const val BUILD_FLAG_FIREBASE_CERT_SPOOF = 1 shl 1
+private const val BUILD_FLAG_PATCHES_SETTINGS = 1 shl 2
 
 @Suppress("unused")
-val azotaPatchesSettingsPatch = bytecodePatch(
+val azotaPatchesSettingsPatch = patch(
     name = "Patches settings",
     description = "Adds an in-app Patches Settings screen inside Azota Student's settings to toggle runtime patches, clear exam logs, switch UI language, and view build-time patch status and credits.",
     default = true,
@@ -84,10 +86,13 @@ val azotaPatchesSettingsPatch = bytecodePatch(
     finalize {
         val firebaseSpoofApplied =
             FirebaseCertDigestFingerprint.matchOrNull()?.method?.let(::isFirebaseCertSpoofPresent) == true
-        val flags = BUILD_FLAG_PAIRIP or (if (firebaseSpoofApplied) BUILD_FLAG_FIREBASE_CERT_SPOOF else 0)
-        AzotaRuntimeGetBuildPatchFlagsFingerprint.match().method.returnEarly(flags)
+        AzotaRuntimeGetBuildPatchFlagsFingerprint.match().method.returnEarly(azotaSettingsBuildFlags(firebaseSpoofApplied))
     }
 }
+
+internal fun azotaSettingsBuildFlags(firebaseSpoofApplied: Boolean): Int =
+    BUILD_FLAG_PAIRIP or BUILD_FLAG_PATCHES_SETTINGS or
+        (if (firebaseSpoofApplied) BUILD_FLAG_FIREBASE_CERT_SPOOF else 0)
 
 internal fun injectSettingsUserScriptHelper(
     webViewClass: MutableClass,

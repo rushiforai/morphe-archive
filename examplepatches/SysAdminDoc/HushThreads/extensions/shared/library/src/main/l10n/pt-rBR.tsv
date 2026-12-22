@@ -480,3 +480,6 @@ Swiping from your feed into Search	Deslizar do seu feed para a pesquisa
 # context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
 Copy text, post times and post buttons	Copiar texto, horário e botões das publicações
 Copy text and the buttons on posts	Copiar texto e os botões das publicações
+Hide live chats	Ocultar chats ao vivo
+Live Chats cards come out of your feed before Threads shows them, leaving ordinary posts untouched.	Os cartões de chats ao vivo são removidos do seu feed antes que o Threads os mostre, mantendo as publicações normais intactas.
+Live Chats cards in your feed	Cartões de chats ao vivo no seu feed

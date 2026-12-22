@@ -386,7 +386,7 @@ public final class ColorOs17Prefs {
                     clamp(sp.getInt(KEY_CLIPBOARD_CHAR_LIMIT, DEFAULT_CLIPBOARD_CHAR_LIMIT), 500, 100000),
                     sp.getBoolean(KEY_CLIPBOARD_ENHANCE_ENABLED, false),
                     clamp(sp.getInt(KEY_CLIPBOARD_PREVIEW_LINES, DEFAULT_CLIPBOARD_PREVIEW_LINES), 3, 20),
-                    clamp(sp.getInt(KEY_CLIPBOARD_RETENTION_HOURS, DEFAULT_CLIPBOARD_RETENTION_HOURS), 1, 720),
+                    clamp(sp.getInt(KEY_CLIPBOARD_RETENTION_HOURS, DEFAULT_CLIPBOARD_RETENTION_HOURS), 0, 8760),
                     sp.getBoolean(KEY_CUSTOM_THEME_ENABLED, false)
             );
         }

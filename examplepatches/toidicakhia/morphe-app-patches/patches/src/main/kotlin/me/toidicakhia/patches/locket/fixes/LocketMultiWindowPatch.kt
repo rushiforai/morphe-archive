@@ -20,8 +20,9 @@
 
 package me.toidicakhia.patches.locket.fixes
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.resourcePatch
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 import me.toidicakhia.patches.shared.option.choiceOption
@@ -85,7 +86,7 @@ internal fun applyMultiWindowToManifest(doc: Document, orientation: String): Boo
 }
 
 @Suppress("unused")
-val locketMultiWindowPatch = resourcePatch(
+val locketMultiWindowPatch = patch(
     name = "Allow multi-window mode",
     description = "Enables split-screen and pop-up/freeform windows for Locket by marking the app " +
         "resizeable in AndroidManifest.xml, removing MainActivity's aspect-ratio caps, and " +

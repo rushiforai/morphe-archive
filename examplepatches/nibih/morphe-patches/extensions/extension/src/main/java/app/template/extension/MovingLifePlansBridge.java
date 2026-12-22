@@ -101,8 +101,17 @@ public class MovingLifePlansBridge {
         }
     }
 
-    private static void showCoachDialog(Activity activity) {
-        MovingLifeWidgetBridge.bootstrapFromLocalDb(activity);
+    private static void showCoachDialog(final Activity activity) {
+        final Activity act = activity;
+        MovingLifeWidgetBridge.bootstrapAsync(act, false, new Runnable() {
+            @Override
+            public void run() {
+                if (!act.isFinishing() && !act.isDestroyed()) showCoachDialogReady(act);
+            }
+        });
+    }
+
+    private static void showCoachDialogReady(Activity activity) {
         MovingLifeWidgetBridge.InsightsSnapshot s = MovingLifeWidgetBridge.readInsightsSnapshot(activity);
         MovingLifeThemeEngine.LabPalette p = MovingLifeThemeEngine.palette(activity);
         boolean imp = MovingLifePrefs.isImperial(activity);

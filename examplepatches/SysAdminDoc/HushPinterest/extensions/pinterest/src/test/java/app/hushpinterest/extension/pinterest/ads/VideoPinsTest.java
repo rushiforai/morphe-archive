@@ -53,6 +53,8 @@ public class VideoPinsTest {
     @Target(ElementType.FIELD)
     @interface Json {
         String value();
+
+        String[] alternate() default {};
     }
 
     /** vr: the stream and file addresses by format, which a pin's videos field holds. */

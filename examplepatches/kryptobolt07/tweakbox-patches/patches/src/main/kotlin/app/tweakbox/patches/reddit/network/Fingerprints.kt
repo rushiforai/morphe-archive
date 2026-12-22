@@ -51,6 +51,19 @@ internal object ApolloCreateCallFingerprint : Fingerprint(
     strings = listOf("android_trace_seq_network_sample_rate", "memory-cache-only", "__REQUEST_TAG_"),
 )
 
+/** In-flight deduplication wrapper around Apollo GraphQL calls where `FetchPolicy` decides whether to share calls. */
+internal object ApolloControlGetOrCreateCallFingerprint : Fingerprint(
+    definingClass = "Lcom/reddit/graphql/ApolloGraphQlCallFactory\$controlGetOrCreateCall\$1;",
+    name = "<init>",
+    returnType = "V",
+    filters = listOf(
+        app.morphe.patcher.fieldAccess(
+            opcode = Opcode.IPUT_OBJECT,
+            type = "Lcom/reddit/graphql/FetchPolicy;",
+        ),
+    ),
+)
+
 /** Abstract `RequestBody.writeTo(BufferedSink)` whose single parameter is Reddit's obfuscated `okio.BufferedSink`. */
 internal object RequestBodyWriteToFingerprint : Fingerprint(
     definingClass = "Lokhttp3/RequestBody;",

@@ -44,14 +44,21 @@ object DrawFinishPacerFingerprint : Fingerprint(
 )
 
 /**
- * VideoPlayerFragment.onResume: the hook point where the swipe-to-fullscreen
+ * VideoPlayerFragment.onStart: the hook point where the swipe-to-fullscreen
  * extension is installed. VideoPlayerFragment is not obfuscated, so the
  * exact class/method name is stable by definition.
- * Verified in 9.20.0 (485) and 9.21.0 (486), classes5.dex.
+ *
+ * This used to hook onResume, but 9.22.0 removed the onResume/onPause
+ * overrides from VideoPlayerFragment entirely, so the hook moved to
+ * onStart, which exists in every supported version. The extension only
+ * needs the fragment's activity/window (both available by onStart) and
+ * installs its window observer idempotently, so the slightly earlier
+ * timing does not change behavior.
+ * Verified in 9.20.0 (485), 9.21.0 (486) and 9.22.0 (487), classes5.dex.
  */
-object PlayerFragmentOnResumeFingerprint : Fingerprint(
+object PlayerFragmentOnStartFingerprint : Fingerprint(
     definingClass = "Ljp/nicovideo/android/ui/player/VideoPlayerFragment;",
-    name = "onResume",
+    name = "onStart",
     returnType = "V",
     parameters = listOf(),
 )

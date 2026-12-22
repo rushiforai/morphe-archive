@@ -3,7 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches/pull/2269
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
- * Modified by lavinhoque33, 2026-11-13
+ * Modified by lavin33, 2026-12-04
  */
 
 package app.morphe.extension.music.patches.lyrics;
@@ -326,8 +326,8 @@ public final class LyricsCache {
     }
 
     /** Appends the lyrics of a track to a cache file, provider headers first. */
-    private static void appendLyrics(List<String> fileLines, Lyrics lyrics,
-                                     @Nullable String videoId) {
+    static void appendLyrics(List<String> fileLines, Lyrics lyrics,
+                             @Nullable String videoId) {
         appendVideoId(fileLines, videoId);
         fileLines.add(HEADER_PROVIDER + lyrics.providerName());
         fileLines.add(HEADER_SYNCED + lyrics.synced());
@@ -692,7 +692,7 @@ public final class LyricsCache {
     }
 
     @SuppressWarnings("SizeReplaceableByIsEmpty")
-    private static String sanitizeFileComponent(String value) {
+    static String sanitizeFileComponent(String value) {
         StringBuilder sb = new StringBuilder(value.length());
         for (int i = 0; i < value.length(); i++) {
             char c = value.charAt(i);
@@ -867,7 +867,7 @@ public final class LyricsCache {
                 sidecarKey, header.about());
     }
 
-    private static Header parseHeaders(List<String> lines, int from) {
+    static Header parseHeaders(List<String> lines, int from) {
         String provider = "";
         boolean synced = false;
         String sourceUrl = null;
@@ -1037,7 +1037,7 @@ public final class LyricsCache {
         return new File(file.getParentFile(), file.getName() + RAW_SUFFIX);
     }
 
-    private static void writeRaw(@Nullable File file, @Nullable String raw) {
+    static void writeRaw(@Nullable File file, @Nullable String raw) {
         if (file == null) {
             return;
         }
@@ -1055,7 +1055,7 @@ public final class LyricsCache {
     }
 
     @Nullable
-    private static String readRaw(File file) {
+    static String readRaw(File file) {
         File sidecar = rawFile(file);
         if (!sidecar.exists()) {
             return null;
@@ -1213,9 +1213,84 @@ public final class LyricsCache {
     }
 
     /** The header lines of a cached lyrics file and the index its content starts at. */
-    private record Header(boolean notFound, String provider, boolean synced,
-                          @Nullable String sourceUrl, @Nullable String formatType,
-                          @Nullable List<String> songwriters, @Nullable List<String> credits,
-                          @Nullable String about, @Nullable String videoId, int contentStart) {
+    record Header(boolean notFound, String provider, boolean synced,
+                  @Nullable String sourceUrl, @Nullable String formatType,
+                  @Nullable List<String> songwriters, @Nullable List<String> credits,
+                  @Nullable String about, @Nullable String videoId, int contentStart) {
+    }
+
+    /** A cached answer of one provider and the key its sidecars are stored under. */
+    public record CachedEntry(String cacheKey, String providerName, Lyrics lyrics) {
+    }
+
+    /** The romanization and the translations, by language, that the cache keeps beside one entry. */
+    record Sidecars(@Nullable File romanization, Map<String, File> translations) {
+    }
+
+    /**
+     * The best answer the cache holds for the track among the providers, in their order: the first word-synced one
+     * when {@code wantWordSync}, otherwise the first one. Makes no request.
+     */
+    @Nullable
+    public static CachedEntry findBestCached(TrackInfo track, @Nullable String videoId,
+                                             List<String> providerNames, boolean wantWordSync) {
+        CachedEntry fallback = null;
+        for (String providerName : providerNames) {
+            Lyrics cached = get(track, providerName, videoId);
+            if (cached == null || cached == Lyrics.NOT_FOUND || cached.isEmpty()) {
+                continue;
+            }
+
+            CachedEntry entry = new CachedEntry(key(track, providerName), providerName, cached);
+            if (!wantWordSync || LyricsRequests.syncRank(cached) == 2) {
+                return entry;
+            }
+            if (fallback == null) {
+                fallback = entry;
+            }
+        }
+        return fallback;
+    }
+
+    /** A translation the cache already holds for these lines, from any provider that keeps one. No request. */
+    @Nullable
+    public static List<String> findCachedTranslation(TrackInfo track, String source, String language,
+                                                     List<String> sourceLines) {
+        List<String> google = getTranslation(track, source, language, sourceLines);
+        if (differsFrom(google, sourceLines)) {
+            return google;
+        }
+        for (String provider : List.of(AiProviders.DEEPL, AiProviders.OPENAI_COMPATIBLE)) {
+            List<String> cached = getTranslationAI(track, source, language, sourceLines, provider);
+            if (differsFrom(cached, sourceLines)) {
+                return cached;
+            }
+        }
+        return null;
+    }
+
+    /** A provider that found nothing to translate is cached as the source text, which is no translation. */
+    private static boolean differsFrom(@Nullable List<String> candidate, List<String> sourceLines) {
+        if (candidate == null || candidate.size() != sourceLines.size()) {
+            return false;
+        }
+        for (int i = 0; i < candidate.size(); i++) {
+            String text = candidate.get(i);
+            if (text != null && !text.isEmpty() && !text.equals(sourceLines.get(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static Sidecars sidecarsOf(String cacheKey) {
+        Map<String, File> translations = new HashMap<>();
+        for (String language : embeddedTranslationLanguages(cacheKey)) {
+            File translation = embeddedTranslationsFile(cacheKey, language);
+            if (translation != null) {
+                translations.put(language, translation);
+            }
+        }
+        return new Sidecars(embeddedRomanizationFile(cacheKey), translations);
     }
 }

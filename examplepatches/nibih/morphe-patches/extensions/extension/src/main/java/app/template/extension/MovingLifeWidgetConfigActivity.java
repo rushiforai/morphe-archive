@@ -53,7 +53,8 @@ public class MovingLifeWidgetConfigActivity extends Activity {
         super.onCreate(savedInstanceState);
         setResult(RESULT_CANCELED);
         MovingLifeWidgetBridge.init(this);
-        MovingLifeWidgetBridge.bootstrapFromLocalDb(this);
+        snap = MovingLifeWidgetBridge.computeSnapshot(this);
+        MovingLifeWidgetBridge.bootstrapAsync(this, false, null);
 
         Intent intent = getIntent();
         if (intent != null && intent.getExtras() != null) {

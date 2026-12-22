@@ -601,7 +601,7 @@ try {
     $runtimeTestInputs = @('README.md', 'NOTICE', 'provenance.json', 'patches-list.json',
         'scripts/injected-mutation-contracts.txt')
     $touchesCode = @($paths | Where-Object {
-        $_ -like 'extensions/*' -or $_ -like 'patches/*' -or
+        $_ -like 'extensions/*' -or $_ -like 'patches/*' -or $_ -like 'buildSrc/*' -or
         # The pins and the reviewed checksums. Two Gradle tasks hold the Bouncy Castle graphs to
         # the reviewed release, and they only run on the way to a test task; a push that moved
         # the pin alone ran the release facts check, which knows nothing about them.

@@ -100,19 +100,25 @@ object MediationConfigFingerprint : Fingerprint(
  * with 9.0.5's `D0()`.
  *
  * Uniqueness: exactly one method in the APK is `public static (Context)Z` and performs, in
- * order, the region call `Loj0/l;c(...)`, the `korea_analytics_consent` lookup and the
- * `Pref3;j()` read. `C()` has the preference read but neither of the other two; `D()` has the
- * `korea_analytics_consent` string and the `Pref3.j()` read but calls `Loj0/l;k(Context)`
- * instead of `c()`. The filters keep the body's own order, because Morphe matches the list as
- * an ordered subsequence.
+ * order, the region enum's `ordinal()` dispatch, the `korea_analytics_consent` lookup and the
+ * `Boolean.booleanValue()` unboxing of the raw opt-in preference. `C()` has the preference
+ * read but neither of the other two; `D()` has the `korea_analytics_consent` string and the
+ * `Pref3.j()` read but calls `Loj0/l;k(Context)` instead of dispatching on the region enum and
+ * writes the preference instead of unboxing it. The filters keep the body's own order, because
+ * Morphe matches the list as an ordered subsequence.
+ *
+ * The filters anchor only on the string literal and JDK methods (`java.lang.Enum.ordinal`,
+ * `java.lang.Boolean.booleanValue`), never on the app's obfuscated `oj0/l` region helper or
+ * `Pref3` preference descriptor: the 9.0.8 source pin on those names failed on other
+ * 9.0.8 builds with a different obfuscation mapping (issue #174).
  */
 object ConsentNotGrantedFingerprint : Fingerprint(
     returnType = "Z",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     parameters = listOf("Landroid/content/Context;"),
     filters = listOf(
-        methodCall(definingClass = "Loj0/l;", name = "c"),
+        methodCall(definingClass = "Ljava/lang/Enum;", name = "ordinal"),
         string("korea_analytics_consent"),
-        methodCall(definingClass = "Lcom/teslacoilsw/launcher/preferences/Pref3;", name = "j"),
+        methodCall(definingClass = "Ljava/lang/Boolean;", name = "booleanValue"),
     ),
 )

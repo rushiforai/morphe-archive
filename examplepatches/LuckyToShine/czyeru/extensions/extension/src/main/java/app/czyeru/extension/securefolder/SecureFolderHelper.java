@@ -1,5 +1,6 @@
 package app.czyeru.extension.securefolder;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.Bundle;
 import android.util.Log;
@@ -34,6 +35,8 @@ public final class SecureFolderHelper {
      * Queries Samsung Knox SemPersonaManager to retrieve the Secure Folder container ID.
      * Container type 1002 corresponds to Secure Folder.
      */
+    // "persona" and "rcp" are Samsung Knox services that lint's list of Context services doesn't know.
+    @SuppressLint("WrongConstant")
     @SuppressWarnings("unchecked")
     public static int getSecureFolderContainerId(Context context) {
         try {
@@ -63,6 +66,7 @@ public final class SecureFolderHelper {
     /**
      * Moves a list of file paths to Samsung Secure Folder via SemRemoteContentManager.
      */
+    @SuppressLint("WrongConstant") // Knox's "rcp" service, see getSecureFolderContainerId.
     public static boolean moveToSecureFolder(Context context, List<String> filePaths) {
         if (filePaths.isEmpty()) return false;
 

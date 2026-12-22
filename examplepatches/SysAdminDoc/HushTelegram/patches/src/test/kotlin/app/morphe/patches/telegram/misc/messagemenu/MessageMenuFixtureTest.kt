@@ -119,16 +119,23 @@ class MessageMenuFixtureTest {
             assertEquals("$name: the branches land on the call", into(oldFlow, end).map(moved), into(newFlow, call))
             assertEquals("$name: the return follows the call", listOf(call), into(newFlow, call + 1))
 
-            // The choice handler: the call first, Telegram's own code after it. The padding nop
+            // The choice handler: the call first, Telegram's own code after it (with View Thread's
+            // 8-instruction root-resolution hook right before the discussion opener). The padding nop
             // before its switch tables comes and goes with the call's length, so it isn't compared.
             val stock = oldChoose.controlBody().filter { it.opcode != Opcode.NOP }
             val chosen = site.choose.controlBody().filter { it.opcode != Opcode.NOP }
             val chooseTop = site.choose.implementation!!.registerCount
-            assertEquals(stock.size + 1, chosen.size)
+            val scrollHook = chosen.indexOfFirst { it.controlRef() == VIEW_THREAD_SCROLL_HOOK }
+            assertTrue("$name: View Thread scroll hook in choice handler", scrollHook >= 2)
+            assertEquals("$name: View Thread root hook follows scroll hook", VIEW_THREAD_ROOT_HOOK, chosen[scrollHook + 2].controlRef())
+            val openRange = (scrollHook - 2)..(scrollHook + 5)
+            assertEquals(stock.size + 1 + openRange.count(), chosen.size)
             assertEquals(Opcode.INVOKE_STATIC_RANGE, chosen[0].opcode)
             assertEquals(CHOSEN, chosen[0].controlRef())
             assertEquals("$name: the chat and the number", listOf(chooseTop - 2, chooseTop - 1), chosen[0].namedRegisters())
-            for (i in stock.indices) assertEquals("$name: stock choice $i", stock[i].shape(), chosen[i + 1].shape())
+            val keptChosen = chosen.filterIndexed { i, _ -> i != 0 && i !in openRange }
+            assertEquals(stock.size, keptChosen.size)
+            for (i in stock.indices) assertEquals("$name: stock choice $i", stock[i].shape(), keptChosen[i].shape())
 
             val stub = { n: String -> context.tgMutableClassDefBy(MESSAGE_MENU).methods.single { it.origName == n }.controlBody() }
             // Build names on both sides: the site holds the build's own field references.

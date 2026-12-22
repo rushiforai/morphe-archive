@@ -385,6 +385,7 @@ final class SettingsNavigation extends BaseAdapter {
             return L10n.t("Videos in your feed");
         }
         if (PatchFamily.HIDE_INTEREST_PROMPTS.inBuild()) return L10n.t("Interest prompts in your feed");
+        if (PatchFamily.HIDE_LIVE_CHATS.inBuild()) return L10n.t("Live Chats cards in your feed");
         if (PatchFamily.MAX_IMAGE_QUALITY.inBuild()) return L10n.t("Full size photos in your feed");
         if (PatchFamily.SWIPE_TO_SEARCH.inBuild()) return L10n.t("Swiping from your feed into Search");
         return null;

@@ -155,6 +155,8 @@ public class PausedHooksTest {
     @Target(ElementType.FIELD)
     public @interface Json {
         String value();
+
+        String[] alternate() default {};
     }
 
     /** A pin with the fields the feed families read. */
@@ -593,11 +595,16 @@ public class PausedHooksTest {
         probes.put(Settings.LONG_PRESS_DOWNLOAD, Collections.singletonList(PausedHooksTest::addsLongPressDownload));
         probes.put(Settings.LONG_PRESS_VIEW, Collections.singletonList(LongPressDownloadForTests::addsViewButton));
         probes.put(Settings.VIEWER_ARROWS, Collections.singletonList(LongPressDownloadForTests::viewerHasArrows));
+        probes.put(Settings.LONG_PRESS_COPY, Collections.singletonList(LongPressDownloadForTests::addsCopyButton));
         probes.put(Settings.LONG_PRESS_STAYS, Collections.singletonList(() -> withActivity(LongPressDownloadForTests::keepsMenuOpen)));
         probes.put(Settings.LONG_PRESS_HIDE_SAVE, Collections.singletonList(() -> LongPressDownloadForTests.hidesButton(LongPressDownloadForTests.SAVE)));
         probes.put(Settings.LONG_PRESS_HIDE_SEND, Collections.singletonList(() -> LongPressDownloadForTests.hidesButton(LongPressDownloadForTests.SEND)));
         probes.put(Settings.LONG_PRESS_HIDE_SEARCH, Collections.singletonList(() -> LongPressDownloadForTests.hidesButton(LongPressDownloadForTests.SEARCH)));
         probes.put(Settings.LONG_PRESS_HIDE_SEND_APP, Collections.singletonList(() -> LongPressDownloadForTests.hidesButton(LongPressDownloadForTests.SEND_APP)));
+        probes.put(Settings.LONG_PRESS_HIDE_SEE_MORE, Collections.singletonList(
+                () -> Experiments.group("android_see_more_see_less_long_press") != null));
+        probes.put(Settings.LONG_PRESS_LIST, Collections.singletonList(
+                () -> Experiments.group("android_longpress_menu_v2") != null));
         probes.put(Settings.EXTERNAL_BROWSER, Collections.singletonList(() -> withActivity(activity -> {
             ResolveInfo browser = new ResolveInfo();
             browser.activityInfo = new ActivityInfo();
@@ -731,8 +738,13 @@ public class PausedHooksTest {
                 () -> Experiments.group("android_closeup_pull_to_dismiss") != null));
         // #48: a pin page's pager gets its arrows only while running.
         probes.put(Settings.PIN_PAGE_ARROWS, Collections.singletonList(UiHooksForTests::pinPageArrows));
+        probes.put(Settings.PIN_PAGE_FULL_SCREEN, Collections.singletonList(UiHooksForTests::fullScreenButton));
         probes.put(Settings.PLAIN_ARROWS, Collections.singletonList(UiHooksForTests::plainArrows));
         probes.put(Settings.VOLUME_KEYS_CHANGE_PINS, Collections.singletonList(UiHooksForTests::volumeKeys));
+        // #67: a pin page keeps more pins ready only while running.
+        probes.put(Settings.LOAD_PINS_AHEAD, Collections.singletonList(UiHooksForTests::loadsPinsAhead));
+        // #67: a pin Pinterest would open alone gets its neighbors only while running.
+        probes.put(Settings.SWIPE_BETWEEN_PINS, Collections.singletonList(UiHooksForTests::swipesBetweenPins));
         probes.put(Settings.FULL_SIZE_PROFILE_PHOTOS, Collections.singletonList(
                 () -> Experiments.group("ce_android_enlarge_other_user_profile_pic") != null));
         probes.put(Settings.BEST_VIDEO_QUALITY, Collections.singletonList(
@@ -748,6 +760,8 @@ public class PausedHooksTest {
         probes.put(Settings.LET_SCREEN_SLEEP, Collections.singletonList(UiHooksForTests::letsScreenSleep));
         probes.put(Settings.CUSTOM_SAVE_SOUND, Arrays.asList(() -> UiHooksForTests.playsPickedSaveSound(false),
                 () -> UiHooksForTests.playsPickedSaveSound(true)));
+        // #67: a save's taps lose their click only while running.
+        probes.put(Settings.SILENT_SAVE_TAPS, Collections.singletonList(UiHooksForTests::silencesSaveTaps));
         probes.put(Settings.CUSTOM_SPLASH_LOGO, Collections.singletonList(UiHooksForTests::nextStartShowsPickedLogo));
         probes.put(Settings.CUSTOM_FONT, Collections.singletonList(CustomFontForTests::swaps));
         probes.put(Settings.HIDE_BOARD_TAB_BUTTON, Collections.singletonList(UiHooksForTests::foldsBoardTabButton));

@@ -16,7 +16,7 @@
     <string name="fix_markdown_links">Fix markdown links</string>
     <string name="fix_markdown_links_description">Shows markdown links that Reddit leaves as raw text, such as links to u/name, as links.</string>
     <string name="fix_media_links">Fix media links</string>
-    <string name="fix_media_links_description">Opens reddit.com/media links as the Reddit-hosted image they wrap.</string>
+    <string name="fix_media_links_description">Opens reddit.com/media links and Reddit\'s video player links as the image or video they show.</string>
     <string name="fix_redgifs">Fix Redgifs</string>
     <string name="fix_redgifs_description">Fixes Redgifs videos not loading.</string>
     <string name="fix_youtube_player">Fix YouTube player</string>
@@ -32,5 +32,5 @@
     <string name="oauth_redirect_uri">Redirect URI</string>
     <string name="oauth_redirect_uri_description">The redirect URI registered for the client ID, without characters that need URL encoding.</string>
     <string name="oauth_user_agent">User-Agent</string>
-    <string name="oauth_user_agent_description">The User-Agent sent to Reddit: that of the app the client ID belongs to.</string>
+    <string name="oauth_user_agent_description">The User-Agent of the app that owns the client ID, used for Reddit API requests.</string>
 </resources>

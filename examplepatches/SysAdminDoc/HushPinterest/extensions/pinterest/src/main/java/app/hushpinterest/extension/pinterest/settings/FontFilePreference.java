@@ -89,9 +89,9 @@ public final class FontFilePreference extends Preference {
 
     @Override protected void onBindView(View view) {
         super.onBindView(view);
-        HushPinterestPreferenceFragment.showAllText(view);
+        SettingsRows.showAllText(view);
         ScreenColors.row(view, this);
-        view.setAccessibilityDelegate(new HushPinterestPreferenceFragment.RowSemantics(this, Button.class));
+        view.setAccessibilityDelegate(new SettingsRows.RowSemantics(this, Button.class));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             view.setStateDescription(copying.get() ? L10n.t("Copying the font file") : null);
         }
@@ -103,7 +103,7 @@ public final class FontFilePreference extends Preference {
         String name = CustomFont.keptName(context);
         if (name == null) return L10n.t("No font picked yet. Use the system font or pick a .ttf or .otf file.");
         if (name.isEmpty()) return L10n.t("A font file is picked. Tap to pick another.");
-        return L10n.f("%1$s is picked. Tap to pick another.", name);
+        return L10n.f("%1$s is picked. Tap to pick another.", L10n.isolate(name));
     }
 
     /** The system font or a file of the person's own (#55), the one in use checked. */

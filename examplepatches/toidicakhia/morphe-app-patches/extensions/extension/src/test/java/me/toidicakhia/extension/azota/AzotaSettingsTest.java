@@ -38,6 +38,25 @@ class AzotaSettingsTest {
     }
 
     @Test
+    void runtimeDefaultsAreOffOnlyForBuildsWithPatchesSettings() {
+        assertTrue(AzotaSettings.runtimeDefault(1));
+        assertTrue(AzotaSettings.runtimeDefault(3));
+        assertFalse(AzotaSettings.runtimeDefault(5));
+        assertFalse(AzotaSettings.runtimeDefault(7));
+    }
+
+    @Test
+    void savedSwitchValuesOverrideBuildDefaults() {
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        prefs.edit().putBoolean("azota_app_leave_master", true)
+                .putBoolean("azota_allow_screenshots_master", false).apply();
+        AzotaSettings.setPrefsForTest(prefs, new InMemorySharedPreferences());
+
+        assertTrue(AzotaSettings.APP_LEAVE_MASTER.get());
+        assertFalse(AzotaSettings.ALLOW_SCREENSHOTS_MASTER.get());
+    }
+
+    @Test
     void headlessUnboundDefaultsAreAllActive() {
         assertTrue(AzotaSettings.isKeepAppResumedActive());
         assertTrue(AzotaSettings.isKeepWebViewVisibleActive());
@@ -138,6 +157,57 @@ class AzotaSettingsTest {
         assertFalse(flutter.contains("flutter.dead_test_logs"));
         assertTrue(flutter.contains("flutter.APP_CURRENT_USER"));
         assertTrue(flutter.contains("flutter.APP_LANGUAGE_CODE"));
+    }
+
+    @Test
+    void clearExamLogsOnStartupRespectsMasterAndChildTogglesAndPreservesUserKeys() {
+        InMemorySharedPreferences prefs = new InMemorySharedPreferences();
+        InMemorySharedPreferences flutter = new InMemorySharedPreferences();
+        flutter.edit()
+                .putString("flutter.exam_active", "1")
+                .putString("flutter.exam_alive_at", "123")
+                .putString("flutter.exam_detail", "{}")
+                .putString("flutter.exam_start_1", "100")
+                .putString("flutter.exam_session_1", "s1")
+                .putString("flutter.exam_log_seq_1", "2")
+                .putString("flutter.pending_test_logs", "[]")
+                .putString("flutter.dead_test_logs", "[]")
+                .putString("flutter.APP_CURRENT_USER", "keep")
+                .putString("flutter.APP_LANGUAGE_CODE", "vi")
+                .putString("flutter.DOMAIN_CONFIG_AZT_STUDENT", "student2.azota.vn")
+                .apply();
+        AzotaSettings.setPrefsForTest(prefs, flutter);
+
+        // Master OFF keeps all exam keys
+        AzotaSettings.APP_LEAVE_MASTER.set(prefs, false);
+        AzotaSettings.CLEAR_EXAM_LOGS_STARTUP.set(prefs, true);
+        AzotaSettings.clearExamLogsOnStartup();
+        assertTrue(flutter.contains("flutter.exam_active"));
+        assertTrue(flutter.contains("flutter.pending_test_logs"));
+        assertTrue(flutter.contains("flutter.dead_test_logs"));
+
+        // Child OFF keeps all exam keys
+        AzotaSettings.APP_LEAVE_MASTER.set(prefs, true);
+        AzotaSettings.CLEAR_EXAM_LOGS_STARTUP.set(prefs, false);
+        AzotaSettings.clearExamLogsOnStartup();
+        assertTrue(flutter.contains("flutter.exam_active"));
+        assertTrue(flutter.contains("flutter.pending_test_logs"));
+        assertTrue(flutter.contains("flutter.dead_test_logs"));
+
+        // Both ON removes only exam keys and preserves user settings
+        AzotaSettings.CLEAR_EXAM_LOGS_STARTUP.set(prefs, true);
+        AzotaSettings.clearExamLogsOnStartup();
+        assertFalse(flutter.contains("flutter.exam_active"));
+        assertFalse(flutter.contains("flutter.exam_alive_at"));
+        assertFalse(flutter.contains("flutter.exam_detail"));
+        assertFalse(flutter.contains("flutter.exam_start_1"));
+        assertFalse(flutter.contains("flutter.exam_session_1"));
+        assertFalse(flutter.contains("flutter.exam_log_seq_1"));
+        assertFalse(flutter.contains("flutter.pending_test_logs"));
+        assertFalse(flutter.contains("flutter.dead_test_logs"));
+        assertTrue(flutter.contains("flutter.APP_CURRENT_USER"));
+        assertTrue(flutter.contains("flutter.APP_LANGUAGE_CODE"));
+        assertTrue(flutter.contains("flutter.DOMAIN_CONFIG_AZT_STUDENT"));
     }
 
     @Test

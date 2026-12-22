@@ -1,13 +1,14 @@
 package me.toidicakhia.patches.wifikey
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
 
 @Suppress("unused")
-val wifiKeyRemoveAdsPatch = bytecodePatch(name = "Remove ads",
+val wifiKeyRemoveAdsPatch = patch(name = "Remove ads",
     description = "Removes splash, interstitial, banner and native ads, including ads triggered from WebView pages.",
     default = true) {
     compatibleWith(WIFIMASTER_COMPATIBILITY)

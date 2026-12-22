@@ -51,4 +51,9 @@ final class ChatSearchUi {
     static int accent(Context context) {
         return color(context, "rdt_ds_color_upvote");
     }
+
+    static String plural(Context activity, String key, int value) {
+        return activity.getResources().getQuantityString(
+                resource(activity, "plurals", ChatSearchUi.PREFIX + key), value, value);
+    }
 }

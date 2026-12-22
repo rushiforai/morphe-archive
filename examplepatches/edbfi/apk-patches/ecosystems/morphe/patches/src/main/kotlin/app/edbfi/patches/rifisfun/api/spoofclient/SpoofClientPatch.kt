@@ -21,6 +21,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
@@ -70,7 +71,7 @@ val spoofClientPatch =
         val userAgent by stringOption(
             key = "User-Agent",
             default = OAuthOptions.DEFAULT_USER_AGENT,
-            description = "The User-Agent sent to Reddit: that of the app the client ID belongs to.",
+            description = "The User-Agent of the app that owns the client ID, used for Reddit API requests.",
             required = true,
         ) { OAuthOptions.userAgentProblem(it) == null }
 
@@ -110,18 +111,22 @@ val spoofClientPatch =
             if ((appTokenCheck.implementation?.registerCount ?: 0) < 1) throw PatchException("${appTokenCheck.name} has no register")
             val keepAppToken = AppTokenFingerprint.matchSingle().method.keepAppTokenOfThisClient()
 
+            // Reddit blocks the login page when the WebView identifies itself as the API client.
+            val loginSettings = LoginSettingsFingerprint.matchSingle().method
+            val setters = loginSettings.instructions.withIndex().filter { it.value.isStringCall("Landroid/webkit/WebSettings;", "setUserAgentString") }
+            val setter = setters.singleOrNull()?.index ?: throw PatchException("Expected one login User-Agent override, found ${setters.size}")
+            val keepBrowserAgent = Edit(1) { loginSettings.removeInstruction(setter) }
+
             // The User-Agent method's class fingerprint must be unique too: the class fingerprint resolves to its first match.
             OkHttpClientFactoryFingerprint.matchSingle()
             val returns =
                 listOf(
-                    // Every request the app sends, the login WebView's and, through the extension patch, the
-                    // extension's own requests to Reddit.
                     UserAgentFingerprint.matchSingle().method.returnEarlyEdit(agent),
                     ClientIdOptionFingerprint.matchSingle().method.returnEarlyEdit(id),
                 )
 
             // String rewrites first: they hold indices that the inserts after them would move.
-            (listOf(toAuthorizeUrl) + redirectEdits + setClientId + checkCallback + basic + keepAppToken + returns).forEach { it.apply() }
+            (listOf(toAuthorizeUrl) + redirectEdits + setClientId + checkCallback + basic + keepAppToken + keepBrowserAgent + returns).forEach { it.apply() }
             appTokenCheck.addInstructions(
                 0,
                 """

@@ -9,7 +9,8 @@ package app.morphe.patches.pinterest.misc.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patches.pinterest.misc.extension.patchLog
 import app.morphe.patches.pinterest.ui.instructions
 import app.morphe.patches.pinterest.ui.mutable
@@ -48,7 +49,7 @@ private fun Instruction.readsHeaderId(): Boolean {
  * `move-result-object`. In 14.39.0 that's the header controller's bind, the only method reading
  * the field. No Pinterest call changes, since the logo has no listener of its own to stand in for.
  */
-internal fun BytecodePatchContext.greetingHeaderSites(): List<HeaderSite> {
+internal fun greetingHeaderSites(): List<HeaderSite> {
     val sites = mutableListOf<HeaderSite>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -75,7 +76,7 @@ private fun headerFoundAt(method: Method, body: List<Instruction>, at: Int): Hea
  * when this build doesn't find the header exactly once that way: the logo then stays as it was,
  * and the icon shortcut and App info still open the screen.
  */
-internal fun BytecodePatchContext.hookLogoLongPress(): Boolean {
+internal fun hookLogoLongPress(): Boolean {
     val sites = greetingHeaderSites()
     val site = sites.singleOrNull() ?: run {
         patchLog.warning("HushPinterest settings: ${sites.size} places find the home feed header, so the Pinterest logo doesn't open the settings")
@@ -116,7 +117,7 @@ private fun Instruction.setsLongPress(): Boolean {
  * Every place the bottom bar gives a tab its id and then its long press. In 14.45.0 that's the
  * method that builds each tab and the one that builds a tab again in its place, each once.
  */
-internal fun BytecodePatchContext.tabPressSites(): List<TabPressSite> {
+internal fun tabPressSites(): List<TabPressSite> {
     val bar = classDefByOrNull(BOTTOM_BAR) ?: return emptyList()
     return bar.methods.flatMap { method ->
         val body = method.instructions()
@@ -134,7 +135,7 @@ internal fun BytecodePatchContext.tabPressSites(): List<TabPressSite> {
  * the id the tab was just given. Answers false and changes nothing when this build gives no tab a
  * long press that way.
  */
-internal fun BytecodePatchContext.hookHomeTabLongPress(): Boolean {
+internal fun hookHomeTabLongPress(): Boolean {
     val sites = tabPressSites()
     if (sites.isEmpty()) {
         patchLog.warning("HushPinterest settings: no place gives a bottom bar tab its long press, so the Home tab doesn't open the settings")

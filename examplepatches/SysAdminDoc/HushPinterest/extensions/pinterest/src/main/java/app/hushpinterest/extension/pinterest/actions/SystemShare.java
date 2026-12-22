@@ -57,7 +57,7 @@ public final class SystemShare {
         try {
             if (sendable == null || sendableType(sendable) != 0) return null;
             String id = sendableId(sendable);
-            if (id == null || !id.matches("[0-9]{1,30}")) return null;
+            if (!PinMedia.isNumericId(id)) return null;
             return "https://www.pinterest.com/pin/" + id + "/";
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SYSTEM_SHARE, "read sendable pin", failure);

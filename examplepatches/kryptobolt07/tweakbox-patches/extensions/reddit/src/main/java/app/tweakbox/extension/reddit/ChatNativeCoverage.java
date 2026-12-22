@@ -80,7 +80,7 @@ final class ChatNativeCoverage {
     }
 
     void thread(String room, String parent, long started, JSONObject unsigned) {
-        if (ChatCache.hasReplies(unsigned)) {
+        if (ChatEventParser.hasReplies(unsigned)) {
             rooms.computeIfAbsent(room, r -> new Room()).threads.put(parent, new Thread(started, unsigned));
         }
     }

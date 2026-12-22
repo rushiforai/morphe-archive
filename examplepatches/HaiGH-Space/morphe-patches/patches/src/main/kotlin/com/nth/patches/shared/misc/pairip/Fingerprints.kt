@@ -20,15 +20,3 @@ internal object InitializeLicenseCheckFingerprint : Fingerprint(
     returnType = "V",
     parameters = emptyList(),
 )
-
-internal object VMRunnerStaticInitializerFingerprint : Fingerprint(
-    definingClass = "Lcom/pairip/VMRunner;",
-    name = "",
-)
-
-internal object VMRunnerInvokeFingerprint : Fingerprint(
-    definingClass = "Lcom/pairip/VMRunner;",
-    name = "invoke",
-    parameters = listOf("Ljava/lang/String;", "[Ljava/lang/Object;"),
-    returnType = "Ljava/lang/Object;",
-)

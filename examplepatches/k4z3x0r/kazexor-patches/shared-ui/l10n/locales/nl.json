@@ -116,7 +116,7 @@
   "about_installed": "Geïnstalleerd",
   "about_changelog_heading": "Wijzigingslog",
   "about_oss_heading": "Open-sourcevermelding",
-  "about_oss_body": "Gebouwd op Morphe Patcher (GPL-3.0). Aurora X0R Design System is een originele 100% root-vrije UI-engine. Repository: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · GitHub-project & releases: %1$s",
   "lang_title": "Taal & regio",
   "lang_subtitle": "%1$d gecontroleerde talen • RTL-ondersteuning",
   "lang_search_hint": "Zoek taal, schrift of code...",

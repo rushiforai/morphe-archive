@@ -1,0 +1,26 @@
+[package]
+name = "palace_embed"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+jni = "0.22.5"
+tokenizers = { version = "1.0.0", default-features = false, features = ["serialize", "normalizers", "bpe", "unigram", "wordpiece", "regex", "convert"] }
+tract-core = "0.23.12"
+tract-nnef = "0.23.12"
+
+# ./patch-tract writes these from the published crates and patches/.
+[patch.crates-io]
+tract-core = { path = "patched/tract-core" }
+tract-nnef = { path = "patched/tract-nnef" }
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "unwind"
+strip = true

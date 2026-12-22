@@ -29,7 +29,8 @@ private const val HOOK = "$EXTENSION/RequestHook;"
  * Routes the Reddit request engine through the extension's `RequestHook`, which changes nothing until a feature turns
  * a handler on. Three calls go into the engine's send method: with the URL (and the token and form) just before it
  * builds the request, where it adds the form, and with the reply's body before it parses it. The form is read only for
- * the engine's form subclasses (POST, PUT); other requests pass none.
+ * the engine's form subclasses (POST, PUT); other requests pass none. The extension also asks the engine whether the app
+ * cancelled its task.
  */
 internal val requestHookPatch =
     patch {
@@ -40,6 +41,10 @@ internal val requestHookPatch =
             val engine = send.definingClass
 
             val forms = formRequests(engine)
+            val isCancelled = isCancelledMethod(engine)
+            val standIn = IsCancelledFingerprint.matchSingle().method
+            // The code below passes the parameter's register to a 4-bit invoke.
+            if ((standIn.implementation?.registerCount ?: 0) !in 1..16) throw PatchException("${standIn.name}'s registers don't fit the code")
 
             val urlString = send.single("the request URL") { reference("Landroid/net/Uri;", "toString", "Ljava/lang/String;") }
             val url = send.resultRegister(urlString)
@@ -78,6 +83,15 @@ internal val requestHookPatch =
 
             val readForm = forms.withIndex().joinToString("") { (index, form) -> form.read(index, scratch, engineRegister) }
 
+            standIn.addInstructions(
+                0,
+                """
+                    check-cast p0, ${isCancelled.definingClass}
+                    invoke-virtual { p0 }, ${isCancelled.definingClass}->${isCancelled.name}()Z
+                    move-result p0
+                    return p0
+                """,
+            )
             // Last first, so the indices above stay right.
             send.addInstructions(
                 parse,

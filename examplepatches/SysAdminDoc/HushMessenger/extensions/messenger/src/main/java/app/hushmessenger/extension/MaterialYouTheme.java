@@ -288,6 +288,10 @@ public final class MaterialYouTheme {
         return palette;
     }
 
+    /** Stop retrying bind() on every layout pass after repeated runtime failures. */
+    static final int MAX_BIND_FAILURES = 3;
+    private static int bindFailures;
+
     /**
      * Runs from palette() the first time a hook needs a colour. Reads the saved theme or the
      * phone's wallpaper palette and listens for configuration changes (new wallpaper).
@@ -298,9 +302,10 @@ public final class MaterialYouTheme {
             if (bound) { publish(); return; }
             try {
                 Context app = Settings.appContext;
-                if (app == null) return;
+                SharedPreferences prefs = Settings.preferences;
+                if (app == null || prefs == null) return;
                 reload(app);
-                app.registerComponentCallbacks(new ComponentCallbacks() {
+                ComponentCallbacks callbacks = new ComponentCallbacks() {
                     @Override
                     public void onConfigurationChanged(Configuration configuration) {
                         reload(app);
@@ -308,11 +313,22 @@ public final class MaterialYouTheme {
 
                     @Override
                     public void onLowMemory() {}
-                });
-                Settings.preferences.registerOnSharedPreferenceChangeListener(CHOICES);
+                };
+                app.registerComponentCallbacks(callbacks);
+                try {
+                    prefs.registerOnSharedPreferenceChangeListener(CHOICES);
+                } catch (RuntimeException failure) {
+                    app.unregisterComponentCallbacks(callbacks);
+                    throw failure;
+                }
+                bindFailures = 0;
                 bound = true;
             } catch (RuntimeException failure) {
-                // Fall back to the fixed palette
+                // Fall back to the fixed palette, and stop retrying indefinitely if the host keeps throwing.
+                if (++bindFailures >= MAX_BIND_FAILURES) {
+                    bound = true;
+                    Settings.hookFailedPrivately(KEY, "Couldn't bind Material You theme", failure);
+                }
             }
         }
     }

@@ -6,6 +6,8 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Added
 
+* Pinch to hide reel buttons lets you spread two fingers to hide the buttons and caption on one reel. Pinch back to show them again. You’ll find the switch under Reels and Watch.
+* Picture-in-picture now keeps a playing Story or feed video on screen when you leave Facebook. Paused videos stay put.
 * Turn on Hide tab sparkles under Tabs and navigation to stop the blue animation on Marketplace and other tabs. Your badge settings stay the same. (#690)
 * You can now review your own comments by date in Delete your posts in bulk. Hold a comment to add it when Facebook offers Delete. You confirm each one in Facebook. (#635, #564)
 * Open the More menu on each archived story you want to review. With Delete your posts in bulk on, you can pick stories by date and confirm each deletion in Facebook. The list lasts until you leave the viewer. (#564, #635)
@@ -81,6 +83,28 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 
 ### Fixed
 
+* Show About your account now brings the card and its buttons into view without an extra scroll.
+* If you switch reels quickly, the previous reel's time no longer appears on the new one.
+* After you expand a floating video, the caption and buttons stay clear of the playback time. This also works on phones where the swipe area extends above the navigation bar. (#715, #729)
+* Debug reports now distinguish group views sent to the logger from those saved to a queue or a compression buffer.
+* A reel you just posted keeps its seek bar and time when you open it again from Home.
+* The progress bar report now counts a pending hide only when Facebook actually replaces it with the visible bar.
+* Hide reaction counts opens Facebook’s settings again. Choose Reaction preferences to change the counts you see.
+* Your comments now includes your own comments from the older menu too. Hold a comment that offers Delete, then use Review next to see Facebook’s confirmation (#635).
+* Stop link history now covers page opens and Link history screen activity that Facebook reported separately.
+* Hiding the video comment box no longer leaves space for a reply bar from another Reels viewer (#375).
+* Save photo in a post’s menu and Save all photos now use the largest copy Facebook offers in the photo viewer. On the same portrait, the menu saved 1530 × 2048 instead of 1080 × 1446 (#725).
+* Hidden words now match headlines on link cards where Facebook leaves the title blank (#255).
+* Copy text with Google Lens could disappear from an eligible Story when Facebook opened it in a separate window (#713).
+* `Following feed on Home` now asks for the feed you picked on Facebook 590. Refreshing Home could send a request for ranked posts instead.
+* With `Hide photo posts in Reels` on, swiping past the last video in Search keeps it playing. You can still swipe to more videos as they arrive.
+* The seek bar and time now come back when you expand a Reel from Search out of picture-in-picture.
+* When you hide photos in Reels, Search no longer lets a photo slip through after several videos.
+* Reels keeps checking your minimum likes, plays and comments even after ten videos in a row fall short. If 30 pages come up empty, one video can pass before the checks resume.
+* Dragging the seek bar could leave a loading message over a reel that was already playing. The video now jumps once when you lift your finger.
+* A run of photos in Reels no longer switches off the filters for the rest of the videos.
+* Fewest comments now checks the total beside the Reel’s comment button. Reels without a count still stay in the list.
+* With View-only comments on, holding a comment now leaves just the available copy, share and download options. Turn it off to get the moderation options back.
 * Plain post text now uses the regular feed size on short posts and posts with a custom background.
 * Hiding the comment box now lets Facebook place the seek bar for that video. The 2x hint moves down too. Videos with a reply box keep their space. (#375)
 * The clock and thumb keep moving after you seek on a reel you swiped to in Search. (#575)
@@ -188,6 +212,10 @@ Changes in each Hushfacebook version, newest first. Versions 0.1.0 to 0.19.0 are
 * The dark box behind the date under a reel's caption now has the date in its middle. The date's letters used to touch the top of the box, with all the spare room underneath. (#706)
 * Save all photos on a big album post now saves every photo in the album, not just the 12 or so Facebook sends with the post. It finds out how many the album really holds the same way Facebook's own "+20" tile does, and after you tap it asks Facebook for the rest the way Facebook's photo viewer does when you swipe through the album, one album at a time. It says how many photos it's saving when it starts and how many it saved when it's done. If Facebook stops handing over the rest early, it saves what came and tells you the others are in the album. When Facebook doesn't say how many there are, it tells you how many photos it's saving. (#702)
 * A greyed-out row in Hushfacebook settings no longer shows a dark seam above and below it. Its card keeps its edge, and only the row's text dims.
+* The first reel after a cold start gets its progress bar and time right away with `Keep the progress bar and its time` on. It used to stay without one until you swiped, since Facebook only builds the bar once a reel has been swiped to. (#575, #715)
+* Opening the floating window back up lands on the reel that was playing in it, filling the screen. The Reels list could come back scrolled between two reels, with no caption or bar until you swiped, once `Next reel in the window` had moved on a few times. The tab bar also came back a little too low, over the phone's navigation bar, until you switched tabs. (#750, #758)
+* Leaving Facebook just as a reel ends no longer opens a floating window that stays black. The window goes on to the next reel, or plays the same one again with `Next reel in the window` off. (#750)
+* With `Tap the bar to seek` on, TalkBack can move a reel or video too. Setting the bar's position, or swiping up and down on it, used to move the bar while the video stayed where it was. (#125)
 * `Tap the bar to seek` lands where your finger tapped on Facebook 590. A tap used to land about a tenth of the bar short. The bar keeps the distance between where it's pressed and the middle of its thumb for the whole drag, and 590 draws a wide thumb, so pressing the thumb's middle threw every tap off by that much.
 * **Tooling:** With Debug logging on, letting go of a video story held with `Hold a video story for 2x`, or tapping to end its lock, logs "Story hold: back to 1.0x". It said "Feed video hold" there, as if a feed video had been held.
 * With `Open chats in Messenger` on, the Message button on a friend's or a Page's profile opens that chat in Messenger, or in HushMessenger installed under another name. On Facebook 589 and 590 it still opened Facebook's own chat screen. When your Messenger opens neither of its two chat links, the button opens the chat in Facebook and no longer drops you on Messenger's chat list. (#614, #732, thanks [Majed-allababedi](https://github.com/Majed-allababedi))

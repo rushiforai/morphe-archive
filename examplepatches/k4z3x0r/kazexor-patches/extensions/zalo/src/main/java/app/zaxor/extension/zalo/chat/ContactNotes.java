@@ -87,7 +87,7 @@ public final class ContactNotes {
     }
 
     public static boolean isEnabled(Context context) {
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.CONTACT_NOTES, true);
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.CONTACT_NOTES, false);
     }
 
     public static String serializeMap(Map<String, NoteEntry> map) {

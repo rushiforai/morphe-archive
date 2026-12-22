@@ -5,6 +5,8 @@
  */
 package app.hushtumblr.extension.tumblr.ui;
 
+import android.content.ComponentCallbacks2;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -12,9 +14,13 @@ import org.json.JSONObject;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+
+import app.hushtumblr.extension.tumblr.rootmute.RootPostMutes;
 
 /**
  * Full screen stays on the blog (#28): what {@link BlogViewer} and {@link BlogViewerPages} share.
@@ -36,6 +42,9 @@ final class BlogPages {
     /** How many posts the notes keep the page of, newest kept. A blog page holds about 20. */
     static final int REMEMBERED = 600;
 
+    /** How many posts stay cached after a light trim callback (UI hidden or running low). */
+    static final int TRIMMED_REMEMBERED = 64;
+
     /**
      * The screens whose posts are a blog's own, by the names Tumblr gives them: a blog's Posts tab,
      * your own blog's, the Customize preview's and the blog sheet that opens from a name. The
@@ -52,7 +61,32 @@ final class BlogPages {
         }
     };
 
+    /** The credentials and account the notes were taken under. Guarded by PAGES. */
+    private static long epoch = RootPostMutes.credentialEpoch();
+    private static String account;
+
+    /** Held here: RootPostMutes keeps its observers weakly. */
+    private static final Runnable ACCOUNT_CHANGED = BlogPages::accountChanged;
+
+    static {
+        RootPostMutes.addAccountObserver(ACCOUNT_CHANGED);
+    }
+
     private BlogPages() {
+    }
+
+    /**
+     * Another account's blog pages aren't this one's: a logout, new credentials or a different
+     * account forgets every page. The same account's details coming in again keeps them.
+     */
+    private static void accountChanged() {
+        RootPostMutes.AccountSnapshot now = RootPostMutes.accountSnapshot();
+        long credentials = RootPostMutes.credentialEpoch();
+        synchronized (PAGES) {
+            if (credentials != epoch || now != null && account != null && !account.equals(now.accountKey)) PAGES.clear();
+            epoch = credentials;
+            if (now != null) account = now.accountKey;
+        }
     }
 
     /** Whether [screen] lists a blog's own posts. */
@@ -90,6 +124,24 @@ final class BlogPages {
             page = PAGES.get(postId);
         }
         return page == null ? null : mark(page, postId);
+    }
+
+    /**
+     * Whether the noted [page] is [blog]'s own, by the name Tumblr opened the viewer with. A page
+     * that names its blog by id rather than name can't be told apart and counts as the blog's.
+     */
+    static boolean pageOf(String page, String blog) {
+        if (page == null || blog == null || !page.startsWith("/v2/blog/")) return false;
+        String rest = page.substring("/v2/blog/".length());
+        int slash = rest.indexOf('/');
+        if (slash <= 0) return false;
+        String named = rest.substring(0, slash).toLowerCase(Locale.ROOT);
+        if (named.startsWith("t:")) return true;
+        return withoutHost(named).equals(withoutHost(blog.toLowerCase(Locale.ROOT)));
+    }
+
+    private static String withoutHost(String name) {
+        return name.endsWith(".tumblr.com") ? name.substring(0, name.length() - ".tumblr.com".length()) : name;
     }
 
     /** [pathAndQuery] with the marker [value] added to its query. */
@@ -188,6 +240,41 @@ final class BlogPages {
         if (id.isEmpty() || id.length() > 20) return false;
         for (int k = 0; k < id.length(); k++) if (id.charAt(k) < '0' || id.charAt(k) > '9') return false;
         return true;
+    }
+
+    /**
+     * Trims or clears the remembered blog pages in response to Android memory pressure. Critical
+     * or background trim clears the map completely; light trim keeps only the most recently seen
+     * {@link #TRIMMED_REMEMBERED} posts.
+     */
+    static void onTrimMemory(int level) {
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
+                || level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+            forget();
+        } else if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            synchronized (PAGES) {
+                int excess = PAGES.size() - TRIMMED_REMEMBERED;
+                if (excess <= 0) return;
+                Iterator<Map.Entry<String, String>> it = PAGES.entrySet().iterator();
+                while (excess > 0 && it.hasNext()) {
+                    it.next();
+                    it.remove();
+                    excess--;
+                }
+            }
+        }
+    }
+
+    /** Clears all remembered blog pages on low-memory callbacks. */
+    static void onLowMemory() {
+        forget();
+    }
+
+    /** Number of remembered post-to-page entries currently cached, for tests. */
+    static int rememberedCount() {
+        synchronized (PAGES) {
+            return PAGES.size();
+        }
     }
 
     /** Forgets every page, for tests. */

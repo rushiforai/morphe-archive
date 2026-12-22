@@ -1,6 +1,7 @@
 package me.toidicakhia.patches.vtvgo
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
 import me.toidicakhia.patches.util.addMetaData
 import me.toidicakhia.patches.util.addUserTrustAnchors
@@ -24,7 +25,7 @@ private val UNNECESSARY_PERMISSIONS = setOf("android.permission.READ_PHONE_STATE
  * the Flutter engine starts, so they stay effective even when the Dart code
  * never touches the collection setters.
  */
-internal val vtvgoAnalyticsManifestPatch = resourcePatch {
+internal val vtvgoAnalyticsManifestPatch = patch {
     execute {
         document(ANDROID_MANIFEST).use { document ->
             document.addMetaData("firebase_data_collection_default_enabled", "false")
@@ -40,7 +41,7 @@ internal val vtvgoAnalyticsManifestPatch = resourcePatch {
 }
 
 @Suppress("unused")
-val vtvgoRemoveAdIdPermissionsPatch = resourcePatch(name = "Remove ad ID permissions",
+val vtvgoRemoveAdIdPermissionsPatch = patch(name = "Remove ad ID permissions",
     description = "Removes advertising ID, ad-services and install-referrer permissions.", default = true) {
     compatibleWith(VTVGO_COMPATIBILITY)
 
@@ -52,7 +53,7 @@ val vtvgoRemoveAdIdPermissionsPatch = resourcePatch(name = "Remove ad ID permiss
 }
 
 @Suppress("unused")
-val vtvgoRemoveCalendarPermissionsPatch = resourcePatch(name = "Remove calendar permissions",
+val vtvgoRemoveCalendarPermissionsPatch = patch(name = "Remove calendar permissions",
     description = "Removes calendar permissions. Programme reminders will no longer work.", default = false) {
     compatibleWith(VTVGO_COMPATIBILITY)
 
@@ -64,7 +65,7 @@ val vtvgoRemoveCalendarPermissionsPatch = resourcePatch(name = "Remove calendar 
 }
 
 @Suppress("unused")
-val vtvgoRemoveUnnecessaryPermissionsPatch = resourcePatch(
+val vtvgoRemoveUnnecessaryPermissionsPatch = patch(
     name = "Remove phone-state and legacy storage permissions",
     description = "Removes READ_PHONE_STATE and the legacy external-storage permissions, which are not needed on Android 12L+.",
     default = false,
@@ -79,7 +80,7 @@ val vtvgoRemoveUnnecessaryPermissionsPatch = resourcePatch(
 }
 
 @Suppress("unused")
-val vtvgoTrustUserCertificatesPatch = resourcePatch(name = "Trust user certificates",
+val vtvgoTrustUserCertificatesPatch = patch(name = "Trust user certificates",
     description = "Trusts user-installed certificates for native traffic; Flutter keeps its own trust store.",
     default = false) {
     compatibleWith(VTVGO_COMPATIBILITY)

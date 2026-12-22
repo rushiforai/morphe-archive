@@ -16,6 +16,17 @@ public final class LocketSettingsActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         LocketSettings.init(this);
-        LocketSettingsDialog.show(this, this::finish);
+    }
+
+    private boolean hubOpen;
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        LocketAppLock.requireUnlock(this, () -> {
+            if (hubOpen || isFinishing() || isDestroyed()) return;
+            hubOpen = true;
+            LocketSettingsDialog.show(this, this::finish);
+        });
     }
 }

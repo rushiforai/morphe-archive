@@ -171,6 +171,19 @@ private object OtherProfileAvatarLongPressFingerprint : Fingerprint(
     },
 )
 
+/**
+ * 48.3.2's hold: both avatar holds became view-less lambdas that ask the assem's
+ * `Wt("long_hold_head", Rect)` for TikTok's preview (`ProfileAvatarAssem->Wt(String, Rect)LX/0YRQ;`),
+ * and only call it when that answer is not null.
+ */
+private object AvatarHoldPreviewFingerprint : Fingerprint(
+    definingClass = "/ProfileAvatarAssem;",
+    parameters = listOf("Ljava/lang/String;", "Landroid/graphics/Rect;"),
+    custom = { method, _ -> !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType.startsWith("L") },
+)
+private const val AVATAR_HOLD = "long_hold_head"
+private const val AVATAR_VIEW = "Lcom/ss/android/ugc/aweme/avatar/AvatarComponentView;"
+
 private const val AWEME = "Lcom/ss/android/ugc/aweme/feed/model/Aweme;"
 private const val STORY_PLAY_AREA = "/StoryImmersivePlayAreaComponent;"
 
@@ -402,8 +415,29 @@ val advancedDownloadsPatch = bytecodePatch(
         val avatarHandlers = listOf(
             OwnProfileAvatarLongPressFingerprint,
             OtherProfileAvatarLongPressFingerprint,
-        ).map { it.method }
-        val firstAvatarHandler = avatarHandlers.firstOrNull()
+        ).mapNotNull { it.methodOrNull }
+        if (avatarHandlers.size == 1) {
+            throw PatchException("Advanced downloads: only one profile avatar hold handler resolved.")
+        }
+        if (avatarHandlers.isEmpty()) AvatarHoldPreviewFingerprint.methodOrNull?.let { preview ->
+            val view = mutableClassDefBy(preview.definingClass).fields.singleOrNull { it.type == AVATAR_VIEW }
+                ?: throw PatchException("Advanced downloads: ${preview.definingClass} holds no single $AVATAR_VIEW.")
+            preview.requireLocals("Advanced downloads", 1)
+            // Null is TikTok's own "no preview" answer, which its hold lambdas already skip.
+            preview.addInstructionsWithLabels(0, """
+                const-string v0, "$AVATAR_HOLD"
+                invoke-virtual { v0, p1 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :native_avatar_hold
+                iget-object v0, p0, ${view.definingClass}->${view.name}:${view.type}
+                invoke-static { p0, v0 }, ${EXTENSION}ProfileAvatarSaver;->onAvatarLongPress(Ljava/lang/Object;Landroid/view/View;)Z
+                move-result v0
+                if-eqz v0, :native_avatar_hold
+                const/4 v0, 0x0
+                return-object v0
+            """, ExternalLabel("native_avatar_hold", preview.getInstruction(0)))
+        }
+        val firstAvatarHandler = avatarHandlers.firstOrNull() ?: AvatarHoldPreviewFingerprint.methodOrNull
             ?: throw PatchException("Advanced downloads: no profile avatar hold handler resolved.")
         // One fingerprint is the other's strings plus two, so a build that blurred the two apart
         // would have them both land here and one gesture would go unhooked with nothing said.

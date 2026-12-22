@@ -5,9 +5,11 @@ import android.webkit.WebView;
 
 import app.reseam.runtime.Export;
 
+import dev.syrup.tekelsilen.vodafone.settings.OtherSettings;
+
 /**
  * Skips the welcome animation of Vodafone Happy, which is also shown before the gift wheel, and makes
- * the page load faster and dark.
+ * the page load faster and dark. Also tells {@link WheelStatus} what the gift wheel's server answers.
  *
  * <p>The animation is part of the website. After signing in, the site waits 3550 ms (3500 ms by
  * default) for it to end, using an interval that stops after one run. Only intervals of exactly that
@@ -88,13 +90,14 @@ public final class HappyPage {
         boolean dark = DarkMode.isDark(view.getContext());
         // Shown until the page has its own background. It would be white.
         if (dark) view.setBackgroundColor(DarkMode.START_BACKGROUND);
-        String script = START + CONNECT_EARLY
+        String script = START + CONNECT_EARLY + WheelStatus.WATCH
                 + (dark ? DARK : "")
-                + (Settings.isOn("skip_happy_animation") ? SKIP_ANIMATION : "") + END;
+                + (OtherSettings.skipHappyAnimation.getValue() ? SKIP_ANIMATION : "") + END;
         // At this point the previous page can still be the active one, so once is not enough.
         // The script does nothing if it has already run on the page.
         for (int delay : INJECTION_DELAYS_MS) {
             view.postDelayed(() -> view.evaluateJavascript(script, null), delay);
         }
+        WheelStatus.watch(view);
     }
 }

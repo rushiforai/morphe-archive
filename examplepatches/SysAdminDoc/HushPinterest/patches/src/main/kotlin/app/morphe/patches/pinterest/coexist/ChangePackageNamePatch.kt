@@ -8,8 +8,8 @@
 package app.morphe.patches.pinterest.coexist
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patches.pinterest.misc.extension.enableStatus
 import app.morphe.patches.pinterest.misc.extension.patchLog
@@ -111,7 +111,7 @@ internal fun Document.renameCopy(packageName: String, label: String, authorities
     return renamed
 }
 
-private val changePackageNameManifestPatch = resourcePatch {
+private val changePackageNameManifestPatch = patch {
     execute {
         document("AndroidManifest.xml").use {
             stockAuthorities = it.ownAuthorities(PINTEREST_PACKAGE)
@@ -141,7 +141,7 @@ private val changePackageNameManifestPatch = resourcePatch {
  * other and the copy's email sign-in would fail.
  */
 @Suppress("unused")
-val changePackageNamePatch = bytecodePatch(
+val changePackageNamePatch = patch(
     name = "Change package name",
     description = "Gives the patched Pinterest its own package name and app name (HushPinterest unless you pick " +
         "another), so it installs beside the Pinterest you already have instead of over it. It's a separate app with " +

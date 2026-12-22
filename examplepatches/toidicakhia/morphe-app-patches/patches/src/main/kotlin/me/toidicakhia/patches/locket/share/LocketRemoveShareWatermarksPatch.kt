@@ -20,11 +20,12 @@
 
 package me.toidicakhia.patches.locket.share
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.LocketCategories
@@ -37,7 +38,7 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 @Suppress("unused")
-val locketRemoveShareWatermarksPatch = bytecodePatch(name = "Remove share watermarks",
+val locketRemoveShareWatermarksPatch = patch(name = "Remove share watermarks",
     description = "Strips Locket overlays when sharing images. A Locket Extra switch can turn it off.",
     default = true) {
     compatibleWith(LOCKET_COMPATIBILITY)

@@ -24,7 +24,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.WeakHashMap;
 import java.util.function.Consumer;
 
 import app.hushtumblr.extension.shared.Utils;
@@ -42,7 +41,10 @@ public final class RootPostMutes {
     private static final Object ACCOUNT_LOCK = new Object(), FILE_LOCK = new Object();
     private static final ThreadLocal<Session> pendingCommit = new ThreadLocal<>();
     private static final ThreadLocal<Long> requestWindow = new ThreadLocal<>();
-    private static final WeakHashMap<Object, Long> requests = new WeakHashMap<>();
+    /** Requests created and not yet answered, oldest first, held weakly. Guarded by ACCOUNT_LOCK. */
+    private static final List<Request> requests = new ArrayList<>();
+    /** How many {@link #requests} are kept; past it the oldest is forgotten. */
+    private static final int MOST_REQUESTS = 32;
     private static final List<WeakReference<Runnable>> accountObservers = new ArrayList<>();
     private static long generation;
     private static long credentialEpoch;
@@ -122,6 +124,21 @@ public final class RootPostMutes {
         }
     }
 
+    static final class ImportResult {
+        final Undo undo;
+        final int added;
+        final int alreadyPresent;
+        final boolean limitExceeded;
+        final boolean failed;
+        ImportResult(Undo undo, int added, int alreadyPresent, boolean limitExceeded, boolean failed) {
+            this.undo = undo;
+            this.added = added;
+            this.alreadyPresent = alreadyPresent;
+            this.limitExceeded = limitExceeded;
+            this.failed = failed;
+        }
+    }
+
     /** Always runs, including while paused, before the native account object starts persisting. */
     public static void beginAccountChange(Object account) {
         Long request = requestWindow.get();
@@ -168,17 +185,47 @@ public final class RootPostMutes {
     }
     public static void requestCreated(Object callback) {
         synchronized (ACCOUNT_LOCK) {
-            if (!credentialsKnown || credentialsChanging) return;
-            if (requests.size() >= 32) requests.clear();
-            requests.put(callback, credentialEpoch);
+            if (callback == null || !credentialsKnown || credentialsChanging) return;
+            take(callback);
+            if (requests.size() >= MOST_REQUESTS) requests.remove(0);
+            requests.add(new Request(callback, credentialEpoch));
         }
     }
     public static void requestEntered(Object callback) {
         requestWindow.remove();
         synchronized (ACCOUNT_LOCK) {
-            Long epoch = requests.remove(callback);
+            Long epoch = callback == null ? null : take(callback);
             if (epoch != null && epoch == credentialEpoch && credentialsKnown && !credentialsChanging) requestWindow.set(epoch);
         }
+    }
+
+    /** A request's callback, held weakly, and the credentials it was created with. */
+    private static final class Request extends WeakReference<Object> {
+        final long epoch;
+
+        Request(Object callback, long epoch) {
+            super(callback);
+            this.epoch = epoch;
+        }
+    }
+
+    /**
+     * Takes [callback]'s request out of {@link #requests}, matched as a map key would be, along with
+     * any whose callback is gone, and answers its epoch, or null. Call with ACCOUNT_LOCK held.
+     */
+    private static Long take(Object callback) {
+        Long found = null;
+        for (Iterator<Request> each = requests.iterator(); each.hasNext(); ) {
+            Request request = each.next();
+            Object held = request.get();
+            if (held == null) {
+                each.remove();
+            } else if (found == null && (held == callback || callback.equals(held))) {
+                found = request.epoch;
+                each.remove();
+            }
+        }
+        return found;
     }
     public static void requestExited() { requestWindow.remove(); pendingCommit.remove(); }
 
@@ -337,6 +384,57 @@ public final class RootPostMutes {
     static void mute(Session target, String root, Consumer<Undo> done) { change(target, root, false, done); }
     static void remove(Session target, String root, Consumer<Undo> done) { change(target, root, true, done); }
     static void clear(Session target, Consumer<Undo> done) { change(target, null, true, done); }
+
+    /**
+     * Merges validated [incoming] entries into [target]'s private list on the worker, refusing
+     * writes across account switches or past {@link RootPostMuteStore#MAX_ROOTS} and returning a
+     * one-step {@link Undo} token whenever entries were added.
+     */
+    static void mergeImport(Session target, Set<String> incoming, Consumer<ImportResult> done) {
+        if (target == null || !current(target) || incoming == null || incoming.size() > RootPostMuteStore.MAX_ROOTS
+                || !incoming.stream().allMatch(RootPostMuteStore::validEntry)) {
+            finish(done, new ImportResult(null, 0, 0, false, true));
+            return;
+        }
+        if (!submit(() -> {
+            ImportResult result = new ImportResult(null, 0, 0, false, true);
+            synchronized (FILE_LOCK) {
+                Set<String> before = null;
+                if (current(target) && (store != null || load(target))) try {
+                    before = store.roots(target.account);
+                    LinkedHashSet<String> merged = new LinkedHashSet<>(before);
+                    int added = 0, existing = 0;
+                    for (String entry : incoming) {
+                        if (merged.add(entry)) added++;
+                        else existing++;
+                    }
+                    if (merged.size() > RootPostMuteStore.MAX_ROOTS) {
+                        result = new ImportResult(null, 0, existing, true, false);
+                    } else if (added == 0) {
+                        result = new ImportResult(null, 0, existing, false, false);
+                    } else {
+                        synchronized (ACCOUNT_LOCK) {
+                            if (current(target)) {
+                                RootPostMuteStore next = store.withRoots(target.account, merged);
+                                write(next);
+                                store = next;
+                                Undo undo = new Undo(target, before, ++revision, true);
+                                publish(target, merged);
+                                result = new ImportResult(undo, added, existing, false, false);
+                            }
+                        }
+                    }
+                } catch (Exception unavailable) {
+                    Undo recovery = null;
+                    if (before != null && (store == null || !before.equals(store.roots(target.account)))) {
+                        recovery = new Undo(target, before, ++revision, false);
+                    }
+                    result = new ImportResult(recovery, 0, 0, false, true);
+                }
+            }
+            finish(done, result);
+        })) finish(done, new ImportResult(null, 0, 0, false, true));
+    }
     private static void change(Session target, String root, boolean remove, Consumer<Undo> done) {
         if (target == null || !current(target) || !remove && !enabled() || root != null && !RootPostMuteStore.validEntry(root)) { finish(done, null); return; }
         if (!submit(() -> {

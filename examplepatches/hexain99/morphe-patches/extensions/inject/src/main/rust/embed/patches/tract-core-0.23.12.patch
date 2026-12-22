@@ -1,0 +1,131 @@
+--- a/src/batchify.rs
++++ b/src/batchify.rs
+@@ -397,4 +397,3 @@
+     bail!("No output carries the batch axis on axis 0: {}", shared.join(", "))
+ }
+ 
+-register_model_transform!("batchify", BatchifyConfig, |config| Ok(Box::new(Batchify(config))));
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -1,6 +1,7 @@
+ #![allow(clippy::len_zero)]
+ #![allow(clippy::missing_safety_doc)]
+ #![allow(clippy::redundant_closure_call)]
++#![allow(dead_code, unused_imports)]
+ //! # Tract
+ //!
+ //! Tiny, no-nonsense, self contained, portable TensorFlow and ONNX inference.
+--- a/src/model/typed.rs
++++ b/src/model/typed.rs
+@@ -294,13 +294,6 @@
+     /// regions run NHWC, by minimum cut when the CPU has an NHWC depthwise kernel.
+     pub fn optimize(&mut self) -> TractResult<()> {
+         crate::ops::einsum::ocr_pruned_ffn::rewrite_cpu(self)?;
+-        use crate::optim::cnn_layout::CnnLayout;
+-        let layout = if tract_linalg::routines::depthwise_c_f32().is_some() {
+-            CnnLayout::Mincut
+-        } else {
+-            CnnLayout::Keep
+-        };
+-        crate::optim::cnn_layout::plan(self, layout)?;
+         self.optimize_with_session(&mut crate::optim::Optimizer::codegen().session())
+     }
+ 
+--- a/src/ops/downsample/mod.rs
++++ b/src/ops/downsample/mod.rs
+@@ -5,8 +5,6 @@
+ use super::identity::Identity;
+ 
+ mod array;
+-mod conv;
+-mod scan;
+ 
+ #[derive(Debug, Clone, new, Default, PartialEq, Eq, Hash)]
+ pub struct Downsample {
+@@ -149,10 +147,6 @@
+             }
+         } else if let Some(other_op) = prec.op_as::<AxisOp>() {
+             return array::pull_downsample_over_axis_op(model, prec, other_op, down_node, down_op);
+-        } else if let Some(conv_op) = prec.op_as::<ops::cnn::conv::Conv>() {
+-            return conv::fuse_downsample_into_conv(model, prec, conv_op, down_node, down_op);
+-        } else if let Some(other_op) = prec.op_as::<ops::scan::Scan>() {
+-            return scan::pull_downsample_over_scan(model, prec, other_op, down_node, down_op);
+         }
+         rule_if!(prec.outputs.len() <= 1 && prec.inputs.len() > 0);
+         let axis_info = axes_mapping.axis((InOut::Out(0), down_op.axis))?;
+--- a/src/transform.rs
++++ b/src/transform.rs
+@@ -312,7 +312,6 @@
+     }
+ }
+ 
+-register_simple_model_transform!("force_scan_external_state", ForceScanExternalState);
+ 
+ crate::declare_knob!(
+     load TRACT_EAGER_WEIGHT_MAX_BYTES,
+@@ -441,11 +440,7 @@
+     }
+ }
+ 
+-register_simple_model_transform!("export_scan_state", ExportScanState);
+ 
+-register_model_transform!("block_quant", BlockQuantConfig, |config| Ok(Box::new(
+-    BlockQuantTransform::from_config(config)?
+-)));
+ 
+ #[derive(Debug, serde::Deserialize, Default)]
+ pub struct SelectOutputsConfig {
+@@ -517,53 +512,3 @@
+     SetPropertyTransform(config)
+ )));
+ 
+-inventory::submit! {
+-    ModelTransformFactory {
+-        name: "f32_to_f16",
+-        build_default: || Ok(build_float_translator(DatumType::F32, DatumType::F16, NodeFilter::default())),
+-        build: |de| {
+-            let config: FloatTranslatorConfig = erased_serde::deserialize(de)
+-                .map_err(|e| anyhow::anyhow!("deserializing f32_to_f16 config: {e}"))?;
+-            let keep_io = config.keep_io;
+-            Ok(Box::new(
+-                float_translator(DatumType::F32, DatumType::F16, config.into_node_filter()?)
+-                    .keeping_io(keep_io),
+-            ))
+-        },
+-    }
+-}
+-
+-inventory::submit! {
+-    ModelTransformFactory {
+-        name: "f16_to_f32",
+-        build_default: || Ok(build_float_translator(DatumType::F16, DatumType::F32, NodeFilter::default())),
+-        build: |de| {
+-            let config: FloatTranslatorConfig = erased_serde::deserialize(de)
+-                .map_err(|e| anyhow::anyhow!("deserializing f16_to_f32 config: {e}"))?;
+-            let keep_io = config.keep_io;
+-            Ok(Box::new(
+-                float_translator(DatumType::F16, DatumType::F32, config.into_node_filter()?)
+-                    .keeping_io(keep_io),
+-            ))
+-        },
+-    }
+-}
+-
+-inventory::submit! {
+-    ModelTransformFactory {
+-        name: "float_precision",
+-        build_default: || {
+-            anyhow::bail!("float_precision transform requires 'from' and 'to' parameters")
+-        },
+-        build: |de| {
+-            let config: FloatPrecisionConfig = erased_serde::deserialize(de)
+-                .map_err(|e| anyhow::anyhow!("deserializing float_precision config: {e}"))?;
+-            let from_dt: DatumType = config.from.parse()
+-                .map_err(|e| anyhow::anyhow!("parsing 'from' datum type: {e}"))?;
+-            let to_dt: DatumType = config.to.parse()
+-                .map_err(|e| anyhow::anyhow!("parsing 'to' datum type: {e}"))?;
+-            let filter = NodeFilter { include: config.include, exclude: config.exclude };
+-            Ok(Box::new(float_translator(from_dt, to_dt, filter).keeping_io(config.keep_io)))
+-        },
+-    }
+-}

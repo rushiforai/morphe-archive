@@ -30,7 +30,7 @@ public class RAllOAuthTest {
         assertTrue(url.contains("client_id=abc"));
         assertTrue(url.contains("redirect_uri=redreader%3A%2F%2Frr_oauth_redir"));
         assertTrue(url.contains("duration=permanent"));
-        assertTrue(url.contains("scope=read%20identity%20vote%20submit"));
+        assertTrue(url.contains("scope=read%20identity%20vote%20submit%20history"));
         assertTrue(url.contains("state=s1"));
     }
 

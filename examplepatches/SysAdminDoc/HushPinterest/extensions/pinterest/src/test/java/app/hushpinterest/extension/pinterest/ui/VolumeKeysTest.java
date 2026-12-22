@@ -196,6 +196,9 @@ public class VolumeKeysTest {
     @Test
     public void withNoPinPageInFrontTheButtonsChangeTheVolume() {
         assertFalse("nothing open", click(DOWN));
+        // #67: a diagnostic report tells a press with no pin page found from one a pin page took.
+        assertTrue(counted("volume button found no pin page"));
+        assertFalse(counted("volume button changed the pin"));
 
         PinPageArrowsTest.LockablePager pager = opened(3);
         pager.setVisibility(View.GONE);

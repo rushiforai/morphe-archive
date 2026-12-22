@@ -18,9 +18,9 @@
  */
 package me.toidicakhia.patches.shared.option
 
-import app.morphe.patcher.patch.Option
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchBuilder
-import app.morphe.patcher.patch.stringOption
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 

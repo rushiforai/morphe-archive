@@ -76,6 +76,12 @@ public class SettingsStatus {
     public static boolean captchaPopupSuppressionEnabled = false;
     public static boolean promotionalBannersEnabled = false;
     public static boolean profileShortcutsEnabled = false;
+    public static boolean storyHighlightsEnabled = false;
+
+    public static void enableStoryHighlights() {
+        storyHighlightsEnabled = true;
+    }
+
     public static boolean popupLabelsEnabled = false;
     /** Block popups found the wind-down triggers' checks on this build and hooked them. */
     public static boolean windDownScreensEnabled = false;
@@ -185,6 +191,7 @@ public class SettingsStatus {
     public static boolean videoFitEnabled = false;
     public static boolean refreshRateEnabled = false;
     public static boolean cameraBrightnessEnabled = false;
+    public static boolean galleryVideoPreviewEnabled = false;
     public static boolean effectDeviceSpoofEnabled = false;
     public static boolean gameLiveDeviceEnabled = false;
     public static boolean launcherShortcutsEnabled = false;
@@ -813,6 +820,10 @@ public class SettingsStatus {
 
     public static void enableRefreshRate() {
         refreshRateEnabled = true;
+    }
+
+    public static void enableGalleryVideoPreview() {
+        galleryVideoPreviewEnabled = true;
     }
 
     public static void enableCameraBrightness() {

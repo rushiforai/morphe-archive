@@ -20,8 +20,9 @@
 
 package me.toidicakhia.patches.locket.privacy
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -33,7 +34,7 @@ import me.toidicakhia.patches.locket.history.incomingBranchIndices
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 @Suppress("unused")
-val locketKeepDeletedLocketsPatch = bytecodePatch(
+val locketKeepDeletedLocketsPatch = patch(
     name = "Keep deleted Lockets",
     description = "Keeps Moments that are already cached in History after they are deleted. " +
         "Deleted media that was not cached may not load.",

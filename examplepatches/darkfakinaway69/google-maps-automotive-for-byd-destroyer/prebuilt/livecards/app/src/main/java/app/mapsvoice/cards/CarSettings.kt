@@ -143,9 +143,6 @@ private fun Parts(own: Bundle, action: (String) -> Unit, modifier: Modifier) = C
         SwitchRow(names[i], notes[i], id !in hidden, if (i == 0) OUTER else INNER, if (i == ids.lastIndex) OUTER else INNER) {
             action("show:$id:$it")
         }
-        if (id == "levels") SwitchRow("Fuel in litres", "With the tank's total. Off: percent", own.getBoolean("litres"), INNER, INNER) {
-            action("litres:$it")
-        }
     }
 }
 

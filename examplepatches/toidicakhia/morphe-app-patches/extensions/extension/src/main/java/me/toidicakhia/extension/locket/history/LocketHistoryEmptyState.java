@@ -27,6 +27,7 @@ import android.graphics.Typeface;
 import android.widget.Toast;
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.ui.LocketComposeBridge;
 
 /**
@@ -158,6 +159,35 @@ public final class LocketHistoryEmptyState {
         }
         String secondaryCta = (bmMode && vaultCount > 0) ? "Open Bookmarks Vault" : null;
         return new EmptyStateCopy(bookmarksOnly, headline, subtitle, "Show all moments", secondaryCta);
+    }
+
+    /**
+     * Localized counterpart of {@link #resolveEmptyStateCopy(boolean, boolean, String, int)} used
+     * by the rendered Compose empty state. Keeps the pure English helper stable for callers/tests.
+     */
+    public static EmptyStateCopy resolveEmptyStateCopyLocalized(boolean bmMode, boolean searchActive,
+            String query, int vaultCount) {
+        boolean bookmarksOnly = bmMode && !searchActive;
+        String headline = bookmarksOnly
+                ? LocketStrings.t("locket.no_bookmarked_moments")
+                : LocketStrings.t("locket.no_matching_moments");
+        String subtitle;
+        if (bookmarksOnly) {
+            subtitle = LocketStrings.t("locket.tap_the_bookmark_icon_on_any_moment_to_save_it_here");
+        } else {
+            String trimmedQuery = query != null ? query.trim() : "";
+            if (!trimmedQuery.isEmpty()) {
+                subtitle = LocketStrings.t("locket.no_moments_matched_s",
+                        ellipsizeQuery(trimmedQuery, EMPTY_QUERY_MAX_CHARS));
+            } else {
+                subtitle = LocketStrings.t("locket.no_moments_matched_your_active_filters");
+            }
+        }
+        String secondaryCta = (bmMode && vaultCount > 0)
+                ? LocketStrings.t("locket.open_bookmarks_vault_cta")
+                : null;
+        return new EmptyStateCopy(bookmarksOnly, headline, subtitle,
+                LocketStrings.t("locket.show_all_moments"), secondaryCta);
     }
 
     /**
@@ -293,7 +323,8 @@ public final class LocketHistoryEmptyState {
             String query = filter != null ? filter.query : "";
             int vaultCount = bmMode ? LocketBookmarksStore.getCountFast() : 0;
 
-            final EmptyStateCopy copy = resolveEmptyStateCopy(bmMode, searchActive, query, vaultCount);
+            final EmptyStateCopy copy =
+                    resolveEmptyStateCopyLocalized(bmMode, searchActive, query, vaultCount);
             Activity activity = LocketComposeBridge.getTrackedActivity();
             float d = resolveDensity(activity);
             float rawScaledD = resolveScaledDensity(activity, d);
@@ -538,7 +569,7 @@ public final class LocketHistoryEmptyState {
         LocketHistoryFilterDialog.clearAllFilters();
         Activity a = LocketComposeBridge.getTrackedActivity();
         if (isAlive(a)) {
-            toast(a, "Filters cleared");
+            toast(a, LocketStrings.t("locket.filters_cleared"));
         }
         LocketQuickActionPill.refresh();
     }

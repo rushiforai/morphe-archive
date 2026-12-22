@@ -10,16 +10,16 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.preference.Preference;
 import android.view.View;
-import android.widget.Button;
 
 import java.util.Arrays;
 
 import app.hushpinterest.extension.pinterest.ui.BoardTabs;
 import app.hushpinterest.extension.shared.L10n;
+import app.hushpinterest.extension.shared.settings.StringSetting;
 
 /** Board name position (#42): where the name sits on the picture at the top of a board tab. */
 @SuppressWarnings("deprecation") // Framework preferences are what the shared settings page builds on.
-public final class BoardTabPositionPreference extends Preference {
+public final class BoardTabPositionPreference extends Preference implements HushPinterestPreferenceFragment.Pick {
     BoardTabPositionPreference(Context context) {
         super(HushPinterestPreferenceFragment.themed(context));
         setKey("action_board_tab_position");
@@ -38,12 +38,12 @@ public final class BoardTabPositionPreference extends Preference {
 
     @Override protected void onBindView(View view) {
         super.onBindView(view);
-        HushPinterestPreferenceFragment.showAllText(view);
+        SettingsRows.showAllText(view);
         ScreenColors.row(view, this);
-        view.setAccessibilityDelegate(new HushPinterestPreferenceFragment.RowSemantics(this, Button.class));
+        SettingsRows.bindChoice(view, this);
     }
 
-    private static String label(String position) {
+    static String label(String position) {
         switch (position) {
             case BoardTabs.TOP_LEFT: return L10n.t("Top left");
             case BoardTabs.TOP_CENTER: return L10n.t("Top center");
@@ -72,7 +72,13 @@ public final class BoardTabPositionPreference extends Preference {
         HushDialogs.paint(dialog);
     }
 
-    void choose(String position) {
+    @Override
+    public StringSetting picks() {
+        return BoardTabs.POSITION;
+    }
+
+    @Override
+    public void choose(String position) {
         BoardTabs.POSITION.save(position);
         notifyChanged();
     }

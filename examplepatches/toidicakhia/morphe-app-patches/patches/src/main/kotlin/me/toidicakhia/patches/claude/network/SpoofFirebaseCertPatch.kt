@@ -4,11 +4,12 @@
  */
 package me.toidicakhia.patches.claude.network
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -66,7 +67,7 @@ private object MlKitCertFingerprintFingerprint : Fingerprint(
  * original SHA-1 in both header producers restores those flows.
  */
 @Suppress("unused")
-val claudeSpoofFirebaseCertPatch = bytecodePatch(
+val claudeSpoofFirebaseCertPatch = patch(
     name = "Spoof Firebase signing certificate",
     description = "Uses the original signing-certificate SHA-1 for Firebase requests " +
         "after repackaging, so push registration and Google Sign-In keep working.",

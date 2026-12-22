@@ -2,6 +2,11 @@
 
 package app.edbfi.extension.shared.imgur;
 
+import app.edbfi.behaviour.imgur.api.ImgurAlbums;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import org.json.JSONObject;
 import org.junit.Test;
@@ -54,5 +59,46 @@ public final class ImgurTest {
             assertEquals(url, Imgur.resolveCoverModel(url, "FixtureOnly"));
         }
         assertNull(Imgur.cover("https://imgur.com/AbCd123", "FixtureOnly", "l"));
+    }
+
+    /** Imgur's API answering every path with this status and body, or with no answer at all; records what was asked. */
+    private static ImgurAlbums.Api api(List<String> asked, int status, String body) {
+        return path -> {
+            asked.add(path);
+            if (status < 0) throw new IOException("fixture: no answer");
+            return new ImgurAlbums.Reply(status, body.getBytes(StandardCharsets.UTF_8));
+        };
+    }
+
+    @Test
+    public void coverModelsBecomeTheCoversThumbnail() {
+        List<String> asked = new ArrayList<>();
+        assertEquals("https://i.imgur.com/CoVeR12m.jpg", Imgur.coverModel("https://imgur.com/a/AlbOk12",
+                api(asked, 200, "{\"data\":{\"cover\":\"CoVeR12\",\"images\":[]}}")));
+        assertEquals(List.of("album/AlbOk12"), asked);
+    }
+
+    @Test
+    public void aFailedCoverNeverLoadsTheAlbumsPageAndIsNotAskedAgainSoon() {
+        for (int status : new int[] {404, 429, 503}) {
+            String album = "AlbF" + status;
+            List<String> asked = new ArrayList<>();
+            ImgurAlbums.Api api = api(asked, status, "{}");
+            String failed = "https://ap.syncforreddit.com/image?url=imgur-album-" + album;
+            assertEquals(failed, Imgur.coverModel("https://imgur.com/a/" + album, api));
+            int lookups = asked.size();
+            assertEquals(failed, Imgur.coverModel("https://imgur.com/a/" + album, api));
+            assertEquals(lookups, asked.size());
+        }
+    }
+
+    @Test
+    public void aCoverWithoutAnAnswerFailsButIsAskedAgain() {
+        List<String> asked = new ArrayList<>();
+        ImgurAlbums.Api api = api(asked, -1, "");
+        String failed = "https://ap.syncforreddit.com/image?url=imgur-album-AlbLost";
+        assertEquals(failed, Imgur.coverModel("https://imgur.com/a/AlbLost", api));
+        assertEquals(failed, Imgur.coverModel("https://imgur.com/a/AlbLost", api));
+        assertEquals(List.of("album/AlbLost", "album/AlbLost"), asked);
     }
 }

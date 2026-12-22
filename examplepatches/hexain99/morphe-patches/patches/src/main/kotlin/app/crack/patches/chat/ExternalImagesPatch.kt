@@ -1,0 +1,32 @@
+package app.crack.patches.chat
+
+import app.crack.patches.palace.AI_PLUGIN
+import app.crack.patches.palace.embedPalacePlugin
+import app.crack.patches.palace.palacePatch
+import app.crack.patches.shared.Constants.COMPATIBILITY_CRACK
+import app.morphe.patcher.patch.patch
+
+/**
+ * Browses the images a story's author hosts outside Crack, from a URL template the user keeps per chat.
+ *
+ * The feature is the Palace plugin `external-images` in `crack/plugins`. A chat's settings screen gets a row that
+ * opens the chat's template editor and its gallery, which Crack's own image component draws. For a story chat, a
+ * text model of one of the `ai` plugin's connections can draft the template from the replies the story's author
+ * left under the pinned comment, when the user asks for it.
+ */
+@Suppress("unused")
+val externalImagesPatch = patch(
+    name = "External image gallery",
+    description = "Adds \"외부 이미지\" to chat settings: a gallery of a story's externally hosted images from a URL template, " +
+        "which your AI connection can draft from the author's pinned comment replies.",
+    default = true,
+) {
+    compatibleWith(COMPATIBILITY_CRACK)
+
+    dependsOn(palacePatch)
+
+    execute {
+        embedPalacePlugin(AI_PLUGIN)
+        embedPalacePlugin("external-images")
+    }
+}

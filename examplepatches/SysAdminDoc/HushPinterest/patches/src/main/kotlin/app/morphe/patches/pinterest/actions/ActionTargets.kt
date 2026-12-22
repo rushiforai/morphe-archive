@@ -6,8 +6,10 @@
  */
 package app.morphe.patches.pinterest.actions
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.pinterest.misc.extension.isAppClass
@@ -32,10 +34,10 @@ internal const val PIN_SHEET_LOCATION = "Lcom/pinterest/feature/GridActionsLocat
  * The manifest-backed menu class keeps its name; its private pin field identifies the model
  * (com/pinterest/api/model/uu in 14.45.0, the root package's ihw on 14.46.0).
  */
-internal fun BytecodePatchContext.pinMenu(): MutableClass = mutableClassDefByOrNull(PIN_MENU)
+internal fun pinMenu(): MutableClass = mutableClassDefByOrNull(PIN_MENU)
     ?: throw PatchException("Pin actions: this build has no pin overflow menu controller")
 
-internal fun BytecodePatchContext.pinType(): String = (classDefByOrNull(PIN_MENU)
+internal fun pinType(): String = (classDefByOrNull(PIN_MENU)
     ?: throw PatchException("Pin actions: this build has no pin overflow menu controller")).fields.singleOrNull {
     it.name == "pin" && isAppClass(it.type)
 }?.type ?: throw PatchException("Pin actions: the overflow menu has no unique pin model field")
@@ -59,7 +61,7 @@ internal class PinSheet(
 )
 
 /** The overflow sheet's fragment and its onViewCreated. Null when the build has no sheet. */
-internal fun BytecodePatchContext.pinSheetView(): Pair<MutableClass, MutableMethod>? {
+internal fun pinSheetView(): Pair<MutableClass, MutableMethod>? {
     val location = classDefByOrNull(PIN_SHEET_LOCATION) ?: return null
     fun fail(why: String): Nothing = throw PatchException("Pin actions: the pin overflow sheet $why")
     val named = location.methods.filter { it.name == "<init>" }.flatMap { init ->
@@ -76,7 +78,7 @@ internal fun BytecodePatchContext.pinSheetView(): Pair<MutableClass, MutableMeth
 }
 
 /** Null when the build has no overflow sheet. Throws when it has one this can't read. */
-internal fun BytecodePatchContext.pinSheet(pin: String): PinSheet? {
+internal fun pinSheet(pin: String): PinSheet? {
     val (fragment, build) = pinSheetView() ?: return null
     fun fail(why: String): Nothing = throw PatchException("Pin actions: the pin overflow sheet $why")
     fun public(method: Method) = AccessFlags.PUBLIC.isSet(method.accessFlags) && !AccessFlags.STATIC.isSet(method.accessFlags)

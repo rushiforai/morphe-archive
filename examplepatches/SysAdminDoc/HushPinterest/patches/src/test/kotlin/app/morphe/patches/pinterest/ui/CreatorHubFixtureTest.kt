@@ -11,7 +11,8 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
+import app.morphe.execute
 import app.morphe.patches.pinterest.misc.extension.PatchLogCapture
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
 import com.android.tools.smali.dexlib2.Opcode
@@ -39,10 +40,10 @@ class CreatorHubFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val classes = slice(build)
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
-            val add = context.creatorHubAdd("test")
+            val add = context.asCurrent { creatorHubAdd("test") }
             val before = original(classes, add.method)
             val wasAdd = before.instructions()[add.index] as FiveRegisterInstruction
-            val cardType = context.boardSuggestionsCard("test").type
+            val cardType = context.asCurrent { boardSuggestionsCard("test") }.type
             val wasCard = classes.single { it.type == cardType }
             val warnings = PatchLogCapture.warnings { hideHeaderButtonsPatch.execute(context) }
             assertEquals("${build.name}: $warnings", emptyList<String>(), warnings)
@@ -91,8 +92,8 @@ class CreatorHubFixtureTest {
         val build = Fixtures.declaredBuilds().last()
         val classes = slice(build)
         val probe = PatchContexts.of(ExtensionDex.classes() + classes)
-        val builder = probe.creatorHubAdd("test").method.definingClass
-        val card = probe.boardSuggestionsCard("test").type
+        val builder = probe.asCurrent { creatorHubAdd("test") }.method.definingClass
+        val card = probe.asCurrent { boardSuggestionsCard("test") }.type
         for (missing in listOf(card, builder)) {
             val kept = classes.filter { it.type != missing }
             val context = PatchContexts.of(ExtensionDex.classes() + kept)
@@ -113,7 +114,7 @@ class CreatorHubFixtureTest {
         }
     }
 
-    private fun flag(context: BytecodePatchContext, name: String) =
+    private fun flag(context: TestPatchContext, name: String) =
         (context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.implementation!!.instructions.first() as NarrowLiteralInstruction).narrowLiteral
 
     private fun original(classes: List<ClassDef>, method: Method) = classes.single { it.type == method.definingClass }.methods.single {

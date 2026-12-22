@@ -7,7 +7,7 @@
 1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager/releases).
 2. In Sources, add `https://github.com/Vtsalparmar/blinkit-morphe-patches` or [use the one-tap link](https://morphe.software/add-source?github=Vtsalparmar/blinkit-morphe-patches).
 3. Select Blinkit or Blinkit Lit and supply the matching original ARM64-v8a APKM or APK.
-4. Select patches, patch and install. All 15 compatible patches for each app are selected by default.
+4. Select patches, patch and install. All 17 compatible patches for each app are selected by default.
 5. Open Profile → Patches Settings to manage supported controls.
 
 You can also import the MPP from [Releases](https://github.com/Vtsalparmar/blinkit-morphe-patches/releases) as a local patch source. MPP is not an APK.
@@ -24,6 +24,9 @@ Android may require uninstalling a differently signed installation. Back up impo
 Both ARM64-v8a targets passed owner-reported device testing with the unified candidate. Other builds are not supported. [Patch reference](../PATCHES.md).
 
 ## Feature notes
+
+- For pure black backgrounds, enable AMOLED dark mode in Patches Settings and reopen the app in Dark or System Default (night) mode.
+- Disable app vibrations controls in-app feedback. Keyboard and notification vibrations follow system settings.
 
 - Fix maps restores address selection and live delivery tracking using OpenStreetMap data through OpenFreeMap. No personal API key is needed. Map detail depends on available regional data. Tile requests reveal the viewed map area to the tile service; Blinkit's original address and delivery APIs remain in use.
 

@@ -52,6 +52,8 @@ public class YourBoardsTest {
     @Target(ElementType.FIELD)
     @interface Json {
         String value();
+
+        String[] alternate() default {};
     }
 
     /** 14.46.0's user (dke0), as a board's owner carries it. */

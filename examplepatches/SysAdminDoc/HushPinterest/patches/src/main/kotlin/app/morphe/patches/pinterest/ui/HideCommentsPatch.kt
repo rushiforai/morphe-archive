@@ -7,9 +7,11 @@
 package app.morphe.patches.pinterest.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
@@ -53,7 +55,7 @@ internal fun ClassDef.isCommentsModule(): Boolean {
 }
 
 /** The first ancestor of [type] that isn't in the APK, which for a view is the Android class it builds on. */
-private fun BytecodePatchContext.firstOutsideAncestor(type: ClassDef): String? {
+private fun firstOutsideAncestor(type: ClassDef): String? {
     val visited = mutableSetOf<String>()
     var ancestor = type.superclass
     while (ancestor != null && visited.add(ancestor)) {
@@ -69,7 +71,7 @@ private fun BytecodePatchContext.firstOutsideAncestor(type: ClassDef): String? {
  * comment_templates_ strings. Both layouts that hold it in 14.41.0 put it in a HorizontalScrollView
  * sized to it, and nothing sets the row's visibility, so its zero measure is what folds the scroller too.
  */
-internal fun BytecodePatchContext.suggestedReplies(): MutableClass {
+internal fun suggestedReplies(): MutableClass {
     val row = classDefByOrNull(COMMENTS_QUICK_REPLIES) ?: throw PatchException("no suggested replies row $COMMENTS_QUICK_REPLIES")
     val base = firstOutsideAncestor(row)
     if (base != LINEAR_LAYOUT) throw PatchException("the suggested replies row builds on $base, not $LINEAR_LAYOUT")
@@ -88,7 +90,7 @@ internal fun BytecodePatchContext.suggestedReplies(): MutableClass {
 }
 
 @Suppress("unused")
-val hideCommentsPatch = bytecodePatch(
+val hideCommentsPatch = patch(
     name = "Hide comments",
     description = "Collapses the comments and comment previews under pins. It doesn't change who can comment on " +
         "your pins. Good for a quieter pin page. Hide comment previews, a separate switch, hides only the " +

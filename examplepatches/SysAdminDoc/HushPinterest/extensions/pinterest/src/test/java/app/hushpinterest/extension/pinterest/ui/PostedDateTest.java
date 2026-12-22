@@ -50,7 +50,7 @@ public class PostedDateTest {
     /** Gson's annotation in Pinterest is renamed every build; ModelFields knows it by its shape. */
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.FIELD)
-    public @interface Json { String value(); }
+    public @interface Json { String value(); String[] alternate() default {}; }
 
     /** Stands in for Pinterest's pin model, whose created_at is a Date. */
     static final class Pin {

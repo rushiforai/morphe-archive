@@ -22,6 +22,9 @@ import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 import org.json.JSONArray;
@@ -241,6 +244,33 @@ public class MoreCommentsTest {
             fail();
         } catch (CancellationException expected) {
             assertTrue(pages.requested.isEmpty());
+        }
+    }
+
+    @Test
+    public void aPageWaitingForAThreadIsNotSentOnceCanceled() throws Exception {
+        // The first comment's page, then its parent's.
+        for (int canceledPage = 1; canceledPage <= 2; canceledPage++) {
+            final int last = canceledPage;
+            final Pages pages = new Pages().with(comment("p", LINK, comment("a", "t1_p"), comment("b", "t1_p")));
+            // Nothing is left to send after the parent's page, so no later check stops the answer.
+            pages.budget = 2;
+            ExecutorService pool = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS, new LinkedBlockingQueue<>()) {
+                private int started;
+
+                @Override
+                protected void beforeExecute(Thread thread, Runnable task) {
+                    if (++started == last) pages.canceled = true;
+                }
+            };
+            try {
+                MoreComments.things(LINK, Arrays.asList("a", "b"), pages, pool, TIMEOUT);
+                fail();
+            } catch (CancellationException expected) {
+                assertEquals(last == 1 ? Collections.emptyList() : Arrays.asList("a"), pages.requested);
+            } finally {
+                pool.shutdownNow();
+            }
         }
     }
 

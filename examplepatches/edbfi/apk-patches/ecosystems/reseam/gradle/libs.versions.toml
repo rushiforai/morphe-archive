@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Gradle reads this catalog as `libs`. The app.reseam.workspace plugin stays in settings.gradle.kts because it must
+# match the CLI in recipes.just.
+[versions]
+junit = "4.13.2"
+org-json = "20261213"
+# The OkHttp Sync 23.06.30 (23033) bundles, which its extensions compile and test against but don't ship. Move it only
+# with the Sync versions the patches support.
+okhttp = "5.0.0-alpha.8"
+
+[libraries]
+junit = { module = "junit:junit", version.ref = "junit" }
+# Android's own org.json is a stub that throws in JVM unit tests.
+org-json = { module = "org.json:json", version.ref = "org-json" }
+okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }

@@ -78,4 +78,23 @@ public class ProfileSearchTabTest {
         ProfileSearchTab.enteredFromProfile("u_alice", "profile_about");
         assertNull(ProfileSearchTab.resolve("u_alice", false, null, null));
     }
+
+    @Test
+    public void keepSearchTabAndEmptySearchStartOff() {
+        assertFalse(ExtraFeatures.startsOn(ExtraFeatures.KEEP_SEARCH_TAB));
+        assertFalse(ExtraFeatures.startsOn(ExtraFeatures.EMPTY_SEARCH));
+        assertFalse(ProfileSearchTab.allowEmptySearch());
+        assertNull(ProfileSearchTab.resolveForProfile(new Object()));
+    }
+
+    @Test
+    public void otherSearchesKeepAnyTabOfRedditsOwn() {
+        assertEquals("media", ProfileSearchTab.elsewhere("media"));
+        assertEquals("communities", ProfileSearchTab.elsewhere(" communities "));
+        assertNull(ProfileSearchTab.elsewhere(null));
+        assertNull(ProfileSearchTab.elsewhere(""));
+        assertNull(ProfileSearchTab.elsewhere("unknown"));
+        assertNull(ProfileSearchTab.elsewhere("ai_search"));
+        assertNull(ProfileSearchTab.elsewhere(PersonalSearch.SAVED));
+    }
 }

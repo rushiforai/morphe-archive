@@ -24,10 +24,10 @@ import app.morphe.patches.tumblr.misc.extension.requireStatusMethod
 import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
 import app.morphe.patches.tumblr.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.tumblr.misc.settings.settingsPatch
+import app.morphe.util.branchTarget
+import app.morphe.util.isJumpTarget
 import app.morphe.util.writesRegister
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.BuilderInstruction
-import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -65,7 +65,7 @@ val fitFullScreenVideosPatch = bytecodePatch(
         " cutting off the sides. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface.",
     default = true,
 ) {
-    category("Interface")
+    category("Media")
     dependsOn(settingsPatch, tumblrExtensionPatch)
     compatibleWith(*AppCompatibilities.tumblr())
     execute {
@@ -112,9 +112,6 @@ private fun tallBranch(steps: List<Instruction>): TallBranch? {
     return null
 }
 
-private fun MutableMethod.jumpTarget(index: Int): Int =
-    (implementation!!.instructions[index] as BuilderOffsetInstruction).target.location.index
-
 internal fun BytecodePatchContext.resolveVideoFit(): VideoFitPlan {
     requireExtensionHook(PATCH, VIDEO_FIT_HOOK)
     val found = mutableListOf<Method>()
@@ -133,13 +130,13 @@ internal fun BytecodePatchContext.resolveVideoFit(): VideoFitPlan {
     requireShape(PATCH, branch.tall < 16, "the tall video answer sits in a register the hook can't name")
     requireShape(
         PATCH,
-        constructor.jumpTarget(branch.ratioAt + 2) == branch.ratioAt + 6 &&
-            constructor.jumpTarget(branch.ratioAt + 5) == branch.ratioAt + 7,
+        constructor.branchTarget(branch.ratioAt + 2) == branch.ratioAt + 6 &&
+            constructor.branchTarget(branch.ratioAt + 5) == branch.ratioAt + 7,
         "the tall video branch jumps somewhere new",
     )
     requireShape(
         PATCH,
-        (constructor.implementation!!.instructions[branch.at] as BuilderInstruction).location.labels.isEmpty(),
+        !constructor.isJumpTarget(branch.at),
         "Tumblr's code jumps to the tall video answer",
     )
     val builds = steps.indices.filter { at ->

@@ -29,9 +29,11 @@ public class ShadowFeedAds {
     public static class Status {
         public static boolean ads = true;
         public static boolean suggestions;
+        public static boolean liveChats;
 
         @Implementation protected static boolean hideAds() { return ads; }
         @Implementation protected static boolean hideSuggestedUsers() { return suggestions; }
+        @Implementation protected static boolean hideLiveChats() { return liveChats; }
     }
     /** A sponsored post. */
     public static final Object AD = new Object() {

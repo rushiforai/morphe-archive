@@ -38,6 +38,12 @@ internal val wazeSkinPatch = resourcePatch(
                 val name = "skin_values.$variant.lua"
                 val file = get("assets/res/skins/default/$directory$name")
                 if (!file.isFile) throw PatchException("$directory$name not found: not the Waze build the colours were made for")
+                // Keep the original night palette for the OLED switch, including editor and experiment.
+                if (variant == "night" || variant == "editor.night") {
+                    val stock = get("assets/gw_stock_night/$directory$name", copy = false)
+                    stock.parentFile.mkdirs()
+                    file.copyTo(stock, overwrite = true)
+                }
                 var text = file.readText(Charsets.UTF_8)
                 for ((color, value) in colors) {
                     val line = Regex("^([ \\t]*${Regex.escape(color)}[ \\t]*=[ \\t]*)rgba?\\([^)]*\\)", RegexOption.MULTILINE)

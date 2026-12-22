@@ -4,6 +4,7 @@
  */
 package app.czyeru.extension.tiktok.settings.preference;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.preference.Preference;
@@ -26,6 +27,8 @@ public final class SettingsGroupPreference extends Preference {
     }
 
     @Override
+    // The view is built in code; super would inflate the stock layout only to discard it.
+    @SuppressLint("MissingSuperCall")
     protected View onCreateView(ViewGroup parent) {
         Context context = getContext();
         // TikTok's settings section header: 13sp semibold caps in the secondary colour, 16dp in,

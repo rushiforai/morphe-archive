@@ -1,7 +1,8 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/seasonal/UnlockAdventCalendarPatch.kt
 package me.toidicakhia.patches.w3schools.misc.seasonal
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
@@ -65,7 +66,7 @@ internal fun unlockAdventCalendarRules(): List<ChunkRule> {
 }
 
 @Suppress("unused")
-val unlockAdventCalendarPatch = rawResourcePatch(
+val unlockAdventCalendarPatch = patch(
     name = "Unlock Lynx Advent calendar",
     description = "Unlocks the 24-door Lynx Advent Calendar tab year-round, unfreezes missed past doors, unlocks future doors so all 24 activities are playable, and enables w3s-advent-dev-date outside dev builds. Off by default; enable in Settings -> W3Schools patches.",
     default = true,

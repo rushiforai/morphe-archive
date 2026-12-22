@@ -11,10 +11,11 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.TestPatchContext
+import app.morphe.TestResourceContext
+import app.morphe.execute
 import app.morphe.patcher.InternalApi
 import app.morphe.patcher.PatcherConfig
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.resource.ResourceMode
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -93,7 +94,7 @@ class CustomSplashLogoFixtureTest {
             assertEquals("${build.name}: the holiday launch check", 1, gates.size)
             val gate = gates.single()
             val context = PatchContexts.of(ExtensionDex.classes() + FixtureDex.classes(build, setOf(gate.definingClass)).values)
-            assertEquals(build.name, gate.toString(), context.holidayLaunchGate().toString())
+            assertEquals(build.name, gate.toString(), context.asCurrent { holidayLaunchGate() }.toString())
             customSplashLogoPatch.execute(context)
             val stock = gate.instructions()
             val patched = context.mutable(gate).implementation!!.instructions.toList()
@@ -136,8 +137,8 @@ class CustomSplashLogoFixtureTest {
 
     /**
      * Adds the logo picked at [picked] to [build]'s resources and hands [check] the encoded APK, read
-     * back the way the patcher hands it on, through its internal [ResourcePatchContext.get], with the
-     * folder holding what the APK doesn't.
+     * back the way the patcher hands it on, through [TestResourceContext.patched], with the folder
+     * holding what the APK doesn't.
      */
     @OptIn(InternalApi::class)
     private fun encoded(build: File, picked: String?, check: (ApkModule, File?) -> Unit) {
@@ -147,11 +148,9 @@ class CustomSplashLogoFixtureTest {
         // The patcher sets this when a patch reads resources; get() encodes only in FULL mode.
         PatcherConfig::class.java.getMethod("setResourceMode\$morphe_patcher", ResourceMode::class.java)
             .invoke(config, ResourceMode.FULL)
-        ResourcePatchContext::class.java.getConstructor(PatcherConfig::class.java).newInstance(config).use { context ->
-            ResourcePatchContext::class.java.getMethod("decodeResources\$morphe_patcher", ResourceMode::class.java)
-                .invoke(context, ResourceMode.FULL)
-            context.addSplashLogo(picked)
-            val patched = context.get()
+        PatchContexts.resources(config, decode = true).use { context ->
+            context.asCurrent { addSplashLogo(picked) }
+            val patched = context.patched()
             ApkModule.loadApkFile(patched.resourcesApk).use { module -> check(module, patched.otherResources) }
         }
     }
@@ -285,7 +284,7 @@ class CustomSplashLogoFixtureTest {
     private fun complexToFloat(data: Int): Double =
         (data and 0xFFFFFF00.toInt()).toDouble() * RADIX_MULTS[(data shr 4) and 3]
 
-    private fun flag(context: BytecodePatchContext, name: String) =
+    private fun flag(context: TestPatchContext, name: String) =
         (context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.implementation!!.instructions.first() as NarrowLiteralInstruction).narrowLiteral
 
     private companion object {

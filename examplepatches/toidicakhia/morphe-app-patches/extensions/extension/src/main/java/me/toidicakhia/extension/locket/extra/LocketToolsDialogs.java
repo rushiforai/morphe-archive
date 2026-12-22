@@ -53,6 +53,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import me.toidicakhia.extension.locket.LocketFonts;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.friends.LocketCelebFinder;
 import me.toidicakhia.extension.locket.friends.LocketUsernameLookup;
@@ -76,13 +77,12 @@ final class LocketToolsDialogs {
         }
         LinearLayout content = LocketUiKit.createModalBody(activity);
 
-        TextView title = LocketUiKit.createModalTitle(activity, "Debug logs");
+        TextView title = LocketUiKit.createModalTitle(activity, "locket.debug_logs");
         content.addView(title);
 
         TextView hint = LocketUiKit.createModalSubtitle(
                 activity,
-                "Extension messages are saved locally. Recent process logcat, including native "
-                        + "libraries, is added below when you open this screen.");
+                "locket.extension_messages_are_saved_locally_recent_process_logcat_including");
         hint.setPaddingRelative(0, LocketUiKit.dp(activity, 6), 0, LocketUiKit.dp(activity, 12));
         content.addView(hint);
 
@@ -126,13 +126,13 @@ final class LocketToolsDialogs {
         final Dialog[] confirmDialogRef = new Dialog[1];
         final boolean[] cleared = {false};
 
-        TextView clearBtn = LocketUiKit.buildModalButton(activity, "Clear", LocketUiKit.BUTTON_TEXT_SECONDARY, () -> {
+        TextView clearBtn = LocketUiKit.buildModalButton(activity, "locket.clear", LocketUiKit.BUTTON_TEXT_SECONDARY, () -> {
             dismissQuietly(confirmDialogRef[0]);
             confirmDialogRef[0] = LocketUiKit.showConfirmDialog(
                     activity,
-                    "Clear debug logs?",
-                    "This permanently removes saved extension logs from this device.",
-                    "Clear",
+                    "locket.clear_debug_logs",
+                    "locket.this_permanently_removes_saved_extension_logs_from_this_devi",
+                    "locket.clear",
                     true,
                     () -> {
                         cleared[0] = true;
@@ -141,7 +141,7 @@ final class LocketToolsDialogs {
                             logText.setText(LocketLogger.getLogText());
                         }
                         if (LocketUiKit.isActivityAlive(activity)) {
-                            Toast.makeText(activity, "Logs cleared", Toast.LENGTH_SHORT)
+                            Toast.makeText(activity, LocketStrings.t("locket.logs_cleared"), Toast.LENGTH_SHORT)
                                     .show();
                         }
                     });
@@ -149,16 +149,16 @@ final class LocketToolsDialogs {
 
         TextView copyBtn = LocketUiKit.buildModalButton(
                 activity,
-                "Copy",
+                "locket.copy",
                 LocketUiKit.BUTTON_OUTLINED,
                 () -> copyTextToClipboard(
                         activity,
-                        "Locket Extra logs",
+                        LocketStrings.t("locket.locket_extra_logs"),
                         LocketLogger.sanitize(
                                 logText.getText() != null ? logText.getText().toString() : ""),
-                        "Logs copied"));
+                        "locket.logs_copied"));
 
-        TextView closeBtn = LocketUiKit.buildModalButton(activity, "Close", LocketUiKit.BUTTON_PRIMARY, () -> {
+        TextView closeBtn = LocketUiKit.buildModalButton(activity, "locket.close", LocketUiKit.BUTTON_PRIMARY, () -> {
             if (logsDialogRef[0] != null) {
                 logsDialogRef[0].dismiss();
             }
@@ -212,8 +212,8 @@ final class LocketToolsDialogs {
                         boolean shouldScrollToBottom = followTail[0];
                         String sanitizedNativeLog = LocketLogger.sanitize(nativeLog);
                         String current = tv.getText() != null ? tv.getText().toString() : "";
-                        tv.setText(current + "\n\n=== Recent process logcat (native included) ===\n"
-                                + (sanitizedNativeLog.isEmpty() ? "No logcat output." : sanitizedNativeLog));
+                        tv.setText(current + "\n\n=== " + LocketStrings.t("locket.recent_process_logcat_native_included") + " ===\n"
+                                + (sanitizedNativeLog.isEmpty() ? LocketStrings.t("locket.no_logcat_output") : sanitizedNativeLog));
                         if (shouldScrollToBottom && sv != null) {
                             sv.post(() -> sv.fullScroll(View.FOCUS_DOWN));
                         }
@@ -231,15 +231,15 @@ final class LocketToolsDialogs {
         }
         LinearLayout content = LocketUiKit.createModalBody(activity);
 
-        TextView title = LocketUiKit.createModalTitle(activity, "Celeb finder");
+        TextView title = LocketUiKit.createModalTitle(activity, "locket.celeb_finder");
         content.addView(title);
 
         TextView hint = LocketUiKit.createModalSubtitle(activity,
-                "Enter a celebrity's Locket @username to look up and open their public invite.");
+                "locket.enter_a_celebrity_s_locket_username_to_look_up_and_open_thei");
         hint.setPaddingRelative(0, LocketUiKit.dp(activity, 6), 0, LocketUiKit.dp(activity, 14));
         content.addView(hint);
 
-        EditText input = createSearchInput(activity, "@username");
+        EditText input = createSearchInput(activity, "locket.username");
         content.addView(
                 input,
                 new LinearLayout.LayoutParams(
@@ -265,7 +265,7 @@ final class LocketToolsDialogs {
         final Future<?>[] activeRequest = new Future<?>[1];
         final boolean[] loading = {false};
 
-        TextView openBtn = LocketUiKit.buildModalButton(activity, "Open invite", LocketUiKit.BUTTON_PRIMARY, () -> {
+        TextView openBtn = LocketUiKit.buildModalButton(activity, "locket.open_invite", LocketUiKit.BUTTON_PRIMARY, () -> {
             if (inviteUrl[0] == null) {
                 return;
             }
@@ -274,7 +274,7 @@ final class LocketToolsDialogs {
                 String scheme = uri.getScheme();
                 if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) {
                     status.setTextColor(LocketUiKit.COLOR_DANGER);
-                    status.setText("Invalid invite link.");
+                    status.setText(LocketStrings.t("locket.invalid_invite_link"));
                     return;
                 }
                 activity.startActivity(new Intent(Intent.ACTION_VIEW, uri));
@@ -283,7 +283,7 @@ final class LocketToolsDialogs {
                 }
             } catch (ActivityNotFoundException | SecurityException ignored) {
                 status.setTextColor(LocketUiKit.COLOR_DANGER);
-                status.setText("Couldn't open Locket's invite screen.");
+                status.setText(LocketStrings.t("locket.couldn_t_open_locket_s_invite_screen"));
             }
         });
         openBtn.setVisibility(View.GONE);
@@ -309,15 +309,15 @@ final class LocketToolsDialogs {
             spinner.setVisibility(View.GONE);
             searchBtnRef[0].setEnabled(true);
             searchBtnRef[0].setAlpha(1f);
-            searchBtnRef[0].setText("Search");
-            closeOrCancelRef[0].setText("Close");
+            searchBtnRef[0].setText(LocketStrings.t("locket.search"));
+            closeOrCancelRef[0].setText(LocketStrings.t("locket.close"));
         };
 
         Runnable runSearch = () -> {
             String raw = input.getText() != null ? input.getText().toString().trim() : "";
             if (raw.isEmpty()) {
                 status.setTextColor(LocketUiKit.COLOR_DANGER);
-                status.setText("Enter a Locket @username first.");
+                status.setText(LocketStrings.t("locket.enter_a_locket_username_first"));
                 return;
             }
             cancelInFlight.run();
@@ -329,12 +329,12 @@ final class LocketToolsDialogs {
             LocketUiKit.applyButtonVariant(activity, searchBtnRef[0], LocketUiKit.BUTTON_PRIMARY);
             searchBtnRef[0].setEnabled(false);
             searchBtnRef[0].setAlpha(0.55f);
-            searchBtnRef[0].setText("Searching\u2026");
-            closeOrCancelRef[0].setText("Cancel");
+            searchBtnRef[0].setText(LocketStrings.t("locket.searching"));
+            closeOrCancelRef[0].setText(LocketStrings.t("locket.cancel"));
             spinner.setVisibility(View.VISIBLE);
             status.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
             String handleDisplay = raw.startsWith("@") ? raw : "@" + raw;
-            status.setText("Looking up " + handleDisplay + "\u2026");
+            status.setText(LocketStrings.t("locket.looking_up_s", handleDisplay));
 
             activeRequest[0] = LocketCelebFinder.searchCancellable(raw, result -> {
                 if (seq != requestSeq.get()
@@ -348,17 +348,17 @@ final class LocketToolsDialogs {
 
                 if (result.error != null) {
                     status.setTextColor(LocketUiKit.COLOR_DANGER);
-                    status.setText(result.error);
+                    status.setText(result.localizedError());
                     return;
                 }
                 if (!result.found) {
                     status.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
-                    status.setText("No public Locket page for @" + result.username + ".");
+                    status.setText(LocketStrings.t("locket.no_public_locket_page_for_s", result.username));
                     return;
                 }
                 if (!result.celebrity) {
                     status.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
-                    status.setText("@" + result.username + " is not a public celebrity account.");
+                    status.setText(LocketStrings.t("locket.s_is_not_a_public_celebrity_account", result.username));
                     return;
                 }
                 status.setTextColor(LocketUiKit.COLOR_TEXT_PRIMARY);
@@ -370,19 +370,19 @@ final class LocketToolsDialogs {
         };
 
         TextView closeOrCancelBtn =
-                LocketUiKit.buildModalButton(activity, "Close", LocketUiKit.BUTTON_TEXT_SECONDARY, () -> {
+                LocketUiKit.buildModalButton(activity, "locket.close", LocketUiKit.BUTTON_TEXT_SECONDARY, () -> {
                     if (loading[0]) {
                         cancelInFlight.run();
                         resetToIdle.run();
                         status.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
-                        status.setText("Search cancelled.");
+                        status.setText(LocketStrings.t("locket.search_cancelled"));
                     } else if (dialogRef[0] != null) {
                         dialogRef[0].dismiss();
                     }
                 });
         closeOrCancelRef[0] = closeOrCancelBtn;
 
-        TextView searchBtn = LocketUiKit.buildModalButton(activity, "Search", LocketUiKit.BUTTON_PRIMARY, runSearch);
+        TextView searchBtn = LocketUiKit.buildModalButton(activity, "locket.search", LocketUiKit.BUTTON_PRIMARY, runSearch);
         searchBtnRef[0] = searchBtn;
 
         input.setOnEditorActionListener((v, actionId, event) -> {
@@ -430,15 +430,15 @@ final class LocketToolsDialogs {
         }
         LinearLayout content = LocketUiKit.createModalBody(activity);
 
-        TextView title = LocketUiKit.createModalTitle(activity, "Friend info");
+        TextView title = LocketUiKit.createModalTitle(activity, "locket.friend_info");
         content.addView(title);
 
         TextView subtitle = LocketUiKit.createModalSubtitle(activity,
-                "Enter a Locket @username or user ID to look up profile details.");
+                "locket.enter_a_locket_username_or_user_id_to_look_up_profile_detail");
         subtitle.setPaddingRelative(0, LocketUiKit.dp(activity, 6), 0, LocketUiKit.dp(activity, 14));
         content.addView(subtitle);
 
-        EditText input = createSearchInput(activity, "@username or user ID");
+        EditText input = createSearchInput(activity, "locket.username_or_user_id");
         content.addView(
                 input,
                 new LinearLayout.LayoutParams(
@@ -510,7 +510,7 @@ final class LocketToolsDialogs {
         final String[] currentAvatarUrl = new String[1];
 
         TextView viewAvatarBtn =
-                LocketUiKit.buildModalButton(activity, "View avatar", LocketUiKit.BUTTON_PRIMARY, () -> {
+                LocketUiKit.buildModalButton(activity, "locket.view_avatar", LocketUiKit.BUTTON_PRIMARY, () -> {
                     if (currentAvatarUrl[0] != null) {
                         LocketAvatarDialog.showForUrl(activity, currentAvatarUrl[0]);
                     }
@@ -527,10 +527,10 @@ final class LocketToolsDialogs {
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         copyRowLp.topMargin = LocketUiKit.dp(activity, 8);
 
-        TextView copyUidBtn = LocketUiKit.buildModalButton(activity, "Copy UID", LocketUiKit.BUTTON_OUTLINED, () -> {
+        TextView copyUidBtn = LocketUiKit.buildModalButton(activity, "locket.copy_uid", LocketUiKit.BUTTON_OUTLINED, () -> {
             LocketUsernameLookup.FriendProfile p = currentProfile[0];
             if (p != null && !p.uid.isEmpty()) {
-                copyTextToClipboard(activity, "Locket user ID", p.uid, "User ID copied");
+                copyTextToClipboard(activity, LocketStrings.t("locket.locket_user_id"), p.uid, "locket.user_id_copied");
             }
         });
         copyUidBtn.setSingleLine(false);
@@ -538,10 +538,10 @@ final class LocketToolsDialogs {
         copyRow.addView(copyUidBtn, copyUidLp);
 
         TextView copyHandleBtn =
-                LocketUiKit.buildModalButton(activity, "Copy handle", LocketUiKit.BUTTON_OUTLINED, () -> {
+                LocketUiKit.buildModalButton(activity, "locket.copy_handle", LocketUiKit.BUTTON_OUTLINED, () -> {
                     LocketUsernameLookup.FriendProfile p = currentProfile[0];
                     if (p != null && !p.username.isEmpty()) {
-                        copyTextToClipboard(activity, "Locket username", "@" + p.username, "Username copied");
+                        copyTextToClipboard(activity, LocketStrings.t("locket.locket_username"), "@" + p.username, "locket.username_copied");
                     }
                 });
         copyHandleBtn.setSingleLine(false);
@@ -581,15 +581,15 @@ final class LocketToolsDialogs {
             spinner.setVisibility(View.GONE);
             lookupBtnRef[0].setEnabled(true);
             lookupBtnRef[0].setAlpha(1f);
-            lookupBtnRef[0].setText("Look up");
-            closeOrCancelRef[0].setText("Close");
+            lookupBtnRef[0].setText(LocketStrings.t("locket.look_up"));
+            closeOrCancelRef[0].setText(LocketStrings.t("locket.close"));
         };
 
         Runnable runLookup = () -> {
             String query = input.getText() != null ? input.getText().toString().trim() : "";
             if (query.isEmpty()) {
                 status.setTextColor(LocketUiKit.COLOR_DANGER);
-                status.setText("Enter a username or user ID first.");
+                status.setText(LocketStrings.t("locket.enter_a_username_or_user_id_first"));
                 return;
             }
             cancelInFlight.run();
@@ -603,11 +603,11 @@ final class LocketToolsDialogs {
             LocketUiKit.applyButtonVariant(activity, lookupBtnRef[0], LocketUiKit.BUTTON_PRIMARY);
             lookupBtnRef[0].setEnabled(false);
             lookupBtnRef[0].setAlpha(0.55f);
-            lookupBtnRef[0].setText("Looking up\u2026");
-            closeOrCancelRef[0].setText("Cancel");
+            lookupBtnRef[0].setText(LocketStrings.t("locket.looking_up"));
+            closeOrCancelRef[0].setText(LocketStrings.t("locket.cancel"));
             spinner.setVisibility(View.VISIBLE);
             status.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
-            status.setText("Looking up " + query + "\u2026");
+            status.setText(LocketStrings.t("locket.looking_up_s", query));
 
             Runnable timeoutTask = () -> {
                 if (seq != requestSeq.get()
@@ -619,7 +619,7 @@ final class LocketToolsDialogs {
                 cancelInFlight.run();
                 resetToIdle.run();
                 status.setTextColor(LocketUiKit.COLOR_DANGER);
-                status.setText("Lookup timed out. Check your connection and try again.");
+                status.setText(LocketStrings.t("locket.lookup_timed_out_check_your_connection_and_try_again"));
             };
             activeTimeout[0] = timeoutTask;
             mainHandler.postDelayed(timeoutTask, LocketUsernameLookup.FRIEND_INFO_DEADLINE_MS);
@@ -664,14 +664,14 @@ final class LocketToolsDialogs {
                     if (lb != null) {
                         lb.setEnabled(true);
                         lb.setAlpha(1f);
-                        lb.setText("Look up");
+                        lb.setText(LocketStrings.t("locket.look_up"));
                     }
-                    if (cb != null) cb.setText("Close");
+                    if (cb != null) cb.setText(LocketStrings.t("locket.close"));
 
                     if (!profile.ok) {
                         if (st != null) {
                             st.setTextColor(LocketUiKit.COLOR_DANGER);
-                            st.setText(profile.error != null ? profile.error : "Couldn't look up this user.");
+                            st.setText(profile.localizedError());
                         }
                         return;
                     }
@@ -679,12 +679,12 @@ final class LocketToolsDialogs {
                     currentProfile[0] = profile;
                     if (st != null) {
                         st.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
-                        st.setText("Profile found.");
+                        st.setText(LocketStrings.t("locket.profile_found"));
                     }
 
                     TextView nv = nameWeak.get();
                     if (nv != null) {
-                        nv.setText(profile.displayName.isEmpty() ? "(No display name)" : profile.displayName);
+                        nv.setText(profile.displayName.isEmpty() ? LocketStrings.t("locket.no_display_name") : profile.displayName);
                     }
                     TextView hv = handleWeak.get();
                     TextView chb = copyHandleWeak.get();
@@ -699,18 +699,24 @@ final class LocketToolsDialogs {
                         if (chb != null) chb.setVisibility(View.VISIBLE);
                     }
                     TextView uv = uidWeak.get();
-                    if (uv != null) uv.setText("UID: " + profile.uid);
+                    if (uv != null) uv.setText(LocketStrings.t("locket.uid_s", profile.uid));
 
                     StringBuilder details = new StringBuilder();
-                    details.append("Locket Gold: ").append(profile.goldStatus);
+                    details.append(LocketStrings.t("locket.locket_gold_s", localizedStatusValue(profile.goldStatus)));
                     if (!profile.friendshipStatus.isEmpty()) {
-                        details.append("\nFriendship: ").append(profile.friendshipStatus);
+                        details.append("\n")
+                                .append(LocketStrings.t("locket.friendship_s",
+                                        localizedFriendshipStatus(profile.friendshipStatus)));
                     }
                     if (profile.temporaryAccount != null) {
-                        details.append("\nTemporary account: ").append(profile.temporaryAccount ? "Yes" : "No");
+                        details.append("\n")
+                                .append(LocketStrings.t("locket.temporary_account_s",
+                                        profile.temporaryAccount ? LocketStrings.t("locket.yes") : LocketStrings.t("locket.no")));
                     }
                     String safeAvatar = LocketAvatarDialog.sanitizeAvatarUrl(profile.profilePictureUrl);
-                    details.append("\nProfile picture: ").append(safeAvatar != null ? "Available" : "None");
+                    details.append("\n")
+                            .append(LocketStrings.t("locket.profile_picture_s",
+                                    safeAvatar != null ? LocketStrings.t("locket.available") : LocketStrings.t("locket.none")));
                     TextView dv = detailsWeak.get();
                     if (dv != null) dv.setText(details.toString());
 
@@ -730,19 +736,19 @@ final class LocketToolsDialogs {
         };
 
         TextView closeOrCancelBtn =
-                LocketUiKit.buildModalButton(activity, "Close", LocketUiKit.BUTTON_TEXT_SECONDARY, () -> {
+                LocketUiKit.buildModalButton(activity, "locket.close", LocketUiKit.BUTTON_TEXT_SECONDARY, () -> {
                     if (loading[0]) {
                         cancelInFlight.run();
                         resetToIdle.run();
                         status.setTextColor(LocketUiKit.COLOR_TEXT_SECONDARY);
-                        status.setText("Lookup cancelled.");
+                        status.setText(LocketStrings.t("locket.lookup_cancelled"));
                     } else if (dialogRef[0] != null) {
                         dialogRef[0].dismiss();
                     }
                 });
         closeOrCancelRef[0] = closeOrCancelBtn;
 
-        TextView lookupBtn = LocketUiKit.buildModalButton(activity, "Look up", LocketUiKit.BUTTON_PRIMARY, runLookup);
+        TextView lookupBtn = LocketUiKit.buildModalButton(activity, "locket.look_up", LocketUiKit.BUTTON_PRIMARY, runLookup);
         lookupBtnRef[0] = lookupBtn;
 
         input.setOnEditorActionListener((v, actionId, event) -> {
@@ -767,9 +773,41 @@ final class LocketToolsDialogs {
         return LocketUiKit.showIfAlive(activity, dialog) ? dialog : null;
     }
 
+    private static String localizedStatusValue(String raw) {
+        if ("Yes".equals(raw)) {
+            return LocketStrings.t("locket.yes");
+        }
+        if ("No".equals(raw)) {
+            return LocketStrings.t("locket.no");
+        }
+        return raw;
+    }
+
+    private static String localizedFriendshipStatus(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        switch (raw) {
+            case "Friends":
+                return LocketStrings.t("locket.friends");
+            case "Not friends":
+                return LocketStrings.t("locket.not_friends");
+            case "Incoming request":
+                return LocketStrings.t("locket.incoming_request");
+            case "Request sent":
+                return LocketStrings.t("locket.request_sent");
+            case "Blocked":
+                return LocketStrings.t("locket.blocked");
+            case "Your account":
+                return LocketStrings.t("locket.your_account");
+            default:
+                return raw;
+        }
+    }
+
     private static EditText createSearchInput(Context context, String hint) {
         EditText input = new EditText(context);
-        input.setHint(hint);
+        input.setHint(LocketStrings.t(hint));
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
@@ -834,18 +872,18 @@ final class LocketToolsDialogs {
     private static void copyTextToClipboard(Activity activity, String label, String text, String toastMessage) {
         ClipboardManager clipboard = activity.getSystemService(ClipboardManager.class);
         if (clipboard == null) {
-            Toast.makeText(activity, "Couldn't access the clipboard.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(activity, LocketStrings.t("locket.couldn_t_access_the_clipboard"), Toast.LENGTH_SHORT).show();
             return;
         }
         try {
             clipboard.setPrimaryClip(ClipData.newPlainText(label, LocketUiKit.truncateForClipboard(text)));
             if (LocketUiKit.shouldShowClipboardToast()) {
-                Toast.makeText(activity, toastMessage, Toast.LENGTH_SHORT).show();
+                Toast.makeText(activity, LocketStrings.t(toastMessage), Toast.LENGTH_SHORT).show();
             }
         } catch (RuntimeException error) {
             LocketLogger.w("LocketTools", "Failed to copy to clipboard", error);
             if (LocketUiKit.isActivityAlive(activity)) {
-                Toast.makeText(activity, "Couldn't copy to clipboard.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(activity, LocketStrings.t("locket.couldn_t_copy_to_clipboard"), Toast.LENGTH_SHORT).show();
             }
         }
     }

@@ -5,6 +5,7 @@
  */
 package app.hushtumblr.extension.tumblr.mutual;
 
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.SpannableStringBuilder;
@@ -22,10 +23,12 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
+import java.util.regex.Pattern;
 
 import app.hushtumblr.extension.shared.L10n;
 import app.hushtumblr.extension.shared.Utils;
 import app.hushtumblr.extension.shared.diagnostics.HookStatus;
+import app.hushtumblr.extension.shared.settings.Setting;
 import app.hushtumblr.extension.tumblr.rootmute.RootPostMutes;
 import app.hushtumblr.extension.tumblr.settings.FamilyNames;
 import app.hushtumblr.extension.tumblr.settings.PatchFamily;
@@ -38,9 +41,19 @@ public final class MutualMarkers {
     static final long TTL = 5 * 60_000L, TIMEOUT = 30_000L, RETRY = 60_000L;
     private static final Object LOCK = new Object();
     private static final Map<TextView, Binding> BINDINGS = new WeakHashMap<>();
-    private static boolean observing, ticking;
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final Pattern BLOG_NAME = Pattern.compile("[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?"), UUID = Pattern.compile("[A-Za-z0-9:_-]+");
+    private static boolean observing;
+    /** The cache expiry the one pending EXPIRED refresh is for, or 0 when none is posted. */
+    private static volatile long scheduledFor;
+    private static SharedPreferences watched;
     private static final Runnable ACCOUNT_CHANGED = MutualMarkers::accountChanged;
-    private static final Runnable TICK = () -> { ticking = false; refreshBindings(); };
+    private static final Runnable REFRESH = MutualMarkers::refreshSafely;
+    private static final Runnable EXPIRED = () -> { scheduledFor = 0; refreshSafely(); };
+    /** Held here because SharedPreferences keeps its listeners weakly. */
+    private static final SharedPreferences.OnSharedPreferenceChangeListener OPTION_CHANGED = (preferences, key) -> {
+        if (key == null || Settings.SHOW_MUTUAL_MARKERS.key.equals(key)) MAIN.post(REFRESH);
+    };
     private static HushMutualSource source = new NativeMutualSource();
     private static Cache cache;
     private static Request pending;
@@ -101,11 +114,19 @@ public final class MutualMarkers {
             if (uuid == null || displayedName == null || !displayedName.equals(blog.hushMutualName()) || TextUtils.isEmpty(view.getText())) return;
             Scope scope = scope();
             if (scope == null || uuid.equals(scope.primaryUuid)) return;
-            if (!observing) { RootPostMutes.addAccountObserver(ACCOUNT_CHANGED); observing = true; }
+            if (!observing) {
+                RootPostMutes.addAccountObserver(ACCOUNT_CHANGED);
+                watched = Setting.preferences.preferences; watched.registerOnSharedPreferenceChangeListener(OPTION_CHANGED);
+                observing = true;
+            }
             HookStatus.invoked(FamilyNames.SHOW_MUTUAL_MARKERS);
-            BINDINGS.put(view, new Binding(scope, uuid, view.getText()));
+            Binding binding = new Binding(scope, uuid, view.getText());
+            BINDINGS.put(view, binding);
             ensureCache(scope);
-            refreshBindings();
+            Cache snapshot;
+            synchronized (LOCK) { snapshot = cache; }
+            apply(view, binding, true, snapshot);
+            schedule(snapshot);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SHOW_MUTUAL_MARKERS, "mutual header", failure);
         }
@@ -119,6 +140,7 @@ public final class MutualMarkers {
             TextView view = (TextView) object;
             Binding binding = BINDINGS.remove(view);
             if (binding != null) removeMarker(view, binding);
+            if (BINDINGS.isEmpty() && scheduledFor != 0) { MAIN.removeCallbacks(EXPIRED); scheduledFor = 0; }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.SHOW_MUTUAL_MARKERS, "mutual cleanup", failure);
         }
@@ -136,13 +158,13 @@ public final class MutualMarkers {
             if (!blog.hushMutualPrimary()) continue;
             if (found != null) return null;
             String uuid = uuid(blog.hushMutualUuid()), name = blog.hushMutualName();
-            if (uuid == null || name == null || !name.matches("[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?")) return null;
+            if (uuid == null || name == null || !BLOG_NAME.matcher(name).matches()) return null;
             found = new Scope(account, uuid, name + ".tumblr.com");
         }
         return found != null && found.current() ? found : null;
     }
     private static String uuid(String value) {
-        return value != null && value.length() <= 256 && value.matches("[A-Za-z0-9:_-]+") ? value : null;
+        return value != null && value.length() <= 256 && UUID.matcher(value).matches() ? value : null;
     }
 
     private static void ensureCache(Scope scope) {
@@ -208,7 +230,7 @@ public final class MutualMarkers {
                         if (!active(request)) { failed(request); return; }
                         cache = new Cache(request.scope, mutuals); pending = null; failedScope = null;
                     }
-                    Utils.runOnMainThread(MutualMarkers::refreshBindings); return;
+                    MAIN.post(REFRESH); return;
                 }
                 if (!safeNext(next, request.scope.primaryHost) || !links.add(next)) { failed(request); return; }
             }
@@ -225,7 +247,7 @@ public final class MutualMarkers {
             URI uri = new URI(link);
             if (uri.getFragment() != null || uri.getUserInfo() != null) return false;
             if (uri.isAbsolute()) {
-                if (!"https".equals(uri.getScheme()) || !"api.tumblr.com".equals(uri.getHost()) || (uri.getPort() != -1 && uri.getPort() != 443)) return false;
+                if (!"https".equals(uri.getScheme()) || !("api.tumblr.com".equals(uri.getHost()) || "api-http2.tumblr.com".equals(uri.getHost())) || (uri.getPort() != -1 && uri.getPort() != 443)) return false;
             } else if (uri.getRawAuthority() != null) return false;
             String path = uri.getPath();
             return ("/v2/blog/" + primaryHost + "/followers").equals(path) || ("blog/" + primaryHost + "/followers").equals(path);
@@ -241,12 +263,18 @@ public final class MutualMarkers {
             if (pending != request) return;
             pending = null; cache = null; failedScope = request.scope; retryAt = now() + RETRY;
         }
-        Utils.runOnMainThread(MutualMarkers::refreshBindings);
+        MAIN.post(REFRESH);
     }
     private static void accountChanged() {
+        MAIN.removeCallbacks(EXPIRED); scheduledFor = 0;
         synchronized (LOCK) { if (pending != null) cancel(pending); pending = null; cache = null; failedScope = null; retryAt = 0; }
-        Utils.runOnMainThread(MutualMarkers::refreshBindings);
+        MAIN.post(REFRESH);
     }
+    private static void refreshSafely() {
+        try { refreshBindings(); }
+        catch (Throwable failure) { HookStatus.threw(FamilyNames.SHOW_MUTUAL_MARKERS, "mutual refresh", failure); }
+    }
+    /** The one walk over every bound header: expiry, cache completion, failures, account change and the option. */
     private static void refreshBindings() {
         boolean enabled = enabled();
         Cache snapshot;
@@ -255,24 +283,36 @@ public final class MutualMarkers {
             if (!enabled) { if (pending != null) cancel(pending); pending = null; cache = null; snapshot = null; }
         }
         for (Map.Entry<TextView, Binding> entry : new ArrayList<>(BINDINGS.entrySet())) {
-            TextView view = entry.getKey(); Binding binding = entry.getValue();
-            if (view == null) continue;
-            if (!enabled || !binding.scope.current()) { clear(view); continue; }
-            boolean mutual = snapshot != null && snapshot.scope.same(binding.scope) && now() < snapshot.expires && snapshot.mutuals.contains(binding.uuid);
-            if (!mutual) { removeMarker(view, binding); continue; }
-            if (hasMarker(view, binding)) continue;
-            if (!binding.nativeText.contentEquals(view.getText())) { BINDINGS.remove(view); continue; }
-            SpannableStringBuilder text = new SpannableStringBuilder(view.getText());
-            int start = text.length(); text.append(" · ").append(L10n.t("Mutual"));
-            text.setSpan(binding.marker, start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            view.setText(text);
-            binding.nativeDescription = view.getContentDescription();
-            if (binding.nativeDescription != null) {
-                binding.appliedDescription = TextUtils.concat(binding.nativeDescription, ", ", L10n.t("Mutual"));
-                view.setContentDescription(binding.appliedDescription);
-            }
+            TextView view = entry.getKey();
+            if (view != null) apply(view, entry.getValue(), enabled, snapshot);
         }
-        if (!BINDINGS.isEmpty() && !ticking) { ticking = true; new Handler(Looper.getMainLooper()).postDelayed(TICK, 1_000); }
+        schedule(snapshot);
+    }
+    private static void apply(TextView view, Binding binding, boolean enabled, Cache snapshot) {
+        if (!enabled || !binding.scope.current()) { clear(view); return; }
+        boolean mutual = snapshot != null && snapshot.scope.same(binding.scope) && now() < snapshot.expires && snapshot.mutuals.contains(binding.uuid);
+        if (!mutual) { removeMarker(view, binding); return; }
+        if (hasMarker(view, binding)) return;
+        if (!binding.nativeText.contentEquals(view.getText())) { BINDINGS.remove(view); return; }
+        SpannableStringBuilder text = new SpannableStringBuilder(view.getText());
+        int start = text.length(); text.append(" · ").append(L10n.t("Mutual"));
+        text.setSpan(binding.marker, start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        view.setText(text);
+        binding.nativeDescription = view.getContentDescription();
+        if (binding.nativeDescription != null) {
+            binding.appliedDescription = TextUtils.concat(binding.nativeDescription, ", ", L10n.t("Mutual"));
+            view.setContentDescription(binding.appliedDescription);
+        }
+    }
+    /**
+     * One refresh at the cache's expiry takes markers down when their evidence goes stale. Nothing
+     * is posted for a cache that already expired, so this never turns into a poll.
+     */
+    private static void schedule(Cache snapshot) {
+        long now = now(), target = snapshot == null || BINDINGS.isEmpty() || now >= snapshot.expires ? 0 : snapshot.expires;
+        if (target == scheduledFor) return;
+        MAIN.removeCallbacks(EXPIRED); scheduledFor = target;
+        if (target != 0) MAIN.postDelayed(EXPIRED, Math.max(1_000L, target - now));
     }
     private static boolean hasMarker(TextView view, Binding binding) {
         return view.getText() instanceof Spanned && ((Spanned) view.getText()).getSpanStart(binding.marker) >= 0;
@@ -290,9 +330,10 @@ public final class MutualMarkers {
 
     static void resetForTests() {
         for (TextView view : new ArrayList<>(BINDINGS.keySet())) clear(view);
-        new Handler(Looper.getMainLooper()).removeCallbacks(TICK);
+        MAIN.removeCallbacks(EXPIRED); MAIN.removeCallbacks(REFRESH);
+        if (watched != null) watched.unregisterOnSharedPreferenceChangeListener(OPTION_CHANGED);
         synchronized (LOCK) { if (pending != null) cancel(pending); pending = null; cache = null; failedScope = null; retryAt = 0; }
-        source = new NativeMutualSource(); clockForTests = null; workerForTests = null; observing = false; ticking = false;
+        source = new NativeMutualSource(); clockForTests = null; workerForTests = null; observing = false; watched = null; scheduledFor = 0;
     }
     static void sourceForTests(HushMutualSource value) { source = value; }
 }

@@ -1,0 +1,19 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    labels: []
+    directory: /
+    schedule:
+      interval: monthly
+
+  - package-ecosystem: gradle
+    labels: []
+    directory: /
+    schedule:
+      interval: monthly
+    # These arrive with the Crack patches in palace-gradle-plugin/gradle/palace.versions.toml and
+    # move with Crack, so the next sync brings their updates.
+    ignore:
+      - dependency-name: "androidx.sqlite:sqlite-bundled-android"
+      - dependency-name: "com.facebook.react:react-android"
+      - dependency-name: "com.facebook.fbjni:fbjni"

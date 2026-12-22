@@ -15,7 +15,8 @@ final class DockSettings {
     /** Tabs that can be placed, by Reddit's tab names. Home first, as Reddit opens on it. */
     static final List<String> TABS = Arrays.asList(
             "Home", "Communities", "Answers", "Games", "Post", "Chat", "UnifiedInbox", "Profile",
-            "Settings", "Search", "Popular", "Latest", "News", "Explore", "History", "CustomFeeds", "Drafts");
+            "Settings", "Search", "Popular", "Latest", "News", "Explore",
+            "Saved", "History", "Hidden", "Upvoted", "Downvoted", "CustomFeeds", "Drafts");
     static final String HOME = "Home";
     /** Tabs that fit Reddit's bar with their labels. */
     static final int MAX_SHOWN = 6;

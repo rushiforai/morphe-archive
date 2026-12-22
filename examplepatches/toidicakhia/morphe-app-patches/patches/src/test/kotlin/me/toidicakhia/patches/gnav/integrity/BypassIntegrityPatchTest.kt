@@ -1,5 +1,7 @@
 package me.toidicakhia.patches.gnav.integrity
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -48,7 +50,7 @@ class BypassIntegrityPatchTest {
         assertTrue(gnavBypassIntegrityPatch.default)
         assertTrue(gnavBypassIntegrityPatch.compatibility?.contains(GNAV_COMPATIBILITY) == true)
         val targets = GNAV_COMPATIBILITY.targets
-        assertEquals(listOf("2.9", "2.8", "2.7"), targets.map { it.version })
+        assertEquals(listOf("3.0", "2.9", "2.8", "2.7"), targets.map { it.version })
         val xiaomiDirectBle = assertNotNull(gnavBypassIntegrityPatch.options["xiaomiDirectBle"])
         assertEquals(true, xiaomiDirectBle.default)
     }

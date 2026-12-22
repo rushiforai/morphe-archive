@@ -4,9 +4,10 @@
  */
 package me.toidicakhia.patches.claude.system
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
@@ -49,7 +50,7 @@ private fun reviewFailureSmali(): String =
     """.trimIndent()
 
 @Suppress("unused")
-val claudeDisablePlayPromptsPatch = bytecodePatch(
+val claudeDisablePlayPromptsPatch = patch(
     name = "Disable Play prompts",
     description = "Stops the flexible in-app update prompt and the Play in-app " + "review prompt from appearing.",
     default = false,

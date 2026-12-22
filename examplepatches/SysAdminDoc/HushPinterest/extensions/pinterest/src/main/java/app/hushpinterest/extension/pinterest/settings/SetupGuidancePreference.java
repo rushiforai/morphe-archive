@@ -55,9 +55,9 @@ public final class SetupGuidancePreference extends DialogPreference {
 
     @Override protected void onBindView(View view) {
         super.onBindView(view);
-        HushPinterestPreferenceFragment.showAllText(view);
+        SettingsRows.showAllText(view);
         ScreenColors.row(view, this);
-        view.setAccessibilityDelegate(new HushPinterestPreferenceFragment.RowSemantics(this, Button.class));
+        view.setAccessibilityDelegate(new SettingsRows.RowSemantics(this, Button.class));
     }
 
     @Override protected View onCreateDialogView() {

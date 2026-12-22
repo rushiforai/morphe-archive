@@ -7,6 +7,8 @@ html,body,#map{width:100%;height:100%;padding:0;margin:0;overflow:hidden}
 #attribution{position:absolute;bottom:2px;right:2px;z-index:2;font:10px sans-serif;background:rgba(255,255,255,.92);color:#202020;padding:2px 4px;border-radius:3px}
 #review-controls{position:absolute;right:10px;top:36px;z-index:3;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 #review-controls[hidden]{display:none}
+#tracking-reset{position:absolute;top:10px;left:10px;z-index:3;border:1px solid #dedede;background:#fff;color:#245d32;border-radius:20px;padding:8px 12px;font:600 12px sans-serif;box-shadow:0 1px 5px #0002;touch-action:manipulation}
+#tracking-reset[hidden]{display:none}
 #review-controls button{font:600 18px sans-serif;background:#fff;color:#262626;border:1px solid #dedede;border-radius:8px;min-width:40px;height:40px;box-shadow:0 1px 5px #0002;touch-action:manipulation}
 #review-controls #review-reset{font-size:12px;padding:0 10px}
 #review-label-fallback{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
@@ -23,5 +25,5 @@ html,body,#map{width:100%;height:100%;padding:0;margin:0;overflow:hidden}
 .tracking-rider span{font-size:25px;line-height:1;background:white;border:2px solid #278548;border-radius:50%;padding:5px;box-shadow:0 1px 5px #0003}
 .tracking-rider [hidden]{display:none}
 </style></head><body><div id="map"></div><div id="selection-pin" hidden aria-hidden="true"><svg viewBox="0 0 40 53" xmlns="http://www.w3.org/2000/svg"><ellipse cx="20" cy="49" rx="12" ry="3.5" fill="#222" opacity=".45"/><path d="M20 1C9.5 1 2 9 2 19c0 12 18 29 18 30 0-1 18-18 18-30C38 9 30.5 1 20 1Z" fill="#ffc300" stroke="#d69e00" stroke-width="1.5"/><circle cx="20" cy="19" r="7" fill="#fff" stroke="#413500" stroke-width="1.5"/></svg></div><div id="attribution">© OpenStreetMap contributors · OpenFreeMap · OpenMapTiles</div>
-<div id="review-browse-note" hidden>Preview only · Moving the map does not change the saved address</div><div id="review-label-fallback" aria-hidden="true"></div><div id="review-controls" hidden><button id="review-plus" type="button" aria-label="Zoom in">+</button><button id="review-minus" type="button" aria-label="Zoom out">−</button><button id="review-reset" type="button">Delivery pin</button></div>
+<button id="tracking-reset" type="button" hidden>Recenter</button><div id="review-browse-note" hidden>Preview only · Moving the map does not change the saved address</div><div id="review-label-fallback" aria-hidden="true"></div><div id="review-controls" hidden><button id="review-plus" type="button" aria-label="Zoom in">+</button><button id="review-minus" type="button" aria-label="Zoom out">−</button><button id="review-reset" type="button">Delivery pin</button></div>
 <script src="maplibre-gl.js"></script><script src="map.js"></script></body></html>

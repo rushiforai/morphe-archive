@@ -14,6 +14,21 @@ import java.util.List;
 
 public class OwnProfileListsTest {
 
+    @Test public void dockListsKeepBackAndProfileTabsNeverDuplicateIt() {
+        for (boolean nativeSkip : new boolean[]{false, true}) {
+            assertFalse(OwnProfileLists.hideToolbar(true, true, nativeSkip));
+            assertFalse(OwnProfileLists.hideToolbar(true, false, nativeSkip));
+            assertTrue(OwnProfileLists.hideToolbar(false, true, nativeSkip));
+            assertEquals(nativeSkip, OwnProfileLists.hideToolbar(false, false, nativeSkip));
+        }
+        for (String list : Arrays.asList("Hidden", "Upvoted", "Downvoted")) {
+            assertEquals(list.toUpperCase(java.util.Locale.ROOT),
+                    OwnProfileLists.sortForPane(DockShortcuts.pinnedPane(list)));
+        }
+        assertEquals("profile_history", DockShortcuts.pinnedPane("History"));
+        assertNull(DockShortcuts.pinnedPane("Saved"));
+    }
+
     @After
     public void tearDown() {
         OwnProfileLists.clearBindingsForTest();
@@ -154,5 +169,35 @@ public class OwnProfileListsTest {
                         OwnProfileLists.KEY_HIDDEN
                 ))
         );
+    }
+
+    @Test
+    public void historyIsAddedOnlyWhereRedditLeftItOut() {
+        List<String> tabs = new java.util.ArrayList<>(Arrays.asList("profile_post", "profile_saved_posts", "profile_about"));
+        assertFalse("off stays as Reddit made it", OwnProfileLists.addHistory(tabs, t -> t, false, () -> "profile_history"));
+        assertEquals(3, tabs.size());
+        assertFalse(OwnProfileLists.addHistory(tabs, t -> t, true, () -> "profile_history"));
+        assertEquals(Arrays.asList("profile_post", "profile_saved_posts", "profile_history", "profile_about"), tabs);
+        assertTrue("Reddit's own is never doubled",
+                OwnProfileLists.addHistory(tabs, t -> t, true, () -> "profile_history"));
+        assertEquals(4, tabs.size());
+        // Without the hook the tab is unavailable, and the profile stays usable.
+        List<String> bare = new java.util.ArrayList<>(Arrays.asList("profile_post", "profile_about"));
+        assertFalse(OwnProfileLists.addHistory(bare, t -> t, true, () -> null));
+        assertEquals(2, bare.size());
+    }
+
+    @Test
+    public void filterHiddenRemovesConfiguredTabsWithoutEmptyingList() {
+        List<String> tabs = new java.util.ArrayList<>(Arrays.asList(
+                "profile_post", "profile_comment", "profile_about"));
+        java.util.Set<String> hidden = new java.util.LinkedHashSet<>(Arrays.asList("comments"));
+        assertTrue(OwnProfileLists.filterHidden(tabs, hidden, ProfileTabOrder::profileKey));
+        assertEquals(Arrays.asList("profile_post", "profile_about"), tabs);
+
+        // Refuses to empty the list when all remaining tabs are hidden.
+        java.util.Set<String> hideAll = new java.util.LinkedHashSet<>(Arrays.asList("posts", "about"));
+        assertFalse(OwnProfileLists.filterHidden(tabs, hideAll, ProfileTabOrder::profileKey));
+        assertEquals(Arrays.asList("profile_post", "profile_about"), tabs);
     }
 }

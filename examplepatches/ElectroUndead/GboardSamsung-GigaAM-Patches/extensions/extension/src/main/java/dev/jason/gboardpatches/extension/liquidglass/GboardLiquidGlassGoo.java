@@ -170,6 +170,15 @@ final class GboardLiquidGlassGoo {
         g.start();
     }
 
+    static void releaseAllDown() {
+        for (int i = ACTIVE.size() - 1; i >= 0; i--) {
+            GboardLiquidGlassGoo goo = ACTIVE.get(i);
+            if (goo != null && goo.down) {
+                up(goo.key);
+            }
+        }
+    }
+
     static void cancel(View root) {
         for (int i = ACTIVE.size() - 1; i >= 0; i--) {
             GboardLiquidGlassGoo goo = ACTIVE.get(i);

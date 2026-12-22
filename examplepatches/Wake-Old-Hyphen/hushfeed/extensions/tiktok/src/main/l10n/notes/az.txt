@@ -34,6 +34,16 @@
 * TikTok stiker dəstlərini gizlət, öz dəstlərini saxla.
 * Foto və videoları hər müəllif üçün ayrıca qovluqlarda saxla.
 * Saxlanmış foto və videolara ilkin paylaşım tarixini ver.
+* TikTok açılışda təmizləməni keçsə də, baxılmış oflayn videoların silinməsi işləyir.
+* Oflayn videoları seçərkən təyin etdiyiniz limit üçün endirmələrdəki yaddaş təxmini göstərilir.
+* TikTok ayırdetmə qabiliyyətini axının adından ayrı göstərsə də, oxutma keyfiyyəti üçün 1080p seçilə bilir.
+* İlk videoların sayı seçdiyiniz ön yükləmə sayından azdırsa, «Sizin üçün» daha bir səhifə yükləyə bilər.
+* Oxutma bölməsində canlı yayımı iki barmaqla böyütməyi aktiv edin. Şaquli yayımı böyüdəndə söhbət gizlənir, barmağınızı qaldıranda geri gəlir.
+* Videonu siyahının arxasında görmək üçün şərhlər panelinin qeyri-şəffaflığını azaldın. Adi görünüş üçün 100%-ə qaytarın.
+* İlk videonu başlatmamaq seçimi aktiv olduqda lentə toxunanadək digər tətbiqlər musiqi səsləndirməyə davam edə bilər.
+* Düymə qradiyenti ilə TikTok-un əsas düymələrində vurğu rəngindən ikinci rəngə keçid yarada bilərsiniz.
+* Rənglər və dil bölməsində ayar sətirləri arasındakı boşluğu azalda və ya kateqoriyalar üçün Material ikonlarını seçə bilərsiniz.
+* Tor görünüşündə keçid düymələri TalkBack və ya klaviatura fokusu onların üzərində olduğu müddətdə ekranda qalır.
 * Bərpadan sonra saxlanmış stikerin təsviri yenilənir. Sazlama rejimində gələnlər qutusunu və ya paylaşım menyusunu açanda artıq xəta baş vermir.
 * Boz tonlu videolar seçimi tək quraşdırılsa da, oxutma ayarlarında və axtarışda görünür.
 * Yeni izləyicilərdən qayıdanda Fəaliyyətdə axtarış yenidən görünür.

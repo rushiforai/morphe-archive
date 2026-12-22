@@ -47,6 +47,8 @@ public class PhotosExtensionLogicTest {
 
     @Test
     public void testDcimCameraFolderSeparation() {
+        assertEquals(-1, PhotosHooks.cameraFolderDecision("/storage/emulated/0/DCIM/Camera/IMG_001.jpg"));
+        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.ONLY_REAL_CAMERA_DCIM, true);
         assertEquals(1, PhotosHooks.cameraFolderDecision("/storage/emulated/0/DCIM/Camera/IMG_001.jpg"));
         assertEquals(0, PhotosHooks.cameraFolderDecision("/storage/emulated/0/DCIM/Screenshots/shot.png"));
         assertEquals(0, PhotosHooks.cameraFolderDecision("/storage/emulated/0/DCIM/Restored/old.jpg"));
@@ -58,6 +60,9 @@ public class PhotosExtensionLogicTest {
 
     @Test
     public void testPromoSuppressionPreservesLegalAndBrokenState() {
+        assertFalse(PhotosHooks.shouldSuppressPromo(FakeCategory.MONETIZATION, "google_one_upsell", FakeSurface.ALL_PHOTOS_GRID));
+        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.HIDE_STORAGE_PROMOS, true);
+        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.HIDE_PRINT_SHOP_OFFERS, true);
         assertFalse(PhotosHooks.shouldSuppressPromo(FakeCategory.URGENT_PRIVACY_LEGAL, "privacy_notice", FakeSurface.ALL_PHOTOS_GRID));
         assertFalse(PhotosHooks.shouldSuppressPromo(FakeCategory.BROKEN_STATE, "storage_full_warning", FakeSurface.ALL_PHOTOS_GRID));
         assertTrue(PhotosHooks.shouldSuppressPromo(FakeCategory.MONETIZATION, "google_one_upsell", FakeSurface.ALL_PHOTOS_GRID));
@@ -152,10 +157,12 @@ public class PhotosExtensionLogicTest {
         assertFalse(PhotosSettings.isFeatureToggledOn(PhotosPatchFeature.AMOLED_DARK_THEME));
         assertEquals("ckb", PhotosSettings.getLanguage());
 
+        PhotosSettings.setFeatureToggledOn(PhotosPatchFeature.AMOLED_DARK_THEME, true);
+        assertTrue(PhotosSettings.isFeatureToggledOn(PhotosPatchFeature.AMOLED_DARK_THEME));
         PhotosSettings.resetNonSecurityDefaults();
         assertTrue(PhotosAppLock.hasCustomPin());
         assertTrue(PhotosSettings.isFeatureToggledOn(PhotosPatchFeature.BIOMETRIC_APP_LOCK));
-        assertTrue(PhotosSettings.isFeatureToggledOn(PhotosPatchFeature.AMOLED_DARK_THEME));
+        assertFalse(PhotosSettings.isFeatureToggledOn(PhotosPatchFeature.AMOLED_DARK_THEME));
     }
 
     @Test

@@ -8,7 +8,7 @@ Morphe patches for the YouTube Android app that make playback with spoofed (non-
 YouTube's server-driven streaming protocol (POST with a request body, UMP responses); the default client uses it and the patches leave it alone.
 
 **UMP**:
-The framed response format of YouTube's media requests; the app's UMP media data source (`alai` in 21.16.256) is where the download hook sits.
+The framed response format of YouTube's media requests; the app's UMP media data source (`anmz` in 21.35.448, `alai` in 21.16.256) is where the download hook sits.
 
 **Spoofed client**:
 A non-SABR client identity chosen in Morphe's "Spoof video streams" (visionOS, Android VR Downgraded) that makes the app fetch plain `/videoplayback` byte ranges.

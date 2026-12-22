@@ -23,12 +23,13 @@
 
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -42,7 +43,7 @@ private object CropResultFingerprint : Fingerprint(definingClass = "Lcom/canhub/
     parameters = listOf("Landroid/net/Uri;", "Ljava/lang/Exception;", "I"), returnType = "V")
 
 @Suppress("unused")
-val locketNoCropPhotoPatch = bytecodePatch(
+val locketNoCropPhotoPatch = patch(
     name = "Fit photos uncropped",
     description = "Optional toggle that keeps full portrait/landscape gallery photos inside a " +
         "1:1 blurred backdrop instead of the forced square centre-crop when sending a Moment.",

@@ -6,10 +6,10 @@
  */
 package app.morphe.patches.pinterest.ui
 
+import app.morphe.PatchContexts
+import app.morphe.TestResourceContext
 import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatchContext
-import app.morphe.patcher.resource.ResourceMode
 import com.reandroid.apk.ApkModule
 import com.reandroid.arsc.chunk.TableBlock
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock
@@ -234,7 +234,7 @@ class CustomSplashLogoPatchTest {
     }
 
     /** A decoded resource folder like Pinterest's, holding only the launch theme. */
-    private fun withResources(body: (ResourcePatchContext, File) -> Unit) {
+    private fun withResources(body: (TestResourceContext, File) -> Unit) {
         val work = temporary.newFolder()
         val apk = File(work, "input.apk")
         ApkModule().use { module ->
@@ -250,9 +250,7 @@ class CustomSplashLogoPatchTest {
             module.writeApk(apk)
         }
         val config = PatcherConfig(apkFile = apk, temporaryFilesPath = File(work, "patcher"))
-        ResourcePatchContext::class.java.getConstructor(PatcherConfig::class.java).newInstance(config).use { context ->
-            ResourcePatchContext::class.java.getMethod("decodeResources\$morphe_patcher", ResourceMode::class.java)
-                .invoke(context, ResourceMode.FULL)
+        PatchContexts.resources(config, decode = true).use { context ->
             val res = context.get("res", false)
             File(res, "values").mkdirs()
             File(res, "values/styles.xml").writeText("<resources>$launchTheme</resources>")
@@ -267,7 +265,7 @@ class CustomSplashLogoPatchTest {
 
     @Test
     fun `with nothing picked HushPinterest's round mark fills the circle`() = withResources { context, res ->
-        context.addSplashLogo(null)
+        context.asCurrent { addSplashLogo(null) }
 
         val logo = File(res, "drawable-nodpi/$SPLASH_LOGO.png")
         assertArrayEquals(
@@ -287,7 +285,7 @@ class CustomSplashLogoPatchTest {
     fun `a picked picture is copied with its own kind and fitted by its corners`() = withResources { context, res ->
         val picked = temporary.newFile("my logo.jpeg")
         picked.writeBytes(picture("jpg", 400, 200))
-        context.addSplashLogo("  ${picked.absolutePath} ")
+        context.asCurrent { addSplashLogo("  ${picked.absolutePath} ") }
 
         assertArrayEquals(picked.readBytes(), File(res, "drawable-nodpi/$SPLASH_LOGO.jpg").readBytes())
         assertFalse(File(res, "drawable-nodpi/$SPLASH_LOGO.png").exists())
@@ -314,7 +312,7 @@ class CustomSplashLogoPatchTest {
             })
         }
         for (path in listOf(File(res, "missing.png").absolutePath, text.absolutePath, huge.absolutePath)) {
-            val failure = assertThrows(PatchException::class.java) { context.addSplashLogo(path) }
+            val failure = assertThrows(PatchException::class.java) { context.asCurrent { addSplashLogo(path) } }
             assertTrue(failure.message, failure.message!!.startsWith("Custom splash logo: "))
         }
         assertEquals(before, styles.readText())
@@ -326,7 +324,7 @@ class CustomSplashLogoPatchTest {
     fun `a build that already has either name is refused`() {
         for (taken in listOf("drawable/$SPLASH_MARK.png", "drawable-xxhdpi/$SPLASH_LOGO.webp")) withResources { context, res ->
             File(res, taken).apply { parentFile.mkdirs() }.writeBytes(picture("png", 2, 2))
-            val failure = assertThrows(PatchException::class.java) { context.addSplashLogo(null) }
+            val failure = assertThrows(PatchException::class.java) { context.asCurrent { addSplashLogo(null) } }
             assertTrue(failure.message, failure.message!!.contains(taken))
             assertTrue(style(DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File(res, "values/styles.xml")), SPLASH_LOGO_THEME) == null)
         }

@@ -518,7 +518,7 @@ public final class CallRecording {
 
     // Lint reads the extension's own manifest; the notification posts from Messenger's process, checked just below.
     @SuppressLint("NotificationPermission")
-    private static void showNotification(Context context) {
+    static void showNotification(Context context) {
         try {
             // Android 13 drops a notification posted without the grant, so skip it and leave the pill to say it's recording.
             if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return;
@@ -528,14 +528,20 @@ public final class CallRecording {
             manager.createNotificationChannel(new NotificationChannel(CHANNEL, text.get("call_recording_channel"), NotificationManager.IMPORTANCE_LOW));
             // A private action, since this receiver has no export flag to set below Android 13.
             String action = STOP_ACTION + UUID.randomUUID();
-            stopReceiver = new BroadcastReceiver() {
+            BroadcastReceiver previous = stopReceiver;
+            if (previous != null) {
+                stopReceiver = null;
+                try { context.unregisterReceiver(previous); } catch (IllegalArgumentException ignored) {}
+            }
+            BroadcastReceiver receiver = new BroadcastReceiver() {
                 @Override public void onReceive(Context received, Intent intent) {
                     if (session != null) session.finishUp();
                 }
             };
             IntentFilter filter = new IntentFilter(action);
-            if (Build.VERSION.SDK_INT >= 33) context.registerReceiver(stopReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-            else context.registerReceiver(stopReceiver, filter);
+            if (Build.VERSION.SDK_INT >= 33) context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
+            else context.registerReceiver(receiver, filter);
+            stopReceiver = receiver;
             PendingIntent stop = PendingIntent.getBroadcast(context, NOTIFICATION, new Intent(action).setPackage(context.getPackageName()),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             Icon dot = dot();
@@ -636,15 +642,15 @@ public final class CallRecording {
     }
 
     /** One recording, on a thread of its own, since writing the file shouldn't hold up the call or Messenger's screens. */
-    private static final class Session extends Thread {
+    static final class Session extends Thread {
         private final Context context;
         private final long began = SystemClock.elapsedRealtime();
         private final CountDownLatch stop = new CountDownLatch(1);
         /** Who the call screen said the call was with, or null. Only the file's name uses it. */
         private final String with;
-        /** When the recording was held, or 0 while it runs, and how long it has waited in all so far. */
-        private volatile long heldAt;
-        private volatile long heldFor;
+        /** When the recording was held, or 0 while it runs, and how long it has waited in all so far. Guarded by this. */
+        private long heldAt;
+        private long heldFor;
         /** Set before the audio threads can see this session. */
         CallMix mix;
 
@@ -655,12 +661,12 @@ public final class CallRecording {
             this.with = with;
         }
 
-        boolean paused() {
+        synchronized boolean paused() {
             return heldAt != 0;
         }
 
         /** Holds the recording or carries it on. The clock the file is written against stops while it waits. */
-        void pause(boolean hold) {
+        synchronized void pause(boolean hold) {
             if (hold == paused()) return;
             if (hold) {
                 heldAt = SystemClock.elapsedRealtime();
@@ -683,7 +689,7 @@ public final class CallRecording {
             }
         }
 
-        long elapsed() {
+        synchronized long elapsed() {
             long now = SystemClock.elapsedRealtime();
             long waiting = heldAt == 0 ? 0 : now - heldAt;
             return now - began - heldFor - waiting;

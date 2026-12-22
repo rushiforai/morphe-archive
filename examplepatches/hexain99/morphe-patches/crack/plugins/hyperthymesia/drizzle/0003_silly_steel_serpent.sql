@@ -1,0 +1,1 @@
+ALTER TABLE `delivery` ADD `excluded` text DEFAULT '[]' NOT NULL;

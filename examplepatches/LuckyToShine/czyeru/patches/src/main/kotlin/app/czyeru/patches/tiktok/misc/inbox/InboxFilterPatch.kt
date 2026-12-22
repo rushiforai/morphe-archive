@@ -209,7 +209,7 @@ val inboxFilterPatch = bytecodePatch(
             "invoke-static {}, " +
                 "Lapp/czyeru/extension/tiktok/settings/SettingsStatus;->enableChatDeclutter()V",
         )
-        ChatTitleBarRightBindFingerprint.method.hideCallButtonsAtBind()
+        callButtonOwner(ChatTitleBarRightBindFingerprint.method).hideCallButtonsAtBind()
         ChatStickerBannerEnabledFingerprint.method.hideInboxWidget("shouldShowChatStickerBanner")
         gestures.skipChatGestures(gestureRegister)
 

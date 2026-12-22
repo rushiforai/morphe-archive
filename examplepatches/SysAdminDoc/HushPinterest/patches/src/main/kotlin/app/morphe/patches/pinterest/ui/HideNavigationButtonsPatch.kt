@@ -7,11 +7,13 @@
 package app.morphe.patches.pinterest.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -65,7 +67,7 @@ internal class GreetingHeader(val builder: MutableMethod, val row: Int, val hook
  * lands on the instruction after the hook: an inserted instruction takes no label, so it never runs
  * then.
  */
-internal fun BytecodePatchContext.greetingHeader(): GreetingHeader {
+internal fun greetingHeader(): GreetingHeader {
     fun Method.reads(name: String) = implementation?.instructions?.any { instruction ->
         instruction.opcode == Opcode.SGET && ((instruction as ReferenceInstruction).reference as FieldReference).name == name
     } == true
@@ -115,7 +117,7 @@ internal fun BytecodePatchContext.greetingHeader(): GreetingHeader {
  * answer. The library class is the one place to do it: Pinterest's subclass can't override the final
  * onMeasure, and the row's container has no code of its own.
  */
-private fun BytecodePatchContext.hideHomeTabs() {
+private fun hideHomeTabs() {
     val tabs = classDefByOrNull(TAB_LAYOUT) ?: throw PatchException("this build has no $TAB_LAYOUT")
     val measure = mutableClassDefBy(tabs.type).methods.filter {
         it.name == "onMeasure" && it.returnType == "V" && it.parameters() == listOf("I", "I")
@@ -132,7 +134,7 @@ private fun BytecodePatchContext.hideHomeTabs() {
  * takes a second press on Search. The handler already reads the screen its navigation is on before
  * it decides anything, so the stub makes the same two calls.
  */
-private fun BytecodePatchContext.searchTabKeyboard(bar: MutableClass) {
+private fun searchTabKeyboard(bar: MutableClass) {
     requireStub(INTERFACE_CONTROLS, "currentLocation")
     val click = bar.methods.filter {
         it.name == "onClick" && it.returnType == "V" && it.parameters() == listOf("Landroid/view/View;")
@@ -159,7 +161,7 @@ private fun BytecodePatchContext.searchTabKeyboard(bar: MutableClass) {
         :none
         return-object v0
     """)
-    click.addInstructionsWithLabels(0, """
+    click.addInstructions(0, """
         invoke-static/range { p0 .. p1 }, $SEARCH_TAB_HOOK
         move-result v0
         if-eqz v0, :hush_search_tab
@@ -178,7 +180,7 @@ internal const val NAV_BADGE_HOOK = "$INTERFACE_CONTROLS->navigationBadge(Landro
  * gets the view and the visibility its current state asks for, read through the indicator's state
  * getter, so it can keep the Notifications dot hidden or tint it. Nothing about the count changes.
  */
-internal fun BytecodePatchContext.navigationBadge() {
+internal fun navigationBadge() {
     val what = "The Notifications dot"
     val indicator = classDefByOrNull(GESTALT_INDICATOR) ?: throw PatchException("$what: this build has no $GESTALT_INDICATOR")
     val owner = mutableClassDefBy(indicator.type)
@@ -237,7 +239,7 @@ internal const val PENDING_TAB_KEPT = "com.pinterest.EXTRA_DO_NOT_RESET_PENDING_
  * extra in on a start from the icon, and two stubs give it that signed-in check and the bar's own
  * lookup of where a tab sits, so it never asks for a tab the bar would have to add.
  */
-internal fun BytecodePatchContext.landingTab() {
+internal fun landingTab() {
     val what = "Opening tab"
     val reader = methodsWithString(PENDING_TAB).filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
@@ -307,13 +309,14 @@ internal fun BytecodePatchContext.landingTab() {
 
 /** Fold tabs visually without changing their indexes or the host's navigation models. */
 @Suppress("unused")
-val hideNavigationButtonsPatch = bytecodePatch(
+val hideNavigationButtonsPatch = patch(
     name = "Hide navigation buttons",
     description = "Lets you hide the Create, Notifications and Search buttons in the bottom bar, each with its own " +
         "switch. The Create and Notifications switches also cover those buttons at the top of Home. Home and " +
         "Profile stay. Two more switches take the row of tabs off the top of Home and make a second press on " +
         "Search open the keyboard. Another hides the red dot on Notifications, and a color row paints that dot " +
-        "when it shows. An Opening tab row picks the tab Pinterest opens on when you start it from its icon. " +
+        "when it shows. An Opening tab row picks the tab Pinterest opens on when you start it from its icon, and an " +
+        "Opening board row names the board tab Home opens on instead of All. " +
         "Starts off. Turn them on in HushPinterest settings > Interface.",
 ) {
     category("Navigation")

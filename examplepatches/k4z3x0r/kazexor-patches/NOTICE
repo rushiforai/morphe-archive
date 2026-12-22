@@ -28,15 +28,27 @@ KazeXor Patches (https://github.com/k4z3x0r/kazexor-patches) is licensed
 under the GNU General Public License version 3 or later (GPL-3.0-or-later).
 See LICENSE for the full license text.
 
-This repository imposes NO additional Section 7(b) or 7(c) restrictions
-beyond the GNU GPL-3.0 itself and the Morphe Project Name Restriction
-preserved verbatim above. All upstream copyright notices, license headers,
-and author attributions are preserved in full in the corresponding source
-files, in docs/PROVENANCE_AUDIT.md, docs/LICENSE_COMPLIANCE.md,
-docs/UPSTREAM.md, and THIRD_PARTY_NOTICES.md.
+KazeXor adds no project-specific restrictions under GPLv3 Section 7.
+The template notice above and the separate upstream notices below apply to
+their respective components. See THIRD_PARTY_NOTICES.md for attribution.
+Modified by KazeXor contributors on 2026-12-20. No endorsement is implied.
+The development catalog contains 200 patches for four applications.
+Google Photos (35), Locket Widget (50), Netflix (50), Zalo (65).
+Other applications are listed for historical attribution.
+
+Loki Patches by Lokesh Sparrow
+Copyright (C) 2026 Lokesh Sparrow
+Mobile Morphe Patches
+    author = "semicoloncolonel"
+    source = "https://github.com/semicoloncolonel/mobile-morphe-patches"
+Modified by https://github.com/k4z3x0r/kazexor-patches on 2026-12-21.
+Changes include Photos media controls, Netflix settings and player integration,
+and opt-in runtime defaults. Upstream notices and applicable terms are preserved
+in licenses/upstream-*.txt and listed in THIRD_PARTY_NOTICES.md. References in
+those texts describe the respective upstream projects and their own components. The historical Locket review remains open.
 
 ========================================================================
-Active 18-Application Bundle — Upstream & Third-Party Attributions
+Current and historical upstream and third-party attributions
 ========================================================================
 
 Framework, Libraries & Datasets:
@@ -50,8 +62,8 @@ Framework, Libraries & Datasets:
   Spotify, and Zalo Drive/Maps backup.
 - QWEA0/Liquid-Glass-Android (https://github.com/QWEA0/Liquid-Glass-Android, MIT,
   Copyright (c) 2025-2026 pandadog):
-  Active derivative portions in extensions/zalo/.../liquidglass/LiquidGlassView.java
-  and extensions/messenger/.../liquidglass/MessengerLiquidGlassView.java.
+  Current derivative: extensions/zalo/.../liquidglass/LiquidGlassView.java.
+  Historical derivative: extensions/messenger/.../liquidglass/MessengerLiquidGlassView.java.
 - ClearURLs/Rules (https://github.com/ClearURLs/Rules, LGPL-3.0):
   Tracking-parameter reference taxonomy used by URL sanitizers.
 - Unicode CLDR Data (https://www.unicode.org/license.txt, Unicode-3.0,
@@ -94,8 +106,8 @@ Google Photos (com.google.android.apps.photos):
 - bearinmindcat/morphe-patches (https://github.com/bearinmindcat/morphe-patches, GPL-3.0):
   PhotosCleanAndAiPatches.
 - lokesh-sparrow/loki-patches (https://github.com/lokesh-sparrow/loki-patches, GPL-3.0),
-  rushiforai/morphe-patches (GPL-3.0), RookieEnough/De-Vanced (GPL-3.0),
-  hmy0901/GPhotos-MediaScanner (GPL-3.0): PhotosMediaAndDcimPatches.
+  rushiforai/morphe-patches (https://github.com/rushiforai/morphe-patches, GPL-3.0), RookieEnough/De-Vanced (GPL-3.0),
+  hmy0901/GPhotos-MediaScanner (https://github.com/hmy0901/GPhotos-MediaScanner, GPL-3.0): PhotosMediaAndDcimPatches.
 
 Messenger (com.facebook.orca):
 - SysAdminDoc/HushMessenger (https://github.com/SysAdminDoc/HushMessenger, GPL-3.0),
@@ -144,3 +156,115 @@ Git history transparency:
   Truecaller, CamScanner, Netflix Android TV, PicsArt, Brave Browser,
   TikTok Lite, Pinterest, Snapchat, VSCO, Deezer, Alight Motion, InShot,
   Lightroom Mobile, Remini, and KineMaster.
+
+Locket Widget · 2026-12-20
+
+LocketPatchFeature.java retains the feature lookup from
+https://github.com/RyuuseiAkira/locket-patches/tree/bf3834302adb351c7352ab0329616a2224202268
+Copyright (C) 2026 RyuuseiAkira. Modified by KazeXor contributors on
+2026-12-18 through 2026-12-20 for the feature catalog and localization.
+Distributed under GNU GPL version 3, without warranty. See LICENSE.
+The historical release review is separate from this source attribution.
+
+Historical Locket attribution (2026-12-19)
+------------------------------------------
+
+Earlier KazeXor Locket releases drew on work from
+https://github.com/toidicakhia/morphe-app-patches (Copyright (C) 2026 toidicakhia)
+and https://github.com/RyuuseiAkira/locket-patches (Copyright (C) 2026 RyuuseiAkira).
+KazeXor contributors modified the Locket implementation. This revision restores historical credits
+and permits upstream names in source notices. Earlier downloads are unchanged. Prior claims of complete independence should
+not be relied on. The scope of reuse in individual releases remains under review.
+See the upstream notices, the GNU GPL in LICENSE and the historical record at
+https://github.com/k4z3x0r/kazexor-patches/commit/262b1a14.
+See docs/LOCKET_PROVENANCE.md for scope and dated changes.
+
+Zalo · 2026-12-20
+-----------------
+
+KazeXor credits https://github.com/Nezumi-2711/morphe-patches/tree/10a2e2032c0407a5118af7db40b1a570fe12828f
+as an intermediate source for DriveBackupMicroGPatch.kt and ZaloMicroGSupport.java
+from zeldrisho/morphe-patches, and for the Java port of LiquidGlassView.java
+from QWEA0/Liquid-Glass-Android (MIT, Copyright (c) 2025-2026 pandadog).
+
+
+morphe-patches
+
+Morphe NOTICE
+
+https://github.com/MorpheApp/morphe-patches
+
+=============
+
+GPLv3 Section 7b: Preservation of User Notices
+
+All derivative works (source code and binaries) must include this
+NOTICE text and provide it to the software user.
+
+Portions of this software are provided "AS IS" by the Morphe software project.
+Any express or implied warranties, including the implied warranties of
+merchantability and fitness for a particular purpose, are disclaimed.
+
+
+GPLv3 Section 7c: Prohibiting Misrepresentation of Origin
+
+You are prohibited from misrepresenting the origin of the Program,
+and modified versions of the Program must be identified and marked in
+reasonable ways as different from the original version so as not to cause
+confusion regarding their origin.
+
+
+GPLv3 Section 7e: Declining Grant of Trademark Rights
+
+This License does not grant any rights or permission under trademark law
+to use the name "Morphe" or any of the Program's trade names, trademarks,
+service marks, or logos.
+
+
+morphe-patcher
+
+Morphe NOTICE
+
+https://github.com/MorpheApp/morphe-patcher
+
+=============
+
+Portions of this software are provided "AS IS" by the Morphe software project.
+Any express or implied warranties, including the implied warranties of
+merchantability and fitness for a particular purpose, are disclaimed.
+
+
+GPLv3 Section 7c: Prohibiting Misrepresentation of Origin
+
+You are prohibited from misrepresenting the origin of the Program,
+and modified versions of the Program must be identified and marked in
+reasonable ways as different from the original version so as not to cause
+confusion regarding their origin.
+
+
+GPLv3 Section 7e: Declining Grant of Trademark Rights
+
+This License does not grant any rights or permission under trademark law
+to use the name "Morphe" or any of the Program's trade names, trademarks,
+service marks, or logos.
+
+
+morphe-patches-gradle-plugin
+
+Morphe License
+==============
+
+This project is licensed under the GNU General Public License version 3 (GPLv3).
+You may obtain a copy of the full license text at:
+https://www.gnu.org/licenses/gpl-3.0.html
+
+
+Additional Terms under Section 7
+--------------------------------
+
+
+7c. Project Name Restriction
+----------------------------
+This license does *not* permit the usage of the project name "Morphe".
+Derivative works must use their own completely different identity that is not related
+to or similar to the name "Morphe".

@@ -65,7 +65,7 @@ public final class ChatOptions {
     }
 
     public static boolean isMarkAsReadButtonShown(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.SHOW_MARK_AS_READ_BUTTON, true);
+        return ZaxorPrefs.bool(context, ZaxorPrefs.SHOW_MARK_AS_READ_BUTTON, false);
     }
 
     /** Opt-in 1-tap Quick "Hide Seen" toggle button right inside the Chat Header toolbar; default off. */
@@ -87,7 +87,7 @@ public final class ChatOptions {
 
     /** "Text formatting toolbar": shows the Aa button and sends toolbar styles as rich text. */
     public static boolean isRichTextEnabled(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.RICH_TEXT, true);
+        return ZaxorPrefs.bool(context, ZaxorPrefs.RICH_TEXT, false);
     }
 
     public static final String PHOTO_QUALITY_ORIGINAL = "original";

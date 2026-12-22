@@ -250,8 +250,8 @@ public class SettingsL10nTest {
             if (feed != null) englishLines.add(feed);
             englishLines.add(SettingsNavigation.postsDetail());
         }
-        // Eight Feed lines and four Posts lines.
-        assertEquals(englishLines.toString(), 12, englishLines.size());
+        // Nine Feed lines and four Posts lines.
+        assertEquals(englishLines.toString(), 13, englishLines.size());
         for (String[] language : languages) {
             RuntimeEnvironment.setQualifiers("+" + language[0]);
             Map<String, String> table = TranslationsForTests.of(language[1]);

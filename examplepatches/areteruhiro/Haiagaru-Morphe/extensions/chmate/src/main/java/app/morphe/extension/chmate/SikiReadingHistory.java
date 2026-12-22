@@ -1,12 +1,10 @@
 package app.morphe.extension.chmate;
 
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.Intent;
+import android.content.Context;
 import android.net.Uri;
 import android.util.JsonReader;
 import android.util.JsonToken;
-import android.widget.Toast;
 import java.io.*;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -111,13 +109,32 @@ final class SikiReadingHistory {
                 && uri.getRawPath().length() >= 2;
     }
 
-    static void export(Activity activity, Uri destination) throws Exception {
+    static int export(Activity activity, Uri destination) throws Exception {
         if (!"content".equals(destination.getScheme())) throw new IOException("保存先を選択してください");
         byte[] data = snapshot(activity);
+        List<Entry> entries = read(new ByteArrayInputStream(data));
+        if (entries.isEmpty()) throw new IOException("書き出せる閲覧履歴が0件です。ChMateでスレを開いてから、もう一度実行してください。");
         try (OutputStream out = activity.getContentResolver().openOutputStream(destination, "wt")) {
             if (out == null) throw new IOException("保存先を開けません");
             out.write(data);
         }
+        return entries.size();
+    }
+
+    static int count(Context context) throws Exception {
+        return read(new ByteArrayInputStream(snapshot(context))).size();
+    }
+
+    /** Import a Siki file into ChMate's native recent-thread history. */
+    static int importToChMate(Context context, List<Entry> entries) throws Exception {
+        if (entries.isEmpty()) throw new IOException("選択したSiki閲覧履歴ファイルにスレがありません。");
+        List<SikiSyncSnapshot.Entry> nativeRows = new ArrayList<>();
+        for (Entry entry : entries) {
+            if (entry.updated > 0 && SikiSyncSnapshot.publicUrl(entry.url))
+                nativeRows.add(new SikiSyncSnapshot.Entry(entry.url, entry.title, entry.updated, 0, -1, 0));
+        }
+        if (nativeRows.isEmpty()) throw new IOException("ChMate標準履歴に追加できる対応スレがありません。");
+        return SikiSyncSnapshot.apply(context, nativeRows);
     }
 
     static byte[] snapshot(android.content.Context activity) throws Exception {
@@ -159,25 +176,4 @@ final class SikiReadingHistory {
         return new IOException("対応するSiki閲覧履歴の交換ファイルを選択してください。");
     }
 
-    static void show(Activity activity, List<Entry> entries) {
-        if (activity.isFinishing() || activity.isDestroyed()) return;
-        String[] labels = new String[entries.size()];
-        for (int i = 0; i < labels.length; i++) {
-            Entry e = entries.get(i);
-            labels[i] = e.title.isEmpty() ? e.url : e.title + "\n" + Uri.parse(e.url).getHost();
-        }
-        AlertDialog.Builder dialog = new AlertDialog.Builder(activity).setTitle("Sikiの閲覧履歴（試験中）");
-        if (entries.isEmpty()) dialog.setMessage("閲覧履歴はありません。");
-        else dialog.setItems(labels, (d,i) -> {
-            try {
-                activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(entries.get(i).url))
-                        .setPackage(activity.getPackageName()));
-            } catch (android.content.ActivityNotFoundException e) {
-                Toast.makeText(activity, "このURLをChMateで開けませんでした", Toast.LENGTH_LONG).show();
-            }
-            activity.finish();
-        });
-        dialog.setNegativeButton("閉じる", (d,i) -> activity.finish())
-                .setOnCancelListener(d -> activity.finish()).show();
-    }
 }

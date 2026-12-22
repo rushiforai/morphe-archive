@@ -20,16 +20,18 @@ package app.hushtumblr.extension.shared.diagnostics;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
-import java.lang.reflect.Field;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
+import java.util.Random;
+import java.util.TimeZone;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Test;
 
 /**
@@ -118,27 +120,32 @@ public class DiagnosticEventFormatTest {
     }
 
     /**
-     * The saving is the formatter, not the string.
-     *
-     * <p>Every other case here would pass just as happily against a fresh
-     * {@link java.text.SimpleDateFormat} built inside the constructor, and that allocation, with
-     * the time zone lookup and pattern parse behind it, is what this change is about. So this
-     * one reads the field: one formatter per thread, kept, and not shared across threads.
+     * The stamp comes from java.time now, one immutable formatter for every thread. It has to
+     * read exactly as the SimpleDateFormat it replaced wrote it, so reports from before and after
+     * read alike, from the epoch through the far future.
      */
     @Test
-    public void oneFormatterPerThreadIsKeptAndNotShared() throws Exception {
-        Field field = DiagnosticEvent.class.getDeclaredField("TIMESTAMP");
-        field.setAccessible(true);
-        ThreadLocal<?> timestamps = (ThreadLocal<?>) field.get(null);
+    public void theStampReadsAsTheOldFormatterWroteIt() {
+        SimpleDateFormat old = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
+        old.setTimeZone(TimeZone.getTimeZone("UTC"));
+        List<Long> stamps = new ArrayList<>(List.of(0L, 1L, 999L, -1L, 951_782_400_000L,
+                1_700_000_000_123L, 2_147_483_647_000L, 4_102_444_799_999L, 253_402_300_799_999L));
+        Random random = new Random(7);
+        for (int i = 0; i < 2_000; i++) stamps.add((long) (random.nextDouble() * 4_102_444_800_000L));
+        for (long stamp : stamps) {
+            assertEquals("at " + stamp, old.format(new Date(stamp)), DiagnosticEvent.utc(stamp));
+        }
+    }
 
-        Object mine = timestamps.get();
-        assertSame("a formatter is built per call rather than kept per thread", mine, timestamps.get());
-
-        AtomicReference<Object> theirs = new AtomicReference<>();
-        Thread other = new Thread(() -> theirs.set(timestamps.get()));
-        other.start();
-        other.join();
-        assertNotSame("two threads share one SimpleDateFormat", mine, theirs.get());
+    /** A saved report's file name, also off java.time now, reads as it did too. */
+    @Test
+    public void aSavedReportIsNamedAsBefore() {
+        SimpleDateFormat old = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US);
+        old.setTimeZone(TimeZone.getTimeZone("UTC"));
+        String before = old.format(new Date());
+        String named = app.hushtumblr.extension.shared.settings.preference.LogBufferManager.fileTimestamp();
+        String after = old.format(new Date());
+        assertTrue(named, named.equals(before) || named.equals(after));
     }
 
     /** Two events a millisecond apart are two different lines, so nothing is over-shared. */

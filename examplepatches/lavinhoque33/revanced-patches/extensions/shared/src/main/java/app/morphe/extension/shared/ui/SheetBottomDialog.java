@@ -1,3 +1,4 @@
+// Modified by lavin33, 2026-12-04.
 package app.morphe.extension.shared.ui;
 
 import static app.morphe.extension.shared.utils.Utils.dipToPixels;
@@ -112,10 +113,20 @@ public class SheetBottomDialog {
      * @param context The context used to create the view.
      */
     public static ScrollView createCappedScrollView(@NonNull Context context) {
+        return createCappedScrollView(context, DEFAULT_MAX_HEIGHT_PERCENT);
+    }
+
+    /**
+     * Creates a {@link ScrollView} that never grows past a share of the screen height.
+     *
+     * @param context          The context used to create the view.
+     * @param maxHeightPercent Share of the screen height the view takes up at most.
+     */
+    public static ScrollView createCappedScrollView(@NonNull Context context, int maxHeightPercent) {
         ScrollView scrollView = new ScrollView(context) {
             @Override
             protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                final int maxHeight = Dim.getScreenHeight() * DEFAULT_MAX_HEIGHT_PERCENT / 100;
+                final int maxHeight = Dim.getScreenHeight() * maxHeightPercent / 100;
                 super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(maxHeight, MeasureSpec.AT_MOST));
             }
         };

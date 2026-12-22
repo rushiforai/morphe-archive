@@ -129,6 +129,41 @@ class LinimalManifestComponentRegistrationTest {
     }
 
     @Test
+    fun `中継プロセスを LINE と共有する場合は登録しない`() {
+        for (process in listOf(":linimal_restart", "jp.naver.line.android:linimal_restart")) {
+            val document = manifestDocument("""<application><service android:process="$process" /></application>""")
+            val error = assertFailsWith<ManifestComponentRegistrationException> {
+                LinimalManifestComponentRegistration.register(document)
+            }
+            assertEquals("RestartProcessAlreadyUsed", error.message)
+            assertEquals(0, document.getElementsByTagName("activity").length)
+        }
+    }
+
+    @Test
+    fun `アプリ全体のプロセスを中継に転用しない`() {
+        val document = manifestDocument("""<application android:process=":linimal_restart" />""")
+        val error = assertFailsWith<ManifestComponentRegistrationException> {
+            LinimalManifestComponentRegistration.register(document)
+        }
+        assertEquals("RestartProcessAlreadyUsed", error.message)
+        assertEquals(0, document.getElementsByTagName("activity").length)
+    }
+
+    @Test
+    fun `中継用の Application を分離できない場合は登録しない`() {
+        for (attribute in listOf("android:name", "android:appComponentFactory")) {
+            val document = manifestDocument("<application />")
+            (document.getElementsByTagName("application").item(0) as org.w3c.dom.Element).removeAttribute(attribute)
+            val error = assertFailsWith<ManifestComponentRegistrationException> {
+                LinimalManifestComponentRegistration.register(document)
+            }
+            assertEquals("RestartApplicationFactoryMismatch", error.message)
+            assertEquals(0, document.getElementsByTagName("activity").length)
+        }
+    }
+
+    @Test
     fun `missing application is rejected`() {
         val document = manifestDocument("")
 
@@ -181,13 +216,15 @@ class LinimalManifestComponentRegistrationTest {
             newDocumentBuilder().parse(
                 """
                 <manifest xmlns:android="$ANDROID_NAMESPACE">
-                    $applicationContents
+                    ${applicationContents.replace("<application", APPLICATION_START)}
                 </manifest>
                 """.trimIndent().byteInputStream(),
             )
         }
 
     private companion object {
+        const val APPLICATION_START = "<application android:name=\"jp.naver.line.android.LineApplication\" " +
+            "android:appComponentFactory=\"androidx.core.app.CoreComponentFactory\""
         const val ANDROID_NAMESPACE = "http://schemas.android.com/apk/res/android"
     }
 }

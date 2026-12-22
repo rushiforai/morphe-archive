@@ -295,7 +295,7 @@ internal fun ReadFlow.narrowConstantAt(target: Int, register: Int, depth: Int = 
 
 /** Reads the recipe from the one builder that names the QR scanner plugin and reads it from the socket, or null. */
 internal fun resolveMarkReadRecipe(classes: Iterable<ClassDef>, tables: Map<String, Map<Int, String>> = activeStringTables): MarkReadRecipe? {
-    val byType = classes.associateBy { it.type }
+    val byType = classes.classesByType()
     val bar = markReadBar(classes) ?: return null
     val c = bar.markCode()
     val name = c.indices.singleOrNull { (c[it].markRef() as? StringReference)?.string == QR_BUTTON_NAME } ?: return null

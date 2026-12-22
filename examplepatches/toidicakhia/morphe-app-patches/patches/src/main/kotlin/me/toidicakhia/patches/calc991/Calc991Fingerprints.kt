@@ -1,8 +1,9 @@
 package me.toidicakhia.patches.calc991
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.matchSingle
 
 /**
@@ -78,6 +79,6 @@ internal object ApplovinNativeLoadFingerprint : Fingerprint(
  * keeps the register allocation and try ranges of the original method
  * untouched.
  */
-internal fun BytecodePatchContext.prependInstructions(fingerprint: Fingerprint, instructions: String) {
+internal fun prependInstructions(fingerprint: Fingerprint, instructions: String) {
     fingerprint.matchSingle().method.addInstructions(0, instructions)
 }

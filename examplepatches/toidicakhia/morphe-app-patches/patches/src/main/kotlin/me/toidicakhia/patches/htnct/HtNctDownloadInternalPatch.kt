@@ -1,10 +1,10 @@
 package me.toidicakhia.patches.htnct
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.Opcode
@@ -28,7 +28,7 @@ private const val MANAGE_EXTERNAL_STORAGE = "android.permission.MANAGE_EXTERNAL_
 private const val WRITE_EXTERNAL_STORAGE = "android.permission.WRITE_EXTERNAL_STORAGE"
 private const val ANDROID_11_SDK_HEX = "1e"
 
-internal val htNctDownloadInternalPermissionPatch = resourcePatch {
+internal val htNctDownloadInternalPermissionPatch = patch {
     execute {
         document(ANDROID_MANIFEST).use { manifest ->
             manifest.addPermission(MANAGE_EXTERNAL_STORAGE)
@@ -37,7 +37,7 @@ internal val htNctDownloadInternalPermissionPatch = resourcePatch {
 }
 
 @Suppress("unused")
-val htNctDownloadInternalPatch = bytecodePatch(
+val htNctDownloadInternalPatch = patch(
     name = "Save downloads to internal storage",
     description = "Saves downloaded songs, videos and lyrics to shared internal storage (/storage/emulated/0/NhacCuaTui) instead of app-private storage and requests the storage permission needed to write there.",
     default = true,

@@ -24,8 +24,8 @@ private object BlockedResources
 @Suppress("unused")
 val blockedProfilePatch = patch(
     name = "Open blocked profiles directly",
-    description = "Adds a checkbox and a setting to open profiles you blocked without Reddit's warning screen.",
-    default = false,
+    description = "Lets you open profiles you blocked directly without Reddit's warning screen.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_REDDIT)
     extendWith("extensions/reddit.mpe")

@@ -95,7 +95,8 @@ public enum PatchFamily {
             Settings.HIDE_JOIN_BUTTONS),
     TAG_BLOG_SEARCH(FamilyNames.TAG_BLOG_SEARCH, "tagBlogSearch", null, Settings.TAG_BLOG_SEARCH),
     HIDE_TUMBLRMART(FamilyNames.HIDE_TUMBLRMART, "hideTumblrMart", null, Settings.HIDE_TUMBLRMART),
-    HIDE_NOTE_COUNTS(FamilyNames.HIDE_NOTE_COUNTS, "hideNoteCounts", null, Settings.HIDE_NOTE_COUNTS),
+    HIDE_NOTE_COUNTS(FamilyNames.HIDE_NOTE_COUNTS, "hideNoteCounts", null, Settings.HIDE_NOTE_COUNTS,
+            Settings.ONE_NOTES_COUNT),
     HIDE_LIKE_BUTTON(FamilyNames.HIDE_LIKE_BUTTON, "hideLikeButton", null, Settings.HIDE_LIKE_BUTTON),
     HIDE_REBLOG_BUTTON(FamilyNames.HIDE_REBLOG_BUTTON, "hideReblogButton", null, Settings.HIDE_REBLOG_BUTTON),
     HIDE_COMMENT_BUTTON(FamilyNames.HIDE_COMMENT_BUTTON, "hideCommentButton", null, Settings.HIDE_COMMENT_BUTTON),
@@ -106,7 +107,8 @@ public enum PatchFamily {
             Settings.HIDE_COMMUNITIES_COUNT, Settings.HIDE_NOTIFICATIONS_COUNT),
     HIDE_REBLOGS(FamilyNames.HIDE_REBLOGS, "hideReblogs", null, Settings.HIDE_REBLOGS, Settings.KEEP_TAGGED_REBLOGS,
             Settings.KEEP_REBLOGS_WITH_CONTENT, Settings.KEEP_COMMUNITY_REBLOGS),
-    HIDE_OWN_REBLOGS(FamilyNames.HIDE_OWN_REBLOGS, "hideOwnReblogs", null, Settings.HIDE_OWN_REBLOGS),
+    HIDE_OWN_REBLOGS(FamilyNames.HIDE_OWN_REBLOGS, "hideOwnReblogs", null, Settings.HIDE_OWN_REBLOGS,
+            Settings.HIDE_OWN_POSTS),
     HIDE_REBLOGS_OF_YOURS(FamilyNames.HIDE_REBLOGS_OF_YOURS, "hideReblogsOfYours", null, Settings.HIDE_REBLOGS_OF_YOURS),
     HIDE_LIKED_POSTS(FamilyNames.HIDE_LIKED_POSTS, "hideLikedPosts", null, Settings.HIDE_LIKED_POSTS),
     HIDE_FOLLOWED_IN_FOR_YOU(FamilyNames.HIDE_FOLLOWED_IN_FOR_YOU, "hideFollowedInForYou", null,
@@ -138,7 +140,7 @@ public enum PatchFamily {
     FULL_SCREEN_STAYS_ON_BLOG(FamilyNames.FULL_SCREEN_STAYS_ON_BLOG, "fullScreenStaysOnBlog", null,
             Settings.FULL_SCREEN_STAYS_ON_BLOG),
     TAP_TO_PLAY_FEED_VIDEOS(FamilyNames.TAP_TO_PLAY_FEED_VIDEOS, "tapToPlayFeedVideos", null, Settings.TAP_TO_PLAY_FEED_VIDEOS),
-    SHARPER_IMAGES(FamilyNames.SHARPER_IMAGES, "sharperImages", null, Settings.SHARPER_IMAGES),
+    SHARPER_IMAGES(FamilyNames.SHARPER_IMAGES, "sharperImages", null, Settings.SHARPER_IMAGES, Settings.PAUSE_FEED_GIFS),
     COLLAPSE_LONG_POSTS(FamilyNames.COLLAPSE_LONG_POSTS, "collapseLongPosts", null, Settings.COLLAPSE_LONG_POSTS,
             Settings.LONG_POSTS_SKIP_PHOTOS),
     UNFOLD_LONG_TEXT(FamilyNames.UNFOLD_LONG_TEXT, "unfoldLongText", null, Settings.UNFOLD_LONG_TEXT),
@@ -168,6 +170,10 @@ public enum PatchFamily {
 
     /** The switches Pause turns off for this patch. Empty when it has none. */
     public final List<BooleanSetting> switches;
+
+    /** What the build answered the first time {@link #inBuild} asked, or null until then. */
+    @Nullable
+    volatile Boolean selectedInBuild;
 
     /**
      * The switches that can each turn this patch on: every one of {@link #switches}, except for a
@@ -291,6 +297,8 @@ public enum PatchFamily {
         PREMIUM_DIAMOND(HIDE_TUMBLRMART, "premiumDiamond", "the Premium diamond"),
         TUMBLRMART_BUTTONS(HIDE_TUMBLRMART, "tumblrMartButtons", "TumblrMart buttons"),
         NOTE_COUNTS(HIDE_NOTE_COUNTS, "noteCounts", "Hide note counts"),
+        // The second switch of Hide note counts: the footer's counts shown as one.
+        NOTES_TOTAL(HIDE_NOTE_COUNTS, "notesTotal", "One notes count"),
         LIKE_BUTTON(HIDE_LIKE_BUTTON, "likeButton", "Hide the like button"),
         REBLOG_BUTTON(HIDE_REBLOG_BUTTON, "reblogButton", "Hide the reblog button"),
         COMMENT_BUTTON(HIDE_COMMENT_BUTTON, "commentButton", "Hide the comment button"),
@@ -322,6 +330,9 @@ public enum PatchFamily {
         public final PatchFamily family;
         final String statusMethod;
         public final String label;
+        /** What the build answered the first time {@link #installed} asked, or null until then. */
+        @Nullable
+        volatile Boolean installedInBuild;
 
         Capability(PatchFamily family, String statusMethod, String label) {
             this.family = family;
@@ -329,19 +340,27 @@ public enum PatchFamily {
             this.label = label;
         }
 
-        /** A patch-time fact, independent of whether its switch is on or the app is paused. */
+        /**
+         * A patch-time fact, independent of whether its switch is on or the app is paused. The build
+         * is asked once, since a patched flag never changes while the app runs.
+         */
         public boolean installed() {
             Set<Capability> forced = capabilitiesForTests;
             if (forced != null) return forced.contains(this);
             Set<PatchFamily> forcedBuild = inBuildForTests;
             // Existing whole-family tests represent complete builds unless they specify targets.
             if (forcedBuild != null) return forcedBuild.contains(family);
+            Boolean known = installedInBuild;
+            if (known != null) return known;
+            boolean found;
             try {
-                return Boolean.TRUE.equals(SettingsStatus.class.getMethod(statusMethod).invoke(null));
+                found = Boolean.TRUE.equals(SettingsStatus.class.getMethod(statusMethod).invoke(null));
             } catch (ReflectiveOperationException | RuntimeException failure) {
                 Logger.printException(() -> "Could not ask whether " + label + " is covered in this build", failure);
-                return false;
+                found = false;
             }
+            installedInBuild = found;
+            return found;
         }
     }
 
@@ -400,16 +419,21 @@ public enum PatchFamily {
         this.switches = Collections.unmodifiableList(Arrays.asList(switches));
     }
 
-    /** Whether this patch was selected for this build. */
+    /** Whether this patch was selected for this build, asked of the build once. */
     public boolean inBuild() {
         Set<PatchFamily> forced = inBuildForTests;
         if (forced != null) return forced.contains(this);
+        Boolean known = selectedInBuild;
+        if (known != null) return known;
+        boolean found;
         try {
-            return Boolean.TRUE.equals(SettingsStatus.class.getMethod(statusMethod).invoke(null));
+            found = Boolean.TRUE.equals(SettingsStatus.class.getMethod(statusMethod).invoke(null));
         } catch (ReflectiveOperationException | RuntimeException failure) {
             Logger.printException(() -> "Could not ask whether " + patchName + " is in this build", failure);
-            return false;
+            found = false;
         }
+        selectedInBuild = found;
+        return found;
     }
 
     /** The families this build carries, in declaration order. */

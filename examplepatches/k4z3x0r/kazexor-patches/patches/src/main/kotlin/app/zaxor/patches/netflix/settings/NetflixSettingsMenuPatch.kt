@@ -193,6 +193,7 @@ val netflixSettingsMenuPatch = patch(
                 m.name == "onResume" && m.parameterTypes.isEmpty() && m.returnType == "V" && m.implementation != null
             }
             if (onResume != null) {
+                app.zaxor.patches.netflix.shared.markNetflixFeatureApplied("my_netflix_pill")
                 onResume.addInstruction(
                     onResume.indexAfterSuperCall("onResume"),
                     "invoke-static/range {p0 .. p0}, $RUNTIME_CLASS->attachMyNetflixPill(Landroid/app/Activity;)V",

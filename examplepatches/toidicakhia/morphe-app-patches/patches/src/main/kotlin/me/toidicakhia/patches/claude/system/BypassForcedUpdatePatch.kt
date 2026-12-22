@@ -4,8 +4,9 @@
  */
 package me.toidicakhia.patches.claude.system
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
@@ -22,7 +23,7 @@ private object RequireUpdateFingerprint : Fingerprint(definingClass = "Lg86/z;",
     returnType = "V", accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL))
 
 @Suppress("unused")
-val claudeBypassForcedUpdatePatch = bytecodePatch(name = "Bypass forced updates",
+val claudeBypassForcedUpdatePatch = patch(name = "Bypass forced updates",
     description = "Prevents the server-mandated update screen from blocking this build.", default = false) {
     compatibleWith(CLAUDE_COMPATIBILITY)
 

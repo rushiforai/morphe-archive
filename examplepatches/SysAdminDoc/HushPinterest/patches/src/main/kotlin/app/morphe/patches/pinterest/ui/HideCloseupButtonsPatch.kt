@@ -7,9 +7,12 @@
 package app.morphe.patches.pinterest.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
@@ -117,7 +120,7 @@ internal fun Instruction.readsId(id: String): Boolean {
  * and the class is the method's return type. Constructed: see [constructedAt]. Anything else
  * reading the id, such as a table pairing ids with names, isn't a button.
  */
-internal fun BytecodePatchContext.buttonSites(id: String): List<ButtonSite> {
+internal fun buttonSites(id: String): List<ButtonSite> {
     val sites = mutableListOf<ButtonSite>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -126,7 +129,7 @@ internal fun BytecodePatchContext.buttonSites(id: String): List<ButtonSite> {
     return sites
 }
 
-private fun BytecodePatchContext.buttonSites(method: Method, id: String): List<ButtonSite> {
+private fun buttonSites(method: Method, id: String): List<ButtonSite> {
     val body = method.instructions()
     val reads = body.indices.filter { body[it].readsId(id) }
     if (reads.isEmpty()) return emptyList()
@@ -148,7 +151,7 @@ private fun BytecodePatchContext.buttonSites(method: Method, id: String): List<B
  * constructor, the only place the new view is sure to be in that register, so these sites are
  * checked like a found button's.
  */
-private fun BytecodePatchContext.constructedAt(method: Method, body: List<Instruction>, reads: List<Int>): List<ButtonSite> {
+private fun constructedAt(method: Method, body: List<Instruction>, reads: List<Int>): List<ButtonSite> {
     val ids = reads.map { (body[it] as OneRegisterInstruction).registerA }.toSet()
     val holders = mutableSetOf<Int>()
     val sites = mutableListOf<ButtonSite>()
@@ -225,7 +228,7 @@ private fun foundAt(method: Method, body: List<Instruction>, at: Int, id: String
  * after, the only place the new button is sure to be in that register, so these sites are checked
  * like a found button's.
  */
-internal fun BytecodePatchContext.madeSites(id: String): List<ButtonSite> {
+internal fun madeSites(id: String): List<ButtonSite> {
     val sites = mutableListOf<ButtonSite>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -237,7 +240,7 @@ internal fun BytecodePatchContext.madeSites(id: String): List<ButtonSite> {
     return sites
 }
 
-private fun BytecodePatchContext.madeAt(method: Method, body: List<Instruction>, read: Int): ButtonSite? {
+private fun madeAt(method: Method, body: List<Instruction>, read: Int): ButtonSite? {
     val id = (body[read] as OneRegisterInstruction).registerA
     for (index in read + 1 until body.size - 1) {
         val call = body[index]
@@ -266,7 +269,7 @@ private val STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANG
  * so the answer is the last `move-result` of a boolean static call before the label. A step that
  * asks nothing that way is left out with a warning.
  */
-internal fun BytecodePatchContext.shufflesAnswers(): List<ShufflesAnswer> {
+internal fun shufflesAnswers(): List<ShufflesAnswer> {
     val answers = mutableListOf<ShufflesAnswer>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -297,7 +300,7 @@ internal class RemixedFromTest(val method: Method, val index: Int, val register:
  * register, and the first `if-eqz` above the id that jumps past it tests that answer, skipping the
  * row on a no. A step that decides some other way is left out with a warning.
  */
-internal fun BytecodePatchContext.remixedFromTests(): List<RemixedFromTest> {
+internal fun remixedFromTests(): List<RemixedFromTest> {
     val tests = mutableListOf<RemixedFromTest>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -340,7 +343,7 @@ internal class ButtonRow(val type: String, val constructors: List<Method>, val b
  * more are among the other APK views that constructor builds, and the extension tells them apart by
  * the ids they hold.
  */
-internal fun BytecodePatchContext.actionRows(): List<ButtonRow> {
+internal fun actionRows(): List<ButtonRow> {
     val comments = classesWhere { owner ->
         owner.methods.any { method ->
             method.name == "<init>" && method.instructions().let { body -> body.any { it.readsId(CLOSEUP_COMMENTS_ID) } && body.any { it.setsId() } }
@@ -353,7 +356,7 @@ internal fun BytecodePatchContext.actionRows(): List<ButtonRow> {
  * The rows that can hold the Visit site button: APK views whose constructor builds a
  * GestaltButtonGroup and a lambda that gives its button [CLOSEUP_VISIT_SITE_ID].
  */
-internal fun BytecodePatchContext.visitRows(): List<ButtonRow> {
+internal fun visitRows(): List<ButtonRow> {
     val namers = classesWhere { owner -> owner.methods.any { method -> method.instructions().any { it.readsId(CLOSEUP_VISIT_SITE_ID) } } }.toSet()
     return rows { built -> built.any { it.endsWith(BUTTON_GROUP) } && built.any { it in namers } }
 }
@@ -363,14 +366,14 @@ private fun Instruction.setsId(): Boolean {
     return method.name == "setId" && method.parameterTypes.map { it.toString() } == listOf("I")
 }
 
-private fun BytecodePatchContext.classesWhere(test: (ClassDef) -> Boolean): List<String> {
+private fun classesWhere(test: (ClassDef) -> Boolean): List<String> {
     val types = mutableListOf<String>()
     classDefForEach { owner -> if (!owner.type.startsWith(EXTENSION_ROOT) && test(owner)) types += owner.type }
     return types
 }
 
 /** The APK views with constructors whose built types pass [builds]. */
-private fun BytecodePatchContext.rows(builds: (List<String>) -> Boolean): List<ButtonRow> {
+private fun rows(builds: (List<String>) -> Boolean): List<ButtonRow> {
     val found = linkedMapOf<String, List<Method>>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -420,7 +423,7 @@ internal class LabelRead(val method: Method, val index: Int, val register: Int)
  * effect the same hook switches off. Throws when any part is missing or there's more than one
  * candidate.
  */
-internal fun BytecodePatchContext.labelReads(): List<LabelRead> {
+internal fun labelReads(): List<LabelRead> {
     val described = methodsWithString(SEARCH_LABEL_FLAG).filter { it.name == "toString" && it.parameterTypes.isEmpty() }
     val toString = described.singleOrNull()
         ?: throw PatchException("${described.size} closeup states describe their lens label flag")
@@ -467,7 +470,7 @@ internal class StyleSite(val method: Method, val index: Int, val register: Int)
  * register must still hold the button there: nothing writes it before, nothing branches backward
  * and nothing is caught. Throws when there isn't exactly one such method.
  */
-internal fun BytecodePatchContext.styleSite(): StyleSite {
+internal fun styleSite(): StyleSite {
     val button = classDefByOrNull(GESTALT_BUTTON) ?: throw PatchException("there's no $GESTALT_BUTTON")
     val sites = button.methods.mapNotNull { method ->
         val parameters = method.parameterTypes.map { it.toString() }
@@ -494,11 +497,11 @@ private fun Instruction.branchesBack(): Boolean = when (this) {
 }
 
 /** True when the class's first ancestor outside the APK is one of Android's view classes. */
-private fun BytecodePatchContext.isFrameworkView(type: String) =
+private fun isFrameworkView(type: String) =
     superclassChain(type).drop(1).lastOrNull()?.let { outside -> ANDROID_VIEWS.any { outside.startsWith(it) } } == true
 
 @Suppress("unused")
-val hideCloseupButtonsPatch = bytecodePatch(
+val hideCloseupButtonsPatch = patch(
     name = PATCH,
     description = "Lets you hide the buttons on a pin you open, each with its own switch. That covers the back arrow and " +
         "the visual search (lens) button that float over the picture, the like, comment, share and more buttons under it, " +

@@ -264,8 +264,8 @@ class LocketAvatarUrlTest {
                 src.contains("backdrop.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO)"),
                 "Backdrop scrim must not be TalkBack-focusable");
         assertTrue(
-                src.contains("\"Retry\"") && src.contains("this::retryFetch"),
-                "LocketAvatarDialog must expose a Retry CTA on load error");
+                src.contains("LocketStrings.t(\"locket.retry\")") && src.contains("this::retryFetch"),
+                "LocketAvatarDialog must expose a localized Retry CTA on load error");
         assertTrue(
                 src.contains("final int previewBoxPx = resolvePreviewTargetPx();"),
                 "previewBox size must be captured on UI thread before spawning background worker");
@@ -273,8 +273,8 @@ class LocketAvatarUrlTest {
                 src.contains("LocketUiKit.shouldShowClipboardToast()"),
                 "Clipboard toast must be gated on API < 33");
         assertTrue(
-                src.contains("\"Saving\\u2026\""),
-                "Save button must show Saving... state while writing");
+                src.contains("LocketStrings.t(\"locket.saving\")"),
+                "Save button must show localized Saving... state while writing");
     }
 
     @Test

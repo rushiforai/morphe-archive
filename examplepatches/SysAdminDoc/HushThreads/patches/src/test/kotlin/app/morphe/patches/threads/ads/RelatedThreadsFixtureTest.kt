@@ -108,10 +108,11 @@ class RelatedThreadsFixtureTest {
                 if (!filterFirst) filterCommentsPatch.execute(context)
 
                 val patched = context.mutable(stock).body()
-                // Filter comments adds three (its capture of the whole answer at the top, then its filter
-                // call and the move of what it hands back) and the suggested threads hook two.
-                assertEquals(where, stock.body().size + 5, patched.size)
-                assertTrue(where, patched[0].calls(CAPTURE))
+                // Only copies of high parameters may precede the entry capture. Each list then
+                // gets one call and one move-result, regardless of which patch ran first.
+                val capture = patched.indices.single { patched[it].calls(CAPTURE) }
+                assertTrue(where, capture in 0..2 && patched.take(capture).all { it.opcode == Opcode.MOVE_OBJECT_FROM16 })
+                assertEquals(where, stock.body().size + capture + 5, patched.size)
                 val related = patched.indices.single { patched[it].calls(RELATED_THREADS_CALL) }
                 val filter = patched.indices.single { patched[it].calls(FILTER) }
                 // Each hook sits right after its own list's read, and each list is still walked as before.
@@ -362,7 +363,7 @@ class RelatedThreadsFixtureTest {
     private companion object {
         const val LIST = "Ljava/util/List;"
         const val FILTER = "$COMMENTS->filter($LIST)$LIST"
-        const val CAPTURE = "$COMMENTS->captureResponse(Ljava/lang/Object;)V"
+        const val CAPTURE = "$COMMENTS->captureResponse(Ljava/lang/Object;Ljava/lang/Object;)V"
 
         /** Filter comments' types too, so both patches run on one copy. */
         val TYPES = FILTER_COMMENTS_TYPES

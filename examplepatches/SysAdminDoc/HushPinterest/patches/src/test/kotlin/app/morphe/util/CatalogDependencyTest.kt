@@ -145,7 +145,7 @@ class CatalogDependencyTest {
     fun `the catalog still records dependencies to check`() {
         val patches = catalogPatches()
         // The catalog lists three patches, and every one of them, the settings patch included,
-        // depends on something (BytecodePatch at least).
+        // depends on something (an unnamed Patch at least).
         assertTrue("the catalog has almost no patches in it: ${patches.size}", patches.size >= 3)
         val withDependencies = patches.count {
             (it.getAsJsonArray("dependencies")?.size() ?: 0) > 0

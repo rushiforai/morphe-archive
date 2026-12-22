@@ -11,8 +11,8 @@ object Constants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0xFF0000,
         targets = listOf(
-            // Version the hooks were developed and verified on.
-            AppTarget(version = "21.16.256"),
+            // Version the hooks were developed and verified on (the official Morphe Patches 2.6.0 stable target).
+            AppTarget(version = "21.35.448", minSdk = 29),
             // The hooks match media3 structure, not obfuscated names, so other versions may work.
             AppTarget(version = null, isExperimental = true),
         ),

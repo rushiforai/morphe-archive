@@ -33,9 +33,13 @@ final class UpdateNotes {
 
     // 公開版単位でまとめます。途中の検証版でガイドを閉じても、未公開の変更点は省きません。
     private static final List<Release> RELEASES = Arrays.asList(
-            new Release(null, Collections.emptyList(),
+            new Release(null, Arrays.asList(LinimalFeature.FONT_SETTINGS_ENTRY, LinimalFeature.FONT_PREMIUM_PROMOTION),
                     new Item("送信取消時の案内を非表示",
-                            "送信取消の確認画面と取消履歴で、LINE Premium の登録案内を非表示にします。")),
+                            "送信取消の確認画面と取消履歴で、LINE Premium の登録案内を非表示にします。"),
+                    new Item("フォントのプレビュー",
+                            "Linimal の外観設定で、取り込んだフォントの書体を確認できるようになりました。"),
+                    new Item("アプリアイコンの維持",
+                            "カスタムフォントを反映するために再起動すると、アプリアイコンが既定に戻ることがある問題を修正しました。")),
             new Release("0.18.0", Collections.emptyList(),
                     new Item("トーク内のカメラ",
                             "一部の端末で撮影できない問題への対策として、カメラと撮影前後の画面を AMOLED テーマの対象から外しました。"),

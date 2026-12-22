@@ -35,6 +35,9 @@ object Constants {
             ),
             AppTarget(
                 version = "5.8.13"
+            ),
+            AppTarget(
+                version = "5.8.17"
             )
         )
     )

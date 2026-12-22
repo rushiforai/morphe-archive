@@ -1,0 +1,24 @@
+# The versions of the libraries the Inject extension builds against, and of XZ for Java and Commons
+# Compress, which pack the extensions' native libraries and the plugins' bytecode into the patches file. A patches project that builds the
+# extension imports this file as the catalog `palaceLibs` in its settings.gradle.kts.
+
+[versions]
+androidx-sqlite = "2.7.1"
+# The React Native that Crack ships. libpalace.so links against its libraries, which have no stable
+# ABI, so this moves with Crack.
+react-native = "0.83.5"
+fbjni = "0.7.0"
+# The Gradle plugin compresses the extensions' native libraries with it, and adds it to the patches
+# file to unpack them, so both take this version.
+xz = "1.13"
+commons-compress = "1.28.0"
+# scrypt and ChaCha20-Poly1305 for the extension's binary methods (BinaryMethods.kt).
+bouncycastle = "1.87"
+
+[libraries]
+xz = { module = "org.tukaani:xz", version.ref = "xz" }
+commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commons-compress" }
+androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled-android", version.ref = "androidx-sqlite" }
+react-android = { module = "com.facebook.react:react-android", version.ref = "react-native" }
+bouncycastle-provider = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
+fbjni = { module = "com.facebook.fbjni:fbjni", version.ref = "fbjni" }

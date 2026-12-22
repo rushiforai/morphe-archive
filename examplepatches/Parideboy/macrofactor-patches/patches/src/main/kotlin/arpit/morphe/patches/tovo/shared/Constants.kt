@@ -22,6 +22,11 @@ val COMPATIBILITY_TOVO = Compatibility(
             // Listed for every 2.0.3 install: the version is pinned, and Manager hides
             // experimental targets behind a toggle that older builds do not have.
             isExperimental = false,
-        )
+        ),
+        AppTarget(
+            // versionName of the 2.1.0 install (versionCode 27, targetSdk 36).
+            version = "2.1.0",
+            isExperimental = false,
+        ),
     )
 )

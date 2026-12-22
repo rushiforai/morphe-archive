@@ -71,4 +71,21 @@ public class SettingsIconsTest {
         assertFalse("A magnifier reads the same either way", search.isAutoMirrored());
         assertEquals(24, Math.round(search.getIntrinsicWidth() / RuntimeEnvironment.getApplication().getResources().getDisplayMetrics().density));
     }
+
+    @Test public void everySubSwitchInheritsItsOwnersSectionIcon() {
+        for (java.util.Map.Entry<String, String> entry : Settings.SUB_SWITCHES.entrySet()) {
+            String key = entry.getKey(), owner = entry.getValue();
+            String section = "";
+            for (String[] spec : SettingsActivity.CONTROLS) {
+                if (spec[0].equals(owner)) { section = spec[3]; break; }
+            }
+            assertFalse("owner " + owner + " must be in CONTROLS", section.isEmpty());
+            assertEquals("rowIcon(" + key + ") must match owner section fallback",
+                SettingsIcons.forKey(key, SettingsActivity.sectionIcon(section)),
+                SettingsActivity.rowIcon(key));
+        }
+        assertNotEquals("previously omitted sub-switch without keyword match must not fall back to generic gear icon",
+            SettingsIcons.SETTINGS, SettingsActivity.rowIcon(InvisibleButtonsPick.KEY));
+        assertEquals(SettingsIcons.APPEARANCE, SettingsActivity.rowIcon(InvisibleButtonsPick.KEY));
+    }
 }

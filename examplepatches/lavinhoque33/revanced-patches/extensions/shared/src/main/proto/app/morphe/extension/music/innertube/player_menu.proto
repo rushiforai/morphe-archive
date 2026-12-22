@@ -26,6 +26,8 @@ message PlayerMenuNavigationItem {
     // Not a field of the app, the app keeps it as an unknown field.
     // Marks the video effect item that the patch adds to the player menu.
     optional bool videoEffect = 536870908;
+    // Not a field of the app either. Marks the Set start time item that the patch adds to the player menu.
+    optional bool startTime = 536870907;
 }
 
 message PlayerMenuText {

@@ -3,7 +3,10 @@ package app.tweakbox.extension.reddit;
 import java.util.List;
 import java.util.function.Function;
 
-/** An exact, single-community blank search. Never infer scope from search text. */
+/**
+ * Which searches go signed out: all of them by choice, or an exact blank search of one public community. Never infer
+ * scope from search text.
+ */
 final class SignedOutSearch {
     static final String RESULTS = "com.reddit.search.combined.ui.CombinedSearchResultsScreen";
 
@@ -39,6 +42,42 @@ final class SignedOutSearch {
         return name;
     }
 
+    /** Route kind for {@link SignedOutSettings#searchesSignedOut}. */
+    static final String ANY = "search";
+
+    /** Searches only. Suggestions and history keep their own signed-in requests, so past searches still show. */
+    static boolean isSearch(String operation) {
+        return "DynamicSearch".equals(operation) || "SearchTrendDetail".equals(operation)
+                || "SearchComments".equals(operation);
+    }
+
+    /** The route of any search while the setting is on, except one of the own profile. */
+    static String route(Object operation) {
+        if (operation == null || !TweakboxNetwork.signedOutInstalled()
+                || !SignedOutSettings.searchesSignedOut(SignedOutSession.appContext())
+                || SignedOutEntry.isLoggedOut()) return null;
+        String type = operation.toString();
+        int end = type.indexOf('(');
+        if (end <= 0 || !type.startsWith("Query", Math.max(0, end - 5))
+                || !isSearch(type.substring(0, end - 5))) return null;
+        List<?> filters = searchFilters(operation);
+        return filters != null && ownProfile(filters, SignedOutSearch::key, SignedOutSearch::value,
+                name -> SignedOutEntry.ownsProfile(name, PersonalLists.owner())) ? null : ANY + ":";
+    }
+
+    static boolean ownProfile(List<?> filters, Function<Object, Object> key, Function<Object, Object> value,
+                              java.util.function.Predicate<String> owns) {
+        for (Object input : filters) {
+            if (input == null || !"author_names".equals(key.apply(input))) continue;
+            Object target = value.apply(input);
+            if (target instanceof List && ((List<?>) target).size() == 1) target = ((List<?>) target).get(0);
+            if (target instanceof String && owns.test(NativeSearchReplay.normalizeAuthor((String) target))) return true;
+        }
+        return false;
+    }
+
+    /** The filters of a results search, or null for any other operation. */
+    private static List<?> searchFilters(Object operation) { throw new IllegalStateException(); }
     static String destination(Object screen) { throw new IllegalStateException(); }
     private static List<?> emptySearchFilters(Object operation) { throw new IllegalStateException(); }
     private static Object key(Object input) { throw new IllegalStateException(); }

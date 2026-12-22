@@ -1,7 +1,8 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/update/BypassForcedUpdatesPatch.kt
 package me.toidicakhia.patches.w3schools.misc.update
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_SYSTEM
@@ -44,7 +45,7 @@ internal fun bypassForcedUpdatesRules(): List<ChunkRule> {
 }
 
 @Suppress("unused")
-val bypassForcedUpdatesPatch = rawResourcePatch(
+val bypassForcedUpdatesPatch = patch(
     name = "Bypass forced updates",
     description = "Prevents remote minimumClientBuild version lockouts and disables Play in-app review prompts on sideloaded builds. Can be toggled on/off in Settings -> W3Schools patches.",
     default = true,

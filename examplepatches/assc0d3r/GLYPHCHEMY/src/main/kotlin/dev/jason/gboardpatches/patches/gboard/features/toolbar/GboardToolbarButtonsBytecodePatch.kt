@@ -1,6 +1,7 @@
 package dev.jason.gboardpatches.patches.gboard.features.toolbar
 
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.packageMetadata
 import dev.jason.gboardpatches.patches.gboard.shared.gboardPatchesExtensionCarrierPatch
 import dev.jason.gboardpatches.patches.gboard.shared.gboardCompatibility18_8Release
 
@@ -25,9 +26,40 @@ internal val gboardToolbarButtonsBytecodePatch = bytecodePatch(
 
     execute {
         val builder = resolveAccessPointBuilder()
-        emitNativeToolbarButtons(builder, BUTTONS)
+        // Resource IDs moved in 18.8.3. The old IDs now point at long error strings and empty
+        // layer-list drawables, which show up as clipped messages and blank icons in the menu.
+        val buttons = if (packageMetadata.versionName.startsWith("18.8.3")) {
+            BUTTONS_18_8_3
+        } else {
+            BUTTONS
+        }
+        emitNativeToolbarButtons(builder, buttons)
     }
 }
+
+private val BUTTONS_18_8_3 = listOf(
+    NativeToolbarButton(
+        id = TOOLBAR_SELECT_ALL_ID,
+        icon = "0x7f0804d1",
+        labelRes = "0x7f140504",
+        actionCtor = TEXT_ACTION_CTOR,
+        actionArgs = listOf(TEXT_ACTION_SELECT_ALL),
+    ),
+    NativeToolbarButton(
+        id = TOOLBAR_COPY_ID,
+        icon = "0x7f080435",
+        labelRes = "0x7f1404ee",
+        actionCtor = TEXT_ACTION_CTOR,
+        actionArgs = listOf(TEXT_ACTION_COPY),
+    ),
+    NativeToolbarButton(
+        id = TOOLBAR_PASTE_ID,
+        icon = "0x7f080438",
+        labelRes = "0x7f1404fe",
+        actionCtor = TEXT_ACTION_CTOR,
+        actionArgs = listOf(TEXT_ACTION_PASTE),
+    ),
+)
 
 private val BUTTONS = listOf(
     NativeToolbarButton(

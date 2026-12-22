@@ -12,7 +12,7 @@ import org.robolectric.annotation.Config;
 
 /**
  * The edge seek and the double-tap seeks reach the player through PlayerController's player
- * getter. TikTok names it getPlayerManager(); PineDrama 48.2.4's PlayerController renames it,
+ * getter. TikTok names it getPlayerManager(); PineDrama 48.3.3's PlayerController renames it,
  * and its one no-argument method whose return type declares seek(float) is that getter. These
  * controllers have no getPlayerManager(), so a lookup by that name seeks nothing.
  */

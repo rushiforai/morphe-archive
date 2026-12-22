@@ -1,0 +1,29 @@
+{{#expect instructions, known, context, batch }}
+{{{ instructions }}}
+
+KNOWN
+
+{{#if known.length}}
+{{#each known as row}}
+{{{ row }}}
+{{/each}}
+{{#else}}
+(nothing yet)
+{{/if}}
+
+CONTEXT
+
+{{#if context.length}}
+{{#each context as line}}
+{{{ JSON.stringify({ id: line.id, role: line.role, text: line.text }) }}}
+{{/each}}
+{{#else}}
+(none)
+{{/if}}
+
+BATCH
+
+{{#each batch as line, index}}
+{{{ JSON.stringify({ id: line.id, role: line.role, text: line.text }) }}}{{#if index < batch.length - 1}}
+{{/if}}
+{{/each}}

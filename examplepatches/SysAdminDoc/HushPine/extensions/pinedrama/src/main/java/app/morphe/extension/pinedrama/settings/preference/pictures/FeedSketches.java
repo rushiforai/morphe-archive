@@ -293,6 +293,11 @@ final class FeedSketches {
         hides(p, on, SEARCH);
     }
 
+    /** The other way round: the button is missing until the switch puts it back. */
+    static void keepSearchButton(Phone p, boolean on) {
+        hides(p, !on, SEARCH);
+    }
+
     static void hideBottomSearchBar(Phone p, boolean on) {
         hides(p, on, SEARCH_BAR);
     }

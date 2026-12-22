@@ -3,7 +3,10 @@
 # at the version the stable Morphe Manager bundles: a newer pin trips the manager's
 # Patcher-Version gate and it refuses the bundle: the gate is the patcher's own
 # PatchBundleManifest.requiresNewerPatcher, a full semantic-version compare, so even a patch-level
-# step is refused. Stable Manager 2.11.0 and morphe-desktop/cli 2.7.0 bundle 2.9.0 (2026-12-11).
+# step is refused. Stable Manager 2.12.0 and morphe-desktop/cli 2.8.0 bundle 2.9.1 (2026-12-20).
+# 2.9.1 keeps 2.9.0's API, smali and Kotlin, moves ARSCLib to 07bc67108b (parallel APK reads,
+# overlapping zip entries) and streams the bundle index. Manager 2.11.0 and morphe-desktop/cli
+# 2.7.0 bundle 2.9.0 (2026-12-11).
 # 2.9.0 keeps every dependency of 2.8.2 and adds API (matchAllClasses, removeClasses, any register
 # in addInstructions); it fails a patch whose added registers split a range the code names
 # explicitly, and a raw resource patch that changes the manifest. Manager 2.10.2 and
@@ -29,16 +32,16 @@
 # 2026-11-06: Patch lost its type parameter,
 # PatchClasses takes a PatcherProgress beside the class set, and ARSCLib moved to 675bed2de3.
 # 2.1.0 added bundle signing and a refusal of classes newer than Java 17.
-morphe-patcher = "2.9.0"
+morphe-patcher = "2.9.1"
 # First stable Manager release that bundled the patcher above. The release fact check holds the
 # README's stated floor to this value on a release run.
-manager-floor = "2.11.0"
+manager-floor = "2.12.0"
 # Read by the software.morphe.patches settings plugin, not by anything in this repo: remove it and
 # configuration fails with "Library or version with alias smali not found in version catalog"
 # (plugin 2.3.1 takes a library entry first and falls back to a bare version like this one). The
 # commit resolves as com.github.MorpheApp.smali through JitPack. It is not waiting on an official
 # release, which google/smali 3.0.10 delivered on 2026-08-20: the pin has to match whatever the
-# patcher above was built against (2.9.0 and 2.8.2 ask for a68ae1212f, 2.8.0 and 2.7.0 for aee934e659, 2.6.0 for 5a5249e22f, 2.5.0 and 2.4.0 asked for 5eaff5a2c9, 2.3.0 back to 2.0.1 asked for
+# patcher above was built against (2.9.1, 2.9.0 and 2.8.2 ask for a68ae1212f, 2.8.0 and 2.7.0 for aee934e659, 2.6.0 for 5a5249e22f, 2.5.0 and 2.4.0 asked for 5eaff5a2c9, 2.3.0 back to 2.0.1 asked for
 # ac700e1942, 2.0.0 for 4220ae75f7), because
 # a mismatch puts two copies of dexlib2 on the R8 classpath and buildAndroid fails with
 # "Classpath type already present".

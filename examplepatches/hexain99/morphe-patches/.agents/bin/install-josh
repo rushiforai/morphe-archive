@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Installs josh-filter, which .github/scripts/sync-crack filters the Crack patches' history with,
+# into ~/.local/bin. Josh publishes no Linux binaries, so this builds the commit of release
+# r26.12.04 with the Rust toolchain pinned in rust-toolchain.toml, which takes about five minutes.
+# A build from this commit reports the commit's first eight characters as its version.
+set -euo pipefail
+
+josh_rev=2d56f1b33a71ca0566bcb65b4e2b61c898c8382d
+
+if [[ "$("$HOME/.local/bin/josh-filter" --version 2>/dev/null)" == "Version: ${josh_rev:0:8}" ]]; then
+  echo "josh-filter ${josh_rev:0:8} already installed"
+  exit 0
+fi
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+PATH="$HOME/.cargo/bin:$PATH" cargo install --quiet --locked --root "$HOME/.local" \
+  --git https://github.com/josh-project/josh.git --rev "$josh_rev" josh-cli --bin josh-filter

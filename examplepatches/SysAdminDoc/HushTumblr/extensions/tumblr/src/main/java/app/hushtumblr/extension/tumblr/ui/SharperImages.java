@@ -5,12 +5,20 @@
  */
 package app.hushtumblr.extension.tumblr.ui;
 
+import android.app.ActivityManager;
+import android.app.Application;
+import android.content.ComponentCallbacks2;
+import android.content.Context;
+import android.content.res.Configuration;
 import android.net.Uri;
+import android.os.SystemClock;
 
 import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.LongSupplier;
 
 import app.hushtumblr.extension.shared.Utils;
 import app.hushtumblr.extension.shared.diagnostics.HookStatus;
@@ -47,6 +55,39 @@ public final class SharperImages {
      * frames decoded at its size, so its cap sits far below a still's.
      */
     static final long MAX_GIF_PIXELS = 1280L * 960L;
+    /** Tighter width cap enforced on low-RAM devices or during OS memory pressure. */
+    static final int LOW_RAM_MAX_WIDTH = 1280;
+    /** Tighter still-image pixel cap (~60% smaller decoded bitmap) under memory pressure. */
+    static final long LOW_RAM_MAX_PIXELS = 1280L * 1920L;
+    /** Tighter GIF pixel cap under memory pressure to avoid multi-frame OOM kills. */
+    static final long LOW_RAM_MAX_GIF_PIXELS = 640L * 480L;
+    /** How long a trim/low-memory signal keeps tighter caps active before resuming full caps. */
+    static final long MEMORY_PRESSURE_WINDOW_MS = 120_000L;
+
+    private static final Object MEMORY_CALLBACK_LOCK = new Object();
+    @Nullable
+    private static WeakReference<Context> memoryCallbackContext;
+    private static volatile long pressureUntilElapsedMs;
+    @Nullable
+    private static volatile Boolean cachedLowRamDevice;
+    @Nullable
+    static volatile LongSupplier elapsedRealtimeForTests;
+
+    private static final ComponentCallbacks2 MEMORY_CALLBACKS = new ComponentCallbacks2() {
+        @Override
+        public void onTrimMemory(int level) {
+            SharperImages.onTrimMemory(level);
+        }
+
+        @Override
+        public void onConfigurationChanged(Configuration newConfig) {
+        }
+
+        @Override
+        public void onLowMemory() {
+            SharperImages.onLowMemory();
+        }
+    };
 
     /** The step a failed pick is reported under. */
     static final String STEP = "image size";
@@ -55,6 +96,8 @@ public final class SharperImages {
     // never an address.
     static final String UPGRADED = "upgraded";
     static final String GIF_UPGRADED = "GIF upgraded";
+    static final String GIF_PAUSED = "GIF paused";
+    static final String NO_STILL_POSTER = "no still poster";
     static final String ALREADY_LARGEST = "pick already the largest";
     static final String NOT_LISTED = "pick not among the sizes";
     static final String NO_SIZES = "no sizes";
@@ -68,6 +111,101 @@ public final class SharperImages {
     }
 
     /**
+     * Registers a {@link ComponentCallbacks2} listener on [context]'s application context so
+     * Android trim and low-memory callbacks tighten image upgrade caps under memory pressure.
+     */
+    public static void registerMemoryCallbacks(@Nullable Context context) {
+        if (context == null) return;
+        Context app = context.getApplicationContext();
+        Context candidate = app != null ? app : context;
+        if (!(candidate instanceof Application)) return;
+        synchronized (MEMORY_CALLBACK_LOCK) {
+            Context previous = memoryCallbackContext == null ? null : memoryCallbackContext.get();
+            if (previous == candidate) return;
+            if (previous != null) {
+                try {
+                    previous.unregisterComponentCallbacks(MEMORY_CALLBACKS);
+                } catch (Throwable ignored) {
+                }
+            }
+            try {
+                candidate.registerComponentCallbacks(MEMORY_CALLBACKS);
+                memoryCallbackContext = new WeakReference<>(candidate);
+            } catch (Throwable ignored) {
+                memoryCallbackContext = null;
+            }
+        }
+    }
+
+    /**
+     * Tightens image caps for {@link #MEMORY_PRESSURE_WINDOW_MS} on real memory-pressure trims
+     * (running low/critical or background/moderate/complete). {@code TRIM_MEMORY_UI_HIDDEN} alone
+     * reflects a routine app switch rather than RAM pressure and leaves full caps intact.
+     */
+    public static void onTrimMemory(int level) {
+        if (level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW
+                || level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
+                || level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
+            markMemoryPressure();
+        }
+    }
+
+    /** Tightens image caps for {@link #MEMORY_PRESSURE_WINDOW_MS} after {@code onLowMemory}. */
+    public static void onLowMemory() {
+        markMemoryPressure();
+    }
+
+    private static void markMemoryPressure() {
+        long now = elapsedMs();
+        pressureUntilElapsedMs = now + MEMORY_PRESSURE_WINDOW_MS;
+    }
+
+    private static long elapsedMs() {
+        LongSupplier clock = elapsedRealtimeForTests;
+        return clock != null ? clock.getAsLong() : SystemClock.elapsedRealtime();
+    }
+
+    /** True when running on a low-RAM device or inside a recent memory-pressure window. */
+    static boolean isMemoryConstrained() {
+        if (isLowRamDevice()) return true;
+        long until = pressureUntilElapsedMs;
+        return until > 0L && elapsedMs() < until;
+    }
+
+    private static boolean isLowRamDevice() {
+        Boolean cached = cachedLowRamDevice;
+        if (cached != null) return cached;
+        try {
+            Context context = Utils.getContext();
+            if (context == null) return false;
+            ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+            if (manager == null) return false;
+            boolean lowRam = manager.isLowRamDevice();
+            cachedLowRamDevice = lowRam;
+            return lowRam;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** Clears memory-pressure state and unregisters any test callback. */
+    static void resetMemoryStateForTests() {
+        pressureUntilElapsedMs = 0L;
+        cachedLowRamDevice = null;
+        elapsedRealtimeForTests = null;
+        synchronized (MEMORY_CALLBACK_LOCK) {
+            Context previous = memoryCallbackContext == null ? null : memoryCallbackContext.get();
+            memoryCallbackContext = null;
+            if (previous != null) {
+                try {
+                    previous.unregisterComponentCallbacks(MEMORY_CALLBACKS);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
+    /**
      * Injected ahead of each answer of Tumblr's image size picker, with the image's sizes, the size
      * picked and the width Tumblr asked for. Answers a larger size of the same picture while the
      * switch is on, and Tumblr's pick otherwise. What it answers is always the pick itself or one
@@ -75,8 +213,16 @@ public final class SharperImages {
      */
     public static Object pick(@Nullable List<?> sizes, @Nullable Object chosen, int width) {
         try {
-            if (chosen == null || !on()) return chosen;
-            Pick pick = choose(sizes, chosen, width);
+            if (chosen == null || !Utils.settingsReady() || !PatchFamily.Capability.IMAGE_SIZES.installed()) return chosen;
+            registerMemoryCallbacks(Utils.getContext());
+            HookStatus.invoked(FamilyNames.SHARPER_IMAGES);
+            boolean sharper = Settings.SHARPER_IMAGES.get();
+            boolean pauseGifs = Settings.PAUSE_FEED_GIFS.get();
+            if (!sharper && !pauseGifs) return chosen;
+            if (!sharper && (!(chosen instanceof HushPhotoSize) || !isAnimatedUrl(((HushPhotoSize) chosen).getUrl()))) {
+                return chosen;
+            }
+            Pick pick = choose(sizes, chosen, width, sharper, pauseGifs);
             HookStatus.counted(FamilyNames.SHARPER_IMAGES, pick.outcome);
             return pick.size;
         } catch (Throwable failure) {
@@ -104,6 +250,10 @@ public final class SharperImages {
      * counted by why.
      */
     static Pick choose(@Nullable List<?> sizes, Object chosen, int width) {
+        return choose(sizes, chosen, width, true, false);
+    }
+
+    static Pick choose(@Nullable List<?> sizes, Object chosen, int width, boolean sharper, boolean pauseGifs) {
         // Tumblr answers its own empty size when an image lists none, so this goes first.
         if (sizes == null || sizes.isEmpty()) return new Pick(chosen, NO_SIZES);
         if (!(chosen instanceof HushPhotoSize)) return new Pick(chosen, UNREADABLE);
@@ -113,8 +263,17 @@ public final class SharperImages {
         int pickedHeight = picked.getHeight();
         if (url == null || url.isEmpty() || pickedWidth <= 0 || pickedHeight <= 0) return new Pick(chosen, BLANK);
         boolean gif = animated(url);
-        long most = gif ? MAX_GIF_PIXELS : MAX_PIXELS;
-        long widest = Math.min(MAX_WIDTH, 2L * (width > 0 ? width : pickedWidth));
+        boolean constrained = isMemoryConstrained();
+        long maxWidth = constrained ? LOW_RAM_MAX_WIDTH : MAX_WIDTH;
+        long maxStillPixels = constrained ? LOW_RAM_MAX_PIXELS : MAX_PIXELS;
+        if (gif && pauseGifs) {
+            return chooseStillPoster(sizes, chosen, url, pickedWidth, pickedHeight, width, sharper, maxWidth, maxStillPixels);
+        }
+        if (!sharper) return new Pick(chosen, ALREADY_LARGEST);
+        long most = gif
+                ? (constrained ? LOW_RAM_MAX_GIF_PIXELS : MAX_GIF_PIXELS)
+                : maxStillPixels;
+        long widest = Math.min(maxWidth, 2L * (width > 0 ? width : pickedWidth));
         long pickedPixels = (long) pickedWidth * pickedHeight;
         boolean listed = false;
         boolean overCap = false;
@@ -155,6 +314,54 @@ public final class SharperImages {
         return new Pick(chosen, overCap ? OVER_CAP : otherShape ? OTHER_SHAPE : otherKind ? OTHER_KIND : ALREADY_LARGEST);
     }
 
+    /**
+     * Picks a still poster candidate from [sizes] for an animated GIF, matching its shape and
+     * staying within the still-image memory caps. Prefers the largest still up to the target width
+     * (requested width, or 2x when Sharper images is also on), falling back to the smallest still
+     * within caps if all posters are wider, or [chosen] itself when no still candidate qualifies.
+     */
+    private static Pick chooseStillPoster(List<?> sizes, Object chosen, String url, int pickedWidth,
+                                          int pickedHeight, int width, boolean sharper,
+                                          long maxWidth, long maxStillPixels) {
+        long baseWidth = width > 0 ? width : pickedWidth;
+        long targetWidth = sharper ? Math.min(maxWidth, 2L * baseWidth) : Math.min(maxWidth, baseWidth);
+        boolean listed = false;
+        Object bestAtOrUnder = null;
+        long bestAtOrUnderPixels = -1L;
+        Object smallestOver = null;
+        long smallestOverPixels = Long.MAX_VALUE;
+        for (Object candidate : sizes) {
+            if (!(candidate instanceof HushPhotoSize)) continue;
+            HushPhotoSize size = (HushPhotoSize) candidate;
+            String candidateUrl = size.getUrl();
+            if (candidateUrl == null || candidateUrl.isEmpty()) continue;
+            if (url.equals(candidateUrl)) listed = true;
+            if (animated(candidateUrl)) continue;
+            int candidateWidth = size.getWidth();
+            int candidateHeight = size.getHeight();
+            if (candidateWidth <= 0 || candidateHeight <= 0) continue;
+            long pixels = (long) candidateWidth * candidateHeight;
+            if (candidateWidth > maxWidth || pixels > maxStillPixels) continue;
+            if (!sameShape(candidateWidth, candidateHeight, pickedWidth, pickedHeight)) continue;
+            if (candidateWidth <= targetWidth) {
+                if (pixels > bestAtOrUnderPixels) {
+                    bestAtOrUnder = candidate;
+                    bestAtOrUnderPixels = pixels;
+                }
+            } else if (pixels < smallestOverPixels) {
+                smallestOver = candidate;
+                smallestOverPixels = pixels;
+            }
+        }
+        if (!listed) return new Pick(chosen, NOT_LISTED);
+        Object poster = bestAtOrUnder != null ? bestAtOrUnder : smallestOver;
+        return poster != null ? new Pick(poster, GIF_PAUSED) : new Pick(chosen, NO_STILL_POSTER);
+    }
+
+    private static boolean isAnimatedUrl(@Nullable String address) {
+        return address != null && !address.isEmpty() && animated(address);
+    }
+
     /** Whether [address] is a GIF's, by its path's ending; its query doesn't count. */
     static boolean animated(String address) {
         String path = Uri.parse(address).getPath();
@@ -172,11 +379,5 @@ public final class SharperImages {
         long one = (long) width * otherHeight;
         long other = (long) otherWidth * height;
         return Math.abs(one - other) * 50 <= Math.max(one, other);
-    }
-
-    private static boolean on() {
-        if (!Utils.settingsReady() || !PatchFamily.Capability.IMAGE_SIZES.installed()) return false;
-        HookStatus.invoked(FamilyNames.SHARPER_IMAGES);
-        return Settings.SHARPER_IMAGES.get();
     }
 }

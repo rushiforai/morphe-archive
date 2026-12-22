@@ -1,3 +1,140 @@
+## [1.16.0](https://github.com/LuckyToShine/czyeru/compare/v1.15.0...v1.16.0) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **secure-folder:** suppress lint WrongConstant on Knox system services ([4942f90](https://github.com/LuckyToShine/czyeru/commit/4942f902cefe11d6a66d9ca6a6bbd82a77e58a16))
+* **secure-folder:** suppress lint WrongConstant on Knox system services ([62d20ee](https://github.com/LuckyToShine/czyeru/commit/62d20ee9b1c7df04a617ec9048096a71ec8e34c1))
+* **shared:** use API 23 concurrent set in HookStatus ([2d546ba](https://github.com/LuckyToShine/czyeru/commit/2d546ba2017ab56696b19daa0a771efb7ccf94d4))
+* **tiktok:** apply Performance patches on the 48.3.2 split bundle ([e233b6e](https://github.com/LuckyToShine/czyeru/commit/e233b6e1cccd6566046d368d70978c566ea88444))
+* **tiktok:** avoid API 24 java.util APIs in share sheet and language settings ([03e99a0](https://github.com/LuckyToShine/czyeru/commit/03e99a018e093f6c322504fafaaa3baddf17a719))
+* **tiktok:** clear extension lint errors ([406b9ec](https://github.com/LuckyToShine/czyeru/commit/406b9ec684fa1c096b38c2beaeafb3f763a92c0f))
+* **tiktok:** escape bidi isolate marks in L10n.isolate ([51197ef](https://github.com/LuckyToShine/czyeru/commit/51197ef737a7eb9b0349fe69c83a5befb48a575a))
+* **tiktok:** find the cold-start cache stores on 48.3.2 ([9f3d213](https://github.com/LuckyToShine/czyeru/commit/9f3d213f7d51ef1a16cf4544c774c249fb56e951))
+* **tiktok:** find the Favorites hold save clear on 48.3.2 ([0502b83](https://github.com/LuckyToShine/czyeru/commit/0502b83d46d9fe75f2a7cbf392bf32de3014773a))
+* **tiktok:** find the Know the facts share prompt in its new package ([7fe21cf](https://github.com/LuckyToShine/czyeru/commit/7fe21cf62a167df33d3fe380eac776a124008cb6))
+* **tiktok:** find the tablet auto scroll gate on 48.3.2 ([33e39d4](https://github.com/LuckyToShine/czyeru/commit/33e39d4d41feccb3532e9728eea8317fb88e90f2))
+* **tiktok:** hide chat call buttons from their 48.3.2 holder ([3a3d047](https://github.com/LuckyToShine/czyeru/commit/3a3d0471df231155d91836264dc114592ab63f3f))
+* **tiktok:** hook both feed save button visibility calls on 48.3.2 ([1d012a2](https://github.com/LuckyToShine/czyeru/commit/1d012a2246372621ca813f2a8ecdd1b205262d85))
+* **tiktok:** hook the profile avatar hold through its preview on 48.3.2 ([c29e808](https://github.com/LuckyToShine/czyeru/commit/c29e80821d1e948b09c64c6cbc5e322c6585acf9))
+* **tiktok:** keep camera brightness through the 48.3.2 flash helper ([74b32ef](https://github.com/LuckyToShine/czyeru/commit/74b32ef2d934e160240f1fe1f4273fd9d8997fd5))
+* **tiktok:** keep Hide profile shortcuts applying on 48.3.2 ([8b7f12d](https://github.com/LuckyToShine/czyeru/commit/8b7f12dc62d50815dea4a9972e017cd5e65abea0))
+* **tiktok:** keep the chat place with 48.3.2's scroll answer object ([97a7a91](https://github.com/LuckyToShine/czyeru/commit/97a7a91d9e2fdbc73bc7494e04b109188e6200dd))
+* **tiktok:** open comments at full height on 48.3.2 ([2bd96c7](https://github.com/LuckyToShine/czyeru/commit/2bd96c72a63caff792971f94bebd974591a0044d))
+* **tiktok:** raise the extension's minSdk to TikTok's own 23 ([c8ada1c](https://github.com/LuckyToShine/czyeru/commit/c8ada1c87c10fd20c626898d1dcc8b99ee67c418))
+* **tiktok:** refuse the risk control CAPTCHA through its renamed failure on 48.3.2 ([a2a92f2](https://github.com/LuckyToShine/czyeru/commit/a2a92f23c20ca0eb10fdbdec3e10cf727342f1e6))
+* **tiktok:** replace API 24 collection calls for minSdk 23 ([677bcb2](https://github.com/LuckyToShine/czyeru/commit/677bcb20ac0d5700e20b5f1e2f8ba434deb9ab46))
+* **tiktok:** resolve Create stickers on 48.3.2 ([9337885](https://github.com/LuckyToShine/czyeru/commit/93378853687128575de08f31e40cb27a22c90f42))
+* **tiktok:** resolve LIVE controls on 48.3.2 ([ebe5814](https://github.com/LuckyToShine/czyeru/commit/ebe581478eed5701797c6d8a9775643b61d893d1))
+* **tiktok:** resolve Show follow status on 48.3.2 ([24e2e71](https://github.com/LuckyToShine/czyeru/commit/24e2e712caf9b7191f6679dc138c883713d9ab91))
+* **tiktok:** resolve the comment like confirmation on 48.3.2 ([38d3cec](https://github.com/LuckyToShine/czyeru/commit/38d3cecb9d1af83ee741a1f2f06ae5c6d1c125bf))
+* **tiktok:** suppress JavascriptInterface on TikTok's own bridge objects ([5ac9a44](https://github.com/LuckyToShine/czyeru/commit/5ac9a44e094e5ab217411a105f5edea11679fadf))
+* **tiktok:** suppress MissingPermission on calls that stand in for TikTok's ([00c2f89](https://github.com/LuckyToShine/czyeru/commit/00c2f89bd07540e79b37b3974e8edae940e68d95))
+* **tiktok:** suppress MissingSuperCall on code-built preference views ([f25c8dd](https://github.com/LuckyToShine/czyeru/commit/f25c8dd37ef266ba414f08e9feedbf0a3314b51a))
+
+### ✨ New Features
+
+* add universal AMOLED dark theme patch ([0016c5c](https://github.com/LuckyToShine/czyeru/commit/0016c5c49d915ec7af750eb72b659d2b09f64ec7))
+* **etar:** Rounded event chips and Custom font for Etar ([#19](https://github.com/LuckyToShine/czyeru/issues/19)) ([39c78a1](https://github.com/LuckyToShine/czyeru/commit/39c78a1443285c8a22a66cfef69aa5c6be65f905))
+* **loop:** Material You and Rounded cards for Loop Habit Tracker ([#18](https://github.com/LuckyToShine/czyeru/issues/18)) ([719913a](https://github.com/LuckyToShine/czyeru/commit/719913a2a1f83421b57a84078b54d64fec3033e6))
+* **mercadolibre:** add Clean share links patch for Mercado Libre ([#22](https://github.com/LuckyToShine/czyeru/issues/22)) ([b96c004](https://github.com/LuckyToShine/czyeru/commit/b96c0048fece7dfc8d6ab1d9947a500de80915c9))
+* **threads:** Hide ads and Clean share links for Threads ([#20](https://github.com/LuckyToShine/czyeru/issues/20)) ([a8f9a43](https://github.com/LuckyToShine/czyeru/commit/a8f9a43c7e5d93704e17a40da195bdfd2e911ca4))
+* **tiktok:** draw clear icons for every settings menu and submenu ([308ca0b](https://github.com/LuckyToShine/czyeru/commit/308ca0b450998d350feaec67b2aec237ed3eb0ef))
+* **tiktok:** read the inbox list owners on 48.3.2 ([1e7ae28](https://github.com/LuckyToShine/czyeru/commit/1e7ae28ca5c31207e6a3ae3715d23503a8d08178))
+* **tiktok:** regroup settings into six menus with submenus ([d7ec142](https://github.com/LuckyToShine/czyeru/commit/d7ec142757cb6c25efd3be82b9f98161d4794054))
+* **tiktok:** search every setting from the main settings screen ([a1c97f0](https://github.com/LuckyToShine/czyeru/commit/a1c97f0664bbbf7cc480a2418b93130eab7ba6bc))
+* **tiktok:** support TikTok 48.3.2 ([22e4174](https://github.com/LuckyToShine/czyeru/commit/22e417446593c86d00a5a2e14870cc1253cdad2d))
+* **wattpad:** add Clean share links patch for Wattpad ([#21](https://github.com/LuckyToShine/czyeru/issues/21)) ([3123e73](https://github.com/LuckyToShine/czyeru/commit/3123e735796f0be5304b7caa0383f8240be96e76))
+
+## [1.16.0-dev.9](https://github.com/LuckyToShine/czyeru/compare/v1.16.0-dev.8...v1.16.0-dev.9) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **tiktok:** apply Performance patches on the 48.3.2 split bundle ([e233b6e](https://github.com/LuckyToShine/czyeru/commit/e233b6e1cccd6566046d368d70978c566ea88444))
+
+### ✨ New Features
+
+* **tiktok:** draw clear icons for every settings menu and submenu ([308ca0b](https://github.com/LuckyToShine/czyeru/commit/308ca0b450998d350feaec67b2aec237ed3eb0ef))
+* **tiktok:** regroup settings into six menus with submenus ([d7ec142](https://github.com/LuckyToShine/czyeru/commit/d7ec142757cb6c25efd3be82b9f98161d4794054))
+* **tiktok:** search every setting from the main settings screen ([a1c97f0](https://github.com/LuckyToShine/czyeru/commit/a1c97f0664bbbf7cc480a2418b93130eab7ba6bc))
+
+## [1.16.0-dev.8](https://github.com/LuckyToShine/czyeru/compare/v1.16.0-dev.7...v1.16.0-dev.8) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **tiktok:** keep Hide profile shortcuts applying on 48.3.2 ([8b7f12d](https://github.com/LuckyToShine/czyeru/commit/8b7f12dc62d50815dea4a9972e017cd5e65abea0))
+
+## [1.16.0-dev.7](https://github.com/LuckyToShine/czyeru/compare/v1.16.0-dev.6...v1.16.0-dev.7) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **secure-folder:** suppress lint WrongConstant on Knox system services ([4942f90](https://github.com/LuckyToShine/czyeru/commit/4942f902cefe11d6a66d9ca6a6bbd82a77e58a16))
+* **secure-folder:** suppress lint WrongConstant on Knox system services ([62d20ee](https://github.com/LuckyToShine/czyeru/commit/62d20ee9b1c7df04a617ec9048096a71ec8e34c1))
+* **shared:** use API 23 concurrent set in HookStatus ([2d546ba](https://github.com/LuckyToShine/czyeru/commit/2d546ba2017ab56696b19daa0a771efb7ccf94d4))
+* **tiktok:** avoid API 24 java.util APIs in share sheet and language settings ([03e99a0](https://github.com/LuckyToShine/czyeru/commit/03e99a018e093f6c322504fafaaa3baddf17a719))
+* **tiktok:** clear extension lint errors ([406b9ec](https://github.com/LuckyToShine/czyeru/commit/406b9ec684fa1c096b38c2beaeafb3f763a92c0f))
+* **tiktok:** escape bidi isolate marks in L10n.isolate ([51197ef](https://github.com/LuckyToShine/czyeru/commit/51197ef737a7eb9b0349fe69c83a5befb48a575a))
+* **tiktok:** find the cold-start cache stores on 48.3.2 ([9f3d213](https://github.com/LuckyToShine/czyeru/commit/9f3d213f7d51ef1a16cf4544c774c249fb56e951))
+* **tiktok:** find the Favorites hold save clear on 48.3.2 ([0502b83](https://github.com/LuckyToShine/czyeru/commit/0502b83d46d9fe75f2a7cbf392bf32de3014773a))
+* **tiktok:** find the Know the facts share prompt in its new package ([7fe21cf](https://github.com/LuckyToShine/czyeru/commit/7fe21cf62a167df33d3fe380eac776a124008cb6))
+* **tiktok:** find the tablet auto scroll gate on 48.3.2 ([33e39d4](https://github.com/LuckyToShine/czyeru/commit/33e39d4d41feccb3532e9728eea8317fb88e90f2))
+* **tiktok:** hide chat call buttons from their 48.3.2 holder ([3a3d047](https://github.com/LuckyToShine/czyeru/commit/3a3d0471df231155d91836264dc114592ab63f3f))
+* **tiktok:** hook both feed save button visibility calls on 48.3.2 ([1d012a2](https://github.com/LuckyToShine/czyeru/commit/1d012a2246372621ca813f2a8ecdd1b205262d85))
+* **tiktok:** hook the profile avatar hold through its preview on 48.3.2 ([c29e808](https://github.com/LuckyToShine/czyeru/commit/c29e80821d1e948b09c64c6cbc5e322c6585acf9))
+* **tiktok:** keep camera brightness through the 48.3.2 flash helper ([74b32ef](https://github.com/LuckyToShine/czyeru/commit/74b32ef2d934e160240f1fe1f4273fd9d8997fd5))
+* **tiktok:** keep the chat place with 48.3.2's scroll answer object ([97a7a91](https://github.com/LuckyToShine/czyeru/commit/97a7a91d9e2fdbc73bc7494e04b109188e6200dd))
+* **tiktok:** open comments at full height on 48.3.2 ([2bd96c7](https://github.com/LuckyToShine/czyeru/commit/2bd96c72a63caff792971f94bebd974591a0044d))
+* **tiktok:** raise the extension's minSdk to TikTok's own 23 ([c8ada1c](https://github.com/LuckyToShine/czyeru/commit/c8ada1c87c10fd20c626898d1dcc8b99ee67c418))
+* **tiktok:** refuse the risk control CAPTCHA through its renamed failure on 48.3.2 ([a2a92f2](https://github.com/LuckyToShine/czyeru/commit/a2a92f23c20ca0eb10fdbdec3e10cf727342f1e6))
+* **tiktok:** replace API 24 collection calls for minSdk 23 ([677bcb2](https://github.com/LuckyToShine/czyeru/commit/677bcb20ac0d5700e20b5f1e2f8ba434deb9ab46))
+* **tiktok:** resolve Create stickers on 48.3.2 ([9337885](https://github.com/LuckyToShine/czyeru/commit/93378853687128575de08f31e40cb27a22c90f42))
+* **tiktok:** resolve LIVE controls on 48.3.2 ([ebe5814](https://github.com/LuckyToShine/czyeru/commit/ebe581478eed5701797c6d8a9775643b61d893d1))
+* **tiktok:** resolve Show follow status on 48.3.2 ([24e2e71](https://github.com/LuckyToShine/czyeru/commit/24e2e712caf9b7191f6679dc138c883713d9ab91))
+* **tiktok:** resolve the comment like confirmation on 48.3.2 ([38d3cec](https://github.com/LuckyToShine/czyeru/commit/38d3cecb9d1af83ee741a1f2f06ae5c6d1c125bf))
+* **tiktok:** suppress JavascriptInterface on TikTok's own bridge objects ([5ac9a44](https://github.com/LuckyToShine/czyeru/commit/5ac9a44e094e5ab217411a105f5edea11679fadf))
+* **tiktok:** suppress MissingPermission on calls that stand in for TikTok's ([00c2f89](https://github.com/LuckyToShine/czyeru/commit/00c2f89bd07540e79b37b3974e8edae940e68d95))
+* **tiktok:** suppress MissingSuperCall on code-built preference views ([f25c8dd](https://github.com/LuckyToShine/czyeru/commit/f25c8dd37ef266ba414f08e9feedbf0a3314b51a))
+
+### ✨ New Features
+
+* **tiktok:** read the inbox list owners on 48.3.2 ([1e7ae28](https://github.com/LuckyToShine/czyeru/commit/1e7ae28ca5c31207e6a3ae3715d23503a8d08178))
+* **tiktok:** support TikTok 48.3.2 ([22e4174](https://github.com/LuckyToShine/czyeru/commit/22e417446593c86d00a5a2e14870cc1253cdad2d))
+
+## [1.16.0-dev.6](https://github.com/LuckyToShine/czyeru/compare/v1.16.0-dev.5...v1.16.0-dev.6) (2026-12-13)
+
+### ✨ New Features
+
+* **mercadolibre:** add Clean share links patch for Mercado Libre ([#22](https://github.com/LuckyToShine/czyeru/issues/22)) ([b96c004](https://github.com/LuckyToShine/czyeru/commit/b96c0048fece7dfc8d6ab1d9947a500de80915c9))
+
+## [1.16.0-dev.5](https://github.com/LuckyToShine/czyeru/compare/v1.16.0-dev.4...v1.16.0-dev.5) (2026-12-13)
+
+### ✨ New Features
+
+* **wattpad:** add Clean share links patch for Wattpad ([#21](https://github.com/LuckyToShine/czyeru/issues/21)) ([3123e73](https://github.com/LuckyToShine/czyeru/commit/3123e735796f0be5304b7caa0383f8240be96e76))
+
+## [1.16.0-dev.4](https://github.com/LuckyToShine/czyeru/compare/v1.16.0-dev.3...v1.16.0-dev.4) (2026-12-13)
+
+### ✨ New Features
+
+* **threads:** Hide ads and Clean share links for Threads ([#20](https://github.com/LuckyToShine/czyeru/issues/20)) ([a8f9a43](https://github.com/LuckyToShine/czyeru/commit/a8f9a43c7e5d93704e17a40da195bdfd2e911ca4))
+
+## [1.16.0-dev.3](https://github.com/LuckyToShine/czyeru/compare/v1.16.0-dev.2...v1.16.0-dev.3) (2026-12-13)
+
+### ✨ New Features
+
+* **etar:** Rounded event chips and Custom font for Etar ([#19](https://github.com/LuckyToShine/czyeru/issues/19)) ([39c78a1](https://github.com/LuckyToShine/czyeru/commit/39c78a1443285c8a22a66cfef69aa5c6be65f905))
+
+## [1.16.0-dev.2](https://github.com/LuckyToShine/czyeru/compare/v1.16.0-dev.1...v1.16.0-dev.2) (2026-12-13)
+
+### ✨ New Features
+
+* **loop:** Material You and Rounded cards for Loop Habit Tracker ([#18](https://github.com/LuckyToShine/czyeru/issues/18)) ([719913a](https://github.com/LuckyToShine/czyeru/commit/719913a2a1f83421b57a84078b54d64fec3033e6))
+
+## [1.16.0-dev.1](https://github.com/LuckyToShine/czyeru/compare/v1.15.0...v1.16.0-dev.1) (2026-12-12)
+
+### ✨ New Features
+
+* add universal AMOLED dark theme patch ([0016c5c](https://github.com/LuckyToShine/czyeru/commit/0016c5c49d915ec7af750eb72b659d2b09f64ec7))
+
 ## [1.15.0](https://github.com/LuckyToShine/czyeru/compare/v1.14.0...v1.15.0) (2026-12-08)
 
 ### ✨ New Features

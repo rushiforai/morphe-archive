@@ -68,7 +68,7 @@ private object PreservedTabInitFingerprint : Fingerprint(
 
 /**
  * Preserves the active supported profile tab when launching profile Search and preserves the active
- * Search tab across query edits within that profile. Non-profile searches keep Reddit's defaults.
+ * Search tab when the words of any search change.
  */
 internal fun installProfileSearchTab() {
     wireProfileLaunchTab()
@@ -246,6 +246,11 @@ private fun wirePreservedTabResolver() {
             move-result-object v$cachedPaneReg
             return-object v$cachedPaneReg
             :tweakbox_not_profile
+            invoke-static {p0}, $TAB->resolveElsewhere(Ljava/lang/Object;)Ljava/lang/String;
+            move-result-object v$currentModeReg
+            if-eqz v$currentModeReg, :tweakbox_reddit_tab
+            return-object v$currentModeReg
+            :tweakbox_reddit_tab
             if-nez v$cachedPaneReg, :tweakbox_restore_mode
             const/4 v$cachedPaneReg, 0x0
             return-object v$cachedPaneReg

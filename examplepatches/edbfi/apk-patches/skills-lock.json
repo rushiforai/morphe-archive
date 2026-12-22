@@ -8,11 +8,11 @@
       "sourceType": "github"
     },
     "reverse-engineer-anything": {
-      "computedHash": "41abf59988463c085f534ecea11e9b42fbe611a094ecb541d59152a50db3b29e",
+      "computedHash": "96ede6ccda72b317ca0d2e93d9a331b63a3e6ba9bdb7a7b15b9d51d29a358c4a",
       "skillPath": "skills/reverse-engineer-anything/SKILL.md",
-      "source": "https://registry.npmjs.org/rea-agents/-/rea-agents-7.0.0.tgz",
+      "source": "https://registry.npmjs.org/rea-agents/-/rea-agents-7.2.0.tgz",
       "sourceType": "download",
-      "sourceUrl": "https://registry.npmjs.org/rea-agents/-/rea-agents-7.0.0.tgz"
+      "sourceUrl": "https://registry.npmjs.org/rea-agents/-/rea-agents-7.2.0.tgz"
     }
   },
   "version": 2

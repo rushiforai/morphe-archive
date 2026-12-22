@@ -157,6 +157,25 @@ public final class ColorOs17SettingsActivity extends Activity {
         topBarWrap.addView(topBar);
         rootLayout.addView(topBarWrap);
 
+        // Pinned live keyboard test field so it stays visible while scrolling options below
+        EditText testInput = new EditText(this);
+        testInput.setHint("Tap here to test your live keyboard...");
+        testInput.setHintTextColor(uiDark ? 0x66FFFFFF : 0x66000000);
+        testInput.setTextColor(uiDark ? 0xE6FFFFFF : 0xE6000000);
+        testInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        testInput.setTypeface(fontRegular);
+        testInput.setSingleLine(true);
+        testInput.setInputType(InputType.TYPE_CLASS_TEXT);
+        testInput.setPadding(dp(20), dp(13), dp(20), dp(13));
+        testInput.setBackground(makeSquircle(uiDark ? 0xFF1A1A1A : 0xFFFFFFFF, dp(26)));
+        LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        inputLp.leftMargin = dp(16);
+        inputLp.rightMargin = dp(16);
+        inputLp.topMargin = dp(4);
+        inputLp.bottomMargin = dp(8);
+        rootLayout.addView(testInput, inputLp);
+
         // Scrollable Settings list
         ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
@@ -183,22 +202,6 @@ public final class ColorOs17SettingsActivity extends Activity {
 
     private void populateSections(ColorOs17Prefs.Config cfg) {
         contentColumn.removeAllViews();
-
-        // Inline text field for testing live keyboard changes
-        EditText testInput = new EditText(this);
-        testInput.setHint("Tap here to test your live keyboard...");
-        testInput.setHintTextColor(uiDark ? 0x66FFFFFF : 0x66000000);
-        testInput.setTextColor(uiDark ? 0xE6FFFFFF : 0xE6000000);
-        testInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
-        testInput.setTypeface(fontRegular);
-        testInput.setSingleLine(true);
-        testInput.setInputType(InputType.TYPE_CLASS_TEXT);
-        testInput.setPadding(dp(20), dp(13), dp(20), dp(13));
-        testInput.setBackground(makeSquircle(uiDark ? 0xFF1A1A1A : 0xFFFFFFFF, dp(26)));
-        LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        inputLp.bottomMargin = dp(8);
-        contentColumn.addView(testInput, inputLp);
 
         // 1. Appearance & Mode
         addSectionHeader("Appearance");
@@ -382,12 +385,24 @@ public final class ColorOs17SettingsActivity extends Activity {
                         saveInt(ColorOs17Prefs.KEY_CLIPBOARD_PREVIEW_LINES, values[idx], false);
                     });
             addDivider(aquaCard);
-            int retSeg = cfg.clipboardRetentionHours <= 24 ? 0
-                    : (cfg.clipboardRetentionHours <= 168 ? 1 : 2);
+            int retSeg;
+            if (cfg.clipboardRetentionHours == 0) {
+                retSeg = 5;
+            } else if (cfg.clipboardRetentionHours <= 24) {
+                retSeg = 0;
+            } else if (cfg.clipboardRetentionHours <= 168) {
+                retSeg = 1;
+            } else if (cfg.clipboardRetentionHours <= 720) {
+                retSeg = 2;
+            } else if (cfg.clipboardRetentionHours <= 2160) {
+                retSeg = 3;
+            } else {
+                retSeg = 4;
+            }
             addSegmentRow(aquaCard, "History retention",
-                    new String[]{"24h", "7d", "30d"},
+                    new String[]{"24h", "7d", "30d", "90d", "1y", "∞"},
                     retSeg, idx -> {
-                        int[] values = {24, 168, 720};
+                        int[] values = {24, 168, 720, 2160, 8760, 0};
                         saveInt(ColorOs17Prefs.KEY_CLIPBOARD_RETENTION_HOURS, values[idx], false);
                     });
         }

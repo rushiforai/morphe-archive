@@ -14,6 +14,8 @@ export interface Decoder {
   readonly error: string | undefined;
   /** Where the input's timestamps start, once known; see FfmpegLog. */
   readonly streamStart?: number;
+  /** Length of the input reported when the decoder opens it. */
+  readonly duration?: number;
   close(): void;
 }
 
@@ -116,6 +118,7 @@ const logLevel = /\[(panic|fatal|error|warning|info|verbose|debug|trace)\] ?/;
 export class FfmpegLog {
   /** The input's first timestamp, in seconds, once ffmpeg has opened it. */
   start: number | undefined;
+  duration: number | undefined;
   lastError: string | undefined;
   readonly done: Promise<void>;
 
@@ -130,7 +133,13 @@ export class FfmpegLog {
       level ? line.slice(level.index + level[0].length) : line
     ).trim();
     if (!text) return;
-    if (this.start === undefined) {
+    if (this.start === undefined && text.startsWith("Duration:")) {
+      const length = /^Duration: (\d+):(\d\d):(\d\d(?:\.\d+)?),/.exec(text);
+      if (length) {
+        const seconds =
+          Number(length[1]) * 3600 + Number(length[2]) * 60 + Number(length[3]);
+        if (Number.isFinite(seconds) && seconds > 0) this.duration ??= seconds;
+      }
       const start = /^Duration: .*?\bstart: (-?\d+(?:\.\d+)?)/.exec(text);
       if (start) this.start = Number(start[1]);
     }
@@ -162,47 +171,6 @@ export const ffmpegLogArgs = [
   "-loglevel",
   "level+info",
 ];
-
-/** Finds how long a track's file really runs, in seconds. */
-export type DurationProbe = (
-  url: string,
-  signal: AbortSignal,
-) => Promise<number | undefined>;
-
-/**
- * Reads the file's own duration with ffprobe, which is what the page's
- * <audio> element reports: the length listed for a track can be off by a
- * second or more.
- */
-export async function probeDuration(url: string, signal: AbortSignal) {
-  const probe = Bun.spawn(
-    [
-      "ffprobe",
-      "-v",
-      "error",
-      "-show_entries",
-      "format=duration",
-      "-of",
-      "default=noprint_wrappers=1:nokey=1",
-      url,
-    ],
-    {
-      stdin: "ignore",
-      stdout: "pipe",
-      stderr: "ignore",
-      timeout: 15_000,
-      signal,
-    },
-  );
-  const [output, exitCode] = await Promise.all([
-    new Response(probe.stdout).text(),
-    probe.exited,
-  ]);
-  const seconds = Number(output.trim());
-  return exitCode === 0 && Number.isFinite(seconds) && seconds > 0
-    ? seconds
-    : undefined;
-}
 
 /**
  * Ends an ffmpeg whose output is no longer wanted. SIGTERM is not enough:
@@ -307,6 +275,10 @@ export class FfmpegDecoder implements Decoder {
   /** Where the input's timestamps start, once known; see FfmpegLog. */
   get streamStart() {
     return this.log.start;
+  }
+
+  get duration() {
+    return this.log.duration;
   }
 
   get bufferedFrames() {

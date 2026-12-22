@@ -5,6 +5,10 @@ name: App Version Check
 # gets its own issue (label `app-version-report`) that is refreshed on every
 # run and closed once the app is current again. Results also land in the job
 # summary and an uploaded JSON artifact. Nothing in the repository is modified.
+#
+# Scheduled workflows only run from the default branch, so this file stays on
+# main while the checkout below points at `dev`. The check reads dev's
+# patches-list.json, not the stable release currently on main.
 
 on:
   schedule:
@@ -48,6 +52,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: dev
 
       - name: Setup Python
         uses: actions/setup-python@v7

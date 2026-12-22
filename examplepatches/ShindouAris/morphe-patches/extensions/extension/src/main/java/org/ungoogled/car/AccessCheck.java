@@ -27,7 +27,7 @@ public final class AccessCheck {
     /** What xADAS answers to a request: it is asking the user, or sharing is off in xADAS Pro. */
     public static final int PENDING = 4, SHARING_OFF = 5;
     /** Waze Mod is installed, but this version has no Data API (it came with V14). */
-    public static final int NO_DATA_API = 6;
+    public static final int NO_DATA_API = 6, READ_ONLY = 7, LEGACY = 8;
 
     /** "package version" of the Data API host, or of an installed Waze without the API. */
     public static String wazeInstalled(Context context) {
@@ -108,7 +108,10 @@ public final class AccessCheck {
             try {
                 if (api.getApiVersion() < 1) return UNREACHABLE;
                 Bundle snapshot = api.getSnapshot();
-                return snapshot != null && !snapshot.isEmpty() ? ALLOWED : UNREACHABLE;
+                if (snapshot == null || snapshot.isEmpty()) return UNREACHABLE;
+                if (!WazeModSource.isWaze(host)) return ALLOWED;
+                if (!snapshot.containsKey("background_allowed")) return LEGACY;
+                return snapshot.getBoolean("background_allowed") ? ALLOWED : READ_ONLY;
             } catch (SecurityException e) {
                 return NOT_ALLOWED;
             } catch (android.os.RemoteException | RuntimeException e) {

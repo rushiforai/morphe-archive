@@ -91,6 +91,16 @@ public final class TwitchAdBlockHttpClient implements HttpClient {
                 if (result.status == 200) {
                     result.body = StreamAdBlocker.onMasterPlaylist(url, result.body);
                 }
+            } else if (type == StreamAdBlocker.PlaylistType.VOD_MASTER
+                    || type == StreamAdBlocker.PlaylistType.VOD_MEDIA) {
+                result = fetch(url, headers);
+                if (result.status == 200) {
+                    result.body = type == StreamAdBlocker.PlaylistType.VOD_MASTER
+                            ? StreamAdBlocker.onVodMasterPlaylist(url, result.body)
+                            : StreamAdBlocker.onVodMediaPlaylist(url, result.body);
+                } else {
+                    StreamAdBlocker.logVodStatus(url, result.status);
+                }
             } else {
                 String body = StreamAdBlocker.getMediaPlaylist(url, headers);
                 if (body == null) {

@@ -20,9 +20,10 @@
 
 package me.toidicakhia.patches.locket.friends
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.LocketCallableInvokeFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
@@ -35,7 +36,7 @@ private const val LOOKUP =
     "Lme/toidicakhia/extension/locket/friends/LocketUsernameLookup;"
 
 @Suppress("unused")
-val locketUsernameLookupPatch = bytecodePatch(
+val locketUsernameLookupPatch = patch(
     name = "Bypass Play Integrity for username search",
     description = "When App Check is unavailable, resolves username search through " +
         "Locket's public profile page and fetchUserV2 instead of the gated search " +

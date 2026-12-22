@@ -3775,6 +3775,17 @@
     "Reset dashboard background": "Reset dashboard background",
     "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.": "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.",
     "Fifix storage is unavailable; background changes may not persist.": "Fifix storage is unavailable; background changes may not persist.",
-    "Selected": "Selected"
+    "Selected": "Selected",
+    "Sharp emoji corners": "表情符號直角",
+    "Draws custom and animated (Nitro) emojis in chat with sharp corners instead of rounded ones. Thanks to @itserenx for the report (#23).": "在聊天中以直角而非圓角繪製自訂與動態（Nitro）表情符號。感謝 @itserenx 的回報（#23）。",
+    "Animated emojis only": "僅限動態表情符號",
+    "Leaves non-animated custom emojis rounded, the way Discord draws them.": "非動態的自訂表情符號保持 Discord 原本的圓角繪製。",
+    "Applies to": "適用於",
+    "Changes only how this phone draws emojis in chat. Server emoji images are never modified.": "僅變更本手機在聊天中繪製表情符號的方式。表情符號圖片本身絕不會被修改。",
+    "Tools": "工具",
+    "Copy settings snapshot (JSON)": "複製設定快照（JSON）",
+    "Copies exactly what this viewer shows: roles, permissions, cached members and the overview. No tokens, no account data.": "複製此檢視器顯示的確切內容：角色、權限、快取成員和概覽。不含權杖或帳號資料。",
+    "Copying is unavailable here": "此處無法複製",
+    "Snapshot copied: {n} roles": "快照已複製：{n} 個角色"
   }
 }

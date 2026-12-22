@@ -18,14 +18,16 @@ import com.android.tools.smali.dexlib2.iface.Method
 import java.util.logging.Logger
 
 // Maps' own electric-car planner for a BYD plug-in hybrid (owner, 2026-12-19: only the stock planner's look and
-// elements). Three parts, each in BYD Settings → Battery (Off, EV or Hybrid):
+// elements). Three parts, each in BYD Settings → EV/Hybrid (Off, EV or Hybrid):
 // - the car's battery for Maps' planner (EnergyFeedHooks.kt): Maps sees an electric car and reads its energy model from
 //   this app, built from BYD Destroyer Services' battery_energy and battery_capacity;
 // - Hybrid: battery on arrival never below the level a DM-i keeps. Maps shows every battery-on-arrival percentage
 //   (guidance card, stops, search and place rows) through one value, BatteryOnArrivalInfo, made by one constructor taking
 //   the icon and the percentage text first; at its end the text passes through HybridBattery.arrivalText. Found by its
 //   toString ("BatteryOnArrivalInfo(icon=");
-// - Hybrid: no automatic charging stops unless chosen (ChargingStopsHooks.kt).
+// - Hybrid: no automatic charging stops unless chosen (ChargingStopsHooks.kt);
+// - the search card's shortcut: fuel stations or charging stations, as chosen (StationShortcutHooks.kt);
+// - Hybrid: the place card's "Arrive with" / "Return with" sentences too (ArrivalSentenceHooks.kt).
 // Not for use with another patch that feeds the same planner. Anything not found fails the patch.
 
 private const val HYBRID_BATTERY = "Lapp/mapsvoice/extension/maps/byd/HybridBattery;"
@@ -42,7 +44,8 @@ val hybridBatteryPatch = patch(
     name = "BYD battery planner",
     description = "Maps' own electric-car planner (battery on arrival, charging) with the car's battery and battery size " +
         "from BYD Destroyer Services. For plug-in hybrids (DM-i) the battery on arrival stops at the level the car keeps, " +
-        "and Maps adds no charging stops unless chosen. Off, EV or Hybrid in BYD Settings → Battery. " +
+        "and Maps adds no charging stops unless chosen. The search card's shortcut shows fuel or charging stations, as chosen. " +
+        "Off, EV or Hybrid in BYD Settings → EV/Hybrid. " +
         "Don't use it with another patch that feeds Maps the battery.",
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)
@@ -73,6 +76,9 @@ val hybridBatteryPatch = patch(
         addToBydSettings(HYBRID_BATTERY)
         feedEnergyModel(applicationClass ?: throw PatchException("Maps' manifest names no Application"))
         passChargingStops(HYBRID_BATTERY)
+        chooseStationShortcuts(HYBRID_BATTERY)
+        passArrivalSentences(HYBRID_BATTERY)
+        passAlertTexts(HYBRID_BATTERY)
         val classes = mutableSetOf<String>()
         mapsMethodsWhere { it.stringRef()?.startsWith(INFO_TITLE) == true }.forEach { classes += it.first.type }
         val type = classes.singleOrNull()

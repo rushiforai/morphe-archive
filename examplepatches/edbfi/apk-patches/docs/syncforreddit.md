@@ -19,6 +19,7 @@ Patches for Sync for Reddit, package `com.laurencedawson.reddit_sync`, for use w
 | Fix /s/ links | Opens Reddit share links (/s/) as the post they point to, from the app and from other apps. | On |
 | Fix galleries | Fixes Reddit galleries failing to open. | On |
 | Fix Imgur | Fixes Imgur albums failing to open, album previews in comments and posts staying blank, and Imgur uploads failing. | On |
+| Fix media links | Opens reddit.com/media links and Reddit's video player links as the image or video they show. | On |
 | Fix Other discussions | Fixes "Other discussions" failing to load, by searching Reddit for the link instead. | On |
 | Fix post thumbnails | Fixes post thumbnails not loading. | On |
 | Fix Redgifs | Fixes Redgifs videos not loading, Enhanced autoplay's included. | On |
@@ -27,7 +28,6 @@ Patches for Sync for Reddit, package `com.laurencedawson.reddit_sync`, for use w
 | Fix View more comments | Fixes "View more" not loading further comments. | On |
 | Hide Gfycat link previews | Hides the blank previews of Gfycat links in comments and posts. Gfycat shut down in 2023. | On |
 | Spoof client | Restores login and browsing by using another app's Reddit OAuth client. | On |
-| Use /user/ endpoint | Requests user profiles from /user/ instead of /u/. Not needed today: Reddit redirects /u/ to /user/, and the app follows the redirect. | Off |
 
 ## Options
 

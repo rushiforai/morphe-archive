@@ -8,8 +8,9 @@ package app.morphe.patches.pinterest.ads
 
 import app.morphe.ExtensionDex
 import app.morphe.PatchContexts
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
+import app.morphe.execute
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
@@ -73,9 +74,9 @@ class FeedPatchesTest {
             }
             if (present.isEmpty()) continue
             // One warning per missing holder and per missing ad-only view, one for no view at all, one for no Google ad SDK
-            // start, one for no Meta consent check, one for no interstitial checks, one for no pin AI label,
-            // one for no AI label with the pin and one for no pin grid cell to blur in.
-            assertEquals("subset $present warnings: $warnings", 3 - present.size + AD_ONLY_VIEWS.size + 7, warnings.size)
+            // start, one for no Meta consent check, one for no interstitial checks, one for no Search story source,
+            // one for no pin AI label, one for no AI label with the pin and one for no pin grid cell to blur in.
+            assertEquals("subset $present warnings: $warnings", 3 - present.size + AD_ONLY_VIEWS.size + 8, warnings.size)
             assertTrue(warnings.toString(), warnings.any { it.contains("blurred pins left out") })
             assertFlag(context, "aiLabel", false)
             assertFlag(context, "aiLabelFirst", false)
@@ -124,7 +125,7 @@ class FeedPatchesTest {
             feedListHookPatch.execute(context)
             hideAdsPatch.execute(context)
         }
-        assertEquals("only the absent Google ad SDK start, Meta consent check and interstitial checks: $warnings", 3, warnings.size)
+        assertEquals("only the absent Google ad SDK start, Meta consent check, interstitial checks and Search story: $warnings", 4, warnings.size)
         assertEquals("feedList=2/2;pagedResponse=1/1;modelList=1/1", recorded(context, "feedLists"))
         assertEquals(allViews, recorded(context, "adViews"))
         assertFlag(context, "feedAds", true)
@@ -173,7 +174,7 @@ class FeedPatchesTest {
     }
 
     /** The text the [HOOK_TARGETS] stub [name] answers once patched. */
-    private fun recorded(context: BytecodePatchContext, name: String): String {
+    private fun recorded(context: TestPatchContext, name: String): String {
         val body = context.mutableClassDefBy(HOOK_TARGETS).methods.single { it.name == name }.instructions()
         assertEquals("$name answers a constant", Opcode.CONST_STRING, body[0].opcode)
         assertEquals(Opcode.RETURN_OBJECT, body[1].opcode)
@@ -198,7 +199,7 @@ class FeedPatchesTest {
             feedListHookPatch.execute(context)
             hideAdsPatch.execute(context)
         }
-        assertEquals(warnings.toString(), AD_ONLY_VIEWS.size + 2, warnings.size)
+        assertEquals(warnings.toString(), AD_ONLY_VIEWS.size + 3, warnings.size)
         assertFlag(context, "adViews", true)
         val view = context.mutableClassDefBy(type)
         val visibility = view.methods.single { it.name == "setVisibility" }
@@ -327,7 +328,7 @@ class FeedPatchesTest {
                     body.indexOf(skip.target.location.instruction))
             }
             if (!whole) continue
-            context.installBlurCells(context.blurCells())
+            context.asCurrent { installBlurCells(blurCells()) }
             for (name in hooks.keys) {
                 assertEquals("$name is hooked once", 1, cell.methods.single { it.name == name }.instructions()
                     .count { (it as? ReferenceInstruction)?.reference?.toString()?.startsWith(BLURRED_PINS) == true })
@@ -403,7 +404,7 @@ class FeedPatchesTest {
         return ImmutableClassDef(CELL, flags, "Landroid/view/View;", null, null, null, null, methods)
     }
 
-    private fun assertFlag(context: BytecodePatchContext, name: String, expected: Boolean) {
+    private fun assertFlag(context: TestPatchContext, name: String, expected: Boolean) {
         val instructions = context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.instructions()
         assertEquals("$name is a constant build fact", Opcode.CONST_4, instructions[0].opcode)
         assertEquals("$name coverage", if (expected) 1 else 0, (instructions[0] as NarrowLiteralInstruction).narrowLiteral)
@@ -504,7 +505,7 @@ class FeedPatchesTest {
     ): Method = MutableMethod(ImmutableMethod(
         type, name, parameters.map { ImmutableMethodParameter(it, null, null) }, returns, flags, null, null,
         ImmutableMethodImplementation(registers, emptyList(), null, null),
-    )).apply { addInstructionsWithLabels(0, body.trimIndent()) }
+    )).apply { addInstructions(0, body.trimIndent()) }
 
     private fun Method.instructions() = implementation?.instructions?.toList().orEmpty()
 

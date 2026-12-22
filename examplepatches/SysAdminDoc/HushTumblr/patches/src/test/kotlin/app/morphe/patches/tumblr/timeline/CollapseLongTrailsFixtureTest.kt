@@ -11,7 +11,6 @@ import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -122,7 +121,7 @@ class CollapseLongTrailsFixtureTest {
             val context = context(build)
             val site = context.resolveTrailSite(patch)
             val parameter = site.method.implementation!!.registerCount - 1
-            site.method.addInstructionsWithLabels(
+            site.method.addInstructions(
                 0,
                 "if-eqz v$parameter, :hush_read",
                 ExternalLabel("hush_read", site.method.getInstruction(site.at)),

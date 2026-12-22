@@ -53,6 +53,8 @@ public class SavedPinsTest {
     @Target(ElementType.FIELD)
     @interface Json {
         String value();
+
+        String[] alternate() default {};
     }
 
     static final class Board {

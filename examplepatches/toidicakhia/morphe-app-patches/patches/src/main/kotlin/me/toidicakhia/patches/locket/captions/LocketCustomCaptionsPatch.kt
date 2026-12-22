@@ -24,12 +24,12 @@
 
 package me.toidicakhia.patches.locket.captions
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import me.toidicakhia.patches.locket.LocketCategories
@@ -44,7 +44,7 @@ private const val CAPTION_PRESETS =
     "Lme/toidicakhia/extension/locket/captions/LocketCaptionPresets;"
 
 @Suppress("unused")
-val locketCustomCaptionsPatch = bytecodePatch(
+val locketCustomCaptionsPatch = patch(
     name = "Custom captions studio",
     description = "Adds a Custom Captions Studio in Locket Extra to design up to 16 custom " +
         "emoji and 2/3-stop gradient caption cards merged into the caption picker.",

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T11:42:29",
-  "description": "# Haiagaru v1.82.0 (2026-12-20)\n\n### 追加機能\n\n- PCから受信・スマホから送信・全体のスレ／板一覧、検索と並べ替えを追加\n- 既存の統合同期ファイル削除、MEGAログイン、今すぐ同期、定期・起動時同期、前回結果の確認を追加\n- 同期元は別ファイルに記録し、旧版の統合データを引き継ぎます\n- 設定変更の * を現在選択中のプリセットの値から判定\n- 242の超長押し文字選択にAndroid 17向けの代替経路を追加\n- 投稿成功後に同じスレの更新が重複してキャンセルされた際の通知を抑制\n\n## 寄付による開発支援\n\n開発の継続を支援していただける場合は、以下から寄付を受け付けています。\n\n- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)\n- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)",
-  "download_url": "https://github.com/areteruhiro/Haiagaru-Morphe/releases/download/1.82.0/patches-1.82.0.mpp",
+  "created_at": "2026-12-21T11:39:21",
+  "description": "# Haiagaru v1.84.0 (2026-12-21)\n\n### 追加機能\n\nMEGA同期とSiki同期に自動処理のWi-Fi限定設定を追加しました。設定はサービスごとに独立し、初期状態はOFFです。\n\n### 同期設定\n- MEGAの自動同期・自動バックアップは、Wi-Fi接続時だけ実行する設定を追加しました。Wi-Fiがない場合は接続まで待ちます。\n- Sikiの起動時・定期同期にもWi-Fi限定設定を追加しました。起動時にWi-Fiがない場合は後で再試行し、定期同期もWi-Fi接続まで保留します。\n- Wi-Fi限定を有効にしていても、Sikiの「今すぐ同期」、MEGAの「今すぐ同期」、手動バックアップ・復元はモバイル回線で実行できます。\n\n### 起動・復帰とANRの改善\n- SikiのJobServiceで、設定・ログイン状態の確認と同期処理をバックグラウンドへ移し、onStartJob／onStopJobの応答を短くしました。下スワイプ更新後に記録されたジョブ応答ANRへの対策です。\n- ChMateの履歴・スレ一覧に対するDAT落ち判定をバックグラウンドで行い、URL解決と判定結果をキャッシュします。履歴更新時の重複したアダプター通知も抑えます。\n- MEGAの起動時処理を初回描画後に行い、Siki同期と自動バックアップの確認をバックグラウンドで順番に処理します。\n- 実機の合成データによる12,000行履歴の確認では、メインスレッド上のネイティブURL解決が0件となり、投影処理は約140〜310msでした。\n\n### ビルド\n- Android向けMPPの`:patches:buildAndroid`が成功しました。\n\n## 寄付による開発支援\n\n開発の継続を支援していただける場合は、以下から寄付を受け付けています。\n\n- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)\n- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)",
+  "download_url": "https://github.com/areteruhiro/Haiagaru-Morphe/releases/download/1.84.0/patches-1.84.0.mpp",
   "signature_download_url": "",
-  "version": "1.82.0"
+  "version": "1.84.0"
 }

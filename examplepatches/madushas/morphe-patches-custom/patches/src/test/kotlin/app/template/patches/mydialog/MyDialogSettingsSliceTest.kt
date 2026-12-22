@@ -5,7 +5,6 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.template.patches.mydialog.settings.SETTINGS_ACTIVITY
 import app.template.patches.mydialog.settings.applySettingsManifest
 import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY
-import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY_PROD
 import app.template.patches.shared.registersUsed
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -39,7 +38,7 @@ class MyDialogSettingsSliceTest {
 
     @Test
     fun `mydialog compatibility declares 18_7_3`() {
-        for (compat in listOf(MYDIALOG_COMPATIBILITY, MYDIALOG_COMPATIBILITY_PROD)) {
+        for (compat in listOf(MYDIALOG_COMPATIBILITY)) {
             val target = compat.targets.firstOrNull { it.version == "18.7.3" }
             assertNotNull(
                 "18.7.3 missing from ${compat.name} targets (${compat.targets.map { it.version }})",

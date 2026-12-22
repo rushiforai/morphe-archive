@@ -1,4 +1,4 @@
-rootProject.name = "pdb_patch"
+rootProject.name = "morphe-patches-custom"
 
 pluginManagement {
     repositories {

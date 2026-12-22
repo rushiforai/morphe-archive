@@ -31,6 +31,14 @@ public final class PinFacts {
     }
 
     /**
+     * True when the copy {@link #imageSize} measures is the original upload, which Pinterest sends as
+     * images.orig when the app asks for it, rather than a display size such as 736x.
+     */
+    public static boolean original(@Nullable Object pin) {
+        return imageSize(pin) != null && !PinMedia.standIn(PinMedia.resolve(pin));
+    }
+
+    /**
      * The media host's address for the copy {@link #imageSize} measures. Null whenever that is, and
      * for an address off Pinterest's media host.
      */
@@ -39,6 +47,15 @@ public final class PinFacts {
         if (imageSize(pin) == null) return null;
         PinMedia.Source source = PinMedia.source(pin);
         return source == null || PinMedia.mediaUri(source.url) == null ? null : source.url;
+    }
+
+    /**
+     * Pinterest's type for the reaction you have on the pin, or 0 when you have none or the pin
+     * came without it. Pinterest only asks for it when a pin's own page loads.
+     */
+    public static int reaction(@Nullable Object pin) {
+        Object value = pin == null ? null : PinMedia.field(pin, "reaction_by_me");
+        return value instanceof Number ? ((Number) value).intValue() : 0;
     }
 
     /** The pin's title as Pinterest sent it, else its grid title, trimmed. Null when it has neither. */

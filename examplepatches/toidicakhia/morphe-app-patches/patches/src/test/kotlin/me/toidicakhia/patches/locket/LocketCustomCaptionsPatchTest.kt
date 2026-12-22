@@ -1,6 +1,7 @@
 package me.toidicakhia.patches.locket
 
-import app.morphe.patcher.patch.Option
+import app.morphe.patcher.patch.*
+
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

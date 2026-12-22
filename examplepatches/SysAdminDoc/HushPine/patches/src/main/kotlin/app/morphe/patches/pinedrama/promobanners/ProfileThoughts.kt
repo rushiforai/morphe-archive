@@ -5,6 +5,7 @@
 package app.morphe.patches.pinedrama.promobanners
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.pinedrama.shared.requireLocals
@@ -48,21 +49,24 @@ internal object ProfileAvatarViewCreatedFingerprint : Fingerprint(
     parameters = listOf("Landroid/view/View;"),
 )
 
+/** The profile header base ability that opens the spacer above the avatar for Thoughts. */
+private const val PROFILE_BASE_ABILITY =
+    "Lcom/ss/android/ugc/profile/platform/base/base/IProfileBaseAbility;"
+
 /**
  * The callback the Thoughts builder calls with whether the bubble shows, handed in by the
- * profile picture's note binding. With true it opens a spacer above the picture, moves the
- * header down and logs the bubble as shown, all of which reads that third argument. Its class is
- * renamed on every build, so it is found by its log line and by holding the profile picture.
+ * profile picture's note binding. With true it opens a spacer above the picture via
+ * [PROFILE_BASE_ABILITY] and moves the header down, all of which reads that third argument.
  *
- * <p>Up to 48.0.4 it is the lambda's own `invoke(Object, Object, Object)`. 48.2.3 merges the
- * lambda into an R8 group, and the body is then the group's static `invoke$n(group, Object,
- * Object, Object)`, which holds the profile picture in an Object field it casts. The group's own
- * `invoke` only switches on the lambda's number and loads no log line. The third argument is p3
- * in both shapes, since the static body takes the group where `this` was.
+ * <p>Up to 48.0.4 it is the lambda's own `invoke(Object, Object, Object)`. From 48.2.3 on R8
+ * merges the lambda into a group, so the body is the static `invoke$n(group, Object, Object,
+ * Object)`. 48.3.3 dropped the `updateStoryNote, isThoughtVisible=` debug log string, so the
+ * callback is anchored on its [PROFILE_BASE_ABILITY] call and [PROFILE_AVATAR_ASSEM] capture
+ * instead (still unique across the app). The third argument is p3 in both shapes.
  */
 internal object ThoughtVisibilityCallbackFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
-    strings = listOf(THOUGHT_VISIBILITY_LOG),
+    filters = listOf(methodCall(definingClass = PROFILE_BASE_ABILITY)),
     custom = { method, _ -> isThoughtVisibilityCallback(method) },
 )
 
@@ -75,11 +79,23 @@ internal fun isThoughtVisibilityCallback(method: Method): Boolean {
         method.name == "invoke" && parameters == three
     }
     if (!shaped) return false
-    return method.implementation?.instructions?.any { instruction ->
-        instruction.getReference<FieldReference>()?.type == PROFILE_AVATAR_ASSEM ||
-            instruction.opcode == Opcode.CHECK_CAST &&
-            instruction.getReference<TypeReference>()?.type == PROFILE_AVATAR_ASSEM
-    } == true
+    var capturesAvatar = false
+    var touchesBaseAbility = false
+    for (instruction in method.implementation?.instructions ?: return false) {
+        if (instruction.getReference<FieldReference>()?.type == PROFILE_AVATAR_ASSEM ||
+            (instruction.opcode == Opcode.CHECK_CAST &&
+                instruction.getReference<TypeReference>()?.type == PROFILE_AVATAR_ASSEM)
+        ) {
+            capturesAvatar = true
+        }
+        if (instruction.getReference<MethodReference>()?.definingClass == PROFILE_BASE_ABILITY ||
+            (instruction.opcode == Opcode.CHECK_CAST &&
+                instruction.getReference<TypeReference>()?.type == PROFILE_BASE_ABILITY)
+        ) {
+            touchesBaseAbility = true
+        }
+    }
+    return capturesAvatar && touchesBaseAbility
 }
 
 /** The bubble's one store in the profile picture's onViewCreated, and a register free after it. */
@@ -155,7 +171,7 @@ internal fun MutableMethod.hideThoughtBubble(store: ThoughtBubbleStore) = addIns
  * whether the bubble shows, becomes false before anything reads it, so the spacer above the
  * picture stays closed and the header keeps its place. That argument is p3 in both of the
  * callback's shapes. The question lands in v0, a local here (the lambda's own invoke has six,
- * 48.2.4's group body seventeen), and requireLocals checks that before anything is written.
+ * 48.3.3's group body seventeen), and requireLocals checks that before anything is written.
  */
 internal fun MutableMethod.keepThoughtSpaceClosed(patch: String) {
     requireLocals(patch, 1)

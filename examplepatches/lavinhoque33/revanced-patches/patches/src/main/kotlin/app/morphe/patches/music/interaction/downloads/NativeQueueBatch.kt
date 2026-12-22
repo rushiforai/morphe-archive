@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 lavinhoque33
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  * Modified by lavinhoque33, 2026-11-26.
  * Written by lavinhoque33, 2026-11-11.
  */
@@ -21,6 +22,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.util.MethodUtil
 
 /** Keep the normal stateful transaction, supplying its real repeated-ID argument rather than a scalar singleton. */
 internal fun BytecodePatchContext.resolveNativeQueueBatch(lookup: Method, requestType: String): MutableMethod {
@@ -74,6 +76,13 @@ internal fun BytecodePatchContext.resolveNativeQueueBatch(lookup: Method, reques
         for (index in copy downTo start) implementation!!.removeInstruction(index)
         addInstructions(start, replacement)
     }
+}
+
+/** Adds the batch lookup to the app once: the Android Auto queue and the phone's queue share the one method. */
+internal fun BytecodePatchContext.installNativeQueueBatch(batch: MutableMethod) {
+    val owner = mutableClassDefBy(batch.definingClass)
+
+    if (owner.methods.none { MethodUtil.methodSignaturesMatch(it, batch) }) owner.methods.add(batch)
 }
 
 /**

@@ -22,6 +22,11 @@ android {
             it.useJUnitPlatform()
         }
     }
+    // Locket Extra string tables live in the patches project; unit tests load
+    // them from the classpath at the same /locket/i18n/ path used on device.
+    sourceSets.getByName("test") {
+        resources.srcDir(file("../../patches/src/main/resources"))
+    }
 }
 
 dependencies {

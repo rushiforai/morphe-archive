@@ -174,13 +174,6 @@ public class MovingLifeAccuracyBridge {
             float targetKg,
             long endSec
     ) {
-        java.time.format.DateTimeFormatter fmt =
-                java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US);
-        java.time.LocalDate deadline = java.time.Instant.ofEpochSecond(endSec)
-                .atZone(java.time.ZoneId.systemDefault()).toLocalDate();
-        if (Math.abs(targetKg - currentKg) < 0.2f) {
-            return "You've reached your target weight!";
-        }
         if (history != null && history.size() >= 3) {
             int start = Math.max(0, history.size() - 30);
             int len = history.size() - start;
@@ -191,16 +184,67 @@ public class MovingLifeAccuracyBridge {
                 ts[i] = e.tsSec;
                 ws[i] = e.weightKg;
             }
-            long days = computeEmaEtaDays(ts, ws, targetKg);
-            if (days == 0L) return "You've reached your target weight!";
-            if (days > 0L) {
-                java.time.LocalDate eta = java.time.LocalDate.now().plusDays(days);
-                long diff = deadline.toEpochDay() - eta.toEpochDay();
-                String vs = diff >= 0 ? (diff + "d ahead of schedule") : ((-diff) + "d behind schedule");
-                return "Est. " + eta.format(fmt) + " (" + vs + ")";
+            String line = formatEtaFromSeries(ts, ws, currentKg, targetKg, endSec, "You've reached your target weight!");
+            if (line != null) return line;
+        }
+        return "Target date: " + formatLocalDate(endSec) + " · Follow daily calorie target";
+    }
+
+    public static String formatFatEmaEtaLine(
+            java.util.List<MovingLifeWidgetBridge.WeighInEntry> history,
+            float currentFatPct,
+            float targetFatPct,
+            long endSec
+    ) {
+        if (history != null && history.size() >= 3) {
+            int start = Math.max(0, history.size() - 30);
+            long[] ts = new long[history.size() - start];
+            float[] fs = new float[history.size() - start];
+            int n = 0;
+            for (int i = start; i < history.size(); i++) {
+                MovingLifeWidgetBridge.WeighInEntry e = history.get(i);
+                if (e.fatPct > 1f && e.tsSec > 0L) {
+                    ts[n] = e.tsSec;
+                    fs[n] = e.fatPct;
+                    n++;
+                }
+            }
+            if (n >= 3) {
+                String line = formatEtaFromSeries(
+                        java.util.Arrays.copyOf(ts, n), java.util.Arrays.copyOf(fs, n),
+                        currentFatPct, targetFatPct, endSec, "You've reached your target!");
+                if (line != null) return line;
             }
         }
-        return "Target date: " + deadline.format(fmt) + " · Follow daily calorie target";
+        return "Target date: " + formatLocalDate(endSec) + " · Follow daily calorie target";
+    }
+
+    private static String formatEtaFromSeries(
+            long[] ts, float[] vals, float current, float target, long endSec, String reachedText
+    ) {
+        java.time.format.DateTimeFormatter fmt =
+                java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US);
+        java.time.LocalDate deadline = java.time.Instant.ofEpochSecond(endSec)
+                .atZone(java.time.ZoneId.systemDefault()).toLocalDate();
+        if (Math.abs(target - current) < 0.2f) {
+            return reachedText;
+        }
+        long days = computeEmaEtaDays(ts, vals, target);
+        if (days == 0L) return reachedText;
+        if (days > 0L) {
+            java.time.LocalDate eta = java.time.LocalDate.now().plusDays(days);
+            long diff = deadline.toEpochDay() - eta.toEpochDay();
+            String vs = diff >= 0 ? (diff + "d ahead of schedule") : ((-diff) + "d behind schedule");
+            return "Est. " + eta.format(fmt) + " (" + vs + ")";
+        }
+        return null;
+    }
+
+    private static String formatLocalDate(long endSec) {
+        java.time.format.DateTimeFormatter fmt =
+                java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US);
+        return java.time.Instant.ofEpochSecond(endSec)
+                .atZone(java.time.ZoneId.systemDefault()).toLocalDate().format(fmt);
     }
 
     public static void prepareInfo(Object infoObj) {

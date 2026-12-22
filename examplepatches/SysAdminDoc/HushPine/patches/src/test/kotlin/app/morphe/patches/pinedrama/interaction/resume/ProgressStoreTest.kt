@@ -23,9 +23,9 @@ class ProgressStoreTest {
     /** The names on one build: the holder, its Lazy and its record type. */
     private class Build(val holder: String, val lazy: String, val record: String)
 
-    private val v4623 = Build("LX/0IZ8;", "LX/0SE6;", "LX/02AU;")
-    private val v4683 = Build("LX/0M7Z;", "LX/0196;", "LX/0Heg;")
-    private val v4803 = Build("LX/0CGf;", "LX/02Xl;", "LX/0inO;")
+    private val v4623 = Build("LX/0LkP;", "LX/0jGz;", "LX/02aI;")
+    private val v4683 = Build("LX/0ZxK;", "LX/01LL;", "LX/0Hbl;")
+    private val v4803 = Build("LX/0AMT;", "LX/01by;", "LX/0jIY;")
 
     @Test
     fun `every declared build's progress callback leads to its store`() {
@@ -35,15 +35,38 @@ class ProgressStoreTest {
             for (entry in container.dexEntryNames) {
                 for (classDef in container.getEntry(entry)!!.dexFile.classes) classes.putIfAbsent(classDef.type, classDef)
             }
-            val progress = classes.getValue(PLAYER_CONTROLLER).methods.single {
+            val onPlayProgress = classes.getValue(PLAYER_CONTROLLER).methods.single {
                 it.name == "onPlayProgressChange" && it.returnType == "V" &&
                     it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "J", "J")
             }
-            val instructions = progress.implementation!!.instructions.toList()
-            val putIndex = instructions.indexOfLast {
-                it.getReference<MethodReference>()?.let { call ->
-                    call.definingClass == "Landroid/util/LruCache;" && call.name == "put" && call.parameterTypes.size == 2
-                } == true
+            fun lruPutIndex(method: com.android.tools.smali.dexlib2.iface.Method): Int =
+                method.implementation?.instructions?.toList().orEmpty().indexOfLast {
+                    it.getReference<MethodReference>()?.let { call ->
+                        call.definingClass == "Landroid/util/LruCache;" && call.name == "put" && call.parameterTypes.size == 2
+                    } == true
+                }
+            val inlinedIndex = lruPutIndex(onPlayProgress)
+            val (progress, putIndex) = if (inlinedIndex >= 0) {
+                onPlayProgress to inlinedIndex
+            } else {
+                // 48.3.3 delegates the progress LruCache.put to the static (J, String, Aweme)V
+                // helper on the store class that also holds FeedPlayProgressContinueConfig.event_type_list.
+                val storeClass = classes.values.single { cls ->
+                    cls.methods.any { m ->
+                        m.returnType == "J" && m.implementation?.instructions?.any { ins ->
+                            ins.getReference<com.android.tools.smali.dexlib2.iface.reference.FieldReference>()?.let { f ->
+                                f.definingClass == "Lcom/ss/android/ugc/aweme/feed/experiment/FeedPlayProgressContinueConfig;" &&
+                                    f.name == "event_type_list"
+                            } == true
+                        } == true
+                    }
+                }
+                val helper = storeClass.methods.single { m ->
+                    AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "V" &&
+                        m.parameterTypes.map(CharSequence::toString) ==
+                        listOf("J", "Ljava/lang/String;", "Lcom/ss/android/ugc/aweme/feed/model/Aweme;")
+                }
+                helper to lruPutIndex(helper)
             }
             val store = progressStoreAt(progress, putIndex) { classes[it] }
             assertTrue("${apk.name}: the store reads no cache", store.readCache(0).isNotBlank())
@@ -53,11 +76,11 @@ class ProgressStoreTest {
     @Test
     fun `the store is read off the put that ends the progress callback`() {
         val store = storeOf(v4623)
-        assertEquals("LX/0IZ8;->LIZLLL:LX/0SE6;", store.cache?.smali())
-        assertEquals("LX/0SE6;->getValue()Ljava/lang/Object;", store.cacheCall.smali())
+        assertEquals("LX/0LkP;->LIZLLL:LX/0jGz;", store.cache?.smali())
+        assertEquals("LX/0jGz;->getValue()Ljava/lang/Object;", store.cacheCall.smali())
         assertEquals("invoke-interface", store.cacheCallInvoke)
-        assertEquals("LX/0IZ8;->LJ:LX/02AU;", store.lastRecord.smali())
-        assertEquals("LX/0IZ8;->LJFF:Ljava/lang/String;", store.lastAid.smali())
+        assertEquals("LX/0LkP;->LJ:LX/02aI;", store.lastRecord.smali())
+        assertEquals("LX/0LkP;->LJFF:Ljava/lang/String;", store.lastAid.smali())
     }
 
     @Test
@@ -65,10 +88,10 @@ class ProgressStoreTest {
         // 46.8.3, where every one of the three classes has another name and LX/0Lze; is a
         // class with no fields at all.
         val store = storeOf(v4683)
-        assertEquals("LX/0M7Z;->LIZLLL:LX/0196;", store.cache?.smali())
-        assertEquals("LX/0196;->getValue()Ljava/lang/Object;", store.cacheCall.smali())
-        assertEquals("LX/0M7Z;->LJ:LX/0Heg;", store.lastRecord.smali())
-        assertEquals("LX/0M7Z;->LJFF:Ljava/lang/String;", store.lastAid.smali())
+        assertEquals("LX/0ZxK;->LIZLLL:LX/01LL;", store.cache?.smali())
+        assertEquals("LX/01LL;->getValue()Ljava/lang/Object;", store.cacheCall.smali())
+        assertEquals("LX/0ZxK;->LJ:LX/0Hbl;", store.lastRecord.smali())
+        assertEquals("LX/0ZxK;->LJFF:Ljava/lang/String;", store.lastAid.smali())
     }
 
     @Test
@@ -78,12 +101,12 @@ class ProgressStoreTest {
         val build = v4803
         val store = storeOf(build, progress(build, accessor = true))
         assertEquals(null, store.cache)
-        assertEquals("LX/0CGf;->LJFF()Landroid/util/LruCache;", store.cacheCall.smali())
+        assertEquals("LX/0AMT;->LJFF()Landroid/util/LruCache;", store.cacheCall.smali())
         assertEquals("invoke-static", store.cacheCallInvoke)
-        assertEquals("LX/0CGf;->LJ:LX/0inO;", store.lastRecord.smali())
-        assertEquals("LX/0CGf;->LJFF:Ljava/lang/String;", store.lastAid.smali())
+        assertEquals("LX/0AMT;->LJ:LX/0jIY;", store.lastRecord.smali())
+        assertEquals("LX/0AMT;->LJFF:Ljava/lang/String;", store.lastAid.smali())
         assertEquals(
-            listOf("invoke-static {}, LX/0CGf;->LJFF()Landroid/util/LruCache;", "move-result-object v0"),
+            listOf("invoke-static {}, LX/0AMT;->LJFF()Landroid/util/LruCache;", "move-result-object v0"),
             store.readCache(0).lines(),
         )
     }
@@ -92,8 +115,8 @@ class ProgressStoreTest {
     fun `the Lazy shape reads the cache the way the host does`() {
         assertEquals(
             listOf(
-                "sget-object v0, LX/0IZ8;->LIZLLL:LX/0SE6;",
-                "invoke-interface {v0}, LX/0SE6;->getValue()Ljava/lang/Object;",
+                "sget-object v0, LX/0LkP;->LIZLLL:LX/0jGz;",
+                "invoke-interface {v0}, LX/0jGz;->getValue()Ljava/lang/Object;",
                 "move-result-object v0",
                 "check-cast v0, Landroid/util/LruCache;",
             ),
@@ -185,7 +208,7 @@ class ProgressStoreTest {
         check-cast v14, $cacheType
     """
 
-    /** 48.2.4's read: the holder's accessor, with a cast only when it answers something wider. */
+    /** 48.3.3's read: the holder's accessor, with a cast only when it answers something wider. */
     private fun cacheAccessor(build: Build, returnType: String) = """
         invoke-static {}, ${build.holder}->LJFF()$returnType
         move-result-object v14

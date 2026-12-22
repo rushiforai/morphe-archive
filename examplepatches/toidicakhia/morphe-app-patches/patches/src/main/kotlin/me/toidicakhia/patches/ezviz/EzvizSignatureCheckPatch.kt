@@ -1,8 +1,9 @@
 package me.toidicakhia.patches.ezviz
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22t
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction30t
@@ -15,7 +16,7 @@ import me.toidicakhia.patches.shared.Constants.EZVIZ_XAPK_COMPATIBILITY
 private const val ORIGINAL_SIGNATURE_HASH = 0x14ddad3d
 
 @Suppress("unused")
-val ezvizSignatureCheckPatch = bytecodePatch(name = "Bypass signature check",
+val ezvizSignatureCheckPatch = patch(name = "Bypass signature check",
     description = "Skips the signature check that closes the repacked app on startup.", default = true) {
     compatibleWith(EZVIZ_COMPATIBILITY, EZVIZ_XAPK_COMPATIBILITY)
 

@@ -463,4 +463,67 @@ public class AutoAdvanceTest {
         assertFalse(control.recordCompletion("native"));
         assertEquals(0, control.completedCount);
     }
+
+    /** A component whose auto scroll is running, so its round button is PineDrama's to show. */
+    @Implements(AutoAdvance.class)
+    public static class RunningComponent {
+        @Implementation protected static Object readState(Object component) {
+            return State.AUTO_SCROLL_STATE_START;
+        }
+    }
+
+    /** The round button over the video, in a window, shown as PineDrama shows it while scrolling. */
+    private static View roundButton() {
+        android.app.Activity activity = Robolectric.buildActivity(android.app.Activity.class).setup().get();
+        android.widget.FrameLayout page = new android.widget.FrameLayout(activity);
+        View button = new View(activity);
+        page.addView(button, new android.widget.FrameLayout.LayoutParams(120, 120));
+        activity.setContentView(page);
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        return button;
+    }
+
+    @Test @Config(shadows = RunningComponent.class)
+    public void theHideSwitchKeepsTheRoundButtonAwayWhileAutoScrollRuns() {
+        try {
+            View button = roundButton();
+            // Held here: the keeper only keeps a weak reference, as the host owns the component.
+            Object component = new Object();
+            AutoAdvance.ButtonKeeper.follow(component, button);
+            assertEquals("off by default, so PineDrama's button stays", View.VISIBLE, button.getVisibility());
+
+            Settings.AUTO_ADVANCE_HIDE_PANEL_ACTION.save(true);
+            button.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals("the switch puts it away before the next frame", View.GONE, button.getVisibility());
+            button.setVisibility(View.VISIBLE);
+            button.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals("PineDrama showing it on a state change is undone", View.GONE, button.getVisibility());
+
+            Settings.AUTO_ADVANCE_HIDE_PANEL_ACTION.save(false);
+            button.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals("back with the switch off, since a scroll is running", View.VISIBLE, button.getVisibility());
+            assertNotNull(component);
+        } finally {
+            Settings.AUTO_ADVANCE_HIDE_PANEL_ACTION.resetToDefault();
+        }
+    }
+
+    @Test @Config(shadows = StoppedComponent.class)
+    public void turningTheHideSwitchOffLeavesAStoppedScrollsButtonGone() {
+        try {
+            Settings.AUTO_ADVANCE_HIDE_PANEL_ACTION.save(true);
+            View button = roundButton();
+            // Held here: the keeper only keeps a weak reference, as the host owns the component.
+            Object component = new Object();
+            AutoAdvance.ButtonKeeper.follow(component, button);
+            assertEquals(View.GONE, button.getVisibility());
+
+            Settings.AUTO_ADVANCE_HIDE_PANEL_ACTION.save(false);
+            button.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals("PineDrama keeps it gone while nothing scrolls", View.GONE, button.getVisibility());
+            assertNotNull(component);
+        } finally {
+            Settings.AUTO_ADVANCE_HIDE_PANEL_ACTION.resetToDefault();
+        }
+    }
 }

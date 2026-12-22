@@ -120,6 +120,7 @@ public class PausedHooksTest {
     private static Map<PatchFamily, List<Probe>> probes() {
         ShadowFeedAds.Status.ads = true;
         ShadowFeedAds.Status.suggestions = true;
+        ShadowFeedAds.Status.liveChats = true;
         Map<PatchFamily, List<Probe>> probes = new EnumMap<>(PatchFamily.class);
         // A feed page with a sponsored post in it comes back without the post.
         probes.put(PatchFamily.HIDE_ADS, Collections.singletonList(() -> {
@@ -226,6 +227,11 @@ public class PausedHooksTest {
                 () -> FloatingTabBar.overlay(0), () -> FloatingTabBar.barColor(0xff10101000000000L) == 0L));
         // An interest prompt Threads would draw under a post isn't drawn.
         probes.put(PatchFamily.HIDE_INTEREST_PROMPTS, Collections.singletonList(() -> !InterestPrompts.show()));
+        // A Live Chats card in a feed page comes out.
+        probes.put(PatchFamily.HIDE_LIVE_CHATS, Collections.singletonList(() -> {
+            List<Object> page = Arrays.asList("a post", LiveChatUnit.LIVE_CHAT_IN_FEED_UNIT, "another post");
+            return FeedAds.filter(page).size() != page.size();
+        }));
         // A ghost post bubble Threads would show, on a profile or in the feed's row, isn't shown.
         probes.put(PatchFamily.HIDE_GHOST_POST_BUBBLES, Arrays.asList(
                 () -> !GhostPostBubbles.showOnProfile(true), () -> !GhostPostBubbles.showTray(true)));
@@ -259,6 +265,8 @@ public class PausedHooksTest {
         }));
         return probes;
     }
+
+    private enum LiveChatUnit { LIVE_CHAT_IN_FEED_UNIT }
 
     /** Every switch the settings screen can show, read off the class so a new one can't hide. */
     static List<BooleanSetting> settingsSwitches() {

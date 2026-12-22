@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Installs the NDK and CMake that the Crack patches' Inject extension builds libpalace.so with, into
+# the Android SDK at $ANDROID_HOME. Orb setup and the workflows share it. The Rust toolchain for
+# libpalace_embed.so is pinned in rust-toolchain.toml instead.
+#
+# The extension's build file, which arrives with the Crack patches, names the NDK and CMake
+# versions. Keep these in step with the source when a sync stops building.
+set -euo pipefail
+
+ndk_version=27.1.12297006
+cmake_version=3.22.1
+
+android_home="${ANDROID_HOME:?Set ANDROID_HOME to the Android SDK}"
+missing=()
+[[ -d "$android_home/ndk/$ndk_version" ]] || missing+=("ndk;$ndk_version")
+[[ -d "$android_home/cmake/$cmake_version" ]] || missing+=("cmake;$cmake_version")
+if ((${#missing[@]})); then
+  # `yes` exits on SIGPIPE once sdkmanager stops reading; ignore that status.
+  (yes || true) | "$android_home/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$android_home" "${missing[@]}" >/dev/null
+fi
+
+echo "NDK $ndk_version, CMake $cmake_version"

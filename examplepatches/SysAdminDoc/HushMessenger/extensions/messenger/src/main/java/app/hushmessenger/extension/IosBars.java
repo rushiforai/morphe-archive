@@ -193,8 +193,10 @@ public final class IosBars {
         Install had = installs.get(chat);
         if (had == null || had.broken) return;
         try {
-            frost(had.top, had.list);
-            frost(had.bottom, had.list);
+            Set<View> activeTinted = Collections.newSetFromMap(new IdentityHashMap<>());
+            frost(had.top, had.list, had.tinted, activeTinted);
+            frost(had.bottom, had.list, had.tinted, activeTinted);
+            pruneTinted(had.tinted, activeTinted);
             frostStrip(had.strip, had.band, false, had.top, had.list);
             frostStrip(had.below, had.bandBelow, true, had.bottom, had.list);
             keepRoom(had);
@@ -415,6 +417,8 @@ public final class IosBars {
         boolean topShown = true, bottomShown = true;
         /** What floats over the messages and was moved back out from under the bars: how far, and where it was left. */
         final Map<View, float[]> riders = new IdentityHashMap<>();
+        /** Spanning opaque child views inside a bar whose background was faded so themed bars stay translucent (#364). */
+        final Set<View> tinted = Collections.newSetFromMap(new IdentityHashMap<>());
         boolean broken;
 
         Install(Bars bars, View strip, View below) {
@@ -478,8 +482,9 @@ public final class IosBars {
         if (had != null) restore(chat);
         Install install = new Install(bars, strip, below);
         installs.put(chat, install);
-        frost(bars.top, bars.list);
-        frost(bars.bottom, bars.list);
+        Set<View> activeTinted = Collections.newSetFromMap(new IdentityHashMap<>());
+        frost(bars.top, bars.list, install.tinted, activeTinted);
+        frost(bars.bottom, bars.list, install.tinted, activeTinted);
         frostStrip(install.strip, install.band, false, bars.top, bars.list);
         frostStrip(install.below, install.bandBelow, true, bars.bottom, bars.list);
         // Both bars draw over the messages that now run under them, and neither takes a shadow for being raised.
@@ -501,13 +506,66 @@ public final class IosBars {
     /**
      * [bar] draws the messages behind it blurred, with a see-through copy of its own colour over the blur. A bar that's
      * already frosted is left as it is, so this is also how a bar Litho gave its colour back to gets its blur again.
+     * In themed chats (#364), Messenger can paint an opaque solid theme colour on a spanning child inside the bar; any
+     * such spanning opaque child is cleared via ChildTint (preserving its own drawable for restore) and its visible
+     * theme colour becomes the single tint layer on [bar]'s Frost and its adjacent strip, avoiding double-tinting or
+     * stale strip colours across theme changes.
      */
-    private static void frost(View bar, View list) {
+    private static void frost(View bar, View list, Set<View> tinted, Set<View> activeTinted) {
         // The blur's render node needs Android 12; blurs says the same, but a test can swap blurs out.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || bar == null || bar.getBackground() instanceof Frost) return;
-        Drawable own = bar.getBackground();
-        Drawable backdrop = new Backdrop(list, bar, bar.getResources().getDisplayMetrics().density * RADIUS_DP, solid(own));
-        bar.setBackground(new Frost(backdrop, own, faded(own, bar)));
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || bar == null) return;
+        Drawable childOwn = clearOpaqueChildren(bar, tinted, activeTinted);
+        Drawable now = bar.getBackground();
+        Drawable own = now instanceof Frost ? ((Frost) now).own : now;
+        Drawable tintSource = childOwn != null ? childOwn : own;
+        if (now instanceof Frost && ((Frost) now).tint == tintSource) return;
+        Drawable backdrop = new Backdrop(list, bar, bar.getResources().getDisplayMetrics().density * RADIUS_DP, solid(tintSource));
+        bar.setBackground(new Frost(backdrop, own, faded(tintSource, bar), tintSource));
+    }
+
+    /** Clears spanning opaque solid children inside [bar] and returns the topmost visible theme drawable, if any (#364). */
+    private static Drawable clearOpaqueChildren(View bar, Set<View> tinted, Set<View> activeTinted) {
+        if (!(bar instanceof ViewGroup) || bar.getWidth() <= 0 || bar.getHeight() <= 0) return null;
+        return clearOpaqueChildren((ViewGroup) bar, bar.getWidth(), bar.getHeight(), 0, tinted, activeTinted);
+    }
+
+    private static Drawable clearOpaqueChildren(ViewGroup group, int barWidth, int barHeight, int depth,
+                                                Set<View> tinted, Set<View> activeTinted) {
+        if (depth >= 2) return null;
+        Drawable topmost = null;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (!child.isShown()) continue;
+            if (child.getWidth() >= barWidth * WIDE && child.getHeight() >= barHeight * 0.8f) {
+                Drawable bg = child.getBackground();
+                if (bg instanceof ChildTint) {
+                    topmost = ((ChildTint) bg).own;
+                    tinted.add(child);
+                    activeTinted.add(child);
+                } else if (solid(bg) != null) {
+                    topmost = bg;
+                    child.setBackground(new ChildTint(bg));
+                    tinted.add(child);
+                    activeTinted.add(child);
+                }
+            }
+            if (child instanceof ViewGroup) {
+                Drawable nested = clearOpaqueChildren((ViewGroup) child, barWidth, barHeight, depth + 1, tinted, activeTinted);
+                if (nested != null) topmost = nested;
+            }
+        }
+        return topmost;
+    }
+
+    /** Restores and forgets any previously tinted child Litho detached or recycled out of the bars. */
+    private static void pruneTinted(Set<View> tinted, Set<View> active) {
+        for (Iterator<View> it = tinted.iterator(); it.hasNext(); ) {
+            View child = it.next();
+            if (active.contains(child)) continue;
+            Drawable bg = child.getBackground();
+            if (bg instanceof ChildTint) child.setBackground(((ChildTint) bg).own);
+            it.remove();
+        }
     }
 
     /**
@@ -518,7 +576,7 @@ public final class IosBars {
      */
     private static void frostStrip(View strip, int band, boolean low, View bar, View list) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || strip == null || bar == null) return;
-        Drawable barOwn = bar.getBackground() instanceof Frost ? ((Frost) bar.getBackground()).own : bar.getBackground();
+        Drawable barOwn = bar.getBackground() instanceof Frost ? ((Frost) bar.getBackground()).tint : bar.getBackground();
         Drawable now = strip.getBackground();
         if (now instanceof StripFrost && ((StripFrost) now).from == barOwn) return;
         Drawable own = now instanceof Frost ? ((Frost) now).own : now;
@@ -565,9 +623,26 @@ public final class IosBars {
     /** A frosted bar's background: the blur, and the bar's colour over it. [own] is what the bar had, to give back. */
     static class Frost extends LayerDrawable {
         final Drawable own;
+        /** The colour strips above/below match: [own], or a spanning opaque child's colour when [own] is null (#364). */
+        final Drawable tint;
 
         Frost(Drawable backdrop, Drawable own, Drawable faded) {
+            this(backdrop, own, faded, own);
+        }
+
+        Frost(Drawable backdrop, Drawable own, Drawable faded, Drawable tint) {
             super(faded == null ? new Drawable[] {backdrop} : new Drawable[] {backdrop, faded});
+            this.own = own;
+            this.tint = tint;
+        }
+    }
+
+    /** A spanning opaque child inside a frosted bar, cleared so the bar's single Frost tint shows through, keeping [own] to restore. */
+    static final class ChildTint extends LayerDrawable {
+        final Drawable own;
+
+        ChildTint(Drawable own) {
+            super(new Drawable[] {new ColorDrawable(Color.TRANSPARENT)});
             this.own = own;
         }
     }
@@ -752,6 +827,10 @@ public final class IosBars {
         if (had == null) return;
         give(had.top, had.topZ, had.topOutline);
         give(had.bottom, had.bottomZ, had.bottomOutline);
+        for (View child : had.tinted) {
+            Drawable now = child.getBackground();
+            if (now instanceof ChildTint) child.setBackground(((ChildTint) now).own);
+        }
         if (had.strip != null && had.strip.getBackground() instanceof Frost) had.strip.setBackground(((Frost) had.strip.getBackground()).own);
         if (had.below != null && had.below.getBackground() instanceof Frost) had.below.setBackground(((Frost) had.below.getBackground()).own);
         for (Map.Entry<View, float[]> entry : had.riders.entrySet()) unride(entry.getKey(), entry.getValue());
@@ -813,6 +892,19 @@ public final class IosBars {
                 try {
                     int[] mine = new int[2], theirs = new int[2];
                     bar.getLocationOnScreen(mine);
+                    View wallpaper = themeWallpaper(list, bar);
+                    if (wallpaper != null && wallpaper.getWidth() > 0 && wallpaper.getHeight() > 0) {
+                        wallpaper.getLocationOnScreen(theirs);
+                        int dx = theirs[0] - mine[0] - at.left;
+                        int dy = wallpaperOffsetY(theirs[1], wallpaper.getHeight(), mine[1] + at.top, at.height());
+                        float alpha = wallpaper.getAlpha();
+                        int saved = alpha < 1f
+                            ? into.saveLayerAlpha(0, 0, at.width(), at.height(), Math.max(0, Math.min(255, Math.round(alpha * 255f))))
+                            : into.save();
+                        into.translate(dx, dy);
+                        wallpaper.draw(into);
+                        into.restoreToCount(saved);
+                    }
                     list.getLocationOnScreen(theirs);
                     into.translate(theirs[0] - mine[0] - at.left, theirs[1] - mine[1] - at.top);
                     list.draw(into);
@@ -836,5 +928,44 @@ public final class IosBars {
         @Override public int getOpacity() {
             return android.graphics.PixelFormat.TRANSLUCENT;
         }
+    }
+
+    /**
+     * Vertical draw offset for [wallpaper] inside a bar at [barTop]..[barTop+barHeight]. Uses exact screen alignment
+     * when the wallpaper spans behind the bar, and edge-clamps to the wallpaper's nearest edge when the wallpaper is
+     * framed between the top and bottom bars so it still contributes blurred theme pixels rather than clipping to 0.
+     */
+    static int wallpaperOffsetY(int wallTop, int wallHeight, int barTop, int barHeight) {
+        int raw = wallTop - barTop;
+        if (wallHeight <= barHeight) return 0;
+        if (raw > 0) return 0;
+        if (raw + wallHeight < barHeight) return barHeight - wallHeight;
+        return raw;
+    }
+
+    /**
+     * A full-chat wallpaper sibling behind [list] in a themed chat (#364), drawn under [list] into the blurred
+     * RenderNode so translucent bars blur the theme background smoothly instead of showing a solid-colour split.
+     */
+    static View themeWallpaper(View list, View bar) {
+        if (list == null) return null;
+        View node = list;
+        for (int depth = 0; depth < 4 && node.getParent() instanceof ViewGroup; depth++) {
+            ViewGroup parent = (ViewGroup) node.getParent();
+            int index = parent.indexOfChild(node);
+            int width = parent.getWidth(), height = parent.getHeight();
+            if (width > 0 && height > 0) {
+                for (int i = index - 1; i >= 0; i--) {
+                    View sibling = parent.getChildAt(i);
+                    if (sibling == bar || !sibling.isShown()) continue;
+                    if (sibling.getWidth() < width * WIDE || sibling.getHeight() < height * TALL) continue;
+                    Drawable bg = sibling.getBackground();
+                    if (bg != null && !(bg instanceof Frost) && !(bg instanceof ColorDrawable)) return sibling;
+                    if (sibling instanceof android.widget.ImageView && ((android.widget.ImageView) sibling).getDrawable() != null) return sibling;
+                }
+            }
+            node = parent;
+        }
+        return null;
     }
 }

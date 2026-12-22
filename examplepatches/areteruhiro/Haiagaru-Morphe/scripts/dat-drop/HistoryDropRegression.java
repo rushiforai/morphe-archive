@@ -1,11 +1,52 @@
 package app.morphe.extension.chmate;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import java.lang.reflect.*;
 import java.util.*;
 
 /** Synthetic native rows only. No history DB changes or network needed. */
 public final class HistoryDropRegression {
+    /** Isolated large HOME projection used to measure the actual extension on a device. */
+    public static String runLargeProjection(Context context) throws Exception {
+        String version = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
+        boolean v191 = version.contains("191"), v226 = version.contains("226");
+        if (!v191 && !v226) throw new AssertionError("191/226 fixture required");
+        int historyMode = 100;
+        Class<?> rowType = Class.forName(v191 ? "o.onAdDisplayed$setIcon" : "o.Yy2$open", true,
+                context.getClassLoader());
+        Object board = DroppedThreadsAndroidTest.board(context);
+        SharedPreferences prefs = context.getSharedPreferences("io.github.areteruhiro.chmate.haiagaru.ui-config", 0);
+        String key = "hideDroppedHomeThreads";
+        boolean had = prefs.contains(key), previous = prefs.getBoolean(key, false);
+        try {
+            prefs.edit().putBoolean(key, true).commit();
+            List<Object> large = new ArrayList<>(12000);
+            Constructor<?> headingConstructor = Class.forName(v191 ? "o.onAdDisplayed$write" : "o.Yy2$ComponentActivity",
+                    true, context.getClassLoader()).getConstructor(String.class);
+            for (int i = 0; i < 6000; i++) {
+                large.add(headingConstructor.newInstance((i + 1) + "分前"));
+                large.add(DroppedThreadsAndroidTest.row(rowType, board, 1999100000L + i, i % 2, v191));
+            }
+            long started = android.os.SystemClock.uptimeMillis();
+            List<?> projected = HiddenDroppedThreads.filter(large, historyMode, true);
+            long elapsed = android.os.SystemClock.uptimeMillis() - started;
+            if (projected.size() != 6000 || large.size() != 12000 || projected.get(0) != large.get(0))
+                throw new AssertionError("Large history projection size=" + projected.size() + " source=" + large.size()
+                        + " firstSame=" + (projected.get(0) == large.get(0)));
+            for (int i = 0; i < projected.size(); i += 2) {
+                if (projected.get(i).getClass() != headingConstructor.getDeclaringClass()
+                        || projected.get(i + 1).getClass() != rowType)
+                    throw new AssertionError("Large history contains an empty heading or wrong live row");
+            }
+            return "PASS " + version + " 12,000-row projection in " + elapsed + " ms";
+        } finally {
+            SharedPreferences.Editor edit = prefs.edit();
+            if (had) edit.putBoolean(key, previous); else edit.remove(key);
+            edit.commit();
+        }
+    }
+
     public static String run(Context context)throws Exception {
         String version=context.getPackageManager().getPackageInfo(context.getPackageName(),0).versionName;
         boolean v191=version.contains("191"),v226=version.contains("226");int historyMode=v191||v226?100:103;
@@ -46,6 +87,23 @@ public final class HistoryDropRegression {
             if(!out.isEmpty())throw new AssertionError("Reported 5ch DAT-drop history entries remain visible");
             if(DroppedThreadsAndroidTest.call(context,"HiddenDroppedThreads","filter",new Class<?>[]{List.class,int.class,boolean.class},reported,historyMode,false)!=reported)throw new AssertionError("Reported threads are not restored with setting OFF");
             if(reported.size()!=2||DroppedThreadsAndroidTest.field(php,v191?"o":"l").getInt(php)!=1||DroppedThreadsAndroidTest.field(football,v191?"o":"l").getInt(football)!=1)throw new AssertionError("Reported native entries/flags modified");
+            if (v191) {
+                Class<?> headingType = Class.forName("o.onAdDisplayed$write", true, context.getClassLoader());
+                Constructor<?> headingConstructor = headingType.getConstructor(String.class);
+                List<Object> large = new ArrayList<>();
+                for (int i = 0; i < 6000; i++) {
+                    large.add(headingConstructor.newInstance((i + 1) + "分前"));
+                    large.add(DroppedThreadsAndroidTest.row(type, board, 1999100000L + i, i % 2, true));
+                }
+                long started = android.os.SystemClock.uptimeMillis();
+                List<?> projected = (List<?>)DroppedThreadsAndroidTest.call(context, "HiddenDroppedThreads", "filter",
+                        new Class<?>[]{List.class, int.class, boolean.class}, large, historyMode, true);
+                long elapsed = android.os.SystemClock.uptimeMillis() - started;
+                if (projected.size() != 6000 || large.size() != 12000) {
+                    throw new AssertionError("Large history lost live rows, retained empty headings, or changed the source");
+                }
+                return "PASS " + version + " history regression and 12,000-row projection in " + elapsed + " ms";
+            }
             return "PASS "+version+" 11 history regression checks including Edge and both reported threads";
         } finally { synchronized(map){map.clear();map.putAll(saved);} }
     }

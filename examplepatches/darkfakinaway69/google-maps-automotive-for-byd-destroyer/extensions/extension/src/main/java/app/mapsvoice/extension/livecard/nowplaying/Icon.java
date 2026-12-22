@@ -20,6 +20,13 @@ final class Icon extends Drawable {
     static final int LAYOUT_BACKDROP = 7, LAYOUT_COVER = 8;
     /** The buttons above the progress line: like (outline / filled when liked), shuffle, repeat (all / one). */
     static final int LIKE = 9, LIKED = 10, SHUFFLE = 11, REPEAT = 12, REPEAT_ONE = 13;
+    /** Two cards, one above the other: shows the Car info card too. */
+    static final int SPLIT = 14;
+    /** The closed Car info tab (owner, 2026-12-21): the battery's bolt and a solid fuel pump, as on the card. */
+    static final int BOLT = 15, FUEL = 16;
+    private static final String SVG_BOLT = "M520-880L160-400L440-400L400-80L760-560L480-560Z";
+    private static final String SVG_FUEL = "M240-840h240q80 0 80 80v640H160v-640q0-80 80-80zM260-740v160h200v-160z"
+            + "M560-560h64q80 0 80 80v200q0 40 40 40t40-40v-336L692-708l56-56 92 92q24 24 24 56v336q0 120-120 120t-120-120v-200H560z";
 
     /** play_arrow, filled */
     private static final String SVG_PLAY_ARROW_FILL =
@@ -61,7 +68,10 @@ final class Icon extends Drawable {
     private static final String SVG_REPEAT_ONE =
             "M460-540h-30q-13 0-21.5-8.5T400-570q0-13 8.5-21.5T430-600h50q17 0 28.5 11.5T520-560v170q0 13-8.5 21.5T490-360q-13 0-21.5-8.5T460-390v-150ZM274-200l34 34q12 12 11.5 28T308-110q-12 12-28.5 12.5T251-109L148-212q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l103-103q12-12 28.5-11.5T308-370q11 12 11.5 28T308-314l-34 34h406v-120q0-17 11.5-28.5T720-440q17 0 28.5 11.5T760-400v120q0 33-23.5 56.5T680-200H274Zm412-480H280v120q0 17-11.5 28.5T240-520q-17 0-28.5-11.5T200-560v-120q0-33 23.5-56.5T280-760h406l-34-34q-12-12-11.5-28t11.5-28q12-12 28.5-12.5T709-851l103 103q6 6 8.5 13t2.5 15q0 8-2.5 15t-8.5 13L709-589q-12 12-28.5 11.5T652-590q-11-12-11.5-28t11.5-28l34-34Z";
 
-    private static final Path[] symbols = new Path[14];
+    /** splitscreen (two rounded boxes, one above the other) */
+    private static final String SVG_SPLIT =
+            "M760-120H200q-33 0-56.5-23.5T120-200v-240h720v240q0 33-23.5 56.5T760-120Zm0-80v-160H200v160h560ZM120-520v-240q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v240H120Zm80-80h560v-160H200v160Z";
+    private static final Path[] symbols = new Path[FUEL + 1];   // every kind (it was 15: the bolt and fuel showed as notes)
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
@@ -134,6 +144,12 @@ final class Icon extends Drawable {
                 return SVG_THUMB_UP_FILL;
             case SHUFFLE:
                 return SVG_SHUFFLE;
+            case SPLIT:
+                return SVG_SPLIT;
+            case BOLT:
+                return SVG_BOLT;
+            case FUEL:
+                return SVG_FUEL;
             case REPEAT:
                 return SVG_REPEAT;
             default:

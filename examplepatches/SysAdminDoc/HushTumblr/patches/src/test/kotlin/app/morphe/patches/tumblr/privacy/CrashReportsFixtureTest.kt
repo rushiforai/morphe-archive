@@ -102,13 +102,13 @@ class CrashReportsFixtureTest {
     }
 
     @Test
-    fun `a build without Crashlytics has nothing to keep off and stays as it was`() {
+    fun `a build without Crashlytics has nothing to keep off, stays as it was and claims nothing`() {
         val build = Fixtures.declaredBuilds().first()
         val setupClasses = setupClasses(build)
         val context = PatchContexts.of(ExtensionDex.classes() + setupClasses)
         val before = context.setup(setupClasses).instructionList().map { it.opcode }
 
-        assertTrue(context.hookCrashReports())
+        assertFalse("no crash reporting is kept off, so the capability stays off", context.hookCrashReports())
 
         assertEquals(before, context.setup(setupClasses).instructionList().map { it.opcode })
     }

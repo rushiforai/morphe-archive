@@ -4002,6 +4002,17 @@
     "Reset dashboard background": "Reset dashboard background",
     "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.": "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.",
     "Fifix storage is unavailable; background changes may not persist.": "Fifix storage is unavailable; background changes may not persist.",
-    "Selected": "Selected"
+    "Selected": "Selected",
+    "Sharp emoji corners": "Kantede emojis",
+    "Draws custom and animated (Nitro) emojis in chat with sharp corners instead of rounded ones. Thanks to @itserenx for the report (#23).": "Tegner egne og animerte (Nitro-)emojis i chatten med rette hjørner i stedet for rundede. Takk til @itserenx for rapporten (#23).",
+    "Animated emojis only": "Kun animerte emojis",
+    "Leaves non-animated custom emojis rounded, the way Discord draws them.": "La ikke-animerte egne emojis forbli rundede, som Discord tegner dem.",
+    "Applies to": "Gjelder for",
+    "Changes only how this phone draws emojis in chat. Server emoji images are never modified.": "Endrer bare hvordan denne telefonen tegner emojis i chatten. Emoji-bilder endres aldri.",
+    "Tools": "Verktøy",
+    "Copy settings snapshot (JSON)": "Kopier innstillingsøyeblikk (JSON)",
+    "Copies exactly what this viewer shows: roles, permissions, cached members and the overview. No tokens, no account data.": "Kopierer nøyaktig det denne viseren viser: roller, tillatelser, hurtigbufrede medlemmer og oversikten. Ingen tokener, ingen kontodata.",
+    "Copying is unavailable here": "Kopiering er ikke tilgjengelig her",
+    "Snapshot copied: {n} roles": "Øyeblikk kopiert: {n} roller"
   }
 }

@@ -1,0 +1,33 @@
+Morphe NOTICE
+=============
+
+7c. Project Name Restriction
+----------------------------
+
+This license does not grant permission to use the name "Morphe", or any
+name, logo, or branding that is confusingly similar, as the name or
+primary identifying mark of any modified version, fork, or derivative work.
+
+Any redistribution or derivative work must adopt a distinct name and
+branding that clearly differentiates it from the Morphe project and does
+not cause confusion as to source or origin.
+
+References to Morphe are permitted solely for descriptive compatibility
+purposes (e.g., "compatible with Morphe" or "XYZ patches for use with Morphe"),
+provided that such references:
+
+- Are accurate, factual, and non-misleading;
+- Do not suggest authorship by the Morphe project; and
+- Appear only in a secondary or descriptive context, not as part of the product or project name.
+
+Third-party code
+================
+
+Portions of the Zalo Drive/microG patches are derived from
+zeldrisho/morphe-patches, licensed under GPL-3.0.
+
+Selected patch sources from Zeldris Patches v1.14.0 (adcf3bcd), GPLv3: https://github.com/zeldrisho/morphe-patches
+Portions of the Zalo Liquid glass navigation bar extension
+(extensions/extension/src/main/java/app/template/extension/zalo/navigation/liquidglass/)
+are derived from QWEA0/Liquid-Glass-Android, Copyright (c) 2025-2026 pandadog,
+licensed under the MIT License. The full license text is kept in each derived file.

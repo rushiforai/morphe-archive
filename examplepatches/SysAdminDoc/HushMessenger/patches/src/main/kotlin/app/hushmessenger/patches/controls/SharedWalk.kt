@@ -11,6 +11,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import java.util.Arrays
 import java.util.IdentityHashMap
+import java.util.logging.Logger
 
 /*
  * findControls' finders each walked every method of the app and decoded its code again, dozens of walks over half a
@@ -57,6 +58,12 @@ internal class ClassCheck(newTest: () -> MethodTest) : WalkCheck(newTest) {
 internal fun codeReferrers(classes: Iterable<ClassDef>, methods: Collection<String> = emptyList(), types: Collection<String> = emptyList()): List<Pair<ClassDef, Method>> =
     sharedWalk?.referrers(classes, methods, types) ?: classes.flatMap { cls -> cls.methods.map { cls to it } }
 
+/**
+ * [classes] keyed by type the way `associateBy { it.type }` keys them, so of two classes with one type the last wins. In
+ * the walk, every finder asking about the walk's classes gets the one map the walk built the first time it was asked.
+ */
+internal fun Iterable<ClassDef>.classesByType(): Map<String, ClassDef> = sharedWalk?.byType(this) ?: associateBy { it.type }
+
 /** A test for the methods whose code loads [value], with its matcher made for one walk. */
 internal fun loadsString(value: String): () -> MethodTest = {
     val match = StringMatch(value)
@@ -88,6 +95,16 @@ private val walkSlot = ThreadLocal<SharedWalk?>()
 
 private val sharedWalk: SharedWalk? get() = walkSlot.get()
 
+/**
+ * A check or the index that threw is left to the finders' own walks, which find the same methods, only slower. It's said
+ * once in the patch log with where it threw, since a test that throws on some method of the app is a bug worth seeing.
+ */
+private fun fellBack(what: String, failure: Throwable): Nothing? {
+    val where = failure.stackTrace.firstOrNull()?.let { " at ${it.fileName}:${it.lineNumber}" }.orEmpty()
+    Logger.getLogger("").info("Messenger controls: $what threw ${failure.javaClass.simpleName}$where (${failure.message}), so its finder walks the app on its own")
+    return null
+}
+
 private class SharedWalk(private val classes: Iterable<ClassDef>, checks: List<WalkCheck>) {
     private val slots = IdentityHashMap<WalkCheck, Int>()
     private val found: Array<MutableList<Any>>
@@ -109,18 +126,19 @@ private class SharedWalk(private val classes: Iterable<ClassDef>, checks: List<W
         val tests = Array(all.size) { i ->
             try {
                 all[i].newTest()
-            } catch (_: Exception) {
-                null
-            } catch (_: LinkageError) {
-                null
+            } catch (failure: Exception) {
+                fellBack("a shared check couldn't be made", failure)
+            } catch (failure: LinkageError) {
+                fellBack("a shared check couldn't be made", failure)
             }
         }
         val perClass = BooleanArray(all.size) { all[it] is ClassCheck }
         found = Array(all.size) { mutableListOf() }
         broken = BooleanArray(all.size) { tests[it] == null }
-        fun breaks(i: Int): Boolean {
+        fun breaks(i: Int, failure: Throwable): Boolean {
             broken[i] = true
             found[i].clear()
+            fellBack("a shared check", failure)
             return false
         }
         val done = BooleanArray(all.size)
@@ -133,10 +151,10 @@ private class SharedWalk(private val classes: Iterable<ClassDef>, checks: List<W
                     if (done[i] || broken[i]) continue
                     val passed = try {
                         tests[i]!!(cls, shared)
-                    } catch (_: Exception) {
-                        breaks(i)
-                    } catch (_: LinkageError) {
-                        breaks(i)
+                    } catch (failure: Exception) {
+                        breaks(i, failure)
+                    } catch (failure: LinkageError) {
+                        breaks(i, failure)
                     }
                     if (!passed) continue
                     if (perClass[i]) {
@@ -147,11 +165,13 @@ private class SharedWalk(private val classes: Iterable<ClassDef>, checks: List<W
                 }
                 try {
                     index?.add(shared)
-                } catch (_: Exception) {
+                } catch (failure: Exception) {
                     index = null
-                } catch (_: LinkageError) {
+                    fellBack("the shared walk's reference index", failure)
+                } catch (failure: LinkageError) {
                     // A dexlib2 without the instruction fields the index reads: the finders walk on their own.
                     index = null
+                    fellBack("the shared walk's reference index", failure)
                 }
             }
         }
@@ -168,6 +188,11 @@ private class SharedWalk(private val classes: Iterable<ClassDef>, checks: List<W
         }
         return found.takeIf { at == index.size }
     }
+
+    private var types: Map<String, ClassDef>? = null
+
+    fun byType(of: Iterable<ClassDef>): Map<String, ClassDef>? =
+        if (of !== classes) null else types ?: classes.associateBy { it.type }.also { types = it }
 
     private fun slot(check: WalkCheck, of: Iterable<ClassDef>): Int? =
         if (of !== classes) null else slots[check]?.takeUnless { broken[it] }

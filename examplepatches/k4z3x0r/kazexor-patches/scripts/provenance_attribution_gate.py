@@ -124,7 +124,7 @@ def extract_pre_package_comments(lines: list[str]) -> list[str]:
     return out
 
 
-def audit_repository(root: Path) -> dict[str, Any]:
+def audit_repository(root: Path, *, review_only: bool = False) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
 
@@ -138,6 +138,7 @@ def audit_repository(root: Path) -> dict[str, Any]:
 
     # 1. Load and validate machine-readable provenance registry
     registry_path = root / "docs" / "provenance-registry.json"
+    release_holds: list[str] = []
     registry_apps: dict[str, Any] = {}
     registry_derived_files: dict[str, dict[str, Any]] = {}
     if not registry_path.is_file():
@@ -154,7 +155,11 @@ def audit_repository(root: Path) -> dict[str, Any]:
             lic = app_entry.get("license")
             if pkg:
                 registry_apps[pkg] = app_entry
-            if cls not in ALLOWED_DISTRIBUTABLE_CLASSES:
+            if (review_only and cls == "UNVERIFIED" and pkg == "com.locket.Locket"
+                    and app_entry.get("historicalAttribution", {}).get("repository")
+                    == "https://github.com/toidicakhia/morphe-app-patches"):
+                release_holds.append(pkg)
+            elif cls not in ALLOWED_DISTRIBUTABLE_CLASSES:
                 errors.append(
                     f"Non-distributable or invalid classification '{cls}' for active app {pkg} in provenance-registry.json"
                 )
@@ -166,14 +171,24 @@ def audit_repository(root: Path) -> dict[str, Any]:
             fpath = f_entry.get("path")
             cls = f_entry.get("classification")
             lic = f_entry.get("license")
-            if fpath:
-                registry_derived_files[fpath] = f_entry
+            if not isinstance(fpath, str) or not fpath.strip():
+                errors.append("Missing derived file path in provenance registry")
+                continue
+            if fpath in registry_derived_files:
+                errors.append(f"Duplicate derived file in provenance registry: {fpath}")
+                continue
+            registry_derived_files[fpath] = f_entry
             if cls not in ALLOWED_DISTRIBUTABLE_CLASSES:
                 errors.append(f"Invalid classification '{cls}' for derived file {fpath}")
             if lic not in GPL3_COMPATIBLE_LICENSES:
                 errors.append(f"Incompatible license '{lic}' for derived file {fpath}")
             if not f_entry.get("upstreamRepos"):
                 errors.append(f"Missing upstreamRepos for derived file {fpath}")
+
+        declared_count = reg.get("summary", {}).get("upstreamDerivedSourceFiles")
+        if declared_count is not None and declared_count != len(registry_derived_files):
+            errors.append(f"upstreamDerivedSourceFiles={declared_count}, "
+                          f"found {len(registry_derived_files)} distinct paths")
 
     # 2. Scan all production source files
     source_roots = [
@@ -217,6 +232,8 @@ def audit_repository(root: Path) -> dict[str, Any]:
 
             if mod_count == 1:
                 derived_with_modified_by += 1
+                if rel not in registry_derived_files:
+                    errors.append(f"Source with Modified by is not registered: {rel}")
             else:
                 pre_comments = extract_pre_package_comments(text.splitlines())
                 joined_pre = "\n".join(pre_comments)
@@ -227,11 +244,14 @@ def audit_repository(root: Path) -> dict[str, Any]:
     for rel, meta in sorted(registry_derived_files.items()):
         fp = root / rel
         if not fp.is_file():
-            warnings.append(f"Registered upstream-derived file not found on disk: {rel}")
+            errors.append(f"Registered upstream-derived file not found on disk: {rel}")
             continue
         head = "\n".join(fp.read_text(encoding="utf-8", errors="replace").splitlines()[:45])
         if MORPHE_MODIFIED_BY not in head:
             errors.append(f"Registered upstream-derived file stripped of Modified by line: {rel}")
+        for repo in meta.get("upstreamRepos", []):
+            if repo not in head:
+                errors.append(f"Missing registered upstream {repo} in header of {rel}")
         if meta.get("license") == "MIT":
             req_notice = meta.get("requiredCopyright", "Copyright (c) 2025-2026 pandadog")
             if req_notice not in head:
@@ -307,6 +327,7 @@ def audit_repository(root: Path) -> dict[str, Any]:
         "status": "PASS" if not errors else "FAIL",
         "total_main_sources": total_sources,
         "attributed_modified_sources": derived_with_modified_by,
+        "release_holds": release_holds,
         "registered_apps": len(registry_apps),
         "registered_derived_files": len(registry_derived_files),
         "live_patches_checked": live_patch_count,
@@ -322,9 +343,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=Path("."), help="Repository root directory")
     parser.add_argument("--strict", action="store_true", help="Fail on warnings as well as errors")
     parser.add_argument("--json", action="store_true", help="Output machine-readable JSON")
+    parser.add_argument("--review-only", action="store_true",
+                        help="Check the working tree while reporting the documented Locket distribution hold")
     args = parser.parse_args(argv)
 
-    result = audit_repository(args.root.resolve())
+    result = audit_repository(args.root.resolve(), review_only=args.review_only)
     if args.json:
         print(json.dumps(result, indent=2, ensure_ascii=False))
     else:
@@ -336,6 +359,8 @@ def main(argv: list[str] | None = None) -> int:
             f"patches={result['live_patches_checked']} "
             f"errors={len(result['errors'])} warnings={len(result['warnings'])}"
         )
+        for pkg in result["release_holds"]:
+            print(f"  RELEASE BLOCKED: {pkg} remains UNVERIFIED")
         for w in result["warnings"]:
             print(f"  WARN: {w}")
         for e in result["errors"][:50]:

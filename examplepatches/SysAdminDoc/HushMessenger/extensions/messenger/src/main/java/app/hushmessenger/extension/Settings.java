@@ -40,8 +40,8 @@ public final class Settings {
     static volatile SharedPreferences preferences;
     static volatile Context appContext;
     static volatile Set<String> installed = Collections.emptySet();
-    static boolean preview;
-    static boolean bubbleRoutes;
+    static volatile boolean preview;
+    static volatile boolean bubbleRoutes;
     static final String BUBBLE_CHAT_HEADS = "bubble_chat_heads";
     static final ConcurrentHashMap<String, Long> activeAt = new ConcurrentHashMap<>();
 
@@ -3640,19 +3640,27 @@ public final class Settings {
         }
     }
 
-    private static java.lang.reflect.Method allocateMethod;
+    private static final Object UNSAFE_LOCK = new Object();
+    private static volatile java.lang.reflect.Method allocateMethod;
     private static Object unsafeInstance;
 
     private static Object shallowClone(Object src) {
         try {
-            if (allocateMethod == null) {
-                Class<?> u = Class.forName("sun.misc.Unsafe");
-                java.lang.reflect.Field f = u.getDeclaredField("theUnsafe");
-                f.setAccessible(true);
-                unsafeInstance = f.get(null);
-                allocateMethod = u.getMethod("allocateInstance", Class.class);
+            java.lang.reflect.Method allocate = allocateMethod;
+            if (allocate == null) {
+                synchronized (UNSAFE_LOCK) {
+                    allocate = allocateMethod;
+                    if (allocate == null) {
+                        Class<?> u = Class.forName("sun.misc.Unsafe");
+                        java.lang.reflect.Field f = u.getDeclaredField("theUnsafe");
+                        f.setAccessible(true);
+                        unsafeInstance = f.get(null);
+                        allocate = u.getMethod("allocateInstance", Class.class);
+                        allocateMethod = allocate;
+                    }
+                }
             }
-            Object dst = allocateMethod.invoke(unsafeInstance, src.getClass());
+            Object dst = allocate.invoke(unsafeInstance, src.getClass());
             for (Class<?> c = src.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
                 for (java.lang.reflect.Field f : c.getDeclaredFields()) {
                     if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;

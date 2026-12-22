@@ -407,7 +407,7 @@ public final class LocketFonts {
             PENDING_PICK.compareAndSet(next, null);
             next.unregisterLifecycleCallback();
             LocketLogger.d(TAG, "Font picker launch failed: " + e.getMessage());
-            Toast.makeText(host, "Unable to open font picker", Toast.LENGTH_SHORT).show();
+            Toast.makeText(host, LocketStrings.t("locket.unable_to_open_font_picker"), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -446,13 +446,13 @@ public final class LocketFonts {
                     return;
                 }
                 if (ok) {
-                    Toast.makeText(live, "Custom font imported (restart Locket to apply)", Toast.LENGTH_SHORT)
+                    Toast.makeText(live, LocketStrings.t("locket.custom_font_imported_restart_locket_to_apply"), Toast.LENGTH_SHORT)
                             .show();
                     if (onImported != null) {
                         onImported.run();
                     }
                 } else {
-                    Toast.makeText(live, "Invalid font file (select a valid .ttf or .otf)", Toast.LENGTH_SHORT)
+                    Toast.makeText(live, LocketStrings.t("locket.invalid_font_file_select_a_valid_ttf_or_otf"), Toast.LENGTH_SHORT)
                             .show();
                 }
             };

@@ -1,7 +1,8 @@
 package me.toidicakhia.patches.htnct
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import app.morphe.util.indexOfFirstInstructionOrThrow
@@ -21,7 +22,7 @@ private const val FB_INITIAL_STATE = 1
  * with the re-signed package.
  */
 @Suppress("unused")
-val htNctFacebookLoginPatch = bytecodePatch(
+val htNctFacebookLoginPatch = patch(
     name = "Fix Facebook login",
     description = "Forces Facebook Login to use the web-view flow so login works after repackaging with a different signing key.",
     default = true,

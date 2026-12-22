@@ -11,12 +11,11 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.ui.PinPageKit
 import app.morphe.patches.pinterest.ui.calls
 import app.morphe.patches.pinterest.ui.instructions
-import app.morphe.patches.pinterest.ui.mutable
 import app.morphe.patches.pinterest.ui.parameters
 import app.morphe.patches.pinterest.ui.passed
 import com.android.tools.smali.dexlib2.Opcode
@@ -54,7 +53,7 @@ internal fun boardTabClasses(build: File): List<ClassDef> {
 @Category(FixtureTests::class)
 class SavesFirstFixtureTest {
     /** Where each branch of the patched [method] lands, by instruction index. */
-    private fun landings(context: BytecodePatchContext, method: Method): Map<Int, Int> =
+    private fun landings(context: TestPatchContext, method: Method): Map<Int, Int> =
         context.mutable(method).implementation!!.instructions.withIndex()
             .filter { it.value is BuilderOffsetInstruction }
             .associate { it.index to (it.value as BuilderOffsetInstruction).target.location.index }
@@ -71,13 +70,13 @@ class SavesFirstFixtureTest {
             assertEquals(build.name, setOf("Ideas", "Saves", "Shop"), tab.fields.filter { it.type == tab.type }.map { it.name }.toSet())
 
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
-            val target = context.savesFirstOrNull()!!
+            val target = context.asCurrent { savesFirstOrNull() }!!
             val select = target.select
             val stock = select.instructions()
             assertEquals(build.name, tab.type, select.parameters().last())
             assertTrue("${build.name}: the select asks whether the board has the tab",
                 stock.any { PinPageKit.target(it) == "Ljava/util/List;->contains(Ljava/lang/Object;)Z" })
-            context.installSavesFirst(target)
+            context.asCurrent { installSavesFirst(target) }
 
             // The tab goes to the hook before anything else runs, and a yes returns before Pinterest moves the board.
             val patched = PinPageKit.patched(context, select)
@@ -103,7 +102,7 @@ class SavesFirstFixtureTest {
                 }
             }
 
-            context.installSavesFirst(target)
+            context.asCurrent { installSavesFirst(target) }
             assertEquals("${build.name}: the hook goes in once", 1,
                 PinPageKit.patched(context, select).count { PinPageKit.target(it) == STAYS_ON_SAVES_HOOK })
         }
@@ -113,11 +112,11 @@ class SavesFirstFixtureTest {
     fun `no tab enum means nothing to find, and a tab enum without its select refuses`() {
         val classes = boardTabClasses(Fixtures.declaredBuilds().last())
         val tab = classes.single { it.isBoardTabEnum() }
-        assertNull(PatchContexts.of(classes.filter { it.type != tab.type }).savesFirstOrNull())
+        assertNull(PatchContexts.of(classes.filter { it.type != tab.type }).asCurrent { savesFirstOrNull() })
 
-        val select = PatchContexts.of(classes).savesFirstOrNull()!!.select
+        val select = PatchContexts.of(classes).asCurrent { savesFirstOrNull() }!!.select
         val noSelect = PatchContexts.of(classes.filter { it.type != select.definingClass })
-        val thrown = assertThrows(PatchException::class.java) { noSelect.savesFirstOrNull() }
+        val thrown = assertThrows(PatchException::class.java) { noSelect.asCurrent { savesFirstOrNull() } }
         assertTrue(thrown.message, thrown.message.orEmpty().contains("the board's tab select"))
     }
 }

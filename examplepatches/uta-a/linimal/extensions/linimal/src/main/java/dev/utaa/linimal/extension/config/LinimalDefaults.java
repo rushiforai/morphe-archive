@@ -9,9 +9,9 @@ public final class LinimalDefaults {
     }
 
     /**
-     * 既定で有効にするのは広告の非表示、Agent i・LINE AI の入口の非表示、再署名で失われる
-     * push 通知と Google ドライブ連携の復旧だけです。Google ドライブ連携は MicroG-RE が導入されている
-     * ときだけ働きます。それ以外は LINE の元の挙動を初期状態とし、利用者が設定画面で選びます。
+     * 広告と Agent i・LINE AI の入口の非表示、再署名で失われる push 通知・フォント設定・
+     * Google ドライブ連携の復旧、カスタムフォントの入口を既定で有効にします。
+     * Google ドライブ連携は MicroG-RE が導入されているときだけ働きます。
      */
     static boolean isEnabled(LinimalFeature feature) {
         switch (feature) {
@@ -29,6 +29,7 @@ public final class LinimalDefaults {
             case LINE_AI_GALLERY_VIEWER:
             case PUSH_NOTIFICATIONS:
             case OFFICIAL_FONTS:
+            case FONT_SETTINGS_ENTRY:
             case GOOGLE_DRIVE_BACKUP:
             // v1 aliases are routed to their v2 replacement keys by LinimalConfigSchema.
             case ADS:
@@ -36,6 +37,7 @@ public final class LinimalDefaults {
                 return true;
             case PREMIUM:
             case PREMIUM_SETTINGS_ROW:
+            case FONT_PREMIUM_PROMOTION:
             case PREMIUM_PREVIEW_PROMOTION:
             case PREVIEW_SCROLL:
             case PREVIEW_DISABLE:

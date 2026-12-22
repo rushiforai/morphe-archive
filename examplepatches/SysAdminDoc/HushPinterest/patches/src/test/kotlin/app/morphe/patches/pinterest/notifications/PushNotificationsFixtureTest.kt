@@ -12,11 +12,12 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.TestPatchContext
+import app.morphe.execute
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -71,7 +72,7 @@ class PushNotificationsFixtureTest {
             val owner = firebase.single { header(it) != null }
             val original = header(owner)!!
             val context = PatchContexts.of(ExtensionDex.classes() + firebase)
-            val plan = context.resolveFirebaseHeader()
+            val plan = context.asCurrent { resolveFirebaseHeader() }
             assertEquals("${build.name}: requests", setOf(FirebaseRequest.CREATE, FirebaseRequest.TOKEN), plan.requests.keys)
             fixPushNotificationsPatch.execute(context)
             for (flag in listOf("fixPushNotifications", "firebaseCertificate")) {
@@ -178,7 +179,7 @@ class PushNotificationsFixtureTest {
             )
             for ((change, says) in changes) {
                 val context = PatchContexts.of(input)
-                val plan = context.resolveFirebaseHeader()
+                val plan = context.asCurrent { resolveFirebaseHeader() }
                 val method = plan.method
                 val body = instructions(method)
                 val write = body[plan.index] as FiveRegisterInstruction
@@ -188,7 +189,7 @@ class PushNotificationsFixtureTest {
                 fun rewrite(index: Int, connection: Int, name: Int, value: Int) = method.replaceInstruction(index,
                     "invoke-virtual {v$connection, v$name, v$value}, ${body[index].callReference()!!.identity()}")
                 // A branch on the key parameter, so the stock path stays reachable beside the new edge.
-                fun bypassTo(index: Int) = method.addInstructionsWithLabels(0, "if-eqz v${method.implementation!!.registerCount - 1}, :bypass",
+                fun bypassTo(index: Int) = method.addInstructions(0, "if-eqz v${method.implementation!!.registerCount - 1}, :bypass",
                     ExternalLabel("bypass", method.getInstruction(index)))
                 fun text(owner: MutableMethod, from: String, to: String) {
                     val at = instructions(owner).indexOfFirst { it.string() == from }
@@ -254,7 +255,7 @@ class PushNotificationsFixtureTest {
                 it.hiddenApiRestrictions, it.implementation)
         })
 
-    private fun snapshot(context: BytecodePatchContext, classes: List<ClassDef>): ByteArray {
+    private fun snapshot(context: TestPatchContext, classes: List<ClassDef>): ByteArray {
         val pool = DexPool(Opcodes.getDefault())
         classes.forEach { pool.internClass(context.mutableClassDefBy(it.type)) }
         val store = MemoryDataStore()

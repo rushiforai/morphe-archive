@@ -8,8 +8,8 @@ package app.morphe.patches.pinedrama.interaction.feedtoolbar
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.util.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinedrama.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -33,7 +33,7 @@ private object InflatesSearchIconFingerprint : Fingerprint(
     ),
 )
 
-private fun BytecodePatchContext.resolveSearchEnabledBoundary(): MutableMethod {
+private fun resolveSearchEnabledBoundary(): MutableMethod {
     val controllerSuperclasses = mutableSetOf<String>()
     for (match in InflatesSearchIconFingerprint.matchAll()) {
         val classDef = match.originalClassDef

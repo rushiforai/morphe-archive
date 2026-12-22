@@ -5,8 +5,8 @@ import android.util.Log;
 import java.util.Locale;
 
 /**
- * Keeps the active supported profile tab when launching profile Search and preserves the active
- * Search tab when editing a profile-scoped query. Native defaults elsewhere stay untouched.
+ * Keeps the active supported profile tab when launching profile Search, and the active Search tab when the words of
+ * any search change.
  */
 @SuppressWarnings("unused")
 public final class ProfileSearchTab {
@@ -33,9 +33,18 @@ public final class ProfileSearchTab {
         pending = null;
     }
 
+    /** Whether blank/empty query submission is allowed on non-AI Reddit Search surfaces. */
+    public static boolean allowEmptySearch() {
+        return ExtraFeatures.emptySearch();
+    }
+
     /** Called from Profile's Search click handler with the handler object and profile userSubreddit. */
     public static void onProfileSearchClick(Object handler, String userSubreddit) {
         try {
+            if (!ExtraFeatures.keepSearchTab()) {
+                pending = null;
+                return;
+            }
             String paneName = handler == null ? null : activeTabName(handler);
             enteredFromProfile(userSubreddit, paneName);
         } catch (RuntimeException | LinkageError failure) {
@@ -71,7 +80,7 @@ public final class ProfileSearchTab {
     /** Resolves the pane for a confirmed profile search submit or query edit. */
     public static String resolveForProfile(Object resolver) {
         try {
-            if (resolver == null) return null;
+            if (!ExtraFeatures.keepSearchTab() || resolver == null) return null;
             String userSubreddit = resolverUserSubreddit(resolver);
             Object origin = resolverRefinementOrigin(resolver);
             String refinementPane = origin == null ? null : refinementPane(origin);
@@ -80,6 +89,28 @@ public final class ProfileSearchTab {
             Log.w("Tweakbox", "Profile search tab resolution unavailable");
             return null;
         }
+    }
+
+    /**
+     * The tab a search that is not of a profile was on when its words changed, or null to go on as Reddit does. Reddit
+     * remembers it itself, but goes back to its first tab.
+     */
+    public static String resolveElsewhere(Object resolver) {
+        try {
+            if (!ExtraFeatures.keepSearchTab() || resolver == null) return null;
+            Object origin = resolverRefinementOrigin(resolver);
+            return origin == null ? null : elsewhere(refinementPane(origin));
+        } catch (RuntimeException | LinkageError failure) {
+            Log.w("Tweakbox", "Search tab resolution unavailable");
+            return null;
+        }
+    }
+
+    /** Pure: any tab of Reddit's results. Our lists belong to the own profile, and answers are not results. */
+    static String elsewhere(String pane) {
+        String tab = pane == null ? "" : pane.trim();
+        return tab.isEmpty() || "unknown".equalsIgnoreCase(tab) || "ai_search".equalsIgnoreCase(tab)
+                || PersonalSearch.listKey(tab) != null ? null : tab;
     }
 
     static String resolve(String userSubreddit, boolean hasRefinementOrigin, String refinementPane,

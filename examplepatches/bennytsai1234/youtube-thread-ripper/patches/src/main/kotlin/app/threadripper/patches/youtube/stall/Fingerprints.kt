@@ -6,7 +6,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 
 /**
  * shouldStartPlayback(LoadControl.Parameters) of the app's media3 LoadControl
- * (`alkg.g(cus)` in 21.16.256). It logs its decisions with the "ssp." prefix.
+ * (`anxl.f(dmw)` in 21.35.448, `alkg.g(cus)` in 21.16.256). It logs its decisions with the "ssp." prefix.
  */
 internal object ShouldStartPlaybackFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),

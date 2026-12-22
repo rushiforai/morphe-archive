@@ -10,16 +10,19 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.preference.Preference;
 import android.view.View;
-import android.widget.Button;
 
 import java.util.Arrays;
 
 import app.hushpinterest.extension.pinterest.ui.PostedDate;
 import app.hushpinterest.extension.shared.L10n;
+import app.hushpinterest.extension.shared.settings.StringSetting;
 
-/** Image size shows (#55): whether Show image size gives the width and height, the file size or both. */
+/**
+ * Image size shows (#55): whether Show image size gives the width and height, the file size, both,
+ * or the original a download saves (#67).
+ */
 @SuppressWarnings("deprecation") // Framework preferences are what the shared settings page builds on.
-public final class ImageSizeShowsPreference extends Preference {
+public final class ImageSizeShowsPreference extends Preference implements HushPinterestPreferenceFragment.Pick {
     ImageSizeShowsPreference(Context context) {
         super(HushPinterestPreferenceFragment.themed(context));
         setKey("action_image_size_shows");
@@ -32,22 +35,27 @@ public final class ImageSizeShowsPreference extends Preference {
     }
 
     @Override public CharSequence getSummary() {
+        String choice = PostedDate.SIZE_SHOWS.savedValue();
+        if (PostedDate.ORIGINAL.equals(choice)) {
+            return L10n.f("%s. HushPinterest reads the start of the file a download would save, the original when "
+                    + "Pinterest's image server has it, once per pin.", label(choice));
+        }
         return L10n.f("%s. The file size is for the copy Pinterest sends the app, which can be smaller than the "
-                + "original upload. HushPinterest asks Pinterest's image server for it once per pin.",
-                label(PostedDate.SIZE_SHOWS.savedValue()));
+                + "original upload. HushPinterest asks Pinterest's image server for it once per pin.", label(choice));
     }
 
     @Override protected void onBindView(View view) {
         super.onBindView(view);
-        HushPinterestPreferenceFragment.showAllText(view);
+        SettingsRows.showAllText(view);
         ScreenColors.row(view, this);
-        view.setAccessibilityDelegate(new HushPinterestPreferenceFragment.RowSemantics(this, Button.class));
+        SettingsRows.bindChoice(view, this);
     }
 
-    private static String label(String choice) {
+    static String label(String choice) {
         switch (choice) {
             case PostedDate.FILE_SIZE: return L10n.t("File size");
             case PostedDate.BOTH: return L10n.t("Width, height and file size");
+            case PostedDate.ORIGINAL: return L10n.t("The original a download saves");
             default: return L10n.t("Width and height");
         }
     }
@@ -70,7 +78,13 @@ public final class ImageSizeShowsPreference extends Preference {
         HushDialogs.paint(dialog);
     }
 
-    void choose(String choice) {
+    @Override
+    public StringSetting picks() {
+        return PostedDate.SIZE_SHOWS;
+    }
+
+    @Override
+    public void choose(String choice) {
         PostedDate.SIZE_SHOWS.save(choice);
         notifyChanged();
     }

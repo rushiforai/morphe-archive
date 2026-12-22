@@ -89,6 +89,15 @@ class ShotsTest {
     @Test fun scrolled() = shot("scrolled", 500, 930, { v ->
         repeat(3) { touch(v, 250f, (0..20).map { 850f - 35f * it }); idle(40) }
     }) { f -> setContent { CarCard(values(intArrayOf(1, 0, 0, 0, 0, 0)), f) {} } }
+    /** The card's three sizes at the car's own full height, about 692 dp (865 px; 16 dp between two cards): a third, two thirds, full (not in the README). */
+    private fun sized(size: String, unit: String = "psi") = values(IntArray(6), unit).apply { putString("size", size) }
+    @Test fun third() = shot("third", 500, 275) { f -> setContent { CarCard(sized("third"), f) {} } }
+    @Test fun medium() = shot("medium", 500, 570) { f -> setContent { CarCard(sized("two_thirds"), f) {} } }
+    @Test fun full() = shot("full", 500, 865) { f -> setContent { CarCard(sized("full"), f) {} } }
+    /** The rear fog lamp on too: the beam sign must not move. */
+    @Test fun mediumFog() = shot("medium-fog", 500, 570) { f -> setContent { CarCard(sized("two_thirds").apply {
+        getBundle("car")!!.putIntArray("lights", intArrayOf(1, 1, 0, 0, 0, 0, 1)) }, f) {} } }
+    @Test fun mediumKpa() = shot("medium-kpa", 500, 570) { f -> setContent { CarCard(sized("two_thirds", "kpa"), f) {} } }
     /** In kPa, to see that it fits (not in the README). */
     @Test fun kpa() = shot("kpa", 500, 930) { f -> setContent { CarCard(values(IntArray(6), "kpa"), f) {} } }
     @Test fun settings() = shot("settings", 1100, WRAP_CONTENT) { f -> setContent { CarSettings(values(IntArray(6)), f) {} } }

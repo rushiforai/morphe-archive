@@ -49,6 +49,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -363,6 +364,47 @@ public class InAppDownloadsTest {
         assertEquals(0, media.deleted.get());
         assertEquals("Couldn't save this pin.", ShadowToast.getTextOfLatestToast());
         assertEquals(DownloadLedger.State.FAILED, new DownloadLedger(app).reconcile().get(0).state);
+    }
+
+    /**
+     * A stream save first clears parts an earlier start left behind (a crash mid-save, a delete that
+     * failed), but never one a save in this process is writing, nor one younger than any save lasts.
+     */
+    @Test public void aStreamSaveClearsPartsAnEarlierStartLeft() throws Exception {
+        File parts = new File(app.getCacheDir(), InAppDownloads.STREAM_FOLDER);
+        assertTrue(parts.mkdirs() || parts.isDirectory());
+        long now = System.currentTimeMillis();
+        long hoursAgo = now - StaleCacheFiles.AGE_MS - 60_000;
+        File leftVideo = part(parts, "900041.video", hoursAgo);
+        File leftAudio = part(parts, "900041.audio", hoursAgo);
+        File writing = part(parts, "900042.video", hoursAgo);
+        File recent = part(parts, "900043.video", now - 60_000);
+        InAppDownloads.claim(900042);
+        try {
+            // Every address answers 404, so the save ends at its playlist, after its sweep.
+            serve(new HashMap<>(), null);
+            assertTrue(PinDownloads.start(streamedPin("999", HlsPlaylistTest.MASTER.toString()), app, null));
+            streamsDone();
+            assertFalse(asked.isEmpty());
+            assertFalse(leftVideo.exists());
+            assertFalse(leftAudio.exists());
+            assertTrue("a save in this process still writes it", writing.exists());
+            assertTrue("younger than any save lasts", recent.exists());
+        } finally {
+            InAppDownloads.release(900042);
+            //noinspection ResultOfMethodCallIgnored
+            writing.delete();
+            //noinspection ResultOfMethodCallIgnored
+            recent.delete();
+        }
+        assertNoPartsLeft();
+    }
+
+    private static File part(File parts, String name, long modified) throws java.io.IOException {
+        File file = new File(parts, name);
+        Files.write(file.toPath(), new byte[] {7});
+        assertTrue(file.setLastModified(modified));
+        return file;
     }
 
     @Test public void aStreamOnANetworkTheSettingsBlockIsntStarted() throws Exception {

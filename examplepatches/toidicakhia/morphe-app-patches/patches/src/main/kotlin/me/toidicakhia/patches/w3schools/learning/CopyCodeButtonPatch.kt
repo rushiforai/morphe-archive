@@ -1,7 +1,8 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/learning/CopyCodeButtonPatch.kt
 package me.toidicakhia.patches.w3schools.learning
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_LEARNING
@@ -83,7 +84,7 @@ internal fun copyCodeButtonRules(): List<ChunkRule> {
 }
 
 @Suppress("unused")
-val copyCodeButtonPatch = rawResourcePatch(
+val copyCodeButtonPatch = patch(
     name = "Copy code button",
     description = "Adds a one-tap Copy button to lesson and quiz code blocks so snippets copy cleanly on mobile. Can be toggled on/off in Settings -> W3Schools patches.",
     default = true,
@@ -94,7 +95,7 @@ val copyCodeButtonPatch = rawResourcePatch(
     dependsOn(pairipLicenseBypassPatch, jsChunkWorkspacePatch)
 
     execute {
-        CssWorkspace.ensureAkiraUiStyles(this)
+        CssWorkspace.ensureAkiraUiStyles()
         JsChunkWorkspace.registerToggle(COPY_CODE_BUTTON_TOGGLE)
         JsChunkWorkspace.registerRules("Copy code button", copyCodeButtonRules())
     }

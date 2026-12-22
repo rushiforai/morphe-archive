@@ -15,6 +15,16 @@ public final class CartValuePolicy {
         if(!m.matches()) return -1;
         try { return Integer.parseInt(m.group(1)); } catch(NumberFormatException e) { return -1; }
     }
+    public static boolean matches(int count,long quantity,long distinct) {
+        return count>0&&(count==quantity||count==distinct);
+    }
+    // 1=active, 2=local, 0=no verified source. When the pill has a
+    // native count, only a matching snapshot can supply a subtotal.
+    public static int source(int count,boolean active,long aq,long ad,boolean local,long lq,long ld) {
+        if(count>=0){active=active&&matches(count,aq,ad);local=local&&matches(count,lq,ld);}
+        if(active&&(!local||(aq==lq&&ad==ld)))return 1;
+        return local?2:0;
+    }
     public static String stock(String value) {
         if(count(value)<0) return value;
         int i=value.indexOf('·');

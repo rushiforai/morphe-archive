@@ -372,6 +372,45 @@ public class UploadSplitTest {
         assertArrayEquals(json, UploadSplit.bytesOf(new Body(sink -> sink.g(string))));
     }
 
+    /** Like a byte string with a view that throws (an unsupported conversion) next to one that works. */
+    public static final class Partial {
+        private final byte[] all;
+
+        Partial(byte[] all) {
+            this.all = all;
+        }
+
+        public byte[] asNative() {
+            throw new UnsupportedOperationException("no native view");
+        }
+
+        public byte[] copy() {
+            return all.clone();
+        }
+    }
+
+    @Test
+    public void aByteStringViewThatThrowsDoesntStopTheOthers() throws Exception {
+        byte[] json = "{\"state\":\"draft\"}".getBytes(StandardCharsets.UTF_8);
+        assertArrayEquals(json, UploadSplit.bytesOf(new Body(sink -> sink.g(new Partial(json)))));
+    }
+
+    @Test
+    public void mediaThePostAlreadyHadGoesInEveryTurnAndOnlyAnotherTurnsNewFilesStayOut() throws Exception {
+        JSONObject post = post(25, "private");
+        post.getJSONObject("media").put("existing-media", "https://64.media.tumblr.com/x/s640x640/old.png");
+        UploadSplit split = UploadSplit.of(post.toString(), parts(25));
+        JSONObject first = split.request(0, true);
+        assertTrue(first.getJSONObject("media").has("existing-media"));
+        assertEquals(21, first.getJSONObject("media").length());
+        for (int k = 20; k < 25; k++) assertFalse(first.getJSONObject("media").has(id(k)));
+        assertTrue(split.took(0, fetched(first.getJSONArray("content"))));
+        JSONObject last = split.request(1, true);
+        assertTrue(last.getJSONObject("media").has("existing-media"));
+        assertEquals(6, last.getJSONObject("media").length());
+        for (int k = 0; k < 20; k++) assertFalse(last.getJSONObject("media").has(id(k)));
+    }
+
     @Test
     public void aWriteThatIsntBytesOrTextStopsTheRead() {
         assertThrows(UnsupportedOperationException.class, () -> UploadSplit.bytesOf(new Body(sink -> sink.f(7L))));

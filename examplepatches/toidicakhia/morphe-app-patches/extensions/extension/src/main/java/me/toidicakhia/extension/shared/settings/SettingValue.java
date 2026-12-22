@@ -21,6 +21,7 @@ package me.toidicakhia.extension.shared.settings;
 import android.content.Context;
 import android.content.SharedPreferences;
 import java.util.function.Function;
+import me.toidicakhia.extension.locket.LocketStrings;
 
 /**
  * A single typed preference: its storage key and default value live here,
@@ -41,7 +42,9 @@ public abstract class SettingValue<T> {
     private final T defaultValue;
     private final PrefsProvider provider;
     private String description;
+    private String descriptionId;
     private Function<? super T, String> descriptionFn;
+    private Function<? super T, String> localizedDescriptionFn;
 
     protected SettingValue(String key, T defaultValue) {
         this(key, defaultValue, null);
@@ -116,6 +119,17 @@ public abstract class SettingValue<T> {
     }
 
     /**
+     * Sets the static English description plus the string-resource ID used by localized UI.
+     * Returns this setting for chaining at declaration sites.
+     */
+    @SuppressWarnings("unchecked")
+    public final <S extends SettingValue<T>> S desc(String description, String descriptionId) {
+        this.description = description;
+        this.descriptionId = descriptionId;
+        return (S) this;
+    }
+
+    /**
      * Sets a value-dependent description, computed from the current (or a
      * candidate) value. Takes precedence over the static {@link #desc(String)}.
      */
@@ -123,6 +137,22 @@ public abstract class SettingValue<T> {
     public final <S extends SettingValue<T>> S describe(Function<? super T, String> descriptionFn) {
         this.descriptionFn = descriptionFn;
         return (S) this;
+    }
+
+    /**
+     * Sets the localized value-dependent description, built from string-resource IDs.
+     */
+    @SuppressWarnings("unchecked")
+    public final <S extends SettingValue<T>> S describeLocalized(Function<? super T, String> localizedDescriptionFn) {
+        this.localizedDescriptionFn = localizedDescriptionFn;
+        return (S) this;
+    }
+
+    /**
+     * String-resource ID for the static description, or {@code null} when none was annotated.
+     */
+    public final String descriptionId() {
+        return descriptionId;
     }
 
     /**
@@ -137,6 +167,26 @@ public abstract class SettingValue<T> {
      */
     public final String descriptionFor(T value) {
         return descriptionFn != null ? descriptionFn.apply(value) : description;
+    }
+
+    /**
+     * Localized description for the current value, resolving the ID through {@link LocketStrings}.
+     */
+    public final String localizedDescription() {
+        return localizedDescriptionFor(get());
+    }
+
+    /**
+     * Localized description for {@code value}, falling back to the English description.
+     */
+    public final String localizedDescriptionFor(T value) {
+        if (localizedDescriptionFn != null) {
+            return localizedDescriptionFn.apply(value);
+        }
+        if (descriptionId != null) {
+            return LocketStrings.t(descriptionId);
+        }
+        return descriptionFor(value);
     }
 
     /**

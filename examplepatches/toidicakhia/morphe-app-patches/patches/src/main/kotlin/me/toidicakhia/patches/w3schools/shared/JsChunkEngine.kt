@@ -1,8 +1,9 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/shared/JsChunkEngine.kt
 package me.toidicakhia.patches.w3schools.shared
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.rawResourcePatch
 import me.toidicakhia.patches.w3schools.shared.Constants.CHUNKS_PREFIX
 import me.toidicakhia.patches.w3schools.shared.Constants.IDENT
 
@@ -337,7 +338,7 @@ internal object JsChunkWorkspace {
  * and finalizes last (Morphe runs finalize blocks in reverse execution order) to apply every
  * registered JS chunk transform in a single pass over `assets/public/_next/static/chunks/`.
  */
-val jsChunkWorkspacePatch = rawResourcePatch {
+val jsChunkWorkspacePatch = patch {
     execute {
         JsChunkWorkspace.reset()
     }
@@ -359,7 +360,7 @@ val jsChunkWorkspacePatch = rawResourcePatch {
 
             val chunks = LinkedHashMap<String, String>(chunkEntries.size)
             for (entry in chunkEntries) {
-                chunks[entry] = get(entry).readText()
+                chunks[entry] = resourceFile(entry).readText()
             }
 
             val bootstrap = if (injectBootstrap) {
@@ -373,7 +374,7 @@ val jsChunkWorkspacePatch = rawResourcePatch {
                 runtimeBootstrap = bootstrap, postProcessors = postProcessors)
 
             for ((entry, updatedContent) in report.modifiedChunks) {
-                get(entry).writeText(updatedContent)
+                resourceFile(entry).writeText(updatedContent)
             }
         } finally {
             JsChunkWorkspace.clear()

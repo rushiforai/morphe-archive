@@ -235,7 +235,7 @@ def main() -> int:
                 f"# {app['appName']} — Upstream & Ecosystem Notes\n\n"
                 f"- **Package:** `{app['packageName']}`\n"
                 f"- **Play Store:** https://play.google.com/store/apps/details?id={app['packageName']}\n"
-                f"- **Provenance Policy:** Clean-room KazeXor implementation; see root `docs/UPSTREAM.md` and `docs/PROVENANCE.md`.\n",
+                f"- **Provenance Policy:** See [upstream credits](../../../../docs/UPSTREAM.md) and the [current registry](../../../../docs/provenance-registry.json). This historical research snapshot does not establish authorship.\n",
             )
         write_json(app_dir / "testing" / "verification_status.json", {
             "packageName": app["packageName"],
@@ -263,7 +263,7 @@ def main() -> int:
             f"| **Static Compatibility Risk** | `{rea_compat.get('compatibilityRisk', 'UNKNOWN')}` |\n"
             f"| **Real-Device Status** | `REAL_DEVICE_TEST_REQUIRED` (target baseline) |\n\n"
             f"## Directory Map\n"
-            f"- `architecture/` — Clean-room architecture baseline & top package modules\n"
+            f"- `architecture/` — Architecture baseline & top package modules\n"
             f"- `compatibility/` — Patch-to-APK symbol audit & version history\n"
             f"- `fingerprints/` — Host symbol presence & drift tracking\n"
             f"- `features/` — Feature catalog links & related project docs\n"

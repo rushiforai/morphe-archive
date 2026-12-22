@@ -54,10 +54,13 @@ public final class SeenPinsLimitPreference extends Preference {
 
     @Override protected void onBindView(View view) {
         super.onBindView(view);
-        HushPinterestPreferenceFragment.showAllText(view);
+        SettingsRows.showAllText(view);
         ScreenColors.row(view, this);
-        view.setAccessibilityDelegate(new HushPinterestPreferenceFragment.RowSemantics(this, Button.class));
+        view.setAccessibilityDelegate(new SettingsRows.RowSemantics(this, Button.class));
     }
+
+    /** The mark Arabic digits are grouped with. */
+    private static final char ARABIC_THOUSANDS = 0x066C;
 
     /** What the row says: the limit and what it costs on the phone. Saved, so a pause doesn't change it. */
     static String summary(Context context) {
@@ -75,7 +78,7 @@ public final class SeenPinsLimitPreference extends Preference {
     }
 
     private static String size(Context context, long pins) {
-        return Formatter.formatShortFileSize(context, pins * SeenPins.BYTES_PER_PIN);
+        return Formatter.formatShortFileSize(L10n.localized(context), pins * SeenPins.BYTES_PER_PIN);
     }
 
     /** What the list shows for [limit], one of {@link SeenPins#LIMITS}. */
@@ -159,18 +162,19 @@ public final class SeenPinsLimitPreference extends Preference {
         choose(String.valueOf(value));
     }
 
-    /** [text] as a whole number, with spaces and the separators a keyboard may add left out, or -1. */
+    /** [text] as a whole number in any script's digits, with spaces and the separators a keyboard may add left out, or -1. */
     static long number(String text) {
         if (text == null) return -1;
         long value = 0;
         boolean any = false;
         for (int at = 0; at < text.length(); at++) {
             char letter = text.charAt(at);
-            if (letter >= '0' && letter <= '9') {
-                value = value * 10 + (letter - '0');
+            int digit = Character.digit(letter, 10);
+            if (digit >= 0) {
+                value = value * 10 + digit;
                 any = true;
                 if (value > SeenPins.MAX_LIMIT) return Long.MAX_VALUE;
-            } else if (letter != ',' && letter != '.' && letter != '\'' && !Character.isWhitespace(letter)) {
+            } else if (",.'".indexOf(letter) < 0 && letter != ARABIC_THOUSANDS && !Character.isWhitespace(letter)) {
                 return -1;
             }
         }

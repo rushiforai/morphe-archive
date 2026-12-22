@@ -116,7 +116,7 @@
   "about_installed": "Asennettu",
   "about_changelog_heading": "Muutosloki",
   "about_oss_heading": "Avoimen lähdekoodin tiedot",
-  "about_oss_body": "Perustuu Morphe Patcheriin (GPL-3.0). Aurora X0R Design System on alkuperäinen 100 % Root-vapaa UI-moottori. Tietovarasto: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · GitHub-projekti ja julkaisut: %1$s",
   "lang_title": "Kieli ja alue",
   "lang_subtitle": "%1$d varmennettua kieltä • RTL-tuki",
   "lang_search_hint": "Hae kieltä, kirjoitusta tai koodia...",

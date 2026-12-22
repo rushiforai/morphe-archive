@@ -27,6 +27,18 @@ public final class LocketSpoofs {
     }
 
     /**
+     * Display-layer streak hook for widget, profile/journal and streak-ring
+     * counts, including cached/offline state where the deserializer hook never runs.
+     */
+    public static long spoofStreakCount(long original) {
+        if (!LocketSettings.STREAK_SPOOF_ENABLED.isActive()) {
+            return original;
+        }
+        int days = LocketSettings.STREAK_SPOOF_DAYS.get();
+        return days > 0 ? days : original;
+    }
+
+    /**
      * Clock-reference hook: every System.currentTimeMillis callable ref.
      */
     public static long nowMillis() {

@@ -104,6 +104,8 @@ class ChatButtonsFixtureTest {
             val owner = context.stub("chat").mapNotNull { it.controlField() }.single()
             assertEquals("$name: the field's own chat screen", chat, owner.type)
             assertEquals(CHAT_BUTTONS_FIELD, owner.definingClass)
+            assertEquals("$name: the chat's fragment view", listOf("getFragmentView"),
+                context.stub("screen").called().map { it.name })
             val search = context.stub("search").called().single()
             assertEquals("$name: the chat's in-chat search", chat, search.definingClass)
             assertEquals(listOf("Ljava/lang/String;"), search.parameterTypes.map { it.toString() })

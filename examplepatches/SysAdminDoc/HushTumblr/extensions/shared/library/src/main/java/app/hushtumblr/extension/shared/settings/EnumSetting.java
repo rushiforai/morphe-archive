@@ -77,8 +77,9 @@ public class EnumSetting<T extends Enum<?>> extends Setting<T> {
      * @throws IllegalArgumentException if the name is not a valid enum of this type.
      */
     protected T getEnumFromString(String enumName) {
-        //noinspection ConstantConditions
-        for (Enum<?> value : defaultValue.getClass().getEnumConstants()) {
+        // The declaring class: a constant with a body of its own is an instance of an anonymous
+        // subclass, which has no constants to list.
+        for (Enum<?> value : defaultValue.getDeclaringClass().getEnumConstants()) {
             if (value.name().equalsIgnoreCase(enumName)) {
                 //noinspection unchecked
                 return (T) value;

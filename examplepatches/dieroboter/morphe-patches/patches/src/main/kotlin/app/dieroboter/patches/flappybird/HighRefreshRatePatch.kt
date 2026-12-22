@@ -10,6 +10,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.dieroboter.patches.shared.Constants.COMPATIBILITY_FLAPPY_BIRD
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.immutable.value.ImmutableIntEncodedValue
@@ -50,6 +51,10 @@ private fun recordMethod(nParams: Int, rotated: Boolean): String = buildString {
     appendLine("if-eqz v1, :end")
     appendLine("sget v0, $C->c:I")
     appendLine("mul-int/lit8 v0, v0, ${hex(N)}")
+    appendLine("if-ltz v0, :end")
+    appendLine("array-length v2, v1")
+    appendLine("add-int/lit8 v2, v2, -${hex(N)}")
+    appendLine("if-gt v0, v2, :end")
     for (k in 0 until N) {
         when {
             k < 4 -> appendLine("int-to-float v2, p$k\naput v2, v1, v0")
@@ -152,12 +157,12 @@ private val PREDICT = buildString {
     }
     for (k in 0..3) { // no teleports
         appendLine("add-int/lit8 v9, v4, ${hex(k)}\naget v6, v2, v9\naget v7, v3, v9\nsub-float v6, v6, v7")
-        appendLine("invoke-static {v6}, Ljava/lang/Math;->abs(F)F\nmove-result v6\nconst v7, $SNAP\ncmpl-float v6, v6, v7\nif-gtz v6, :emit")
+        appendLine("invoke-static {v6}, Ljava/lang/Math;->abs(F)F\nmove-result v6\nconst v7, $SNAP\ncmpg-float v6, v6, v7\nif-gtz v6, :emit")
     }
     for (k in listOf(0, 1, 2, 3, 8, 9)) {
         appendLine("add-int/lit8 v9, v4, ${hex(k)}\naget v6, v2, v9\naget v7, v3, v9\nsub-float v6, v6, v7\nmul-float v6, v6, p0\nadd-float v${10 + k}, v${10 + k}, v6")
     }
-    appendLine("const/4 v6, 0x0\ncmpg-float v7, v18, v6\nif-gez v7, :alpha_lo\nmove/from16 v18, v6\n:alpha_lo")
+    appendLine("const/4 v6, 0x0\ncmpl-float v7, v18, v6\nif-gez v7, :alpha_lo\nmove/from16 v18, v6\n:alpha_lo")
     appendLine("const/high16 v6, 0x3f800000\ncmpl-float v7, v18, v6\nif-lez v7, :emit\nmove/from16 v18, v6")
     appendLine(":emit")
     appendLine("add-int/lit8 v9, v4, 0xa\naget v6, v2, v9\nconst/4 v7, 0x0\ncmpl-float v6, v6, v7\nif-nez v6, :rot")
@@ -458,7 +463,10 @@ val highRefreshRatePatch = bytecodePatch(
             if (returns.size != 1) throw PatchException("Expected one return in the scene update, found ${returns.size}")
             // the body's own v1 = 0 initialisation sits before the super call; restore it each step
             val v1Init = getInstruction(0)
-            if (v1Init.opcode != Opcode.CONST_4 || (v1Init as OneRegisterInstruction).registerA != 1) {
+            if (v1Init.opcode != Opcode.CONST_4 ||
+                (v1Init as OneRegisterInstruction).registerA != 1 ||
+                (v1Init as NarrowLiteralInstruction).narrowLiteral != 0
+            ) {
                 throw PatchException("Unexpected scene update shape")
             }
             // end of body: record the sprite count, then back to the step check
@@ -544,6 +552,12 @@ val highRefreshRatePatch = bytecodePatch(
             replaceInstruction(i, "const/16 v$reg, 0x78")
         }
         GameActivityOnCreateFingerprint.method.apply {
+            val paramRegisters = parameterTypes.sumOf {
+                if (it.toString() == "J" || it.toString() == "D") 2 else 1
+            } + 1
+            if (implementation!!.registerCount - paramRegisters < 3) {
+                throw PatchException("GameActivity.onCreate has insufficient local scratch registers")
+            }
             val superCall = requireFirstIndex {
                 it.opcode == Opcode.INVOKE_SUPER && it.refString()?.endsWith("->onCreate(Landroid/os/Bundle;)V") == true
             }

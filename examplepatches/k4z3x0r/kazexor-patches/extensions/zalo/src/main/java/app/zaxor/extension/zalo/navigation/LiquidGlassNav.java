@@ -190,19 +190,19 @@ public final class LiquidGlassNav {
 
     /** Opt-in Full-Bleed Floating Liquid Glass mode: content scrolls live behind top, filter, and bottom glass bars. */
     public static boolean isFullBleedEnabled(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, true)
+        return ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, false)
             && ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_FULL_BLEED, false);
     }
 
     /** Opt-in circular self-avatar / monogram badge mounted inside the left edge of the floating search pill. */
     public static boolean isHeaderAvatarEnabled(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, true)
+        return ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, false)
             && ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_HEADER_AVATAR, false);
     }
 
     /** Opt-in circular PrismGlass X0R quick-hub jump pill anchored beside the floating bottom dock. */
     public static boolean isDockX0rShortcutEnabled(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, true)
+        return ZaxorPrefs.bool(context, ZaxorPrefs.LIQUID_GLASS_NAV, false)
             && ZaxorPrefs.bool(context, ZaxorPrefs.DOCK_X0R_SHORTCUT, false);
     }
 
@@ -211,6 +211,17 @@ public final class LiquidGlassNav {
      * Strictly prefers the first Unicode letter so numeric UIDs (e.g. {@code "460900200"})
      * never render a random leading digit on the floating search pill (Issue #114).
      */
+    public static boolean hasLetter(String accountOrName) {
+        if (accountOrName == null) return false;
+        String trimmed = accountOrName.trim();
+        for (int i = 0; i < trimmed.length(); i++) {
+            if (Character.isLetter(trimmed.charAt(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static String resolveMonogram(String accountOrName) {
         if (accountOrName != null) {
             String trimmed = accountOrName.trim();
@@ -1333,7 +1344,7 @@ public final class LiquidGlassNav {
                                     lastAvatarProbeMs[0] = now;
                                     avatarProbeCount[0]++;
                                     String liveName = ZaloEnv.currentDisplayName(Patch.LIQUID_GLASS_NAVIGATION_BAR);
-                                    if (liveName != null && !liveName.isEmpty()) {
+                                    if (hasLetter(liveName)) {
                                         String nextMono = resolveMonogram(liveName);
                                         TextView tv = (TextView) avatarBadge;
                                         if (!nextMono.contentEquals(tv.getText())) {
@@ -1692,7 +1703,7 @@ public final class LiquidGlassNav {
     public static void wrap(View root) {
         try {
             if (!(root instanceof ViewGroup) || SCREENS.containsKey(root)) return;
-            if (!ZaxorPrefs.bool(root.getContext(), ZaxorPrefs.LIQUID_GLASS_NAV, true)) return;
+            if (!ZaxorPrefs.bool(root.getContext(), ZaxorPrefs.LIQUID_GLASS_NAV, false)) return;
             ViewGroup frame = (ViewGroup) root;
             View tab = directChild(frame, id(root, "sliding_tabs"));
             View pager = directChild(frame, id(root, "pager"));

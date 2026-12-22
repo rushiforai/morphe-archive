@@ -16,9 +16,9 @@
  */
 package me.toidicakhia.patches.w3schools
 
-import app.morphe.patcher.PatcherConfig
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatchContext
 import java.io.File
 import java.nio.file.Files
 import java.util.zip.ZipEntry
@@ -27,6 +27,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import me.toidicakhia.patches.util.openResourceTestContext
 import me.toidicakhia.patches.w3schools.shared.Constants.CHUNKS_PREFIX
 import me.toidicakhia.patches.w3schools.shared.CssWorkspace
 
@@ -97,41 +98,32 @@ class CssWorkspaceTest {
                 }
             }
 
-            val config = PatcherConfig(apkFile = apkFile, temporaryFilesPath = workDir)
-            PatcherConfig::class.java
-                .getMethod("initializeTemporaryFilesDirectories\$morphe_patcher")
-                .invoke(config)
-
-            val ctx = ResourcePatchContext::class.java
-                .getConstructor(PatcherConfig::class.java)
-                .newInstance(config)
-
-            ctx.use { resourceCtx ->
-                val allCss = CssWorkspace.readAllCssChunks(resourceCtx)
+            openResourceTestContext(apkFile, workDir).use {
+                val allCss = CssWorkspace.readAllCssChunks()
                 assertEquals(listOf("${CHUNKS_PREFIX}a-base.css", "${CHUNKS_PREFIX}z-theme.css"), allCss.keys.toList())
 
                 val marker = "html.akira-test{"
                 val rule = "${marker}color-scheme:dark}"
-                val firstTarget = CssWorkspace.appendToPrimaryStylesheet(resourceCtx, marker, rule)
+                val firstTarget = CssWorkspace.appendToPrimaryStylesheet(marker, rule)
                 assertEquals("${CHUNKS_PREFIX}z-theme.css", firstTarget)
-                val afterFirst = resourceCtx.get(firstTarget).readText()
+                val afterFirst = resourceFile(firstTarget).readText()
                 assertTrue(afterFirst.endsWith(rule))
 
                 // Second call with same marker must be a no-op
-                val secondTarget = CssWorkspace.appendToPrimaryStylesheet(resourceCtx, marker, "${marker}different}")
+                val secondTarget = CssWorkspace.appendToPrimaryStylesheet(marker, "${marker}different}")
                 assertEquals(firstTarget, secondTarget)
-                assertEquals(afterFirst, resourceCtx.get(secondTarget).readText())
+                assertEquals(afterFirst, resourceFile(secondTarget).readText())
 
                 // ensureAkiraUiStyles appends shared .akira-* rules idempotently
-                val uiTarget1 = CssWorkspace.ensureAkiraUiStyles(resourceCtx)
+                val uiTarget1 = CssWorkspace.ensureAkiraUiStyles()
                 assertEquals(firstTarget, uiTarget1)
-                val afterUi1 = resourceCtx.get(uiTarget1).readText()
+                val afterUi1 = resourceFile(uiTarget1).readText()
                 assertTrue(afterUi1.contains(CssWorkspace.AKIRA_UI_MARKER))
                 assertTrue(afterUi1.endsWith(CssWorkspace.AKIRA_UI_CSS))
 
-                val uiTarget2 = CssWorkspace.ensureAkiraUiStyles(resourceCtx)
+                val uiTarget2 = CssWorkspace.ensureAkiraUiStyles()
                 assertEquals(uiTarget1, uiTarget2)
-                assertEquals(afterUi1, resourceCtx.get(uiTarget2).readText())
+                assertEquals(afterUi1, resourceFile(uiTarget2).readText())
             }
         } finally {
             tempRoot.deleteRecursively()

@@ -54,6 +54,11 @@ method Lcom/tumblr/rumblr/model/post/Post;->hushTrail()Ljava/util/List; b1c1c3a8
 method Lcom/tumblr/rumblr/model/post/ReblogTrail;->hushContent()Ljava/util/List; f761d433ef31c4ad01990439b7814dd4d249c1dbe2b5889d8cd72f090a247282
 method Lcom/tumblr/rumblr/model/post/blocks/TextBlock;->hushText()Ljava/lang/String; e19f277de07bbd0dbf79100d9ee05267401a7eeaa57ca4a037f24af3f716e0b3
 
+[Hide Featured posts | Hide filtered posts | Hide photo posts | Hide posts with these words | Hide reblogs | Hide text posts | Hide video posts | Mute posts locally]
+implements Lcom/tumblr/rumblr/model/post/Post; Lapp/hushtumblr/extension/tumblr/timeline/HushPostState;
+method Lcom/tumblr/rumblr/model/post/Post;->hushReplyPreview()Ljava/lang/Object; 5c155f2cbccb434dc3f1ff3bb9485c0cc171cfe6b0131f94a50caa4219d04967
+method Lcom/tumblr/rumblr/model/post/Post;->hushState()Ljava/lang/Object; 27249fd14474178eb803aea7a22169be0ea2ba5e6cdba1f958c35f7c307049c5
+
 [Hide filtered posts]
 implements Lcom/tumblr/rumblr/model/post/Post; Lapp/hushtumblr/extension/tumblr/timeline/HushFilteredPost;
 implements Lcom/tumblr/rumblr/model/post/asset/Filtered; Lapp/hushtumblr/extension/tumblr/timeline/HushFiltered;
@@ -205,3 +210,6 @@ method Lcom/tumblr/ui/fragment/TimelineFragment;->hushApplyTimelineItems(Ljava/u
 method Lcom/tumblr/ui/fragment/TimelineFragment;->hushTimelineItems()Ljava/util/List; b9cee394d308a3a03268954a237d6769dc56b4a07d8ecc8779072ee4e1a063a6
 method Lof1;->hushRootId()Ljava/lang/String; dedd48086c7415a08b3787b678fb6e5c131a1d2c3d979b91822e597bd58eb2ca
 method Lof1;->hushBlogRule()Ljava/lang/String; d29276ee4bc17cc8cd6445504f73a2d6f81dc4cb5ad3ad95f1355d09b3da1f22
+
+[Hide note counts]
+method Lapp/hushtumblr/extension/tumblr/ui/PostFooter;->noteTotal(Ljava/lang/Object;Ljava/lang/Object;)I 7559f4a73d86f5c2959b47f66bb1e75e8bfec247e5fabedc349dde9e931f8358

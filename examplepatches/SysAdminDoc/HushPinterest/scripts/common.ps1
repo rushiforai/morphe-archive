@@ -114,8 +114,9 @@ function Get-SourcesNewerThanBundle {
         sources of every extension module (extensions/<module>/src/main and
         extensions/<module>/<submodule>/src/main), the Gradle files that shape them, the R8
         rules (*.pro at extensions/ and in each module, extensions/proguard-rules.pro being the
-        one every extension's R8 step reads), and NOTICE, which :extensions:pinterest compiles
-        into the payload for its Licenses row. Build output is never under src/main, so it is not
+        one every extension's R8 step reads), buildSrc/src/main, which writes the translations into
+        the payload and stamps and signs the bundle, and NOTICE, which :extensions:pinterest
+        compiles into the payload for its Licenses row. Build output is never under src/main, so it is not
         walked. build-release-receipt.ps1 refuses a bundle this finds anything newer than.
     #>
     param(
@@ -124,7 +125,7 @@ function Get-SourcesNewerThanBundle {
     )
 
     $built = (Get-Item -LiteralPath $Bundle).LastWriteTimeUtc
-    $sourceRoots = @()
+    $sourceRoots = @(Join-Path $Root 'buildSrc/src/main')
     $gradleFiles = @('gradle.properties', 'settings.gradle.kts', 'build.gradle.kts', 'gradle/libs.versions.toml', 'NOTICE') |
         ForEach-Object { Join-Path $Root $_ }
     $ruleDirs = @()

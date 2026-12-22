@@ -1,0 +1,3 @@
+kind: improvement
+body: '**Crack:** Move connection management to its own 연결 관리 screen, opened from the first row of the AI connection settings menu'
+time: 2026-12-22T03:38:06.077537429Z

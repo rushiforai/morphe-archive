@@ -32,7 +32,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-internal fun applyPlayerABLoop(showToolboxPill: Boolean = true) {
+internal fun applyPlayerABLoop(showToolboxPill: Boolean = false) {
     markNetflixFeatureApplied(NetflixFeatureId.PLAYER_AB_LOOP)
     applyNetflixDefault("nf_show_toolbox_pill", showToolboxPill.toString())
 

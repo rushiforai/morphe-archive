@@ -99,3 +99,10 @@ extensions/notesnook) are derived from hxreborn/morphe-patches
 (https://github.com/hxreborn/morphe-patches), GPL-3.0-only, with additional support in this
 repository. The extension classes carry hxreborn's GPLv3 notice with the Section 7(b) credit
 term; the patches and hooks are re-resolved for the supported target in this repository.
+
+The IMDb patches (patches/src/main/kotlin/dev/hyzor/patches/imdb and extensions/imdb) are
+derived from JoFSlash/morphe-patches (https://github.com/JoFSlash/morphe-patches), GPLv3, with
+the extension package moved to dev.hyzor.extension.imdb and re-resolved for the supported
+target in this repository. The GMS permission/action/authority lists in
+patches/src/main/kotlin/dev/hyzor/patches/imdb/gms/GmsCoreLists.kt come from Morphe Patches'
+GmsCoreSupportPatch and retain that file's license header.

@@ -12,17 +12,42 @@ final class CustomActions {
     private CustomActions() {
     }
 
-    /** The first custom action whose id or name has one of [words] and none of [not] (case ignored), or null. */
+    /**
+     * The first custom action whose id or name has one of [words] and none of [not] as whole words (case ignored), or
+     * null. Whole words, not parts of words: Spotify's START_RADIO has "star" in it, and was taken for like, so a tap on
+     * like started a radio from the song (it began again). A word also matches with an -s, -d, -ed or -red ending
+     * ("thumbs", "liked", "starred"); a word with a space ("thumbs down") matches those words in a row.
+     */
     static PlaybackState.CustomAction find(PlaybackState s, String[] words, String[] not) {
         if (s == null || s.getCustomActions() == null) return null;
         for (PlaybackState.CustomAction a : s.getCustomActions()) {
-            String text = name(a) + " " + (a.getAction() == null ? "" : a.getAction().toLowerCase(Locale.ROOT));
+            CharSequence n = a.getName();
+            String text = words(n == null ? "" : n.toString()) + words(a.getAction());
             boolean excluded = false;
-            if (not != null) for (String w : not) if (text.contains(w)) excluded = true;
+            if (not != null) for (String w : not) if (has(text, w)) excluded = true;
             if (excluded) continue;
-            for (String w : words) if (text.contains(w)) return a;
+            for (String w : words) if (has(text, w)) return a;
         }
         return null;
+    }
+
+    /**
+     * [s] as lower-case words, each with a space before and after: split at anything not a letter or digit and between
+     * camel-case words ("ACTION_TOGGLE_LIKE", "toggleLike" and "com.app.LIKE" all give " ... like ").
+     */
+    static String words(String s) {
+        if (s == null || s.isEmpty()) return " ";
+        String split = s.replaceAll("([a-z0-9])([A-Z])", "$1 $2").toLowerCase(Locale.ROOT);
+        StringBuilder b = new StringBuilder(" ");
+        for (String w : split.split("[^a-z0-9]+")) if (!w.isEmpty()) b.append(w).append(' ');
+        return b.toString();
+    }
+
+    private static boolean has(String text, String word) {
+        if (text.contains(" " + word + " ")) return true;
+        if (word.indexOf(' ') >= 0) return false;
+        for (String end : new String[]{"s", "d", "ed", "red"}) if (text.contains(" " + word + end + " ")) return true;
+        return false;
     }
 
     static String name(PlaybackState.CustomAction a) {

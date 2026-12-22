@@ -68,6 +68,7 @@ public class DashboardPostsTest {
         PatchFamilyForTests.capabilities(null);
         Settings.HIDE_ADS.resetToDefault();
         Settings.HIDE_OWN_REBLOGS.resetToDefault();
+        Settings.HIDE_OWN_POSTS.resetToDefault();
         Settings.HIDE_LIKED_POSTS.resetToDefault();
         Settings.HIDE_REBLOGS_OF_YOURS.resetToDefault();
         Settings.HIDE_FOLLOWED_IN_FOR_YOU.resetToDefault();
@@ -368,6 +369,33 @@ public class DashboardPostsTest {
         assertEquals(Arrays.asList(TEXT, THEIR_REBLOG, YOUR_POST), shown(DASHBOARD, page));
         String report = String.join(" | ", HookStatus.report());
         assertTrue(report, report.contains(FamilyNames.HIDE_OWN_REBLOGS) && report.contains("post removed 1"));
+    }
+
+    /**
+     * Hide your own posts starts off. Turned on, both your own original posts and your own reblogs
+     * leave dashboard pages, while your blog, Drafts, Queue, Explore and single-post views keep them.
+     */
+    @Test
+    public void hideYourOwnPostsTakesOwnOriginalsAndReblogsOffTheDashboardOnly() {
+        List<Object> page = Arrays.asList(TEXT, YOUR_REBLOG, THEIR_REBLOG, YOUR_POST);
+        assertFalse(Settings.HIDE_OWN_POSTS.get());
+        assertSame(page, shown(DASHBOARD, page));
+        Settings.HIDE_OWN_POSTS.save(true);
+        HookStatus.clear();
+        assertEquals(Arrays.asList(TEXT, THEIR_REBLOG), shown(DASHBOARD, page));
+        String report = String.join(" | ", HookStatus.report());
+        assertTrue(report, report.contains(FamilyNames.HIDE_OWN_REBLOGS) && report.contains("post removed 2"));
+
+        // Blog, Drafts, Queue, single-post views and Explore keep own posts untouched.
+        assertSame("blog/drafts/queue/single-post screen", page, shown(new Object(), page));
+        assertSame("Explore feed", page, shown(new Screen(false, true), page));
+
+        // Pause and missing capability both stop filtering.
+        PauseForTests.pause(HushTumblrPause.Reason.SWITCH);
+        assertSame(page, shown(DASHBOARD, page));
+        PauseForTests.resume();
+        PatchFamilyForTests.capabilities(EnumSet.complementOf(EnumSet.of(PatchFamily.Capability.OWN_REBLOG_POSTS)));
+        assertSame(page, shown(DASHBOARD, page));
     }
 
     /**

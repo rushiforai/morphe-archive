@@ -8,8 +8,10 @@ package app.morphe.extension.hushthreads.misc;
 
 import app.morphe.extension.hushthreads.settings.FamilyNames;
 import app.morphe.extension.hushthreads.settings.Settings;
+import app.morphe.extension.hushthreads.settings.SettingsStatus;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.HushThreadsPause;
 
 /**
  * Points Threads' analytics uploads at an address that answers nothing.
@@ -23,6 +25,24 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  */
 public final class Analytics {
     private Analytics() {}
+
+    /** Reuse the existing early exit. Never change the app's stored scheduled flag. */
+    public static boolean skipBatchAlarm(boolean alreadyScheduled) {
+        HookStatus.invoked(FamilyNames.SKIP_BATCH_ALARM);
+        if (alreadyScheduled) return true;
+        try {
+            if (!Utils.settingsReady() || HushThreadsPause.isPaused()
+                    || !SettingsStatus.disableAnalytics() || SettingsStatus.analyticsAddressMask() != 7
+                    || !Settings.DISABLE_ANALYTICS.get()) {
+                return false;
+            }
+        } catch (Throwable unavailable) {
+            HookStatus.threw(FamilyNames.SKIP_BATCH_ALARM, "switch read", unavailable);
+            return false;
+        }
+        HookStatus.counted(FamilyNames.SKIP_BATCH_ALARM, "batch alarm skipped");
+        return true;
+    }
 
     /** Where an upload goes while the switch is on: this phone, on a port nothing listens on. */
     static final String NOWHERE = "https://127.0.0.1:1/";

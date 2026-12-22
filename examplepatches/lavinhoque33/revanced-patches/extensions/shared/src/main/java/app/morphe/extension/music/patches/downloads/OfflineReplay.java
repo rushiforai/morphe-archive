@@ -54,6 +54,13 @@ public final class OfflineReplay {
      */
     public static final String SONGS = "songs";
     static final String LIBRARY_SONGS = "library:songs";
+    /**
+     * The queue of a mix made from the downloads: the downloaded songs of every list and of none, in the order the
+     * mix chose. Never the songs list, whose queue is the list of No Playlist itself.
+     */
+    static final String MIX = "library:mix";
+    /** The id of the row of the Downloads view that opens the mixes. Not a list: it has no songs and no page. */
+    static final String MIXES = "rvx:mixes";
 
     private static final long QUEUE_WAIT_MS = 20_000;
     private static final long QUEUE_POLL_MS = 250;
@@ -314,6 +321,12 @@ public final class OfflineReplay {
             }
             return OfflineReplayLogic.itemsOfSongs(OfflineCopyStore.copiesWithData(loose), loose);
         }
+        if (MIX.equals(sourceId)) {
+            // A song of a downloaded list is never loose, so the two hold no song twice.
+            List<OfflineWatchNext.Item> all = new ArrayList<>(queueOf(LIBRARY_SONGS));
+            all.addAll(queueOf(SONGS));
+            return all;
+        }
         OfflineSourceStore.Source source = OfflineCopyStore.sourceForOpening(sourceId);
         return source == null ? List.of() : queueOf(source);
     }
@@ -375,6 +388,38 @@ public final class OfflineReplay {
         return playSong(SONGS, songId, order);
     }
 
+    /**
+     * Starts a mix made from the downloads at its first song, as a tap in No Playlist starts that list: offline as
+     * one saved queue, online as the app's own watch of the first song with the rest of the mix ahead of its radio.
+     *
+     * @return false when the mix is empty, or no command was seen yet to run one with: nothing was started.
+     */
+    static boolean playMix(String title, List<String> order) {
+        if (order.isEmpty()) return false;
+
+        Mix mix = new Mix(title, List.copyOf(order));
+        if (!playSong(MIX, mix.order().get(0), mix.order())) return false;
+
+        currentMix = mix;
+        Utils.runOnBackgroundThread(() -> MixLibrary.rememberQueue(mix.title(), mix.order()));
+        return true;
+    }
+
+    /** The mix that plays, or the last one started when the app was restarted with its queue. Off the main thread. */
+    private static Mix currentMix() {
+        Mix mix = currentMix;
+        if (mix == null) {
+            mix = new Mix(MixLibrary.lastTitle(), MixLibrary.lastQueue());
+            currentMix = mix;
+        }
+        return mix;
+    }
+
+    private record Mix(String title, List<String> order) {}
+
+    @Nullable
+    private static volatile Mix currentMix;
+
     private static boolean playSong(String sourceId, String songId, List<String> order) {
         Start start = claimStart();
         if (start == null) return false;
@@ -398,11 +443,13 @@ public final class OfflineReplay {
                 if (!currentStart(start)) return;
                 if (SONGS.equals(sourceId)) looseOrder = order;
                 byte[] command = online ? onlineCommand(SONGS, songId) : startCommand(sourceId, items, index);
+                // Read before the start: the same song playing again is a new item of the new queue.
+                long playing = online ? AppQueue.playingItem() : AppQueue.NONE;
                 Runnable following = online ? () -> {
                     watchLooseSong(start, sourceId, songId, order);
                     Utils.runOnBackgroundThread(() -> {
                         try {
-                            queueLooseSongs(start, items, index, songId);
+                            queueLooseSongs(start, items, index, songId, playing);
                         } catch (InterruptedException interrupted) {
                             Thread.currentThread().interrupt();
                         }
@@ -418,15 +465,27 @@ public final class OfflineReplay {
     }
 
     static void cancelQueuedSongs() {
+        Logger.printDebug(() -> "OfflineReplay: a selection in Android Auto replaces the one of the phone");
         advanceShuffleSelection();
     }
 
-    private static void queueLooseSongs(Start start, List<OfflineWatchNext.Item> items, int index, String songId)
-            throws InterruptedException {
-        List<String> following = OnlineQueueCommand.commandOrder(OnlineQueueCommand.following(
-                items.stream().map(OfflineWatchNext.Item::videoId).collect(Collectors.toList()), index));
-        if (following.isEmpty()) return;
+    /**
+     * Puts the songs that follow the started one in front of its radio: as one batch of the app's own queue where
+     * that is supported, else with one Play next command a song.
+     *
+     * @param playing The queue item that played before the start, or {@link AppQueue#NONE}.
+     */
+    private static void queueLooseSongs(Start start, List<OfflineWatchNext.Item> items, int index, String songId,
+                                        long playing) throws InterruptedException {
+        List<String> order = OnlineQueueCommand.following(
+                items.stream().map(OfflineWatchNext.Item::videoId).collect(Collectors.toList()), index);
+        if (order.isEmpty()) return;
 
+        boolean batch = AppQueue.supported();
+        Logger.printDebug(() -> "OfflineReplay: " + order.size() + " songs follow " + songId + " batch=" + batch);
+        if (batch && AppQueue.insertAfter(songId, playing, order, () -> currentStart(start))) return;
+
+        List<String> following = OnlineQueueCommand.commandOrder(order);
         long deadline = android.os.SystemClock.elapsedRealtime() + QUEUE_WAIT_MS;
         while (!songId.equals(VideoInformation.getVideoId())) {
             if (!currentStart(start) || android.os.SystemClock.elapsedRealtime() >= deadline) return;
@@ -572,7 +631,13 @@ public final class OfflineReplay {
             if (!currentStart(start)) return;
             if (bytes != null && start.template().rvxWithBytes(bytes) instanceof Command command) {
                 dispatchShuffleCommand(start.dispatcher(), command, start.context());
-                if (onStarted != null && currentStart(start)) onStarted.run();
+                if (onStarted == null) return;
+
+                if (currentStart(start)) {
+                    onStarted.run();
+                } else {
+                    Logger.printDebug(() -> "OfflineReplay: another selection replaced the start while it ran");
+                }
             } else {
                 PlayerFallback.unavailable();
             }
@@ -668,6 +733,11 @@ public final class OfflineReplay {
                 ? OfflineReplayLogic.playlistWatchOf(command) : null;
         if (watch != null && LIBRARY_SONGS.equals(sourceOf(watch.playlistId()))) {
             playSong(LIBRARY_SONGS, watch.videoId(), List.of());
+            return true;
+        }
+        if (browseId != null && MIXES.equals(OfflineReplayLogic.sourceOfBrowseId(browseId))) {
+            logDecision(HOOK_COMMAND, "browse of the mixes row opens the mixes");
+            MixesDialog.show();
             return true;
         }
         boolean synthetic = browseId == null && noteNativePlaylistStart(command);
@@ -1677,21 +1747,29 @@ public final class OfflineReplay {
                         target.playlistId(), target.videoId(), commandBytes);
             }
 
-            byte[] bytes = nextBytes(target.playlistId(), target.videoId(), target.index(), true, commandBytes);
-            return bytes == null ? null : next.rvxNextResponse(bytes, false, null);
+            QueueAnswer answer = nextAnswer(target.playlistId(), target.videoId(), target.index(), true,
+                    commandBytes);
+            if (answer == null) return null;
+
+            // A song that names no list of ours must not empty the queue the app restored around it.
+            Object songOnly = answer.songOnly() ? new OfflineQueueActions.SongOnly(target.videoId()) : null;
+            return next.rvxNextResponse(answer.bytes(), false, songOnly);
         } catch (Exception failure) {
             Logger.printException(() -> "OfflineReplay: could not answer the native queue", failure);
             return null;
         }
     }
 
+    /** A watch-next response, and whether it holds only the requested song: its request names no list of ours. */
+    private record QueueAnswer(byte[] bytes, boolean songOnly) {}
+
     /**
      * The watch-next response of the queue the request belongs to, or null to let the stock failure stand. A request
      * that names no list of ours but a song with stored data gets that song as a queue of one. Off the main thread.
      */
     @Nullable
-    private static byte[] nextBytes(String playlistId, String videoId, int index, boolean offlineRequest,
-                                    byte[] command) {
+    private static QueueAnswer nextAnswer(String playlistId, String videoId, int index, boolean offlineRequest,
+                                          byte[] command) {
         String reason = OfflineReplayLogic.skipReason(enabled(), offlineRequest, true, true);
         if (reason != null) {
             logSkip(HOOK_NEXT, reason);
@@ -1703,17 +1781,19 @@ public final class OfflineReplay {
         String pairedSong = canonicalSongOf(videoId, videos);
         String syntheticSource = sourceOf(playlistId);
         String sourceId = syntheticSource != null ? syntheticSource : savedSourceOf(playlistId, pairedSong);
-        OfflineSourceStore.Source source = sourceId == null || SONGS.equals(sourceId) || LIBRARY_SONGS.equals(sourceId)
-                ? null : OfflineCopyStore.sourceForOpening(sourceId);
+        boolean mix = MIX.equals(sourceId);
+        OfflineSourceStore.Source source = sourceId == null || SONGS.equals(sourceId)
+                || LIBRARY_SONGS.equals(sourceId) || mix ? null : OfflineCopyStore.sourceForOpening(sourceId);
         List<OfflineWatchNext.Item> items = sourceId == null ? List.of()
                 : source != null ? queueOf(source) : LIBRARY_SONGS.equals(sourceId) ? queueOf(sourceId)
-                : LooseSelection.order(queueOf(sourceId), looseOrder);
+                : LooseSelection.order(queueOf(sourceId), mix ? currentMix().order() : looseOrder);
         String songId = OfflineReplayLogic.queueIdOf(items, videoId, pairedSong, index);
         int current = videoId.isEmpty() ? firstVerified(items)
                 : source != null && syntheticSource == null
                 ? PlaylistSyncPlan.readyIndex(source.videoIds(), items, songId, index, OfflineReplay::canonicalCopyId)
                 : OfflineReplayLogic.currentIndex(items, songId, index);
-        if (current < 0) {
+        boolean songOnly = current < 0;
+        if (songOnly) {
             if (videoId.isEmpty()) return null;
             OfflineCopyFiles.Stored stored = OfflineCopyStore.find(videoId);
             if (stored == null && !videoId.equals(pairedSong)) stored = OfflineCopyStore.find(pairedSong);
@@ -1733,10 +1813,9 @@ public final class OfflineReplay {
         }
 
         var artwork = OfflinePlaybackArtwork.items(items);
-        byte[] response = LIBRARY_SONGS.equals(sourceId)
-                ? OfflineWatchNext.buildSongs(queueId, artwork, current,
-                        str("morphe_music_android_auto_downloaded_songs"))
-                : OfflineWatchNext.build(queueId, artwork, current);
+        String title = songOnly ? null : queueTitle(sourceId, source, mix);
+        byte[] response = title == null ? OfflineWatchNext.build(queueId, artwork, current)
+                : OfflineWatchNext.buildSongs(queueId, artwork, current, title);
         int queued = items.size();
         long shown = items.stream().filter(item -> item.musicVideoType() == CommandRewrite.TYPE_OMV).count();
         List<String> queueIds = items.stream().map(OfflineWatchNext.Item::videoId).collect(Collectors.toList());
@@ -1744,7 +1823,27 @@ public final class OfflineReplay {
         Logger.printWarn(() -> "OfflineReplay: next v=" + videoId + " playlist=" + queueId + " items=" + queued
                 + " current=" + committedIndex + " ids=" + queueIds
                 + " videos=" + shown + " bytes=" + response.length);
-        return response;
+        return new QueueAnswer(response, songOnly);
+    }
+
+    /**
+     * The name the header above Up next shows for the queue, or null to leave the header as it is. A reply without
+     * a name keeps the name of the queue that played before.
+     */
+    @Nullable
+    private static String queueTitle(@Nullable String sourceId, @Nullable OfflineSourceStore.Source source,
+                                     boolean mix) {
+        if (mix) return mixTitle();
+        if (LIBRARY_SONGS.equals(sourceId)) return str("morphe_music_android_auto_downloaded_songs");
+        if (SONGS.equals(sourceId)) return str("morphe_music_downloads_no_playlist");
+        if (source == null) return null;
+
+        return source.title().isEmpty() ? str("morphe_music_offline_library_untitled") : source.title();
+    }
+
+    private static String mixTitle() {
+        String title = currentMix().title();
+        return title.isEmpty() ? str("morphe_music_mixes_title") : title;
     }
 
     private static int firstVerified(List<OfflineWatchNext.Item> items) {

@@ -37,7 +37,7 @@ runs.
 
 ## Results
 
-Measured on one phone (Android 16, YouTube 21.16.256, Morphe Patches 1.45.0, Spoof video streams
+Measured on one phone with 0.3.x (Android 16, YouTube 21.16.256, Morphe Patches 1.45.0, Spoof video streams
 = visionOS), 4K (itag 313) at 3x speed, home broadband over Wi-Fi. Stalls were counted from screen
 recordings (ffmpeg freezedetect), not from player state.
 
@@ -65,8 +65,10 @@ Requires [Morphe Manager](https://github.com/MorpheApp) with the official Morphe
    (or download `patches-*.mpp` from the [releases](https://github.com/bennytsai1234/youtube-thread-ripper/releases) and import it).
 2. Patch YouTube with both the official patches and these patches.
 
-Verified on YouTube **21.16.256**. The hooks match media3 structure and strings rather than
-obfuscated names, so other versions may work; they are marked experimental.
+Verified on YouTube **21.35.448** with Morphe Patches 2.6.0 (0.3.x: 21.16.256 with 1.45.0). The hooks match
+media3 structure and strings rather than obfuscated names, so other versions may work; they are marked
+experimental. In "Spoof video streams" choose visionOS or Android VR Downgraded: 2.6.0 defaults to
+`TV_SABR`, which the download patch leaves alone.
 
 ## Settings
 
@@ -104,10 +106,10 @@ Example: `adb shell setprop debug.tr.preload_s 120`
 ## Build
 
 ```sh
-GITHUB_ACTOR=<user> GITHUB_TOKEN=$(gh auth token) ./gradlew buildAndroid
+JAVA_HOME=<JDK 21> ./gradlew buildAndroid
 ```
 
-The token needs `read:packages` (Morphe's Gradle plugin and patcher are on GitHub Packages).
+Morphe's Gradle plugin (Gradle Plugin Portal) pulls the patcher from public repositories; no token needed.
 Output: `patches/build/libs/patches-<version>.mpp`. See [docs/](docs/) for the hook details and
 [docs/measurements.md](docs/measurements.md) for the measurements; the on-device test scripts are
 in `scripts/device/`.
@@ -139,7 +141,7 @@ in `scripts/device/`.
 
 **安裝**：在 Morphe Manager 新增補丁來源
 `https://raw.githubusercontent.com/bennytsai1234/youtube-thread-ripper/main/patches-bundle.json`
-（或從 Releases 下載 `.mpp` 匯入），和官方 Morphe Patches 一起修補 YouTube。「Spoof video streams」要選 visionOS 或 Android VR Downgraded。目前只在 YouTube 21.16.256 驗證過。
+（或從 Releases 下載 `.mpp` 匯入），和官方 Morphe Patches 一起修補 YouTube。「Spoof video streams」要選 visionOS 或 Android VR Downgraded。目前在 YouTube 21.35.448＋官方 Morphe Patches 2.6.0 驗證過（0.3.x 為 21.16.256＋1.45.0）；官方 2.6.0 預設的 TV_SABR 不會走多線下載。
 
 **實測**（4K、3 倍速）：沒有補丁時 3 組 45 秒共卡 5 次、6.7 秒；開多線後 0 次。開預載後，開播約 6 秒內緩衝就到 90 秒。記憶體方面，緩衝放到 300 MiB 時 App 最高用到 464／512 MiB，所以預設值是 250 MiB。
 

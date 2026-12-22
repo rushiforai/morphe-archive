@@ -40,6 +40,7 @@ public final class LinimalConfigTest {
             LinimalFeature.PUSH_NOTIFICATIONS,
             LinimalFeature.GOOGLE_DRIVE_BACKUP,
             LinimalFeature.OFFICIAL_FONTS,
+            LinimalFeature.FONT_SETTINGS_ENTRY,
             LinimalFeature.ADS,
             LinimalFeature.LINE_AI);
 
@@ -84,12 +85,14 @@ public final class LinimalConfigTest {
             LinimalFeature.NOTIFICATION_READ_WITHOUT_RECEIPT,
             LinimalFeature.PUSH_NOTIFICATIONS,
             LinimalFeature.GOOGLE_DRIVE_BACKUP,
+            LinimalFeature.FONT_PREMIUM_PROMOTION,
             LinimalFeature.PREMIUM_PREVIEW_PROMOTION,
             LinimalFeature.PREVIEW_SCROLL,
             LinimalFeature.PREVIEW_DISABLE,
             LinimalFeature.SQUARE_ADS,
             LinimalFeature.AMOLED_THEME,
             LinimalFeature.OFFICIAL_FONTS,
+            LinimalFeature.FONT_SETTINGS_ENTRY,
             LinimalFeature.CUSTOM_FONT,
             LinimalFeature.READ_RECEIPT_READERS_ICONS,
             LinimalFeature.READ_RECEIPT_READERS_TAP,
@@ -123,6 +126,8 @@ public final class LinimalConfigTest {
         assertFalse(config.isPreviewScrollEnabled());
         assertFalse(config.isAmoledThemeEnabled());
         assertFalse(config.isOfficialFontsEnabled());
+        assertFalse(config.isFontPremiumPromotionSuppressionEnabled());
+        assertFalse(config.isFontSettingsEntryEnabled());
         assertFalse(config.isCustomFontEnabled());
         assertFalse(PreviewScrollHooks.allowScroll(false));
         assertTrue(PreviewScrollHooks.allowScroll(true));
@@ -137,12 +142,12 @@ public final class LinimalConfigTest {
     }
 
     /**
-     * 新規インストールで ON になるのは、広告と Agent i・LINE AI の抑制と、再署名で壊れた公式機能
-     * （push 通知、Google ログイン、フォント設定）の復旧だけです。
+     * 新規インストールで ON になるのは、広告と Agent i・LINE AI の抑制、再署名で壊れた公式機能
+     * （push 通知、Google ログイン、フォント設定）の復旧、カスタムフォントの入口です。
      * ほかは LINE の元の挙動のままにし、利用者が設定画面で選びます。
      */
     @Test
-    public void freshInstallEnablesOnlyTheAdAgentIAndPushNotificationDefaults() {
+    public void freshInstallEnablesOnlyDefaultOnFeatures() {
         InMemoryBackend backend = new InMemoryBackend();
         LinimalConfig config = configFor(backend);
 
@@ -225,6 +230,55 @@ public final class LinimalConfigTest {
         assertEquals(
                 LinimalConfigSchema.CURRENT_VERSION,
                 backend.values.get(LinimalConfigSchema.SCHEMA_VERSION_KEY));
+    }
+
+    @Test
+    public void fontPremiumPromotionIsOptInAndIndependentOfOtherFontAndPremiumSettings() {
+        InMemoryBackend backend = new InMemoryBackend();
+        backend.values.put(LinimalConfigSchema.SCHEMA_VERSION_KEY, LinimalConfigSchema.CURRENT_VERSION);
+        backend.values.put(LinimalConfigSchema.PREMIUM_SETTINGS_ROW_ENABLED_KEY, true);
+        backend.values.put(LinimalConfigSchema.OFFICIAL_FONTS_ENABLED_KEY, false);
+        LinimalConfig config = configFor(backend);
+        assertFalse(config.isFontPremiumPromotionSuppressionEnabled());
+
+        config.setSuppressionEnabled(LinimalFeature.FONT_PREMIUM_PROMOTION, true);
+        assertTrue(config.isFontPremiumPromotionSuppressionEnabled());
+        assertFalse(config.isAnyRestartPending());
+        assertEquals(Collections.singletonMap(LinimalConfigSchema.FONT_PREMIUM_PROMOTION_ENABLED_KEY, true),
+                backend.writes.get(0));
+        assertTrue(config.isPremiumSettingsRowSuppressionEnabled());
+        assertFalse(config.isOfficialFontsEnabled());
+
+        LinimalConfig missing = configFor(backend, availableFeatures(LinimalFeature.FONT_SETTINGS_ENTRY));
+        assertFalse(missing.isFontPremiumPromotionSuppressionEnabled());
+        LinimalConfig reopened = configFor(backend, availableFeatures(LinimalFeature.FONT_PREMIUM_PROMOTION));
+        assertTrue(reopened.isFontPremiumPromotionSuppressionEnabled());
+        reopened.setSuppressionEnabled(LinimalFeature.FONT_PREMIUM_PROMOTION, false);
+        assertFalse(reopened.isFontPremiumPromotionSuppressionEnabled());
+        assertFalse(reopened.isAnyRestartPending());
+    }
+
+    @Test
+    public void fontSettingsEntryDefaultsOnAndCanBeDisabledWithoutChangingExistingFontSettings() {
+        InMemoryBackend backend = new InMemoryBackend();
+        backend.values.put(LinimalConfigSchema.SCHEMA_VERSION_KEY, LinimalConfigSchema.CURRENT_VERSION);
+        backend.values.put(LinimalConfigSchema.OFFICIAL_FONTS_ENABLED_KEY, false);
+        backend.values.put(LinimalConfigSchema.CUSTOM_FONT_ENABLED_KEY, true);
+
+        LinimalConfig config = configFor(backend);
+        assertTrue(config.isFontSettingsEntryEnabled());
+        assertTrue(backend.writes.isEmpty());
+        assertFalse(configFor(backend, availableFeatures(LinimalFeature.CUSTOM_FONT)).isFontSettingsEntryEnabled());
+
+        config.setSuppressionEnabled(LinimalFeature.FONT_SETTINGS_ENTRY, false);
+        assertFalse(config.isFontSettingsEntryEnabled());
+        assertFalse(config.isAnyRestartPending());
+        assertEquals(Collections.singletonMap(LinimalConfigSchema.FONT_SETTINGS_ENTRY_ENABLED_KEY, false),
+                backend.writes.get(0));
+        LinimalConfig reopened = configFor(backend);
+        assertFalse(reopened.isFontSettingsEntryEnabled());
+        assertFalse(reopened.isOfficialFontsEnabled());
+        assertTrue(reopened.isCustomFontEnabled());
     }
 
     /** 明示的に設定された値は、旧既定値の書き戻しで上書きされません。 */
@@ -1324,6 +1378,8 @@ public final class LinimalConfigTest {
                     || feature == LinimalFeature.NOTIFICATION_READ_WITHOUT_RECEIPT
                     || feature == LinimalFeature.EXTERNAL_BROWSER
                     || feature == LinimalFeature.KEEP_UNSENT_MESSAGES
+                    || feature == LinimalFeature.FONT_SETTINGS_ENTRY
+                    || feature == LinimalFeature.FONT_PREMIUM_PROMOTION
                     || feature == LinimalFeature.READ_RECEIPT_READERS_ICONS
                     || feature == LinimalFeature.READ_RECEIPT_READERS_TAP
                     || feature == LinimalFeature.READ_RECEIPT_READERS_OTHERS_COUNT

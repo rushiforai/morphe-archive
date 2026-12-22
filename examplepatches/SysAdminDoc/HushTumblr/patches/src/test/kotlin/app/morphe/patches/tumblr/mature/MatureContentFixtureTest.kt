@@ -23,6 +23,9 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -152,6 +155,24 @@ class MatureContentFixtureTest {
         }
     }
 
+    @Test
+    fun `a second class answering EmptyCoroutineContext refuses before mutation`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = FixtureDex.classes(build, types)
+            val empty = classes.getValue("Lse8;")
+            val twin = ImmutableClassDef(TWIN, empty.accessFlags, empty.superclass, empty.interfaces, null, null,
+                empty.fields.map { ImmutableField(TWIN, it.name, if (it.type == empty.type) TWIN else it.type, it.accessFlags, null, null, null) },
+                empty.methods.filter { it.name == "toString" }.map {
+                    ImmutableMethod(TWIN, it.name, it.parameters, it.returnType, it.accessFlags, null, null, it.implementation)
+                })
+            val context = PatchContexts.of(ExtensionDex.classes() + classes.values + twin)
+            val refusal = assertThrows(PatchException::class.java) { revealAllowedMatureContentPatch.execute(context) }
+            assertTrue(refusal.message, refusal.message!!.contains("EmptyCoroutineContext"))
+            assertFalse("Lv46;" in context.mutableClassDefBy(MATURE_CONTINUATION).interfaces)
+            status(context, 0)
+        }
+    }
+
     private fun status(context: BytecodePatchContext, value: Int) {
         for (name in listOf("revealAllowedMatureContent", "accountSafeMatureReveal")) assertEquals(value,
             (context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.instructionList().first()
@@ -178,5 +199,9 @@ class MatureContentFixtureTest {
             if (changed[changedIndex] !is OffsetInstruction) continue
             assertEquals("branch at native instruction $cleanIndex", target(clean, cleanIndex), originalIndex[target(changed, changedIndex)])
         }
+    }
+
+    private companion object {
+        const val TWIN = "Lhushtwin;"
     }
 }

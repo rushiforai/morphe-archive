@@ -2953,19 +2953,14 @@ try {
     # that commit from a new branch push. The destination advertises this branch as new.
     & git -C $hookRoot update-ref refs/remotes/origin/stale $firstCommit
     $newBranchRefs = "refs/heads/new $newBranchHead refs/heads/new $('0' * 40)"
-    $savedNewBranchPath = $env:PATH
-    $savedNewBranchActor = $env:GITHUB_ACTOR
-    $savedNewBranchToken = $env:GITHUB_TOKEN
+    $savedNewBranchWrapper = $env:HUSHTUMBLR_BUILD_WRAPPER
+    $missingSentinelWrapper = Join-Path $hookRoot 'missing-build-wrapper.ps1'
     try {
-        $env:PATH = Split-Path -Parent (Get-Command git).Source
-        $env:GITHUB_ACTOR = $null
-        $env:GITHUB_TOKEN = $null
+        $env:HUSHTUMBLR_BUILD_WRAPPER = $missingSentinelWrapper
         Assert-Throws { & $prePushScript -Root $hookRoot -PushedRefs $newBranchRefs 6> $null } `
-            '*GITHUB_ACTOR*' 'A new branch checked only its documentation tip and skipped earlier code.'
+            '*HUSHTUMBLR_BUILD_WRAPPER*' 'A new branch checked only its documentation tip and skipped earlier code.'
     } finally {
-        $env:PATH = $savedNewBranchPath
-        $env:GITHUB_ACTOR = $savedNewBranchActor
-        $env:GITHUB_TOKEN = $savedNewBranchToken
+        $env:HUSHTUMBLR_BUILD_WRAPPER = $savedNewBranchWrapper
     }
 
 
@@ -2977,19 +2972,8 @@ try {
     & git -C $hookRoot tag -a release-same-tree -m 'release' $newBranchHead
     $tagObject = (& git -C $hookRoot rev-parse refs/tags/release-same-tree).Trim()
     $tagRefs = "refs/tags/release-same-tree $tagObject refs/tags/release-same-tree $('0' * 40)"
-    # Git hooks put git-core first. Keeping only that directory breaks Windows Git's local
-    # transport because its runtime DLLs live elsewhere. Hide gh, not Git's dependencies.
-    $pathWithoutGh = (@($savedNewBranchPath -split [IO.Path]::PathSeparator | Where-Object {
-        $directory = $_.Trim('"')
-        $directory -and -not (@('gh', 'gh.exe', 'gh.cmd', 'gh.bat') | Where-Object {
-            Test-Path -LiteralPath (Join-Path $directory $_) -PathType Leaf
-        })
-    }) -join [IO.Path]::PathSeparator)
     try {
-        $env:PATH = $pathWithoutGh
-        Assert-True (-not (Get-Command gh -ErrorAction SilentlyContinue)) 'The tag fixture still exposes gh.'
-        $env:GITHUB_ACTOR = $null
-        $env:GITHUB_TOKEN = $null
+        $env:HUSHTUMBLR_BUILD_WRAPPER = $missingSentinelWrapper
         & $prePushScript -Root $hookRoot -RemoteUrl $tagRemote -PushedRefs $tagRefs 6> $null
         Assert-True ($LASTEXITCODE -eq 0) 'An annotated tag of the advertised remote tree reran file-change gates.'
         $lightTagRefs = "refs/tags/light $newBranchHead refs/tags/light $('0' * 40)"
@@ -3000,15 +2984,13 @@ try {
         # remote advertisement above can qualify; unknown targets retain the full-tree gate.
         $unknownTagRefs = "refs/tags/unknown $firstCommit refs/tags/unknown $('0' * 40)"
         Assert-Throws { & $prePushScript -Root $hookRoot -RemoteUrl $tagRemote -PushedRefs $unknownTagRefs 6> $null } `
-            '*GITHUB_ACTOR*' 'A tag not matching an advertised remote branch skipped code checks.'
+            '*HUSHTUMBLR_BUILD_WRAPPER*' 'A tag not matching an advertised remote branch skipped code checks.'
         Assert-Throws { & $prePushScript -Root $hookRoot -RemoteUrl $tagRemote -PushedRefs "$tagRefs`n$newBranchRefs" 6> $null } `
-            '*GITHUB_ACTOR*' 'A known tag suppressed checks for a new branch in the same push.'
+            '*HUSHTUMBLR_BUILD_WRAPPER*' 'A known tag suppressed checks for a new branch in the same push.'
         Assert-Throws { & $prePushScript -Root $hookRoot -RemoteUrl (Join-Path $hookRoot 'missing-remote.git') -PushedRefs $tagRefs 6> $null } `
             '*remote branches*' 'An unavailable remote was treated as proof that a tag target was already hosted.'
     } finally {
-        $env:PATH = $savedNewBranchPath
-        $env:GITHUB_ACTOR = $savedNewBranchActor
-        $env:GITHUB_TOKEN = $savedNewBranchToken
+        $env:HUSHTUMBLR_BUILD_WRAPPER = $savedNewBranchWrapper
     }
 
     # The scan every push gets. A doc naming the maintainer's notes folder or a phone's serial
@@ -3085,14 +3067,10 @@ try {
         }
     }
     # A new branch is checked from its whole tree, code included, so a scan that let it through
-    # would reach the build gates. With no credentials and no gh they refuse by name instead.
-    $savedScanPath = $env:PATH
-    $savedScanActor = $env:GITHUB_ACTOR
-    $savedScanToken = $env:GITHUB_TOKEN
+    # would reach the build gates. Pointing HUSHTUMBLR_BUILD_WRAPPER at a missing file refuses by name instead.
+    $savedScanWrapper = $env:HUSHTUMBLR_BUILD_WRAPPER
     try {
-        $env:PATH = $pathWithoutGh
-        $env:GITHUB_ACTOR = $null
-        $env:GITHUB_TOKEN = $null
+        $env:HUSHTUMBLR_BUILD_WRAPPER = $missingSentinelWrapper
         foreach ($refs in @("refs/heads/main $droppedSerial refs/heads/main $cleanCommit",
                 "refs/heads/topic $droppedSerial refs/heads/topic $('0' * 40)")) {
             Assert-Throws { & $prePushScript -Root $hookRoot -RemoteUrl $scanRemote -PushedRefs $refs 6> $null } `
@@ -3100,9 +3078,7 @@ try {
                 "A push went through with a phone serial in an earlier commit than its tip: $refs"
         }
     } finally {
-        $env:PATH = $savedScanPath
-        $env:GITHUB_ACTOR = $savedScanActor
-        $env:GITHUB_TOKEN = $savedScanToken
+        $env:HUSHTUMBLR_BUILD_WRAPPER = $savedScanWrapper
     }
 
     # Commits that cancel each other out change no file, and each still goes out. The scan runs
@@ -3136,17 +3112,13 @@ try {
     & git -C $hookRoot commit --quiet -m 'takes it out on a new branch'
     $staleDropped = (& git -C $hookRoot rev-parse HEAD).Trim()
     try {
-        $env:PATH = $pathWithoutGh
-        $env:GITHUB_ACTOR = $null
-        $env:GITHUB_TOKEN = $null
+        $env:HUSHTUMBLR_BUILD_WRAPPER = $missingSentinelWrapper
         Assert-Throws { & $prePushScript -Root $hookRoot -RemoteUrl $scanRemote `
                 -PushedRefs "refs/heads/topic2 $staleDropped refs/heads/topic2 $('0' * 40)" 6> $null } `
             "*commit $staleNamed name*${staleNamed}:docs/phone.md:1:*" `
             'A new branch went through with a commit only a stale remote-tracking ref held.'
     } finally {
-        $env:PATH = $savedScanPath
-        $env:GITHUB_ACTOR = $savedScanActor
-        $env:GITHUB_TOKEN = $savedScanToken
+        $env:HUSHTUMBLR_BUILD_WRAPPER = $savedScanWrapper
     }
 
     # The scan hands git grep its commits a batch at a time. Batches of two over five commits
@@ -3216,30 +3188,22 @@ try {
 
     # The build branch, which runs the Gradle gates that hold the Bouncy Castle graphs to the
     # reviewed release. Starting a real build from a contract test would be absurd, so the case
-    # reads the first thing that branch does instead: with no GitHub credentials and no gh on
-    # the path, it refuses by name, and nothing else in the hook says that. A push that moved
-    # only a pin used to take the release path and never reach this. Git stays on the path for
-    # the scan every push makes; only gh goes.
-    $savedPath = $env:PATH
-    $savedActor = $env:GITHUB_ACTOR
-    $savedToken = $env:GITHUB_TOKEN
+    # points HUSHTUMBLR_BUILD_WRAPPER at a missing file instead: the build branch refuses by name
+    # before launching Gradle, and nothing else in the hook says that.
+    $savedPinWrapper = $env:HUSHTUMBLR_BUILD_WRAPPER
     try {
-        $env:PATH = $pathWithoutGh
-        $env:GITHUB_ACTOR = $null
-        $env:GITHUB_TOKEN = $null
+        $env:HUSHTUMBLR_BUILD_WRAPPER = $missingSentinelWrapper
         foreach ($pin in @('gradle/libs.versions.toml', 'gradle/verification-metadata.xml',
                 'settings.gradle.kts', 'build.gradle.kts', 'patches/build.gradle.kts')) {
             Assert-Throws { & $prePushScript -Root $hookRoot -ChangedPaths @($pin) 6> $null } `
-                '*GITHUB_ACTOR*' "A push that changed $pin did not reach the build gates."
+                '*HUSHTUMBLR_BUILD_WRAPPER*' "A push that changed $pin did not reach the build gates."
         }
         # And the control: a file the build branch has no interest in must not reach it.
         & $prePushScript -Root $hookRoot -ChangedPaths @('CONTRIBUTING.md') 6> $null
         Assert-True ($LASTEXITCODE -eq 0 -or $null -eq $LASTEXITCODE) `
             'A file no gate reads was routed into the build gates.'
     } finally {
-        $env:PATH = $savedPath
-        $env:GITHUB_ACTOR = $savedActor
-        $env:GITHUB_TOKEN = $savedToken
+        $env:HUSHTUMBLR_BUILD_WRAPPER = $savedPinWrapper
     }
 
     # The build wrapper. HUSHTUMBLR_BUILD_WRAPPER names the script that runs Gradle on this

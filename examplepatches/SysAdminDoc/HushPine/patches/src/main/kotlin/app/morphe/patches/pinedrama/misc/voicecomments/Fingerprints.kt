@@ -4,7 +4,6 @@
  */
 package app.morphe.patches.pinedrama.misc.voicecomments
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.pinedrama.shared.isLazyAbRead
 import app.morphe.patches.pinedrama.shared.resolveLazyAbGate
@@ -19,7 +18,7 @@ private const val VOICE_COMMENT_KEY = "audio_comment_publish"
  * to recognise it by: it is one of hundreds PineDrama generates around a lazily read AB value. The
  * key that value reads is a name PineDrama wrote, and that is the anchor.
  */
-internal fun BytecodePatchContext.resolveVoiceCommentPublishGate(): MutableMethod =
+internal fun resolveVoiceCommentPublishGate(): MutableMethod =
     resolveLazyAbGate("Enable voice comments", VOICE_COMMENT_KEY) { method, _ ->
         method.returnType == "Z" && method.parameterTypes.none() && method.isLazyAbRead()
     }

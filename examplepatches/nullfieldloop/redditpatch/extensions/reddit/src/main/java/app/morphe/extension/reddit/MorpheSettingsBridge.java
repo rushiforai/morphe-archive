@@ -223,6 +223,34 @@ public final class MorpheSettingsBridge {
         sw(ctx, rall, "rall_sidebar_row", "r/all in the sidebar",
             "An r/all row at the top of Reddit's sidebar. Reopen the sidebar to apply",
             RAllFeedHelper.isSidebarRowEnabled(), RAllFeedHelper::setSidebarRowEnabled);
+        sw(ctx, rall, "rall_sidebar_random", "r/random in the sidebar",
+            "An r/random row under r/all in Reddit's sidebar that opens a random subreddit, and an r/randnsfw "
+                + "row when Allow Random NSFW is on. Reopen the sidebar to apply",
+            RAllFeedHelper.isSidebarRandomEnabled(), RAllFeedHelper::setSidebarRandomEnabled);
+        sw(ctx, rall, "rall_share_recent_visits", "Add r/all visits to Recently visited",
+            "Subreddits you open in r/all join the Recently visited list in Reddit's sidebar. Never in Incognito",
+            RAllFeedHelper.isShareRecentEnabled(), RAllFeedHelper::setShareRecentEnabled);
+        ListPreference randomSource = new ListPreference(ctx);
+        randomSource.setKey("redditpatch_rall_random_source");
+        randomSource.setPersistent(false);
+        randomSource.setTitle("Random subreddit source");
+        randomSource.setDialogTitle("Random subreddit source");
+        String[] sourceLabels = {RANDOM_SOURCE_REDDIT_RAND, RANDOM_SOURCE_REDDIT_SEARCH};
+        String[] sourceKeys = {RAllRandom.SOURCE_REDDIT_RAND, RAllRandom.SOURCE_REDDIT_SEARCH};
+        randomSource.setEntries(sourceLabels);
+        randomSource.setEntryValues(sourceKeys);
+        rall.addPreference(randomSource);
+        randomSource.setValue(RAllFeedHelper.getRandomSource());
+        randomSource.setSummary(randomSourceLabel(RAllFeedHelper.getRandomSource()));
+        randomSource.setOnPreferenceChangeListener((p, value) -> {
+            RAllFeedHelper.setRandomSource(String.valueOf(value));
+            p.setSummary(randomSourceLabel(RAllFeedHelper.getRandomSource()));
+            return true;
+        });
+        sw(ctx, rall, "rall_random_nsfw", "Allow Random NSFW",
+            "Show Random NSFW in r/all's Go to box and the sidebar, and follow r/randnsfw links. NSFW picks open "
+                + "in Reddit; Back returns to r/all",
+            RAllFeedHelper.isRandomNsfwEnabled(), RAllFeedHelper::setRandomNsfwEnabled);
         sw(ctx, rall, "rall_open_inside", "Open posts inside r/all",
             "Comments, videos, images and voting without leaving r/all",
             RAllFeedHelper.isOpenPostsInsideEnabled(), RAllFeedHelper::setOpenPostsInsideEnabled);
@@ -252,6 +280,34 @@ public final class MorpheSettingsBridge {
             "On: turning sound on or off in one video keeps it that way for every video, and updates the "
                 + "setting above. Off: it only changes the video you're watching",
             RAllFeedHelper.isVideoSoundStickyEnabled(), RAllFeedHelper::setVideoSoundStickyEnabled);
+        ListPreference theme = new ListPreference(ctx);
+        theme.setKey("redditpatch_rall_theme");
+        theme.setPersistent(false);
+        theme.setTitle("r/all theme");
+        theme.setDialogTitle("r/all theme");
+        RAllTheme.Mode[] modes = RAllTheme.Mode.values();
+        String[] modeLabels = new String[modes.length];
+        String[] modeKeys = new String[modes.length];
+        for (int i = 0; i < modes.length; i++) {
+            modeLabels[i] = modes[i].label;
+            modeKeys[i] = modes[i].key;
+        }
+        theme.setEntries(modeLabels);
+        theme.setEntryValues(modeKeys);
+        rall.addPreference(theme);
+        theme.setValue(RAllFeedHelper.getRAllThemeMode().key);
+        theme.setSummary(RAllFeedHelper.getRAllThemeMode().label);
+        theme.setOnPreferenceChangeListener((p, value) -> {
+            RAllTheme.Mode mode = RAllTheme.Mode.fromKey(String.valueOf(value));
+            RAllFeedHelper.setRAllThemeMode(mode);
+            p.setSummary(mode.label);
+            return true;
+        });
+        if (RAllTheme.MorpheTheme.isAvailable()) {
+            sw(ctx, rall, "rall_use_morphe_theme", "Use Morphe's theme colors in r/all",
+                "Use the background, secondary and accent colors picked in Morphe's Theme settings",
+                RAllFeedHelper.isUseMorpheThemeEnabled(), RAllFeedHelper::setUseMorpheThemeEnabled);
+        }
         sw(ctx, rall, "rall_forward_bar", "\"Forward to r/all\" bar",
             "After leaving r/all, offer a bar on Reddit's home screen to jump back",
             RAllFeedHelper.isForwardBarEnabled(), RAllFeedHelper::setForwardBarEnabled);
@@ -293,6 +349,29 @@ public final class MorpheSettingsBridge {
             return true;
         });
         rall.addPreference(filterList);
+        sw(ctx, rall, "rall_keyword_filter", "Filter keywords in r/all",
+            "Hide r/all posts with the words below in the title or text",
+            RAllFeedHelper.isKeywordFilterEnabled(), RAllFeedHelper::setKeywordFilterEnabled);
+        Preference keywordList = new Preference(ctx);
+        keywordList.setKey("redditpatch_rall_keyword_filter_list");
+        keywordList.setPersistent(false);
+        keywordList.setTitle("Filtered keywords");
+        keywordList.setSummary(KeywordFilterEditor.summary());
+        keywordList.setOnPreferenceClickListener(p -> {
+            KeywordFilterEditor.show(ctx, () -> p.setSummary(KeywordFilterEditor.summary()));
+            return true;
+        });
+        rall.addPreference(keywordList);
+        if (MorpheDefaults.isMorpheInstalled()) {
+            sw(ctx, rall, "rall_use_morphe_filters", "Use Morphe's filters in r/all",
+                "Also hide r/all posts that match Morphe's Keyword, Subreddit and Flair filters ("
+                    + RAllFeedHelper.morpheFilterCount() + " rules now)",
+                RAllFeedHelper.isUseMorpheFiltersEnabled(), RAllFeedHelper::setUseMorpheFiltersEnabled);
+        }
+        sw(ctx, rall, "rall_show_nsfw_media", "Show NSFW media uncovered",
+            "Show NSFW images and videos in r/all without the tap-to-view cover. Posts keep their NSFW tag and "
+                + "spoilers stay covered. Reddit still decides whether NSFW posts appear in r/all at all",
+            RAllFeedHelper.isShowNsfwMediaEnabled(), RAllFeedHelper::setShowNsfwMediaEnabled);
         sw(ctx, rall, "rall_dim_read", "Dim read posts",
             "Grey out titles of posts you've already opened in r/all",
             RAllFeedHelper.isDimReadEnabled(), RAllFeedHelper::setDimReadEnabled);
@@ -343,7 +422,7 @@ public final class MorpheSettingsBridge {
         logs.setTitle("Crash & exception logs");
         logs.setSummary("View, copy or clear redditpatch logs");
         logs.setOnPreferenceClickListener(p -> {
-            ctx.startActivity(new Intent(ctx, MorpheSettingsActivity.class));
+            CrashLogDialog.show(ctx);
             return true;
         });
         diag.addPreference(logs);
@@ -378,11 +457,21 @@ public final class MorpheSettingsBridge {
         });
     }
 
+    static final String RANDOM_SOURCE_REDDIT_RAND = "RedditRand (third-party list of all subreddits)";
+    static final String RANDOM_SOURCE_REDDIT_SEARCH = "Reddit search (smaller subreddits, Reddit only)";
+
+    static String randomSourceLabel(String source) {
+        return RAllRandom.SOURCE_REDDIT_SEARCH.equals(source) ? RANDOM_SOURCE_REDDIT_SEARCH : RANDOM_SOURCE_REDDIT_RAND;
+    }
+
     /** Re-reads values that may have been changed elsewhere (e.g. from the r/all ⋮ menu). */
     private static void refreshPage(PreferenceScreen page) {
         setChecked(page, "morphe_home_feed_tabs", MorpheDefaults.isHomeFeedTabsEnabled(RAllFeedHelper.appContext()));
         setChecked(page, "rall_separate_tab", RAllFeedHelper.isSeparateTabEnabled());
         setChecked(page, "rall_sidebar_row", RAllFeedHelper.isSidebarRowEnabled());
+        setChecked(page, "rall_sidebar_random", RAllFeedHelper.isSidebarRandomEnabled());
+        setChecked(page, "rall_share_recent_visits", RAllFeedHelper.isShareRecentEnabled());
+        setChecked(page, "rall_random_nsfw", RAllFeedHelper.isRandomNsfwEnabled());
         setChecked(page, "rall_open_inside", RAllFeedHelper.isOpenPostsInsideEnabled());
         setChecked(page, "rall_return", RAllFeedHelper.isReturnToRAllEnabled());
         setChecked(page, "rall_profiles_inside", RAllFeedHelper.isProfilesInsideEnabled());
@@ -396,11 +485,22 @@ public final class MorpheSettingsBridge {
         setChecked(page, "rall_hide_forward_on_scroll", RAllFeedHelper.isHideForwardOnScrollEnabled());
         setChecked(page, "rall_subreddit_filter", RAllFeedHelper.isSubredditFilterEnabled());
         setChecked(page, "main_feed_subreddit_filter", RAllFeedHelper.isMainFeedSubredditFilterEnabled());
+        setChecked(page, "rall_show_nsfw_media", RAllFeedHelper.isShowNsfwMediaEnabled());
         setChecked(page, "rall_dim_read", RAllFeedHelper.isDimReadEnabled());
+        setChecked(page, "rall_use_morphe_theme", RAllFeedHelper.isUseMorpheThemeEnabled());
+        Preference theme = page.findPreference("redditpatch_rall_theme");
+        if (theme instanceof ListPreference) {
+            ((ListPreference) theme).setValue(RAllFeedHelper.getRAllThemeMode().key);
+            theme.setSummary(RAllFeedHelper.getRAllThemeMode().label);
+        }
         setChecked(page, "rall_hide_read", RAllFeedHelper.isHideReadEnabled());
         setChecked(page, "rall_comment_nav", RAllFeedHelper.isCommentNavEnabled());
         Preference filterList = page.findPreference("redditpatch_rall_subreddit_filter_list");
         if (filterList != null) filterList.setSummary(SubredditFilterEditor.summary());
+        setChecked(page, "rall_keyword_filter", RAllFeedHelper.isKeywordFilterEnabled());
+        setChecked(page, "rall_use_morphe_filters", RAllFeedHelper.isUseMorpheFiltersEnabled());
+        Preference keywordList = page.findPreference("redditpatch_rall_keyword_filter_list");
+        if (keywordList != null) keywordList.setSummary(KeywordFilterEditor.summary());
         setChecked(page, "persistent_incognito", RedditPatchSettings.isPersistentIncognitoEnabled());
         setChecked(page, "rif_bottom_toolbar", RedditPatchSettings.isRifBottomToolbarEnabled());
         setChecked(page, "hide_drawer_clutter", RedditPatchSettings.isHideDrawerClutterEnabled());
@@ -431,6 +531,50 @@ public final class MorpheSettingsBridge {
         }
     }
 
+    /**
+     * The page was opened straight from r/all, so Back from it should return to r/all, not to Morphe's settings
+     * list. A nested PreferenceScreen shows as a dialog; closing that dialog also closes the settings screen.
+     */
+    private static void closeWithPage(PreferenceFragment fragment, PreferenceScreen page, int attempt) {
+        try {
+            android.app.Dialog dialog = page.getDialog();
+            if (dialog == null) {
+                if (attempt < 10) main().postDelayed(() -> closeWithPage(fragment, page, attempt + 1), 100L);
+                return;
+            }
+            dialog.setOnDismissListener(d -> {
+                page.onDismiss(d);
+                main().post(() -> closeSettingsHost(fragment));
+            });
+        } catch (Throwable t) {
+            CrashLogHelper.logException("MorpheSettingsBridge", t);
+        }
+    }
+
+    /**
+     * Closes the screen that hosts Morphe's settings list: the MorpheSettingsDialog fragment (through its own
+     * closeSettings, which also offers a restart when needed), or the legacy WebBrowserActivity.
+     */
+    private static void closeSettingsHost(PreferenceFragment fragment) {
+        try {
+            Fragment parent = fragment.getParentFragment();
+            if (parent instanceof android.app.DialogFragment) {
+                try {
+                    java.lang.reflect.Method close = parent.getClass().getDeclaredMethod("closeSettings");
+                    close.setAccessible(true);
+                    close.invoke(parent);
+                } catch (NoSuchMethodException e) {
+                    ((android.app.DialogFragment) parent).dismiss();
+                }
+                return;
+            }
+            Activity activity = fragment.getActivity();
+            if (activity != null && !activity.isFinishing() && isMorpheSettingsActivity(activity)) activity.finish();
+        } catch (Throwable t) {
+            CrashLogHelper.logException("MorpheSettingsBridge", t);
+        }
+    }
+
     private static void openPage(PreferenceFragment fragment, PreferenceScreen page, int attempt) {
         try {
             View view = fragment.getView();
@@ -445,6 +589,7 @@ public final class MorpheSettingsBridge {
                     list.setSelection(i);
                     View child = list.getChildAt(i - list.getFirstVisiblePosition());
                     list.performItemClick(child, i, adapter.getItemId(i));
+                    main().postDelayed(() -> closeWithPage(fragment, page, 0), 150L);
                     return;
                 }
             }

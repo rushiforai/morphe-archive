@@ -119,6 +119,23 @@ public final class UiHooks {
     /** The close button on Pinterest's pop-up banner, a resource name it keeps. */
     static final String BANNER_DISMISS = "bannerOverlay_dismiss_icon_button";
 
+    /** {@link #BANNER_DISMISS}'s id once looked up, 0 when the build has none; null until the first banner. */
+    @Nullable
+    private static volatile Integer bannerDismissId;
+
+    /** The X's id, looked up by name once per process: a resource's id doesn't change while the app runs. */
+    private static int bannerDismissId(View banner) {
+        Integer known = bannerDismissId;
+        if (known != null) return known;
+        int id = banner.getResources().getIdentifier(BANNER_DISMISS, "id", banner.getContext().getPackageName());
+        bannerDismissId = id;
+        return id;
+    }
+
+    static void forgetBannerDismissIdForTests() {
+        bannerDismissId = null;
+    }
+
     /**
      * Pinterest has finished putting up a pop-up banner over the feed, such as "Shop recommended
      * merchants", the education container's banner it hands over before anything is drawn. With
@@ -130,7 +147,7 @@ public final class UiHooks {
         if (!enabled(FamilyNames.HIDE_POPUP_BANNERS, Settings.HIDE_POPUP_BANNERS)) return;
         if (banner == null || banner.getVisibility() != View.VISIBLE) return;
         try {
-            int id = banner.getResources().getIdentifier(BANNER_DISMISS, "id", banner.getContext().getPackageName());
+            int id = bannerDismissId(banner);
             View dismiss = id == 0 ? null : banner.findViewById(id);
             if (dismiss != null && dismiss.performClick()) {
                 HookStatus.counted(FamilyNames.HIDE_POPUP_BANNERS, "pop-up banner dismissed");
@@ -294,15 +311,21 @@ public final class UiHooks {
      * Save button, or the chime a pin page plays at the tap before the save has landed and plays
      * again once it has (#63). With Custom save sound on and a save sound picked, Pinterest gets no
      * player and the save's own sound is armed instead. It plays once: at the board pick when a Save
-     * to sheet opens, when the save lands, or a moment after the tap. Otherwise Pinterest gets the
-     * player for its own sound, made the way it makes it.
+     * to sheet opens, when the save lands, or a moment after the tap. With No tap sound when saving
+     * on (#67), the tap sound gets no player either, and doesn't stand in for a picked file that
+     * won't open. Otherwise Pinterest gets the player for its own sound, made the way it makes it.
      */
     @Nullable
     public static MediaPlayer saveTapSound(Context context, int sound) {
         try {
+            boolean quiet = SilentSaves.quiets(context, sound);
             if (context != null && pickedSoundReady(false)) {
-                SaveSound.tap(context, false, sound);
+                SaveSound.tap(context, false, quiet ? 0 : sound);
                 HookStatus.counted(FamilyNames.CUSTOM_SAVE_SOUND, "save tap sound held");
+                return null;
+            }
+            if (quiet) {
+                HookStatus.counted(FamilyNames.CUSTOM_SAVE_SOUND, "save tap sound silenced");
                 return null;
             }
         } catch (RuntimeException failure) {
@@ -363,6 +386,24 @@ public final class UiHooks {
             HookStatus.counted(FamilyNames.CUSTOM_SAVE_SOUND, "one-tap save sound held");
         } catch (RuntimeException failure) {
             HookStatus.threw(FamilyNames.CUSTOM_SAVE_SOUND, "one-tap save sound", failure);
+        }
+    }
+
+    /**
+     * A pin on a board tab is being saved straight into that tab's board, and Pinterest plays
+     * nothing for it (#48, #67). {@code soundOn} is Pinterest's own sound setting. No Save to sheet
+     * opens on this way and no chime follows, so with Custom save sound on the picked sound, the
+     * board one first, plays right at the tap.
+     */
+    public static void boardTabSaveSound(int soundOn) {
+        try {
+            if (soundOn == 0) return;
+            Context context = Utils.getContext();
+            if (context == null || !pickedSoundReady(true)) return;
+            SaveSound.saved(context);
+            HookStatus.counted(FamilyNames.CUSTOM_SAVE_SOUND, "board tab save sounded");
+        } catch (RuntimeException failure) {
+            HookStatus.threw(FamilyNames.CUSTOM_SAVE_SOUND, "board tab save sound", failure);
         }
     }
 

@@ -6,11 +6,10 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.freeLocalsAt
@@ -43,7 +42,7 @@ internal const val TRANSPARENT_NAV_EXPERIMENT = "hfp_global_nav_transparent_navb
  * `(String, mode)String` on 14.46.0 (`jng.f`), which dropped the flag. Every experiment check reaches it with the
  * experiment's name first. Nothing is changed here.
  */
-internal fun BytecodePatchContext.experimentGroupLookup(): Method {
+internal fun experimentGroupLookup(): Method {
     val lookup = methodsWithString(EXPERIMENT_ACTIVATED).toList().one("the experiment group lookup")
     val parameters = lookup.parameters()
     if (AccessFlags.STATIC.isSet(lookup.accessFlags) || lookup.returnType != "Ljava/lang/String;" ||
@@ -54,9 +53,16 @@ internal fun BytecodePatchContext.experimentGroupLookup(): Method {
     return lookup
 }
 
+/** See more and See less in a grid pin's long-press menu, both behind this one experiment (#69). */
+internal const val SEE_MORE_EXPERIMENT = "android_see_more_see_less_long_press"
+
+/** Whether Pinterest's own code still reads [experiment]. */
+internal fun pinterestReads(experiment: String) =
+    methodsWithString(experiment).any { !it.definingClass.startsWith(EXTENSION_ROOT) }
+
 /** An experiment a HushPinterest switch answers for, still read by Pinterest's own code. */
-internal fun BytecodePatchContext.requireExperiment(patch: String, experiment: String) {
-    if (methodsWithString(experiment).none { !it.definingClass.startsWith(EXTENSION_ROOT) }) {
+internal fun requireExperiment(patch: String, experiment: String) {
+    if (!pinterestReads(experiment)) {
         throw PatchException("$patch: Pinterest no longer checks $experiment, so the switch would do nothing")
     }
 }
@@ -66,12 +72,12 @@ internal fun BytecodePatchContext.requireExperiment(patch: String, experiment: S
  * as the lookup's own answer; null runs the lookup as usual. A lookup that already asks is left
  * alone, so any number of callers put in one ask.
  */
-internal fun BytecodePatchContext.askExtensionFirstForExperiments() {
+internal fun askExtensionFirstForExperiments() {
     val lookup = mutable(experimentGroupLookup())
     val first = lookup.getInstruction(0)
     if ((first as? ReferenceInstruction)?.reference?.toString() == EXPERIMENT_HOOK) return
     val answer = lookup.freeLocalsAt("Experiment group lookup", 0, 1, highest = 255).single()
-    lookup.addInstructionsWithLabels(0, """
+    lookup.addInstructions(0, """
         invoke-static/range { p1 .. p1 }, $EXPERIMENT_HOOK
         move-result-object v$answer
         if-eqz v$answer, :hush_pinterest_group
@@ -84,7 +90,7 @@ internal fun BytecodePatchContext.askExtensionFirstForExperiments() {
  * experiment. AMOLED black's gesture bar puts the same one ask in itself, so a lookup that changes
  * costs it that one surface instead of the whole patch.
  */
-internal val experimentHookPatch = bytecodePatch {
+internal val experimentHookPatch = patch {
     dependsOn(pinterestExtensionPatch)
 
     execute {

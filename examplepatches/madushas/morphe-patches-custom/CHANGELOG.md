@@ -2,9 +2,113 @@
 
 All notable changes to Madusha's Morphe patch bundle (Pdb, MyDialog, Strava, Runna and other supported apps). The Manager reads this file to show per-app update hints and the in-app changelog.
 
+## [1.3.3](https://github.com/madushas/morphe-patches-custom/compare/v1.3.2...v1.3.3) (2026-12-22)
+
+### ✨ New Features
+
+* **Apneo:** Add new app support for `com.vmi.apneo.android` 1.5.13827 (APKS) with `Disable trackers` (disables Adjust plugin calls, referrer receiver and lifecycle provider; neutralises Google Analytics for Firebase plugin calls and measurement components; turns off Facebook auto events and advertiser-ID collection while keeping Facebook login; removes AD_ID, install-referrer and AdServices permissions) and opt-in `Unlock Apneo Pro (client-side)` (default off; forces the bundled web UI to Subscribed/Unlocked; Apneo server receipt validation still applies).
+* **Stamina:** Add new app support for `com.shuowang.stamina` 1.24.2 (41) with `Bypass PairIP license check`, `Disable trackers` (disables Facebook components and auto events/advertiser-ID collection, neutralises PostHog session replay and redirects its host, freezes Expo OTA updates, removes ad permissions) and `Debloat unused components` (disables Amazon IAP receiver/activity and removes `SYSTEM_ALERT_WINDOW`; keeps `DETECT_SCREEN_CAPTURE` required by expo-screen-capture at startup).
+* **Apneo:** Add `Google Sign-In support` for Apneo's classic Play Services `SignInHubActivity` flow through MicroG/GmsCore with original certificate `C2E8028009669D02C25BFE775A62328191F3C6C2`, package visibility, account permissions and `GoogleApiAvailability` success checks.
+* **Shared:** Make the GmsCore tracker cleanup tolerate vendor-renamed `AD_ID` permissions so Apneo still applies cleanly alongside GmsCore support.
+
+### 🐛 Bug Fixes
+
+* **Strava:** Fix GPS/location detection and workout recording under MicroG by namespacing the fused-location service intent action `com.google.android.location.internal.GoogleLocationManagerService.START` for fork vendors; stock GMS and official MicroG keep the Google literal action.
+* **Tooling:** Rebrand the README and project metadata from the original Pdb-only name to Madusha's Morphe Patches, a multi-app Morphe patch bundle for Android.
+
+## [1.3.2](https://github.com/madushas/morphe-patches-custom/compare/v1.3.1...v1.3.2) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **MyDialog:** Remove the test-only `test.omobio.dialogsc` side-by-side package alias. The bundle now lists only the production MyDialog package (`net.omobio.dialogsc`), with all 17 MyDialog patches available on that entry; the duplicate MyDialog source in Morphe Manager is gone.
+
+## [1.3.1](https://github.com/madushas/morphe-patches-custom/compare/v1.3.0...v1.3.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **DeepSeek:** Remove the accidental `com.deepseek.chat.nov` ("DSeek") lookalike compatibility entry. The bundle now targets only the official `com.deepseek.chat` package, adding 2.10.4 (versionCode 310, APKS) alongside 2.10.0 and re-anchoring Credential Manager, settings-entry and navigation hooks for the genuine 2.10.4 build while keeping the 2.10.0 anchors.
+
+## [1.3.0](https://github.com/madushas/morphe-patches-custom/compare/v1.2.0...v1.3.0) (2026-12-21)
+
+### ✨ New Features
+
+* **DeepSeek:** Add `Disable update prompts` to skip the automatic update check and dialog at launch and during chats while leaving manual check and Update required intact.
+* **DeepSeek:** Add opt-in `Show Expert and Vision models` (default off) to list Expert and Vision in the model picker; server access and quotas stay enforced.
+* **Shared:** Add opt-in `Clear old cached images` (3, 7 or 30 days) to every Phase AI settings screen, run once a day from the shared startup provider.
+* **Bing / Copilot:** Add the native `Morphe settings` menu with the shared Telegram updates link, launcher long-press shortcut and bottom-right Morphe FAB.
+* **DeepSeek:** Add support for the `com.deepseek.chat.nov` 2.10.4 (DSeek) variant with its own compatibility, signer mapping and dual-version patch anchors.
+* **Liner:** Add the opt-in `Block JavaScript analytics upload` static Hermes patch (default off) that redirects the Amplitude JS upload URL to an `.invalid` endpoint.
+* **Strava:** Add `Google Sign-In support` for Strava's classic Play Services flow through MicroG/GmsCore, with explicit original certificate `0B2B63B14D04BD13FC14C75AADC1B1FA0E446337`, package visibility, account permissions and GoogleApiAvailability success checks.
+* **Grok Build:** Add new app support for `ai.x.grok.build` 0.6.0 with `Bypass PairIP license check` and the shared native `Morphe settings` menu (launcher shortcut, Morphe FAB and Telegram link).
+* **Microsoft Copilot:** Add new app support for `com.microsoft.office.officehubrow` 16.0.20813.20018 with the shared native `Morphe settings` menu and `Strip ad identifiers` manifest privacy cleanup.
+* **Microsoft Copilot:** Add default-on `Disable trackers` (Microsoft Aria/ACT, UCS, AppCenter/MERP, Sentry and Singular entry points, telemetry receivers and manifest opt-ins), `Debloat manifest` (release Compose preview activity), and opt-in `Show hidden developer settings` (default off) exposing Copilot's shipped Fluid Developer Settings UI; M365/account entitlements stay native/server-validated.
+* **Microsoft Copilot:** Add default-on `Bypass code transparency check` so the re-signed patched build opens instead of showing the blocking "Can't open app — this app may not be from a trusted source" dialog; account and M365 licensing checks stay native/server-side.
+* **Microsoft Copilot:** Add default-on `Fix Microsoft account sign-in` so MSAL/OneAuth sends the original Microsoft signing-certificate SHA-1 in the `msauth://` redirect URI instead of failing with `invalid_request: redirect_uri is not valid` after re-signing; account/MFA/M365 licensing checks stay native/server-side.
+* **Microsoft Copilot:** Extend `Disable trackers` to gate the native Office Diagnostics structured trace bridge (`Diagnostics_SendDiagnosticTraceNative`), removing the remaining native diagnostic telemetry and preventing a `libmso20android.so` SIGSEGV when the login flow reports an account-not-found diagnostic after cancelling the credential picker.
+* **Microsoft Copilot:** Restore the original Microsoft signing certificate through the shared `Spoof app signature` hook (pinned original cert auto-seeded for Copilot's v3-only base) so native Office JNI/telemetry callbacks no longer SIGSEGV after re-signing; `Fix Microsoft account sign-in` now depends on it, and `Bypass code transparency check` skips only the DEX/.so digest comparison while keeping JWT validation.
+* **VPN by Google:** Add new app support for `com.google.android.apps.privacy.wildlife` 2026.12.12.1042813214.0 (APKM) with `Disable trackers` (Cobalt event loggers, Westworld/setup metrics, Cobalt no-op task gates and Primes lifeboat receiver), `Debloat manifest` (preview and diagnostic receivers), and the shared native `Morphe settings` menu/FAB plus a `VPN by Google` launcher alias for its settings screen; the VPN itself stays Google account and Play Integrity server-gated.
+* **VPN by Google:** Add `Non-Google device compatibility` (default on) forcing the Phenotype Pixel VPN device flag query true, allowing VPN on mobile networks instead of the carrier-config default, adding an optional country-level wider IP region request, falling back to AOSP system VPN settings when Pixel Settings lockdown/app-bypass activities are missing, and safely handling missing Google `AdvancedVpnContentProvider` always-on queries. Add opt-in `Allow client eligibility UI bypass` (default off) that only relaxes the client UI/start check; Google account/location eligibility, Play Integrity attestation and PPN provisioning remain server-validated.
+* **Microsoft Copilot:** Add `Google Sign-In support` with the shared GmsCore/MicroG metadata, account permissions, package visibility and GoogleApiAvailability checks.
+* **Microsoft Copilot:** Route Copilot's Google ID-token Credential Manager requests through the MicroG account picker (both native add-account and Microsoft-login Google flows, with `.siwg` option keys) and bypass the bundled Play Services availability checks so the picker opens on Android 14+; non-Google credential requests stay stock, and Google/Microsoft server validation still applies.
+* **Microsoft Copilot:** Add opt-in `Hide upgrade nudges` (AI upsell nudges and feature upsell sheet) and `Skip Copilot onboarding` (first-run FRE decisions) patches, and make `Show hidden developer settings` runtime-gated with Developer tools controls: enable toggle, Open Fluid Developer Settings button and Reset hidden debug settings.
+
+### 🔧 Improvements
+
+* **Runna:** Keyless OpenStreetMap map now drives the overlay camera directly from accepted location fixes in one JS call (removing the 50 ms reflection/Binder camera poll), caches route reflection, mirrors only changed or appended route points, caps the tile cache, and fixes mock-location preference. Runna sign-in remains browser/OIDC AppAuth, not GMS.
+* **Bing / Copilot:** Support 34.7.441217022 (441217022) with re-anchored Remove ads (AdsCardView, AdsCardContent, Compact, Legacy, Horizontal, Multimedia and AdsSummary), Show paid-tier mapper, and Adjust lifecycle provider cleanup.
+* **Strava:** `Remove upsells & promos` now skips the removed legacy maps data-peek renderer on 494.14 with a log note instead of aborting default patching; the modular upsell dispatcher gate still applies.
+* **VPN by Google:** Narrow merged-class telemetry gates to the exact Cobalt/Westworld logger methods, cover OneGoogle Streamz/Clearcut/event-logger and HTTP telemetry metadata, and disable the hidden empty debug flags editor.
+* **VPN by Google:** Split telemetry switches into Cobalt, Westworld, Primes/Clearcut, OneGoogle and app Clearcut families and expand the host-styled Morphe settings page with compatibility, experimental, privacy, connection and built-in-change sections (including an Open system VPN settings action).
+* **Microsoft Copilot:** Split telemetry switches into UCS, native Office Diagnostics, Aria/ACT, AppCenter/MERP, Sentry and Singular families and expand the host-styled Morphe settings page with account/sign-in and built-in-change sections.
+* **Shared:** Every Phase AI app now initializes the settings store and crash-loop safe mode once per process through `PhaseAiInitProvider`, and every settings screen shows the Telegram updates & discussions link through the shared About section.
+* **Shared:** Per-app installed-patch status registries gate runtime hooks and settings rows so unselected patches stay hidden and stock behavior is preserved.
+* **Shared:** Unified the Phase AI backup schema across booleans, enums and integers, including cache cleanup and the new DeepSeek update and Expert/Vision toggles.
+* **MiniMax:** Settings screen rewritten around the selected-patches-only model with privacy and UI-only feature rows.
+* **Kimi:** Support 3.2.3 (395) with re-anchored event sink, promotion cache clear, model/AB/ASR/debug-panel, navigation/settings and Google Sign-In targets; add AppLog/ALink tracker guards and an Audio transcription AB toggle.
+* **Grok:** Support 1.2.66-release.00 (11266200) alongside 1.2.60 with dual-version structural anchors for paywall, flags, analytics, telemetry, session replay, settings and Google Sign-In; adapt credential result delivery and remove temporary auth debug logging.
+* **MiniMax:** Support 4.26.1 (42601) alongside 4.25.0 with structural dual-version anchors, decoy exclusions, residual Sensors hooks and Facebook auto-event/advertiser-ID metadata off-switches.
+* **Shared:** MicroG account permission prompt now also runs on the first resumed activity from the startup provider, so hosts that hand off to a separate sign-in activity (Pixel Studio) show the account prompt and load accounts.
+* **Pixel Studio:** Settings screen rewritten around the selected-patches-only model with the shared storage and About sections.
+* **Sider:** Settings screen rewritten around the selected-patches-only model with privacy, prompt and storage controls.
+* **Liner:** Settings screen rewritten around the selected-patches-only model with privacy and storage controls.
+* **Grok:** Settings screen rewritten around the selected-patches-only model with the quick setups, backup and storage controls.
+* **Kimi:** Settings screen rewritten around the selected-patches-only model with privacy, gated-model, AB-feature, debug-panel and voice controls.
+* **Shared:** The Phase AI settings FAB now uses the host app accent and shares the same launcher shortcut id/icon as the generic Morphe settings menu.
+* **Shared:** Phase AI launcher-entry hosts without an in-app settings seam now receive the shared Morphe FAB controller through the init provider.
+* **Shared:** Phase AI launcher shortcuts are re-ensured on every activity resume so hosts that rebuild their dynamic shortcuts (Kimi, Grok, DeepSeek) keep the "Morphe settings" entry, and the old pre-shared Phase AI shortcut id is cleaned up on upgrade.
+* **Kimi:** Toggleable feature patches now default on so the Morphe settings screen exposes the full switch set (gated models, AB features and debug panels); add the shared pause/recovery, backup and built-in-changes sections.
+* **Grok:** Toggleable feature patches now default on so the Morphe settings screen exposes the full switch set (debug menu and Imagine watermark); add the shared pause/recovery, backup and built-in-changes sections.
+* **MiniMax:** Toggleable feature patches now default on so the Morphe settings screen exposes the full switch set (gated models); add the shared pause/recovery, backup and built-in-changes sections.
+* **MiniMax:** Split telemetry controls into Sensors/Meerkat analytics, web telemetry and network logging switches, and add a runtime `Use bundled web assets` toggle that restores MiniMax's original remote-update path when off.
+* **MiniMax:** Add the shared bottom-right Morphe "M" FAB on the app's own settings screen, inset above the navigation bar with a visible bottom margin.
+
+### 🐛 Bug Fixes
+
+* **Pixel Studio:** Fix Google Sign-In showing "Something went wrong" after choosing an account by routing the bundled GMS GoogleAuth (AANG) account list, capability and restriction queries through Android's AccountManager/MicroG instead of the unavailable AANG service; verified on device from account selection to the home screen.
+* **Pixel Studio:** Fix Google Sign-In's package verifier helper returning the wrong parameter register (`p2` instead of `p1`).
+* **Pixel Studio:** Disable trackers now also blocks the Apps Framework `ClientLoggingBackend` direct Clearcut upload path; Morphe settings drops the redundant startup shortcut hook.
+* **Liner:** Fix the Sentry gate hooking the unused 2-arg `init` overload and Google Sign-In resolving `null` instead of `Boolean.TRUE`; disable native Firebase Analytics collection metadata, restore `MainApplication` in the PairIP bypass, and add a manifest test.
+* **Sider:** Fix `Disable AWS analytics` skipping Clickstream initialization and gating all category overloads; gate AppsFlyer SDK init/event chokepoints; fix upgrade-prompt AUTO mode and block direct upgrade intents with a private no-op activity; deliver Google Sign-In errors on failure.
+* **DeepSeek:** Fix Local settings knobs never writing by using real MMKV `put*`/`remove` methods with structural singleton lookup and only writing saved keys; adapt Google Sign-In response/error reflection to 2.10.4 names.
+* **Kimi:** Fix `Show gated models (UI only)` inverting the free-tier predicate and changing stock behavior when off; restrict tracker manifest cleanup to real components and include AppLog components.
+* **MiniMax:** Fix the settings row being skipped when the activity is recreated by injecting at `onCreate` entry.
+* **Grok:** Read feature-flag overrides without allocating the full settings map and stop writing `android:enabled` to the AppsFlyer `<queries>` action.
+* **MiniMax:** Fix GmsCore support failing to find the launch Activity's `onCreate` when `MainSplashActivity` inherits it from `BaseActivity`; the check now resolves the nearest superclass implementation.
+* **Shared:** Fix Phase AI hooks failing open on every app except Grok because the settings store was not initialized at app startup.
+* **Shared:** Suspend-style runtime guards now resolve the static `Lkotlin/Unit;` singleton field present in the build (app-shrunk field names or the extension dex `INSTANCE`), fixing launch `NoSuchFieldError` crashes in DeepSeek and MiniMax while keeping Kimi and Grok safe.
+* **MiniMax:** Fix the settings row injection on activity recreation, add the new Audio transcription/settings status wiring and keep Facebook login initialization while disabling auto events and advertiser-ID collection.
+* **Kimi:** Fix the Claw AB anchor, audio-transcription toggle, ASR vendor setter/reset and Google Sign-In error callback/reflection; remove temporary auth debug logging and gate tracker hooks on installed-patch status.
+* **Shared:** Fix the Phase AI in-app Morphe FAB attaching an empty hidden container instead of the native-styled Morphe "M" button, and reuse the shared FAB view/tag so it cannot overlap the generic menu button.
+* **Liner:** Remove the misleading `Report paid plan` patch. It rewrote local plan/credit payloads so the account screen showed Pro and 2,500 credits, but Liner's servers enforce Pro models and credits, so Pro-model chats still failed with "You ran out of credits"; the settings screen no longer offers the local plan/tier controls.
+* **Sider:** Hide the Morphe FAB on the home/main screen; keep it on the app's profile/settings screen only, where the Account, Language and Haptic Feedback settings live.
+* **Shared:** Morphe FABs now add the system navigation-bar inset to their bottom/right margins so they sit above the navigation bar with a visible bottom gap instead of overlapping it on edge-to-edge hosts.
+* **Shared:** Phase AI Morphe settings screens now follow the host app's own style: a fixed host-coloured toolbar with a native back affordance and title, grouped rounded cards with row dividers, whole-row toggles, native single-choice dialogs instead of bare spinners, host text/accent colours with a contrast floor, and full-width content inset under the status and navigation bars.
+* **Shared:** The standard Morphe settings screen used by Runna, MyDialog and the generic hosts now shares the same host-style layout: fixed host-coloured toolbar with back affordance, grouped rounded cards with inset dividers, whole-row toggles, native single-choice dialogs, contrast-floored host colours and full-width inset content; MyDialog's theme picker and data rows use the shared grouped rows.
+
 ## [1.2.0](https://github.com/madushas/morphe-patches-custom/compare/v1.1.0...v1.2.0) (2026-12-20)
 
 ### ✨ New Features
+
 * **Runna:** Add the opt-in `OpenStreetMap base map (no API key)` patch with Roads, Satellite, Terrain and Dark styles, a heading arrow, accuracy ring, route mirroring, pan, pinch, double-tap zoom and a recenter button.
 * **Runna:** Add the opt-in `Custom Google Maps API key` patch with an `apiKey` option that replaces `google_maps_api_key_android`, validates the manifest and never logs the key.
 * **Runna:** Open Morphe settings from the bottom-right "M" FAB and a launcher long-press shortcut, which stays published while Runna is active.
@@ -23,6 +127,7 @@ All notable changes to Madusha's Morphe patch bundle (Pdb, MyDialog, Strava, Run
 * **We Love Deals:** Add the native-themed Morphe settings menu with a bottom-right "M" FAB and launcher long-press shortcut.
 
 ### 🚀 Updated App Support
+
 * **Pdb:** Support 2.143.0 (versionCode 2785) with re-anchored patches.
 * **Strava:** Support 494.14 (versionCode 12401045) with re-anchored targets and duplicate flat patches removed.
 * **Runna:** Support 9.1.0 with re-verified anchors and device-tested customisation patches.
@@ -31,6 +136,7 @@ All notable changes to Madusha's Morphe patch bundle (Pdb, MyDialog, Strava, Run
 * **Nike Run Club:** Accept all 4.80.1 repack version codes (1717921625, 1717921628 and 1717921629) so APKMirror and APKCube builds patch and show the Morphe menu.
 
 ### 🔧 Improvements
+
 * **Shared:** Morphe settings screens now draw a native-style app bar from the host palette with correct system-bar insets; Pdb Extras and Strava Extra Settings use the same chrome.
 * **Shared:** Generic Morphe menu detection covers Compose, Flutter and React Native hosts, falls back to the always-visible "M" FAB where no native settings row exists, and reads broader settings titles and accessibility text.
 * **Shared:** `Provide Original app certificate` manual options now override automatic extraction, rotated signing keys prefer V3.1 over V3 over V2 and Base64 DER input validates SHA-1 and SHA-256.
@@ -40,6 +146,7 @@ All notable changes to Madusha's Morphe patch bundle (Pdb, MyDialog, Strava, Run
 * **Runna:** Customisation patches use declared Morphe string options instead of environment variables, default off, fail loudly when enabled empty and log hashed inputs.
 
 ### 🐛 Bug Fixes
+
 * **MyDialog:** Fix Dark/AMOLED resetting to Light after selection and the settings screen not following the chosen palette.
 * **MyDialog:** Fix the Hermes colour rewrite corrupting neighbouring strings by preserving shared prefix and suffix bytes and handling 3-digit colour tokens; version the cache so old bundles cannot hide changes.
 * **MyDialog:** Recolour native React Native backgrounds, neutral labels and system bars in Dark/AMOLED so headers, tab bars, tiles and sheets stay readable while brand purple and white-on-accent text stay intact.
@@ -50,6 +157,7 @@ All notable changes to Madusha's Morphe patch bundle (Pdb, MyDialog, Strava, Run
 * **Shared:** Fix `SignatureHookApp` throwing during static init or parcel hooks; it now fails open with a single logged error.
 
 ### 🧹 Changes
+
 * **Tooling:** Added `scripts/verify-app`, `scripts/fingerprint-health`, `scripts/check-microg-contract`, `scripts/ci-synthetic-apply`, Gradle `verifyBundle`, `fingerprintHealth` and `syntheticApply`, and a CI synthetic-apply job; extension unit tests now run in verification.
 * **Tooling:** `verifyBundle` rejects bundles missing DEX payloads, and the patch catalogue and README are regenerated for 1.2.0.
 * **Tooling:** `Debug: log premium hooks (alpha)` is excluded from default builds and the catalogue unless explicitly enabled; local build scripts enforce app-version compatibility by default with `--force` or `MORPHE_FORCE=1` opt-in.
@@ -59,15 +167,18 @@ All notable changes to Madusha's Morphe patch bundle (Pdb, MyDialog, Strava, Run
 ## [1.1.0](https://github.com/madushas/morphe-patches-custom/compare/v1.0.3-dev.5...v1.1.0) (2026-12-18)
 
 ### ✨ New Features
+
 * five new app patch sets, fail-closed guards, category metadata, tooling ([dbcbf86](https://github.com/madushas/morphe-patches-custom/commit/dbcbf86))
 * add patch support for Hutch, Material Capsule, Nike Run Club, Fitbit/Health, adidas Running and TextNow ([e717b96](https://github.com/madushas/morphe-patches-custom/commit/e717b96))
 
 ### 🐛 Bug Fixes
+
 * deep links need a host (router reads path segments) — pdb://pdb.app/chat/{type}:{id} and /u/{id}; verified live on device ([0330d7a](https://github.com/madushas/morphe-patches-custom/commit/0330d7a))
 * chat deep link colon format (router splits type:id), 30-min upsert dedupe for seen, native-styled history cards ([e164fc9](https://github.com/madushas/morphe-patches-custom/commit/e164fc9))
 * native Soul history screen with per-entry Chat; drop redundant bubble Chat directly ([ab73dfa](https://github.com/madushas/morphe-patches-custom/commit/ab73dfa))
 
 ### 🧹 Changes
+
 * merge: origin/main (release automation, MyDialog integrity/Power Plan work) into main ([7ecad69](https://github.com/madushas/morphe-patches-custom/commit/7ecad69))
 * docs: store version audit before 1.1.0 (7 apps need re-anchor) ([e276d23](https://github.com/madushas/morphe-patches-custom/commit/e276d23))
 * revert(MyDialog): entry back on the username card ([fe5c7d6](https://github.com/madushas/morphe-patches-custom/commit/fe5c7d6))
@@ -250,6 +361,7 @@ All notable changes to Madusha's Morphe patch bundle (Pdb, MyDialog, Strava, Run
 ## [0.7.4](https://github.com/madushas/morphe-patches-custom/compare/v0.7.3...v0.7.4) (2026-11-30)
 
 ### 🧹 Changes
+
 * nikerunclub: fix dark-theme launch loop — keep themeName as OneNikeLightTheme ([edf2b39](https://github.com/madushas/morphe-patches-custom/commit/edf2b39))
 * chore(docs): scrub local paths, device serials and IPs from public docs; prune stale eval/plan artifacts and unused images ([7517ec2](https://github.com/madushas/morphe-patches-custom/commit/7517ec2))
 * feat(runna): extend tracker removal — Sentry bridge off, analytics components disabled ([0e5928b](https://github.com/madushas/morphe-patches-custom/commit/0e5928b))
@@ -257,6 +369,7 @@ All notable changes to Madusha's Morphe patch bundle (Pdb, MyDialog, Strava, Run
 ## [0.7.3](https://github.com/madushas/morphe-patches-custom/compare/v0.7.2...v0.7.3) (2026-11-30)
 
 ### 🧹 Changes
+
 * feat(nike): ship the app-wide dark theme patch (left uncommitted after v0.7.2) ([1d772bc](https://github.com/madushas/morphe-patches-custom/commit/1d772bc))
 * feat(runna): add Runna 8.63.0 package — premium unlock, Expo OTA off, startup trackers off ([6655f2e](https://github.com/madushas/morphe-patches-custom/commit/6655f2e))
 * fix(pdbrelease): SIGPIPE false-negative in the dex check (capture listing before grepping) ([e80da28](https://github.com/madushas/morphe-patches-custom/commit/e80da28))
@@ -265,6 +378,7 @@ All notable changes to Madusha's Morphe patch bundle (Pdb, MyDialog, Strava, Run
 ## [0.7.2](https://github.com/madushas/morphe-patches-custom/compare/v0.7.0...v0.7.2) (2026-11-28)
 
 ### 🧹 Changes
+
 * feat(bundle): drop adidas Running, Fitbit and TextNow (verdicts in docs/DEVLOG) — 78 patches, v0.7.2 ([e3b6495](https://github.com/madushas/morphe-patches-custom/commit/e3b6495))
 * drop adidas, fitbark, textnow, googleapp targets; add universal patches, hutch ads, GmsCore extension, pairip tooling ([515bdb1](https://github.com/madushas/morphe-patches-custom/commit/515bdb1))
 * welovedeals: release tidy - drop probe and diagnostic patches from the bundle ([52da9c9](https://github.com/madushas/morphe-patches-custom/commit/52da9c9))
@@ -316,30 +430,36 @@ All notable changes to Madusha's Morphe patch bundle (Pdb, MyDialog, Strava, Run
 ## [0.6.0](https://github.com/madushas/morphe-patches-custom/compare/v0.5.9...v0.6.0) (2026-11-12)
 
 ### ✨ New Features
+
 * five new app patch sets, fail-closed guards, category metadata, tooling ([dbcbf86](https://github.com/madushas/morphe-patches-custom/commit/dbcbf86))
 
 ### 🧹 Changes
+
 * fix(strava): close the upsell leak with a shape predicate and chokepoints ([1468ef7](https://github.com/madushas/morphe-patches-custom/commit/1468ef7))
 * security: remove hardcoded account email/name from tools/pdblogin ([be5317e](https://github.com/madushas/morphe-patches-custom/commit/be5317e))
 
 ## [0.5.9](https://github.com/madushas/morphe-patches-custom/compare/v0.5.8...v0.5.9) (2026-11-12)
 
 ### ✨ New Features
+
 * five new app patch sets, fail-closed guards, category metadata, tooling ([dbcbf86](https://github.com/madushas/morphe-patches-custom/commit/dbcbf86))
 * add patch support for Hutch, Material Capsule, Nike Run Club, Fitbit/Health, adidas Running and TextNow ([e717b96](https://github.com/madushas/morphe-patches-custom/commit/e717b96))
 
 ### 🧹 Changes
+
 * fix(strava): close the upsell leak with a shape predicate and chokepoints ([1468ef7](https://github.com/madushas/morphe-patches-custom/commit/1468ef7))
 * security: remove hardcoded account email/name from tools/pdblogin ([be5317e](https://github.com/madushas/morphe-patches-custom/commit/be5317e))
 
 ## [0.5.8](https://github.com/madushas/morphe-patches-custom/compare/v0.5.7...v0.5.8) (2026-11-02)
 
 ### 🧹 Changes
+
 * fix(pdb): soul history newest-first + honest Chat/Profile pill (channel pre-check off-thread); PdbTools.DB_EXECUTOR public ([7c54d92](https://github.com/madushas/morphe-patches-custom/commit/7c54d92))
 
 ## [0.5.7](https://github.com/madushas/morphe-patches-custom/compare/v0.5.6...v0.5.7) (2026-11-01)
 
 ### 🧹 Changes
+
 * fix(pdb): demote Chat-button-on-profiles to expert (bad anchor on 2.135.1 — Ldra; is a different menu; blank+ANR) — v0.5.7 stable set verified: chat→profile renders ([4d3c4b2](https://github.com/madushas/morphe-patches-custom/commit/4d3c4b2))
 * chore(repo): keep local app packages untracked (*.apkm/*.xapk/*.apks/*.aab, .kotlin/) ([aa7ab16](https://github.com/madushas/morphe-patches-custom/commit/aa7ab16))
 * chore(build): pin patcher 2.0.1 + smali ac700e1942, record Manager 2.2.0 floor ([4cd66e1](https://github.com/madushas/morphe-patches-custom/commit/4cd66e1))

@@ -222,7 +222,7 @@ dependencies {
     compileOnly(files(messengerStubs))
     testImplementation(files(messengerStubs))
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.18")
+    testImplementation("org.robolectric:robolectric:4.18.1")
 }
 
 dependencyLocking { lockAllConfigurations() }
@@ -257,7 +257,15 @@ tasks.withType<Test>().configureEach {
     jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
     // One worker holds a Robolectric sandbox per SDK (28, 36, and 30 with native graphics for the font tests).
     // Gradle's 512 MB default filled up with all three, and the worker then spun in GC at exit instead of ending.
-    maxHeapSize = "1g"
+    // On CI (16 GB runners), run two workers with 2g each and recycle every 25 classes so Robolectric sandboxes
+    // don't accumulate across the full 140+ class suite.
+    if (System.getenv("CI") == "true") {
+        maxHeapSize = "2g"
+        maxParallelForks = 2
+        forkEvery = 25L
+    } else {
+        maxHeapSize = "1g"
+    }
     // LicenseNoticeTest holds NOTICE against the copy generated into the extension. NOTICE sits outside this module, so
     // without this Gradle calls the tests up to date after NOTICE changes and the comparison never runs.
     inputs.file(rootProject.layout.projectDirectory.file("NOTICE"))

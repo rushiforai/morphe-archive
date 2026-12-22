@@ -116,7 +116,7 @@
   "about_installed": "已安装",
   "about_changelog_heading": "内置更新日志",
   "about_oss_heading": "开源致谢与许可",
-  "about_oss_body": "基于 Morphe Patcher（GPL-3.0）构建。Aurora X0R Design System 为原创 100% 免 Root UI 引擎。代码仓库：%1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · GitHub 项目与发布版本: %1$s",
   "lang_title": "语言与地区",
   "lang_subtitle": "%1$d 种已验证语言 • 支持 RTL",
   "lang_search_hint": "搜索语言名称、文字或代码...",

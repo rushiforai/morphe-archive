@@ -369,6 +369,7 @@ public class SettingsBackupPreference extends Preference {
         String back;
         try {
             back = read(resolver, uri, run);
+            SettingsBackup.parse(back);
         } catch (SettingsBackup.Rejected refused) {
             if (refused.reason == SettingsBackup.Reason.UNREADABLE) {
                 return L10n.t("Settings exported. The app holding the file wouldn't let HushThreads read it back, "

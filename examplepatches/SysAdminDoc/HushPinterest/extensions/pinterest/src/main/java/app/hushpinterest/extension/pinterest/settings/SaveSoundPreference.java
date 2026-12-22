@@ -91,9 +91,9 @@ public final class SaveSoundPreference extends Preference {
 
     @Override protected void onBindView(View view) {
         super.onBindView(view);
-        HushPinterestPreferenceFragment.showAllText(view);
+        SettingsRows.showAllText(view);
         ScreenColors.row(view, this);
-        view.setAccessibilityDelegate(new HushPinterestPreferenceFragment.RowSemantics(this, Button.class));
+        view.setAccessibilityDelegate(new SettingsRows.RowSemantics(this, Button.class));
     }
 
     /** What the row says: no sound yet, the sound in use, or a sound waiting for its switch. */
@@ -104,10 +104,11 @@ public final class SaveSoundPreference extends Preference {
         String name = SaveSound.name();
         if (!Settings.CUSTOM_SAVE_SOUND.savedValue()) {
             return name == null ? L10n.t("A sound is picked, but Custom save sound is off, so Pinterest's sound plays.")
-                    : L10n.f("%s is picked, but Custom save sound is off, so Pinterest's sound plays.", name);
+                    : L10n.f("%s is picked, but Custom save sound is off, so Pinterest's sound plays.",
+                            L10n.isolate(name));
         }
         return name == null ? L10n.t("Saving a pin plays the sound you picked. Tap to pick another sound or use Pinterest's again.")
-                : L10n.f("Saving a pin plays %s. Tap to pick another sound or use Pinterest's again.", name);
+                : L10n.f("Saving a pin plays %s. Tap to pick another sound or use Pinterest's again.", L10n.isolate(name));
     }
 
     /** What the board sound's row says: none yet and the save sound playing, the one in use, or one waiting for its switch. */
@@ -119,11 +120,13 @@ public final class SaveSoundPreference extends Preference {
         String name = SaveSound.BOARD.name();
         if (!Settings.CUSTOM_SAVE_SOUND.savedValue()) {
             return name == null ? L10n.t("A sound is picked, but Custom save sound is off, so Pinterest's sound plays.")
-                    : L10n.f("%s is picked, but Custom save sound is off, so Pinterest's sound plays.", name);
+                    : L10n.f("%s is picked, but Custom save sound is off, so Pinterest's sound plays.",
+                            L10n.isolate(name));
         }
         return name == null ? L10n.t("Saving a pin into a board plays the sound you picked. Tap to pick another sound "
                 + "or use the sound above again.")
-                : L10n.f("Saving a pin into a board plays %s. Tap to pick another sound or use the sound above again.", name);
+                : L10n.f("Saving a pin into a board plays %s. Tap to pick another sound or use the sound above again.",
+                        L10n.isolate(name));
     }
 
     private SaveSound.Slot slot() {
@@ -214,10 +217,10 @@ public final class SaveSoundPreference extends Preference {
         refreshRows();
         if (board) {
             Utils.showToastLong(name == null ? L10n.t("Saving into a board will play the sound you picked.")
-                    : L10n.f("Saving into a board will play %s.", name));
+                    : L10n.f("Saving into a board will play %s.", L10n.isolate(name)));
         } else {
             Utils.showToastLong(name == null ? L10n.t("Saving a pin will play the sound you picked.")
-                    : L10n.f("Saving a pin will play %s.", name));
+                    : L10n.f("Saving a pin will play %s.", L10n.isolate(name)));
         }
         return true;
     }

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // patches/src/main/kotlin/app/zaxor/patches/locket/setup/LocketSetupPatches.kt
-// Kotlin / Morphe Patcher 2.7 / Independent Core & System patches for Locket 2.6.0
+// Kotlin / Morphe Patcher 2.7 / Core & System patches for Locket 2.6.0
 
 package app.zaxor.patches.locket.setup
 
@@ -13,6 +13,7 @@ import app.zaxor.patches.locket.settings.locketAuroraHubPatch
 import app.zaxor.patches.locket.shared.LocketConstants.CATEGORY_CORE_HUB
 import app.zaxor.patches.locket.shared.LocketConstants.COMPATIBILITY_LOCKET
 import app.zaxor.patches.locket.shared.LocketFeatureId
+import app.zaxor.patches.locket.settings.locketConfigReaderPatch
 import app.zaxor.patches.locket.shared.markLocketFeatureApplied
 import org.w3c.dom.Element
 
@@ -47,12 +48,12 @@ val locketEmailLoginUnlockerPatch = bytecodePatch(
 @Suppress("unused")
 val locketLiveFlagLabPatch = bytecodePatch(
     name = "Locket Live Flag Lab",
-    description = "Inspects and overrides local Remote Config flags live inside the Aurora Control Hub without re-patching.",
+    description = "Adjusts supported camera, history and widget display flags locally when Locket next reads them.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_LOCKET)
     category(CATEGORY_CORE_HUB)
-    dependsOn(locketAuroraHubPatch)
+    dependsOn(locketConfigReaderPatch)
     execute {
         markLocketFeatureApplied(LocketFeatureId.FLAG_LAB)
     }

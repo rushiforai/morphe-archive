@@ -3,22 +3,30 @@ package app.tweakbox.patches.reddit.recovery
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.InstructionLocation.MatchAfterWithin
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.newInstance
 import app.morphe.patcher.opcode
 import app.morphe.patcher.util.findFreeRegister
+import app.morphe.patcher.util.registersUsed
 import app.tweakbox.patches.reddit.signedout.LINK
 import app.tweakbox.patches.reddit.signedout.replaceSignedOutBridge
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val ENTRY = "Lapp/tweakbox/extension/reddit/SignedOutEntry;"
+private const val AUTO_REFRESH = "Lapp/tweakbox/extension/reddit/HistoryAutoRefresh;"
+private const val STRING = "Ljava/lang/String;"
+private const val CONTINUATION = "Lkotlin/coroutines/jvm/internal/ContinuationImpl;"
 private const val INCOGNITO_PARAMS = "Lcom/reddit/incognito/domain/IncognitoAuthParams;"
 private const val FBP_ACTIVITY = "Lcom/reddit/fullbleedplayer/common/FbpActivity;"
 private const val FBP_VIDEO_PARAMS = "Lcom/reddit/fullbleedplayer/common/FbpActivityVideoParams;"
@@ -43,6 +51,25 @@ private object PostDetailVisibilityFingerprint : Fingerprint(
         opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
         opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
     ),
+)
+
+private object MarkLinkAsReadFingerprint : Fingerprint(
+    definingClass = "Lcom/reddit/link/impl/data/repository/RedditLinkRepository\$markLinkAsRead\$2;",
+    name = "invokeSuspend",
+)
+
+private fun viewerReadCheck(lambda: String) = Fingerprint(
+    definingClass = "Lcom/reddit/fullbleedplayer/data/events/OnScrollPositionChangedHandler\$$lambda;",
+    name = "invokeSuspend",
+    filters = listOf(
+        methodCall(definingClass = LINK, name = "isRead"),
+        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+    ),
+)
+
+private object PostPagerFingerprint : Fingerprint(
+    definingClass = "Lcom/reddit/frontpage/presentation/listing/linkpager/refactor/PostDetailPagerViewModel\$handleEvent\$1;",
+    name = "invokeSuspend",
 )
 
 private object FbpOnCreateFingerprint : Fingerprint(
@@ -75,6 +102,59 @@ private object FbpVideoPromotedFingerprint : Fingerprint(
 internal fun installPostVisits() {
     wirePostDetailVisibility()
     wireFullBleedPlayerOpen()
+    wireMarkedRead()
+}
+
+/** Follows Reddit's own "mark as read", which its History is built from. */
+private fun wireMarkedRead() {
+    val marks = MarkLinkAsReadFingerprint.match().classDef
+    val repository = marks.fields.single { it.name == "this\$0" }.type
+    Fingerprint(
+        definingClass = repository,
+        parameters = listOf(STRING, CONTINUATION),
+        returnType = "Ljava/lang/Object;",
+        filters = listOf(newInstance(marks.type)),
+    ).match().method.addInstruction(0, "invoke-static/range {p1 .. p1}, $ENTRY->markedRead($STRING)V")
+
+    for (name in listOf("markLinkAsRead\$1", "process\$3\$1")) {
+        val check = viewerReadCheck(name).match()
+        val result = check.instructionMatches[1]
+        val register = (result.instruction as OneRegisterInstruction).registerA
+        check.method.addInstructions(
+            result.index + 1,
+            """
+                invoke-static/range {v$register .. v$register}, $AUTO_REFRESH->alreadyRead(Z)Z
+                move-result v$register
+            """,
+        )
+    }
+
+    replaceSignedOutBridge(ENTRY, "linkPromoted", locals = 1) {
+        """
+            check-cast p0, $LINK
+            invoke-virtual {p0}, $LINK->getPromoted()Z
+            move-result v0
+            return v0
+        """
+    }
+    replaceSignedOutBridge(ENTRY, "openedLinkId", locals = 1) {
+        """
+            check-cast p0, $LINK
+            invoke-virtual {p0}, $LINK->getKindWithId()$STRING
+            move-result-object v0
+            return-object v0
+        """
+    }
+    val pager = PostPagerFingerprint.match().method
+    val promoted = pager.implementation!!.instructions.withIndex().filter { (_, it) ->
+        it.opcode == Opcode.INVOKE_VIRTUAL && ((it as ReferenceInstruction).reference as MethodReference)
+            .let { ref -> ref.definingClass == LINK && ref.name == "getPromoted" }
+    }
+    check(promoted.isNotEmpty()) { "The post pager no longer checks for ads" }
+    for ((index, instruction) in promoted.asReversed()) {
+        val link = instruction.registersUsed.first()
+        pager.addInstruction(index, "invoke-static/range {v$link .. v$link}, $ENTRY->postOpening(Ljava/lang/Object;)V")
+    }
 }
 
 private fun wirePostDetailVisibility() {

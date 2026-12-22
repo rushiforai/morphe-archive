@@ -5,7 +5,7 @@
  */
 package app.morphe.patches.tumblr.timeline
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
@@ -31,7 +31,8 @@ import app.morphe.patches.tumblr.misc.extension.requireThisIntact
 import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
 import app.morphe.patches.tumblr.misc.settings.descriptor
 import app.morphe.patches.tumblr.misc.settings.settingsPatch
-import app.morphe.patches.tumblr.ui.isJumpTarget
+import app.morphe.util.branchTarget
+import app.morphe.util.isJumpTarget
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -168,13 +169,12 @@ internal fun BytecodePatchContext.resolveTimelinePaging(): TimelinePagingPlan {
     // Nothing branches past the question or into the hook, so it runs once a page, right after the
     // answer. 47.4.1.100 skips one call on the last parameter first (`if-nez`, then `l6(Map)`), a
     // forward branch that lands at or before the question, so every path still meets the hook once.
-    val addresses = body.runningFold(0) { address, instruction -> address + instruction.codeUnits }
     requireShape(
         PATCH,
         (0 until at).all { index ->
             val instruction = body[index]
             instruction.opcode.canContinue() && (instruction !is OffsetInstruction ||
-                addresses.indexOf(addresses[index] + instruction.codeOffset) in (index + 1)..asked)
+                body.branchTarget(index) in (index + 1)..asked)
         } && !delivery.isJumpTarget(at),
         "the page delivery branches before it has asked whether its items are empty",
     )
@@ -185,7 +185,7 @@ internal fun BytecodePatchContext.resolveTimelinePaging(): TimelinePagingPlan {
     delivery.requireParameterIntact(PATCH, 2, listOf(at))
 
     // Tumblr's branch for an empty first page: no more pages, then the empty view. The hook runs a copy.
-    val first = addresses.indexOf(addresses[at + 3] + (compare as OffsetInstruction).codeOffset)
+    val first = body.branchTarget(at + 3)
     requireShape(PATCH, first > at + 3 && first + 2 < body.size, "the empty first page's branch moved")
     val flag = body[first]
     val show = body[first + 1]
@@ -283,7 +283,7 @@ internal fun applyTimelinePaging(plan: TimelinePagingPlan) {
     val links = delivery.parameterRegister(2)
     val scratch = "v${plan.scratch}"
     val empty = "v${plan.empty}"
-    delivery.addInstructionsWithLabels(
+    delivery.addInstructions(
         plan.at,
         """
             const/4 $scratch, 0x0

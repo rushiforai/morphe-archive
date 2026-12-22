@@ -280,6 +280,7 @@ internal val PROFILE_348023504 = ControlProfile(
             "LX/11Z;->A0M(Ljava/lang/String;)V",
             "LX/11Z;->A0Q(LX/142;LX/13b;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;[BIJ)LX/0pX;",
         ),
+        "muse_fab" to setOf("LX/NnR;->render(LX/2SX;)LX/1HR;"),
         "nearby_scans" to setOf(
             "LX/1lb;->A03(Z)Ljava/util/ArrayList;",
             "Lcom/facebook/location/foreground/ForegroundLocationFrameworkController;->A08(Landroid/content/Context;Lcom/facebook/auth/usersession/FbUserSession;Lcom/facebook/location/foreground/ForegroundLocationFrameworkController;J)V",
@@ -301,6 +302,7 @@ internal val PROFILE_348023504 = ControlProfile(
             "LX/1sN;->onViewCreated(Landroid/view/View;Landroid/os/Bundle;)V",
             "LX/PEu;->FUS(Landroid/view/View;LX/0TX;)LX/0TX;",
         ),
+        "paste_photo_keyboard" to setOf("LX/AML;->onCommitContent(Landroidx/core/view/inputmethod/InputContentInfoCompat;ILandroid/os/Bundle;)Z"),
         "people" to setOf("LX/29Q;->A0B()Z", "LX/2dQ;->A05()Z"),
         "people_inbox_refresh" to setOf("Lcom/facebook/messaging/msys/threadlist/plugins/core/itemsupplier/ThreadListItemSupplierImplementation;->A0H()Lcom/google/common/collect/ImmutableList;"),
         "people_jewel" to setOf("LX/QIu;->A02(LX/RyZ;LX/QIu;)Z"),

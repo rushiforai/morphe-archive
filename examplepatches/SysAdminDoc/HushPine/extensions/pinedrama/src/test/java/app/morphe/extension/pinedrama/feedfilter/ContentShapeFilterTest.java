@@ -14,6 +14,7 @@ import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.StringSetting;
 import app.morphe.extension.pinedrama.seen.SeenVideoHistory;
 import app.morphe.extension.pinedrama.settings.Settings;
+import app.morphe.extension.pinedrama.settings.SettingsStatus;
 
 import com.ss.android.ugc.aweme.feed.model.Aweme;
 import com.ss.android.ugc.aweme.feed.model.AwemeStatistics;
@@ -151,8 +152,13 @@ public class ContentShapeFilterTest {
                 Settings.MIN_MAX_COMMENTS, Settings.MIN_MAX_FAVOURITES, Settings.MIN_MAX_SHARES};
     }
 
+    /** Hide already seen videos is what turns the seen filter on; these cases run with it. */
+    private boolean seenPatch;
+
     @Before
     public void setUp() {
+        seenPatch = SettingsStatus.seenVideoFilterEnabled;
+        SettingsStatus.seenVideoFilterEnabled = true;
         Utils.setContext(RuntimeEnvironment.getApplication());
         BaseSettings.DEBUG.save(false);
         Settings.REMOVE_ADS.save(false);
@@ -165,6 +171,7 @@ public class ContentShapeFilterTest {
 
     @After
     public void tearDown() {
+        SettingsStatus.seenVideoFilterEnabled = seenPatch;
         for (BooleanSetting setting : shapeSwitches()) setting.resetToDefault();
         Settings.REMOVE_ADS.resetToDefault();
         Settings.HIDE_SUBSCRIBER_ONLY.resetToDefault();

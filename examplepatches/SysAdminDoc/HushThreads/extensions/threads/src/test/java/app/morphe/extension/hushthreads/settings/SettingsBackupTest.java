@@ -71,6 +71,11 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
+import app.morphe.extension.hushthreads.comments.CommentSettings;
+import app.morphe.extension.hushthreads.comments.LoadedReplies;
+import app.morphe.extension.hushthreads.download.DownloadQuality;
+import app.morphe.extension.hushthreads.download.SaveSettings;
+import app.morphe.extension.hushthreads.misc.SimRegions;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.Utils;
@@ -126,7 +131,7 @@ public class SettingsBackupTest {
 
     @Before
     public void startClean() {
-        for (BooleanSetting setting : SettingsBackup.ALLOWLIST) setting.resetToDefault();
+        for (Setting<?> setting : SettingsBackup.allAllowlisted()) setting.resetToDefault();
         PatchFamily.inBuildForTests = java.util.EnumSet.allOf(PatchFamily.class);
         ShadowToast.reset();
         ShadowAlertDialog.reset();
@@ -145,7 +150,7 @@ public class SettingsBackupTest {
         SettingsFileGrants.forgetProcessForTests();
         Utils.awaitBackgroundTasksForTests();
         ShadowLooper.idleMainLooper();
-        for (BooleanSetting setting : SettingsBackup.ALLOWLIST) setting.resetToDefault();
+        for (Setting<?> setting : SettingsBackup.allAllowlisted()) setting.resetToDefault();
         // Off the list on purpose, so the loop above misses it, and ReleaseCheckTest starts from a
         // phone that never checked.
         Settings.CHECK_FOR_RELEASES.resetToDefault();
@@ -185,7 +190,7 @@ public class SettingsBackupTest {
         assertEquals("a setting in Settings isn't a switch, and a settings file has no format for it",
                 Collections.emptyList(), notSwitches);
         assertEquals(Arrays.asList(Settings.HIDE_ADS, Settings.HIDE_SUGGESTED_USERS, Settings.HIDE_SEARCH_SUGGESTIONS,
-                Settings.HIDE_SUGGESTED_THREADS, Settings.HIDE_INTEREST_PROMPTS, Settings.BLOCK_RETURN_REFRESH,
+                Settings.HIDE_SUGGESTED_THREADS, Settings.HIDE_INTEREST_PROMPTS, Settings.HIDE_LIVE_CHATS, Settings.BLOCK_RETURN_REFRESH,
                 Settings.RETURN_REFRESH_NO_LIMIT, Settings.DISABLE_VIDEO_AUTOPLAY, Settings.DISABLE_VIDEO_LOOPING,
                 Settings.MAX_IMAGE_QUALITY, Settings.DISABLE_SWIPE_TO_SEARCH,
                 Settings.SANITIZE_SHARING_LINKS, Settings.OPEN_LINKS_EXTERNALLY,
@@ -239,9 +244,9 @@ public class SettingsBackupTest {
         JSONObject root = new JSONObject(text);
         assertEquals(new TreeSet<>(Arrays.asList("format", "schema", "settings")), names(root));
         assertEquals("hushthreads-settings", root.get("format"));
-        assertEquals(1, root.get("schema"));
+        assertEquals(2, root.get("schema"));
         JSONObject switches = root.getJSONObject("settings");
-        assertEquals(keys(SettingsBackup.ALLOWLIST), names(switches));
+        assertEquals(keys(SettingsBackup.allAllowlisted()), names(switches));
         for (BooleanSetting setting : SettingsBackup.ALLOWLIST) {
             // Saved, not what a paused Threads is answered: paused, every switch answers false.
             assertFalse(setting.get());
@@ -250,7 +255,7 @@ public class SettingsBackupTest {
         assertEquals(false, switches.get(Settings.HIDE_ADS.key));
         assertEquals(true, switches.get(Settings.DISABLE_ANALYTICS.key));
         for (Setting<?> setting : Setting.allLoadedSettings()) {
-            if (SettingsBackup.ALLOWLIST.contains(setting)) continue;
+            if (SettingsBackup.ALLOWLIST.contains(setting) || SettingsBackup.VALUE_ALLOWLIST.contains(setting)) continue;
             assertFalse(setting.key + " is in the file", text.contains(setting.key));
         }
         for (String leak : new String[]{"sentinel", "sessionid", "ds_user_id", "100012345678901", "secret-session",
@@ -520,7 +525,7 @@ public class SettingsBackupTest {
         // Anything else where the version goes was never written by HushThreads.
         String good = SettingsBackup.create();
         for (String version : new String[]{"0", "-1", "\"1\"", "1.0", "1.5", "4294967297", "null", "true", "[1]"}) {
-            String bad = good.replace("\"schema\": 1", "\"schema\": " + version);
+            String bad = good.replace("\"schema\": " + SettingsBackup.SCHEMA, "\"schema\": " + version);
             assertTrue("the replacement missed", !bad.equals(good));
             assertEquals(version, SettingsBackup.Reason.FORMAT, reasonFor(bad));
         }
@@ -912,7 +917,7 @@ public class SettingsBackupTest {
         files.put(good.replace("\"" + key + "\": true", "\"" + key + "\": false, \"" + key + "\": false"),
                 SettingsBackup.Reason.DUPLICATE);
         files.put(wrongType.toString(), SettingsBackup.Reason.VALUE);
-        files.put(new JSONObject(good).put("schema", 2).toString(), SettingsBackup.Reason.SCHEMA);
+        files.put(new JSONObject(good).put("schema", SettingsBackup.SCHEMA + 1).toString(), SettingsBackup.Reason.SCHEMA);
         files.put(new JSONObject(good).put("format", "something else").toString(), SettingsBackup.Reason.FORMAT);
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             Activity activity = controller.get();
@@ -1729,6 +1734,169 @@ public class SettingsBackupTest {
             return refused.reason;
         }
         throw new AssertionError("read without a refusal");
+    }
+
+    @Test
+    public void schema2RoundTripsAllNonBooleanUserPreferencesAndSupportsSchema1() throws Exception {
+        CommentSettings.FILTER_COMMENT_PATTERNS.save("shopee.vn\nspamword");
+        SaveSettings.DOWNLOAD_QUALITY.save(DownloadQuality.P720);
+        SaveSettings.SAVE_FOLDER.save("Clips");
+        SaveSettings.FILENAME_TEMPLATE.save("{owner}_{video_id}");
+        SaveSettings.REPLY_LIMIT.save(42);
+        SaveSettings.REPLY_DEPTH.save(3);
+        SimRegions.REGION.save("jp");
+
+        String exported = SettingsBackup.create();
+        JSONObject json = new JSONObject(exported);
+        assertEquals(2, json.getInt("schema"));
+        JSONObject vals = json.getJSONObject("settings");
+        assertEquals("shopee.vn\nspamword", vals.getString(CommentSettings.FILTER_COMMENT_PATTERNS.key));
+        assertEquals("720p", vals.getString(SaveSettings.DOWNLOAD_QUALITY.key));
+        assertEquals("Clips", vals.getString(SaveSettings.SAVE_FOLDER.key));
+        assertEquals("{owner}_{video_id}", vals.getString(SaveSettings.FILENAME_TEMPLATE.key));
+        assertEquals(42, vals.getInt(SaveSettings.REPLY_LIMIT.key));
+        assertEquals(3, vals.getInt(SaveSettings.REPLY_DEPTH.key));
+        assertEquals("jp", vals.getString(SimRegions.REGION.key));
+
+        for (Setting<?> setting : SettingsBackup.VALUE_ALLOWLIST) setting.resetToDefault();
+        SettingsBackup.Snapshot snapshot = SettingsBackup.parse(exported);
+        assertEquals(0, snapshot.unknown);
+        assertEquals(7, snapshot.changes().size());
+        // Survives bundle round-trip with tamper filtering.
+        Bundle state = snapshot.toBundle();
+        state.getBundle("preferences").putString(SimRegions.REGION.key, "xx");
+        SettingsBackup.Snapshot filtered = SettingsBackup.Snapshot.fromBundle(state);
+        assertNotNull(filtered);
+        assertFalse(filtered.values.containsKey(SimRegions.REGION));
+        assertEquals(6, filtered.changes().size());
+        SettingsBackup.Snapshot restored = SettingsBackup.Snapshot.fromBundle(snapshot.toBundle());
+        assertNotNull(restored);
+        assertEquals(snapshot.values, restored.values);
+
+        assertEquals(7, SettingsBackup.apply(restored));
+        assertEquals("shopee.vn\nspamword", CommentSettings.FILTER_COMMENT_PATTERNS.savedValue());
+        assertEquals(DownloadQuality.P720, SaveSettings.DOWNLOAD_QUALITY.savedValue());
+        assertEquals("Clips", SaveSettings.SAVE_FOLDER.savedValue());
+        assertEquals("{owner}_{video_id}", SaveSettings.FILENAME_TEMPLATE.savedValue());
+        assertEquals(Integer.valueOf(42), SaveSettings.REPLY_LIMIT.savedValue());
+        assertEquals(Integer.valueOf(3), SaveSettings.REPLY_DEPTH.savedValue());
+        assertEquals("jp", SimRegions.REGION.savedValue());
+        assertEquals(exported, SettingsBackup.create());
+
+        // Schema 1 files continue to import switches cleanly while counting non-boolean keys as unknown.
+        String schema1 = new JSONObject()
+                .put("format", SettingsBackup.FORMAT)
+                .put("schema", 1)
+                .put("settings", new JSONObject()
+                        .put(Settings.HIDE_ADS.key, false)
+                        .put(SimRegions.REGION.key, "de"))
+                .toString();
+        SettingsBackup.Snapshot v1 = SettingsBackup.parse(schema1);
+        assertEquals(1, v1.unknown);
+        assertEquals(1, SettingsBackup.apply(v1));
+        assertFalse(Settings.HIDE_ADS.savedValue());
+        assertEquals("jp", SimRegions.REGION.savedValue());
+    }
+
+    @Test
+    public void schema2RefusesMalformedOutOfRangeAndOversizedPreferences() throws Exception {
+        String base = SettingsBackup.create();
+        Object[][] badValues = {
+                {CommentSettings.FILTER_COMMENT_PATTERNS.key, 123},
+                {CommentSettings.FILTER_COMMENT_PATTERNS.key, repeat('a', SettingsBackup.MAX_PATTERNS_BYTES + 1)},
+                // Multi-byte UTF-8: 5,462 3-byte Vietnamese chars = 16,386 bytes > 16 KB cap.
+                {CommentSettings.FILTER_COMMENT_PATTERNS.key, repeat('\u1EC7', (SettingsBackup.MAX_PATTERNS_BYTES / 3) + 1)},
+                {SaveSettings.DOWNLOAD_QUALITY.key, "BEST"},
+                {SaveSettings.DOWNLOAD_QUALITY.key, "4k"},
+                {SaveSettings.DOWNLOAD_QUALITY.key, 720},
+                {SaveSettings.SAVE_FOLDER.key, ""},
+                {SaveSettings.SAVE_FOLDER.key, "../escape"},
+                {SaveSettings.SAVE_FOLDER.key, "a/b"},
+                {SaveSettings.SAVE_FOLDER.key, repeat('x', 51)},
+                {SaveSettings.FILENAME_TEMPLATE.key, ""},
+                {SaveSettings.FILENAME_TEMPLATE.key, "static_no_token"},
+                {SaveSettings.FILENAME_TEMPLATE.key, "TH_VID_{date}.mp4"},
+                {SaveSettings.FILENAME_TEMPLATE.key, "TH_IMG_{date}"},
+                {SaveSettings.REPLY_LIMIT.key, 0},
+                {SaveSettings.REPLY_LIMIT.key, LoadedReplies.MAX_REPLIES + 1},
+                {SaveSettings.REPLY_LIMIT.key, "50"},
+                {SaveSettings.REPLY_LIMIT.key, 10.5},
+                {SaveSettings.REPLY_DEPTH.key, -1},
+                {SaveSettings.REPLY_DEPTH.key, LoadedReplies.MAX_LEVELS + 1},
+                {SaveSettings.REPLY_DEPTH.key, true},
+                {SimRegions.REGION.key, "US"},
+                {SimRegions.REGION.key, "xx"},
+                {SimRegions.REGION.key, ""},
+                {SimRegions.REGION.key, 1},
+        };
+        for (Object[] test : badValues) {
+            JSONObject file = new JSONObject(base);
+            file.getJSONObject("settings").put((String) test[0], test[1]);
+            assertEquals(test[0] + "=" + test[1], SettingsBackup.Reason.VALUE, reasonFor(file.toString()));
+        }
+        // Exactly at the UTF-8 byte cap (ASCII and multi-byte) is accepted.
+        JSONObject atAsciiCap = new JSONObject(base);
+        atAsciiCap.getJSONObject("settings").put(CommentSettings.FILTER_COMMENT_PATTERNS.key,
+                repeat('a', SettingsBackup.MAX_PATTERNS_BYTES));
+        assertEquals(0, SettingsBackup.parse(atAsciiCap.toString()).unknown);
+        JSONObject atUtf8Cap = new JSONObject(base);
+        atUtf8Cap.getJSONObject("settings").put(CommentSettings.FILTER_COMMENT_PATTERNS.key,
+                repeat('\u1EC7', SettingsBackup.MAX_PATTERNS_BYTES / 3));
+        assertEquals(0, SettingsBackup.parse(atUtf8Cap.toString()).unknown);
+
+        // Export stays self-importable even if stored preferences exceed the pattern cap.
+        CommentSettings.FILTER_COMMENT_PATTERNS.save(repeat('\u1EC7', 7000));
+        String exportedOversized = SettingsBackup.create();
+        SettingsBackup.Snapshot parsedOversized = SettingsBackup.parse(exportedOversized);
+        String keptPatterns = (String) parsedOversized.values.get(CommentSettings.FILTER_COMMENT_PATTERNS);
+        assertNotNull(keptPatterns);
+        assertTrue(keptPatterns.getBytes(StandardCharsets.UTF_8).length <= SettingsBackup.MAX_PATTERNS_BYTES);
+    }
+
+    @Test
+    public void schema2RollbackRestoresNonBooleanPreferencesAtomically() throws Exception {
+        // Start from non-default values so post-landing rollback writes real entries back.
+        Settings.HIDE_ADS.save(false);
+        CommentSettings.FILTER_COMMENT_PATTERNS.save("old.example");
+        SaveSettings.DOWNLOAD_QUALITY.save(DownloadQuality.P720);
+        SaveSettings.SAVE_FOLDER.save("OldFolder");
+        SaveSettings.FILENAME_TEMPLATE.save("{owner}_{date}");
+        SaveSettings.REPLY_LIMIT.save(60);
+        SaveSettings.REPLY_DEPTH.save(2);
+        SimRegions.REGION.save("jp");
+
+        JSONObject file = new JSONObject(SettingsBackup.create());
+        file.getJSONObject("settings")
+                .put(Settings.HIDE_ADS.key, true)
+                .put(CommentSettings.FILTER_COMMENT_PATTERNS.key, "new.example")
+                .put(SaveSettings.DOWNLOAD_QUALITY.key, "480p")
+                .put(SaveSettings.SAVE_FOLDER.key, "NewFolder")
+                .put(SaveSettings.FILENAME_TEMPLATE.key, "{video_id}_{date}")
+                .put(SaveSettings.REPLY_LIMIT.key, 25)
+                .put(SaveSettings.REPLY_DEPTH.key, 4)
+                .put(SimRegions.REGION.key, "de");
+        Map<String, ?> before = store();
+
+        SettingsBackup.ApplyFailed failure = failedApply(file.toString(),
+                FailingStore.Fault.COMMIT_THROWS_AFTER_LANDING);
+        assertTrue(failure.rolledBack);
+        assertEquals(before, store());
+        assertFalse(Settings.HIDE_ADS.savedValue());
+        assertEquals("old.example", CommentSettings.FILTER_COMMENT_PATTERNS.savedValue());
+        assertEquals(DownloadQuality.P720, SaveSettings.DOWNLOAD_QUALITY.savedValue());
+        assertEquals("OldFolder", SaveSettings.SAVE_FOLDER.savedValue());
+        assertEquals("{owner}_{date}", SaveSettings.FILENAME_TEMPLATE.savedValue());
+        assertEquals(Integer.valueOf(60), SaveSettings.REPLY_LIMIT.savedValue());
+        assertEquals(Integer.valueOf(2), SaveSettings.REPLY_DEPTH.savedValue());
+        assertEquals("jp", SimRegions.REGION.savedValue());
+
+        // When rollback itself fails after landing, ApplyFailed reports rolledBack=false and syncs live state.
+        SettingsBackup.ApplyFailed lost = failedApply(file.toString(),
+                FailingStore.Fault.COMMIT_FALSE, FailingStore.Fault.LOST);
+        assertFalse(lost.rolledBack);
+        assertEquals("new.example", CommentSettings.FILTER_COMMENT_PATTERNS.savedValue());
+        assertEquals(DownloadQuality.P480, SaveSettings.DOWNLOAD_QUALITY.savedValue());
+        assertEquals("de", SimRegions.REGION.savedValue());
     }
 
     /** A file naming only these switches, as [setting, value] pairs. */

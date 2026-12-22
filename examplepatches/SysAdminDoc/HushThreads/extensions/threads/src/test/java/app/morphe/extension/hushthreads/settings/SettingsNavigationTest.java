@@ -1521,6 +1521,7 @@ public class SettingsNavigationTest {
                 {PatchFamily.VIDEO_AUTOPLAY, "Videos in your feed"},
                 {PatchFamily.VIDEO_LOOPING, "Videos in your feed"},
                 {PatchFamily.HIDE_INTEREST_PROMPTS, "Interest prompts in your feed"},
+                {PatchFamily.HIDE_LIVE_CHATS, "Live Chats cards in your feed"},
                 {PatchFamily.MAX_IMAGE_QUALITY, "Full size photos in your feed"},
                 {PatchFamily.SWIPE_TO_SEARCH, "Swiping from your feed into Search"},
         };

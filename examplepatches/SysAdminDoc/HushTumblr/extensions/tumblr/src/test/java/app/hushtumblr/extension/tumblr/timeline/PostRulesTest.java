@@ -25,11 +25,13 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.text.Normalizer;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -403,6 +405,60 @@ public class PostRulesTest {
         assertFalse(PostRules.matches("caf\u00e9", PostRules.wordList("cafe")));
     }
 
+    /**
+     * Text already in NFC and lower case comes back as it is, and any other text comes out as the
+     * full normalize, lower case, normalize again gives it: a decomposed accent, a capital that
+     * lowers to a precomposed letter, a dotted capital I and the Angstrom sign.
+     */
+    @Test @Config(sdk = {26, 36, 37})
+    public void matchingTextSkipsANormalizationThatChangesNothing() {
+        String plain = "my cat pics";
+        assertSame(plain, PostRules.matchingText(plain));
+        for (String text : Arrays.asList(plain, "A CAFE" + (char) 0x0301, "CAF" + (char) 0x00C9,
+                "caf" + (char) 0x00E9, (char) 0x0130 + "stanbul", (char) 0x212B + "ngstr" + (char) 0x00F6 + "m")) {
+            String full = Normalizer.normalize(Normalizer.normalize(text, Normalizer.Form.NFC).toLowerCase(Locale.ROOT),
+                    Normalizer.Form.NFC);
+            assertEquals(text, full, PostRules.matchingText(text));
+        }
+    }
+
+    /**
+     * The feed's word rule gives the answer the preview's two lookups give, wherever the hidden and
+     * allowed words sit among the selected fields, and reads each text block once doing it.
+     */
+    @Test
+    public void hiddenAndAllowedWordsAreCheckedInOnePassWithThePreviewsAnswer() {
+        List<String> hidden = PostRules.wordList("cat"), allowed = PostRules.wordList("kitten");
+        PostRules rules = new PostRules(false, false, false, false, false, false, false,
+                hidden, allowed, true, true, true, true, false);
+        for (int h = -1; h < 4; h++) {
+            for (int a = -1; a < 4; a++) {
+                String[] fields = {"dog", "dog", "dog", "dog"};
+                if (h >= 0) fields[h] = "a cat";
+                if (a >= 0) fields[a] = fields[a] + " and a kitten";
+                int[] reads = new int[1];
+                HushText text = () -> {
+                    reads[0]++;
+                    return fields[0];
+                };
+                HushText trailText = () -> {
+                    reads[0]++;
+                    return fields[1];
+                };
+                HushTrail entry = () -> Collections.singletonList(trailText);
+                List<?> trail = Collections.singletonList(entry);
+                TimelineItems.Post post = new TimelineItems.Post(Collections.singletonList(text), trail,
+                        Collections.singletonList(fields[2]), fields[3], null);
+                String where = "hidden in " + h + ", allowed in " + a;
+                boolean expected = rules.wordHit(post, trail, hidden) != null && rules.wordHit(post, trail, allowed) == null;
+                assertEquals(where, h >= 0 && a < 0, expected);
+                reads[0] = 0;
+                assertEquals(where, expected ? FamilyNames.HIDE_POSTS_WITH_WORDS : null, rules.removes(post));
+                assertTrue(where + ": " + reads[0] + " reads", reads[0] <= 2);
+            }
+        }
+    }
+
     @Test @Config(sdk = {26, 36, 37})
     public void codePointBoundariesIncludeMarksAndConnectorsAndLeaveEmojiAsSeparators() {
         List<String> words = PostRules.wordList("cat, big news");
@@ -672,5 +728,111 @@ public class PostRulesTest {
         assertEquals(Collections.singletonList(broken), shown(broken));
         assertEquals(Collections.singletonList("a working 'timeline post' hook (it threw java.lang.IllegalStateException)"),
                 HookStatus.missing(FamilyNames.HIDE_TEXT_POSTS));
+    }
+
+    private enum FakePostState { DRAFT, QUEUED, SUBMISSION, TRANSCODING, DISABLED, PUBLISHED, PRIVATE, UNKNOWN }
+
+    /**
+     * #35: Drafts, Queue, Inbox submissions, processing and review posts come through the same
+     * timeline constructors as feeds. Feed post filters leave unpublished posts alone while still
+     * filtering published, private, unknown and stateless posts.
+     */
+    @Test
+    public void unpublishedPostsStayEvenWhenPostFiltersMatch() {
+        Settings.HIDE_REBLOGS.save(true);
+        Settings.HIDE_TEXT_POSTS.save(true);
+        Settings.HIDE_PHOTO_POSTS.save(true);
+        Settings.HIDE_VIDEO_POSTS.save(true);
+        Settings.HIDE_POSTS_WITH_WORDS.save(true);
+        Settings.HIDE_FILTERED_POSTS.save(true);
+        TextSettings.HIDDEN_WORDS.save("spoiler");
+
+        for (FakePostState unpublished : new FakePostState[] {
+                FakePostState.DRAFT, FakePostState.QUEUED, FakePostState.SUBMISSION,
+                FakePostState.TRANSCODING, FakePostState.DISABLED}) {
+            TimelineObject post = new TimelineObject(new TimelineItems.Post(
+                    Collections.singletonList(new TextBlock("spoiler")),
+                    Collections.singletonList((HushTrail) () -> Collections.singletonList(new TextBlock("orig"))),
+                    Collections.singletonList("spoiler"), "spoiler", "100") {
+                @Override public Object hushState() { return unpublished; }
+                @Override public Object hushFiltered() {
+                    return new HushFiltered() {
+                        @Override public List<?> hushFilteredTags() { return Collections.singletonList("spoiler"); }
+                        @Override public List<?> hushFilteredContent() { return null; }
+                    };
+                }
+            }, false);
+            assertEquals("kept for " + unpublished, Collections.singletonList(post), shown(post));
+        }
+
+        for (FakePostState published : new FakePostState[] {
+                FakePostState.PUBLISHED, FakePostState.PRIVATE, FakePostState.UNKNOWN, null}) {
+            TimelineObject post = new TimelineObject(new TimelineItems.Post(
+                    Collections.singletonList(new TextBlock("hello")), null, null, null, "100") {
+                @Override public Object hushState() { return published; }
+            }, false);
+            assertTrue("filtered for " + published, shown(post).isEmpty());
+        }
+    }
+
+    @Test
+    public void unpublishedFilteredPostStaysWithoutFullPostBridge() {
+        Settings.HIDE_FILTERED_POSTS.save(true);
+        class StateFilteredOnly extends TimelineItems.Item implements HushPostState, HushFilteredPost {
+            private final Object state;
+            StateFilteredOnly(Object state) {
+                super(com.tumblr.rumblr.model.TimelineObjectType.POST);
+                this.state = state;
+            }
+            @Override public Object hushState() { return state; }
+            @Override public Object hushReplyPreview() { return null; }
+            @Override public Object hushFiltered() {
+                return new HushFiltered() {
+                    @Override public List<?> hushFilteredTags() { return Collections.singletonList("spoiler"); }
+                    @Override public List<?> hushFilteredContent() { return null; }
+                };
+            }
+        }
+        TimelineObject draft = new TimelineObject(new StateFilteredOnly(FakePostState.DRAFT), false);
+        TimelineObject published = new TimelineObject(new StateFilteredOnly(FakePostState.PUBLISHED), false);
+        assertEquals(Collections.singletonList(draft), shown(draft, published));
+    }
+
+    @Test
+    public void commentTabPostsStayEvenWhenPostFiltersMatch() {
+        Settings.HIDE_REBLOGS.save(true);
+        Settings.HIDE_TEXT_POSTS.save(true);
+        Settings.HIDE_PHOTO_POSTS.save(true);
+        Settings.HIDE_VIDEO_POSTS.save(true);
+        Settings.HIDE_POSTS_WITH_WORDS.save(true);
+        Settings.HIDE_FILTERED_POSTS.save(true);
+        Settings.HIDE_OWN_REBLOGS.save(true);
+        TextSettings.HIDDEN_WORDS.save("spoiler");
+
+        TimelineObject commentedReblog = new TimelineObject(new TimelineItems.Post(
+                Collections.singletonList(new TextBlock("spoiler")),
+                Collections.singletonList((HushTrail) () -> Collections.singletonList(new TextBlock("orig"))),
+                Collections.singletonList("spoiler"), "spoiler", "100") {
+            @Override public Object hushState() { return FakePostState.PUBLISHED; }
+            @Override public Object hushReplyPreview() { return new Object(); }
+            @Override public boolean hushCanEdit() { return true; }
+            @Override public Object hushFiltered() {
+                return new HushFiltered() {
+                    @Override public List<?> hushFilteredTags() { return Collections.singletonList("spoiler"); }
+                    @Override public List<?> hushFilteredContent() { return null; }
+                };
+            }
+        }, false);
+        TimelineObject normalFeedReblog = new TimelineObject(new TimelineItems.Post(
+                Collections.singletonList(new TextBlock("hello")), null, null, null, "100") {
+            @Override public Object hushState() { return FakePostState.PUBLISHED; }
+        }, false);
+
+        assertEquals(Collections.singletonList(commentedReblog),
+                TimelineItems.onBlogComments(Arrays.asList(commentedReblog, normalFeedReblog)));
+        // Hide your own reblogs acts on the dashboard only, leaving a blog's Comments tab fragment alone.
+        Object commentsFragment = new Object();
+        assertEquals(Collections.singletonList(commentedReblog),
+                DashboardPosts.page(commentsFragment, Collections.singletonList(commentedReblog)));
     }
 }

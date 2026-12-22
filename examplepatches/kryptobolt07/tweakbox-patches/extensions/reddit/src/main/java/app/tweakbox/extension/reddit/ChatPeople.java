@@ -234,26 +234,32 @@ final class ChatPeople {
         }
         view.setImageDrawable(null);
         view.setImageTintList(null);
-        view.setScaleType(scaleType);
         if (url == null || url.isEmpty()) {
+            view.setScaleType(scaleType);
             return;
         }
         try {
+            // Keep Glide in FIT_CENTER during into(ImageView) so it never destructively center-crops
+            // to stale recycled bounds; apply the display ScaleType immediately after.
+            view.setScaleType(ImageView.ScaleType.FIT_CENTER);
             loadImage(view, session, url, sizePx, 0, false);
+            view.setScaleType(scaleType);
         } catch (RuntimeException exception) {
             view.setImageDrawable(null);
+            view.setScaleType(scaleType);
             ChatSearch.logFailure("Could not bind media thumbnail", exception);
         }
     }
 
-    static void bindCommunity(ImageView image, String url, int fallback) {
+    /** Loads a round picture. {@link NameIcon} keeps its own default while there is none. */
+    static void bindRound(NameIcon image, String url) {
         cancelImage(image);
-        image.setImageResource(fallback);
+        image.setImageDrawable(null);
         if (url == null || url.isEmpty()) return;
         try {
-            loadImage(image, null, url, 0, fallback, true);
+            loadImage(image, null, url, 0, 0, true);
         } catch (RuntimeException | LinkageError failed) {
-            android.util.Log.w("TweakboxRecover", "Community icon unavailable", failed);
+            android.util.Log.w("TweakboxRecover", "Name icon unavailable", failed);
         }
     }
 

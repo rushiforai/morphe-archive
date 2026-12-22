@@ -6,32 +6,32 @@
   },
   {
     "name": "Voice-First Phenotype & Flags",
-    "description": "Restores stock Gboard baseline Phenotype flags on renamed packages and enables Rambler + Voice Toolbar Action button flags, voice-corrections learning (on-device MuseStats cache), and misc voice flags (SBG check coalescing, Bluetooth mic setting, deactivation delay, close-proactive-suggestions).",
+    "description": "Restores stock Gboard baseline Phenotype flags on renamed packages and enables Rambler + Voice Toolbar Action button flags, voice-corrections learning (on-device MuseStats cache), and misc voice flags (Bluetooth mic setting, deactivation delay, close-proactive-suggestions).",
     "use": true
   },
   {
     "name": "Rambler in Standard Voice Toolbar",
-    "description": "Routes Rambler into Gboard's rich Standard Voice Toolbar with horizontal Action key, compact portrait spacing, idle Paused banner suppression, and restores the full-keyboard Rambler minimize button.",
+    "description": "Routes Rambler into Gboard's rich Standard Voice Toolbar with horizontal Action key, compact portrait spacing, idle Paused banner suppression, [≡] overflow quick toggles (Faithful mode & Voice backend), and restores the full-keyboard Rambler minimize button.",
     "use": true
   },
   {
     "name": "Full Transcript Suggestion Chip",
-    "description": "Surfaces Gboard's native momentary 'Full transcript' chip whenever Rambler AI altered what you said.",
+    "description": "Surfaces Gboard's native momentary 'Full transcript' chip whenever Rambler AI altered what you said, backed by universal ThreadLocal raw-ASR segment capture.",
     "use": true
   },
   {
     "name": "Auto-Collapse to Voice-First Pill",
-    "description": "Automatically opens Gboard into the collapsed voice-first toolbar whenever a normal text field opens and starts Rambler dictation immediately (hot mic, no tap on the mic needed).",
+    "description": "Automatically opens Gboard into the collapsed voice-first toolbar whenever a normal text field opens and starts Rambler dictation quickly (hot mic, 75ms delay), cancels on keyboard deactivation, and never toggles off an already-listening session.",
     "use": true
   },
   {
     "name": "Cloud/Local Dictation Backend",
-    "description": "Adds a native Cloud/On-device selector pair to Rambler voice typing settings (stock pref_key_ad_backend_override: 1=S3 cloud, 3=MUSE_LITE on-device via AICore) and enables on-device Lite model download/offline fallback. Defaults to Cloud.",
+    "description": "Adds a native Cloud/On-device selector pair to Rambler voice typing settings (stock pref_key_ad_backend_override: 1=S3 cloud, 3=MUSE_LITE on-device via AICore) using Device-Protected SharedPreferences and enables on-device Lite model download/offline fallback. Defaults to Cloud.",
     "use": true
   },
   {
-    "name": "Verbatim Mode",
-    "description": "Verbatim Mode for Rambler: sends a strict verbatim directive to the Cloud session prompt and commits exactly what you said (raw ASR transcript, restored even when the cloud already edited it) instead of AI-rewritten text, with a one-tap 'Cleaned up' chip to swap the AI version back when AI altered the text, skips the on-device Lite cleanup pass, and adds a toggle switch in Rambler voice typing settings.",
+    "name": "Faithful Mode",
+    "description": "Faithful Mode (default ON) for Rambler: sends a Smart Verbatim directive in the Cloud session Bundle to preserve exact wording and full detail while cleaning only pure filler words and applying local self-corrections. Adds a toggle switch in Rambler voice typing settings.",
     "use": true
   }
 ]

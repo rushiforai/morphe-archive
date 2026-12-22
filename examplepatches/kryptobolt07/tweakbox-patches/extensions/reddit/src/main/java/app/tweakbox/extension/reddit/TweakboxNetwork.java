@@ -34,11 +34,39 @@ public final class TweakboxNetwork {
 
     /** A recovered or public reply must not populate the account's Apollo cache. */
     public static boolean isolatedRead(String operation) {
+        return isolatedRead(operation, null);
+    }
+
+    public static boolean isolatedRead(String operationName, Object operation) {
         try {
-            return recoveryInstalled() && operation != null && RecoveryInterceptor.isolatedRead(operation);
+            if (!recoveryInstalled() || operationName == null) return false;
+            if (ActivityRecovery.USER.equals(operationName)
+                    && SignedOutEntry.isOwnUsername(ProfileRoute.targetName(operation))) {
+                return false;
+            }
+            return RecoveryInterceptor.isolatedRead(operationName);
         } catch (RuntimeException | LinkageError failure) {
             android.util.Log.w("TweakboxNetwork", "Could not select cache policy", failure);
             return false;
+        }
+    }
+
+    /**
+     * Upgrades non-CacheOnly isolated calls to NetworkOnly before Apollo's in-flight deduplication so a cancelled
+     * caller never leaves joined callers suspended forever. Never converts CacheOnly probes into network requests.
+     */
+    public static Object effectiveFetchPolicy(Object operation, Object fetchPolicy) {
+        if (operation == null || fetchPolicy == null) return fetchPolicy;
+        try {
+            String policy = fetchPolicy instanceof Enum ? ((Enum<?>) fetchPolicy).name() : null;
+            if ("CacheOnly".equals(policy) || "NetworkOnly".equals(policy)) return fetchPolicy;
+            String route = signedOutInstalled() ? SignedOutSession.routeFor(operation) : null;
+            boolean isolated = (route != null && SignedOutSession.isSignedOutRoute(route))
+                    || isolatedRead(operationName(operation), operation);
+            return isolated ? networkOnlyPolicy() : fetchPolicy;
+        } catch (RuntimeException | LinkageError failure) {
+            android.util.Log.w("TweakboxNetwork", "Could not select dedup fetch policy", failure);
+            return fetchPolicy;
         }
     }
 
@@ -85,6 +113,8 @@ public final class TweakboxNetwork {
     }
 
     private static boolean isCronetInterceptor(Object interceptor) { throw new IllegalStateException(); }
+    private static String operationName(Object operation) { throw new IllegalStateException(); }
+    private static Object networkOnlyPolicy() { throw new IllegalStateException(); }
     /** Replaced with {@code true} by "View posts signed out". */
     static boolean signedOutInstalled() { return false; }
     /** Replaced with {@code true} by "Recover hidden and deleted content". */

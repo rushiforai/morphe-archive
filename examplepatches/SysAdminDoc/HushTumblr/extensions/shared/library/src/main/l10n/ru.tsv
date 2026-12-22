@@ -343,6 +343,8 @@ TumblrMart buttons	кнопки TumblrMart
 # context: the footer under a post, with its like, reblog, comment, share and Save buttons and their counts. Use the words Tumblr shows in your language for notes and for each button.
 Hide note counts	Скрывать счётчики заметок
 Takes the like, reblog and comment counts off the footer under posts and off a post's notes, and keeps the buttons.	Убирает число отметок «Нравится», реблогов и комментариев с панели под постами и из заметок поста, оставляя кнопки.
+One notes count	Одно число заметок
+Shows a post's notes as one count beside the comment button, in place of the separate reply, reblog and like counts.	Показывает заметки поста одним числом рядом с кнопкой комментариев вместо отдельных чисел ответов, реблогов и отметок «Нравится».
 Hide the like button	Скрывать кнопку «Нравится»
 Takes the like button out of the footer under posts, and the reactions off community posts.	Убирает кнопку «Нравится» с панели под постами, а реакции с постов в сообществах.
 Hide the reblog button	Скрывать кнопку реблога
@@ -437,6 +439,8 @@ Keep reblogs in communities	Оставлять реблоги в сообщес�
 When reblogs are hidden, keep ones shared to a community. Other post filters still apply.	Когда реблоги скрыты, оставлять те, которыми поделились в сообществе. Другие фильтры постов продолжают действовать.
 Hide your own reblogs	Скрывать свои реблоги
 Takes the reblogs you made out of your dashboard. Your blog and the rest of Tumblr still show them.	Убирает ваши реблоги из вашей ленты. В вашем блоге и в остальном Tumblr они по-прежнему видны.
+Hide your own posts	Скрывать свои посты
+Takes all of your own posts, originals and reblogs, out of your dashboard. Your blog, Drafts, Queue and single-post views still show them.	Убирает все ваши посты, оригиналы и реблоги, из вашей ленты. В вашем блоге, черновиках, очереди и при открытии отдельного поста они по-прежнему видны.
 # context: a switch on the Feed page, next to Hide your own reblogs. It hides posts where someone else reblogged a post you made, or reblogged it from you.
 Hide reblogs of your posts	Скрывать реблоги ваших постов
 Takes other people's reblogs of your posts out of your dashboard. Your blog and the rest of Tumblr still show them.	Убирает из вашей ленты реблоги ваших постов, сделанные другими. В вашем блоге и в остальном Tumblr они по-прежнему видны.
@@ -472,6 +476,17 @@ Stored only on this device for this Tumblr account. Tap a row to remove it. Up t
 This device keeps muted post lists for eight accounts. When a ninth account mutes a post, the list that's gone longest without a change is deleted.	Это устройство хранит списки скрытых постов для восьми учётных записей. Когда девятая учётная запись скрывает пост, удаляется список, который дольше всех не менялся.
 Post	Пост
 Clear muted posts	Очистить скрытые посты
+Export JSON	Экспорт JSON
+Import JSON	Импорт JSON
+Import muted posts	Импорт скрытых постов
+Paste JSON exported from Manage muted posts. Entries merge into this account's list.	Вставьте JSON, экспортированный из «Управление скрытыми постами». Записи добавятся в список этого аккаунта.
+Paste exported JSON	Вставьте экспортированный JSON
+That doesn't look like a valid muted posts backup.	Это не похоже на корректную копию скрытых постов.
+Copied %1$d muted entries as JSON for this account.	Скопировано скрытых записей в JSON для этого аккаунта: %1$d.
+Couldn't copy muted posts. Try again.	Не удалось скопировать скрытые посты. Попробуйте ещё раз.
+Imported %1$d muted entries for this account.	Импортировано скрытых записей для этого аккаунта: %1$d.
+All entries in that backup are already on this account's list.	Все записи из этой копии уже есть в списке этого аккаунта.
+Import would exceed the 500-entry limit for this account. Nothing was changed.	Импорт превысит лимит в 500 записей для этого аккаунта. Ничего не изменено.
 Post unmuted	Пост снова показывается
 Muted posts cleared	Скрытые посты очищены
 Reveal allowed mature content	Открывать разрешённый контент для взрослых
@@ -660,3 +675,6 @@ Hide the HushTumblr shortcut	Скрывать ярлык HushTumblr
 Takes HushTumblr settings out of the menu that opens when you long-press Tumblr's icon. The Tumblr logo, the Home tab and Tumblr's settings still open this screen.	Убирает настройки HushTumblr из меню, которое открывается при долгом нажатии на значок Tumblr. Логотип Tumblr, вкладка «Главная» и настройки Tumblr по-прежнему открывают этот экран.
 Hide people shortcuts	Скрывать ярлыки людей
 Takes the people Tumblr adds out of the menu that opens when you long-press Tumblr's icon. They leave the share sheet's suggestions too.	Убирает людей, которых добавляет Tumblr, из меню, которое открывается при долгом нажатии на значок Tumblr. Они пропадают и из предложений в меню «Поделиться».
+# context: switch under Sharper images on the Posts page that loads a still frame for animated GIFs in feeds
+Pause feed GIFs	Приостанавливать GIF в ленте
+Loads a still frame for animated GIFs in feeds when Tumblr has one. Full-screen view still animates.	Загружает статичный кадр для анимированных GIF в лентах, если у Tumblr он есть. В полноэкранном режиме анимация сохраняется.

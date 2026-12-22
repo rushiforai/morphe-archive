@@ -32,7 +32,7 @@ import java.util.logging.Logger
 // The Automotive build plans for an electric car only when the car maker gives it an energy model: Maps' listener reads
 // content://google_maps_energy/model (holding android.car.permission.CAR_ENERGY) and attaches the model to its routes. A
 // BYD head unit has no such provider and Maps sees no electric car, so the planner never starts. These hooks connect it
-// to EnergyFeed; each passes Maps' value through and gets Maps' own back while BYD Settings → Battery is Off:
+// to EnergyFeed; each passes Maps' value through and gets Maps' own back while BYD Settings → EV/Hybrid is Off:
 // - start: Maps' Application.attachBaseContext gives EnergyFeed the context, before any of Maps' code runs; the choice is
 //   made there, once, so every hook below agrees for the whole process;
 // - the car: Maps wraps its vehicle in its demo electric car when the demo_ev_connector_types setting is set. Every read

@@ -7,8 +7,8 @@
 package app.morphe.patches.pinterest.privacy
 
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinterest.misc.extension.enableStatus
 import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
 import app.morphe.patches.pinterest.misc.extension.requireStatusMethod
@@ -103,18 +103,18 @@ internal fun addSignatureSpoofMetadata(document: Document) {
 }
 
 /** Checks the status flag first, so a broken extension refuses before the manifest is changed. */
-internal val signatureSpoofPreflightPatch = bytecodePatch {
+internal val signatureSpoofPreflightPatch = patch {
     dependsOn(settingsPatch, pinterestExtensionPatch)
     execute { requireStatusMethod("spoofSignature") }
 }
 
-internal val signatureSpoofManifestPatch = resourcePatch {
+internal val signatureSpoofManifestPatch = patch {
     dependsOn(signatureSpoofPreflightPatch)
     execute { document("AndroidManifest.xml").use(::addSignatureSpoofMetadata) }
 }
 
 @Suppress("unused")
-val googleSignInSpoofPatch = bytecodePatch(
+val googleSignInSpoofPatch = patch(
     name = PATCH,
     description = "Helps Google sign-in work in the patched app by naming Pinterest's original package and signature. It only " +
         "helps with microG-RE or the XSpoofSignatures module. Email sign-in doesn't need it. It isn't " +

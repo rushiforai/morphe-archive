@@ -5,6 +5,7 @@ import android.net.Uri;
 import android.util.Log;
 import app.edbfi.behaviour.imgur.api.ImgurAlbums;
 import app.edbfi.behaviour.imgur.api.ImgurLinks;
+import app.edbfi.runtime.net.http.Http;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.util.HashMap;
@@ -18,12 +19,13 @@ import java.util.Map;
 public final class Imgur {
     private static final String API = "https://api.imgur.com/3/";
 
-    /** Imgur's API, sent the client ID and the system's own User-Agent. */
+    /** Imgur's API, sent the client ID and the system's own User-Agent. Too large an answer is Imgur's. */
     static final ImgurAlbums.Api IMGUR = path -> {
         Map<String, String> headers = new HashMap<>();
         headers.put("Authorization", "Client-ID " + clientId());
         headers.put("User-Agent", Http.systemUserAgent());
-        Http.Reply reply = Http.send("GET", API + path, headers, null);
+        Http.Reply reply = Http.answer("GET", API + path, headers, null, true, App.TIMEOUT_MS,
+                ImgurAlbums.MAX_REPLY_BYTES);
         return new ImgurAlbums.Reply(reply.status, reply.body);
     };
 

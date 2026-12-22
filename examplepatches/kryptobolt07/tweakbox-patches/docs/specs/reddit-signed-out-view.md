@@ -1,7 +1,7 @@
 # Reddit — Signed-Out View
 
 - **Status:** `in-progress`
-- **Updated:** `2026-12-20`
+- **Updated:** `2026-12-21`
 - **Verified:** `2026.50.0`
 - **App:** `com.reddit.frontpage`
 - **Summary:** Use public read-only replies for eligible withheld posts, communities and profiles inside their native screens.
@@ -36,17 +36,17 @@ An eligible community or profile can use the same option. Reddit must return a r
 - **Must:** Stop writes to that post and its comments, and joins, follows, blocks and awards from its screen, with *"Signed-out view is read-only"*.
 - **Must:** Disable its "Join the conversation" bar: greyed out, no tap, no media buttons, labelled *"Signed-out view is read-only"*. Every other post keeps its bar.
 - **Must not:** Change any other request. A batch that names several posts stays signed in.
-- **Must:** Show the **"Signed-out view"** pill. It leaves with the screen and returns with it.
+- **Must:** Show the **"Signed-out view"** status indicator tucked into the top-end corner of the app bar (never centered over feed, media or search content, and never intercepting taps on nearby toolbar buttons). It leaves with the screen and returns with it.
 - **Must:** Keep the public reply out of the stored feed, until shortly after the screen closes.
-- **Must:** Ship as an opt-in patch (`default = false`) pinned to `COMPATIBILITY_REDDIT`.
+- **Must:** Ship as a default-on patch (`default = true`) pinned to `COMPATIBILITY_REDDIT`. It was opt-in until 2026-12-21.
 
-The shared session bridge limits personal Search tabs and History visits to the active, signed-in owner. A public read never grants access to an account’s local lists. See [Saved and lists](reddit-saved-search.md).
+The shared session bridge limits personal Search tabs and History visits to the active, signed-in owner. A public read never grants access to an account’s local lists. See [Saved and lists](reddit-saved-search/README.md).
 
 ## Interaction contract
 
 | ID | Action | Expected result | Resets | Keeps | Budget | Check |
 |---|---|---|---|---|---|---|
-| I01 | Open a withheld mature post (option on) | Post Detail shows the post and comments with the pill. No error frame first | — | Feed scroll and the signed-in account | Reddit's own load plus one request | X2 |
+| I01 | Open a withheld mature post (option on) | Post Detail shows the post and comments with the indicator tucked in the top-end corner of the app bar (not centered over content and not blocking toolbar taps). No error frame first | — | Feed scroll and the signed-in account | Reddit's own load plus one request | X2 |
 | I02 | Tap reply, vote, join or award on that post | Nothing is sent. A short notice says *"Signed-out view is read-only"* | — | The post as shown | Notice within one frame | X5 |
 | I03 | Press Back from that post | The feed returns signed in. The next post opens signed in | Signed-out routing for that post | Feed scroll | Reddit's own Back | X3, X5 |
 | I04 | Open a post the account can open | It stays signed in and fully usable, only the mature banner hidden | — | Everything | No extra request | X4 |
@@ -59,9 +59,12 @@ The shared session bridge limits personal Search tabs and History visits to the 
 | I11 | Show mature content off, unrelated community or no public reply | Reddit chooses its native settings or warning UI. Never accept a prompt or alter a preference | — | Native decision | No new request | CommunityRouteTest |
 | I12 | Choose Best of or New in on a public community, switch Posts, Media and Comments or page down | Native scoped Search carries over the public read, pill and write guard for this community. The badge leaves the pane labels tappable. Background history sync stays silent. Back restores the feed without another notice. Use Reddit’s options and cursor. Do not send two searches | Search view | Scope and safety options | One request per page | Community search tests + emulator |
 | I13 | Search a normal community, a profile, multiple scopes, or with typed text | Leave Reddit’s normal search and profile recovery alone. Never carry public routing across an account change | Public authorization at account change | Search settings | No extra request | Fixtures + normal community control |
-| I14 | Open a profile from a link or user card | Only a matching Redditor with a nested eligible UnavailableProfile may use the public header. Require the same account id, username and a readable Profile. Show the badge and use read-only Posts and Comments on that screen | Previous screen route | Signed-in session, media settings | One public retry only when withheld | ProfileRouteTest and API 35 |
+| I14 | Open a profile from a link, user card or bottom-bar You tab | Only another user's matching Redditor with a nested eligible UnavailableProfile may use the public header. Require the same account id, username and a readable Profile. Show the badge and use read-only Posts and Comments on that screen. The signed-in user's own profile (whether from the You tab, top-right drawer or a post) is never routed through signed-out isolation, never converts `CacheOnly` probes into network calls, and never queues live headers behind recovery workers | Previous screen route | Signed-in session, Apollo cache for own profile, media settings | One public retry only when withheld; own profile hits Apollo cache without hanging on tab switch/re-tap | ProfileRouteTest, TweakboxNetworkTest and device |
 | I15 | Leave, switch account, disable the feature, or receive a late reply | Discard obsolete authorization. Ordinary profiles, other tabs and searches keep their signed-in results. Keep Reddit's own response on errors, account blocks, legal restrictions or a minor decision | Active route | Native Back stack | No extra lookups | Negative fixtures and navigation |
 | I16 | Read the Signed-out view setting | Explain that only content Reddit offers signed-out visitors without age verification can open this way. The public view is read-only and the account stays signed in. | — | Existing choice | On open | Check the visible summary and unchanged toggle |
+| I17 | Turn on **Search signed out** (starts off) and search Reddit, a community or another profile | Results come from Reddit's signed-out search, on every tab, sort and page. The account stays signed in: opening, voting and saving a result work as usual. Results carry no vote or saved marks of the account | Search results cached before the change | Search history, suggestions while typing, the query and the account | Same number of requests | SignedOutSearchTest + device |
+| I18 | Search the own profile with I17 on | It stays signed in, since its private lists belong to the account | — | Saved, History and the other list tabs | No extra request | SignedOutSearchTest + device |
+| I19 | Search with I17 on when no signed-out token is available, or inside a private community | Reddit's own error with Retry, or no results. The account is never used in its place | — | The query | — | SignedOutSearchTest (route), not reproduced on device |
 
 A signal belongs to the requested object. Check each supported union at its defined path before retrying. Never scan arbitrary nested content or replay an unknown operation. The public response must be independently readable and tied to the original target.
 
@@ -75,7 +78,7 @@ A signal belongs to the requested object. Check each supported union at its defi
 | Comments | A withheld comment reply has no reason. It waits up to 3 s for the post's own reply to settle it. Ordinary replies never wait. |
 | Lifecycle | Post Detail creation, attach and detach bound the state. A screen that never attaches stops counting after 10 s. |
 | Reply bar | `SignedOutSession.replyBarNotice` runs where Reddit builds the bar's state. It sets the disabled flag Reddit uses for promoted posts and the label, matched by post id. |
-| Cache | Calls for a signed-out post use `NetworkOnly` and `doNotStore`. `updateCachedLink` is skipped for it. |
+| Cache | Isolated calls rewrite non-`CacheOnly` fetch policies to `NetworkOnly` before Apollo's in-flight deduplication (`controlGetOrCreateCall$1`) and set `doNotStore`, while preserving `CacheOnly` probes locally and leaving the signed-in user's own `UserProfileDetails` on Reddit's native Apollo cache. `updateCachedLink` is skipped for signed-out posts. |
 | Theming & accessibility | Reddit renders the post. The pill and toggle use Reddit's own Compose components through `RedditComposeView`. The toggle lives in Reddit's Settings › *Extra features*, a row of Reddit's own settings list shared with the chat features. |
 | Morphe coexistence | Morphe's 84 Reddit patches do not route Post Detail through anonymous tokens (S7). Morphe's *Remove subreddit dialog* may rewrite the community visit flag before the branch; the visit-notice fingerprint tolerates that graft in either patch order. |
 
@@ -88,7 +91,7 @@ A signal belongs to the requested object. Check each supported union at its defi
 ## Out of scope / later
 
 - Automatic background removal polling and profile Removed tab ([reddit-removal-detection.md](reddit-removal-detection.md), `T-014` — can reuse `SignedOutToken` `S4`).
-- External archive recovery for hard-deleted/purged content ([reddit-restore-deleted.md](reddit-restore-deleted.md), `T-014`).
+- External archive recovery for hard-deleted/purged content ([reddit-restore-deleted/README.md](reddit-restore-deleted/README.md), `T-014`).
 
 ---
 
@@ -112,15 +115,16 @@ A signal belongs to the requested object. Check each supported union at its defi
 | `OkHttpClientFinalizeFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/network/Fingerprints.kt:25` | `call(okhttp3.OkHttpClient$Builder.interceptors)`, `call(java.util.List.removeAll)`, `call(okhttp3.OkHttpClient$Builder.addInterceptor)`; returns `V` |
 | `OAuthHeaderHelperFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/network/Fingerprints.kt:40` | `string("Bearer ")`, `string("Authorization")`; returns `Lokhttp3/Request;` |
 | `ApolloCreateCallFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/network/Fingerprints.kt:48` | `string("android_trace_seq_network_sample_rate")`, `string("memory-cache-only")`, `string("__REQUEST_TAG_")`; returns `Lcom/apollographql/apollo/a;` |
-| `RequestBodyWriteToFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/network/Fingerprints.kt:55` | `class(Lokhttp3/RequestBody;)`, `name(writeTo)`; returns `V` |
-| `ResponseBodyCreateStringFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/network/Fingerprints.kt:63` | `class(Lokhttp3/ResponseBody$Companion;)`, `name(create)`, `call(okhttp3.ResponseBody$Companion.create)`; returns `Lokhttp3/ResponseBody;` |
+| `ApolloControlGetOrCreateCallFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/network/Fingerprints.kt:55` | `class(Lcom/reddit/graphql/ApolloGraphQlCallFactory$controlGetOrCreateCall$1;)`, `name(<init>)`, `field(Lcom/reddit/graphql/FetchPolicy;)`; returns `V` |
+| `RequestBodyWriteToFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/network/Fingerprints.kt:68` | `class(Lokhttp3/RequestBody;)`, `name(writeTo)`; returns `V` |
+| `ResponseBodyCreateStringFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/network/Fingerprints.kt:76` | `class(Lokhttp3/ResponseBody$Companion;)`, `name(create)`, `call(okhttp3.ResponseBody$Companion.create)`; returns `Lokhttp3/ResponseBody;` |
 | `CommunityPagerFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunityScreen.kt:19` | `class(Lcom/reddit/screens/pager/v2/SubredditPagerV2Screen;)`, `name(<init>)` |
 | `CommunityNameFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunityScreen.kt:23` | `class(Lcom/reddit/screens/pager/v2/SubredditPagerV2Screen;)`, `string("subreddit_name")`; returns `Ljava/lang/String;` |
 | `CommunityVisitWarningFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunityScreen.kt:28` | `class(Lcom/reddit/screens/pager/v2/SubredditPagerViewModel;)`, `string("nsfwAlertDelegate")`, `call(com.reddit.domain.model.Subreddit.getOver18)`, `call(com.reddit.domain.model.Subreddit.getHasBeenVisited)` |
 | `ResultsQueryFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunitySearch.kt:13` | `class(Lcom/reddit/search/combined/ui/CombinedSearchResultsScreen;)`; returns `Lcom/reddit/domain/model/search/Query;` |
 | `CommunitySearchFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunitySearch.kt:17` | `name(toString)`, `string("DynamicSearchQuery(includeRepostInnerPostType=")`, `string(", filters=")`, `string(", options=")`, `field(Ljava/lang/String;)`, `field(Ljava/util/List;)` |
 | `SearchFilterInputFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunitySearch.kt:28` | `name(toString)`, `string("FilterInput(key=")`, `string(", value=")` |
-| `unwrap` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunitySearch.kt:80` | returns `Ljava/lang/Object;` |
+| `unwrap` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunitySearch.kt:92` | returns `Ljava/lang/Object;` |
 | `UpdateCachedLinkFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/Fingerprints.kt:19` | `op(NEW_INSTANCE)`; returns `Ljava/lang/Object;` |
 | `ProfileDetailsInitFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/Fingerprints.kt:29` | `class(Lcom/reddit/profile/ui/screens/detail/ProfileDetailsScreen;)`, `name(<init>)`; returns `V` |
 | `PostDetailPagerInitFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/Fingerprints.kt:35` | `class(Lcom/reddit/frontpage/presentation/listing/linkpager/refactor/PostDetailPagerScreen;)`, `name(<init>)`; returns `V` |
@@ -138,6 +142,7 @@ A signal belongs to the requested object. Check each supported union at its defi
 
 | Fingerprint | Source | Extension calls |
 |---|---|---|
+| `ApolloControlGetOrCreateCallFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/network/NetworkPatch.kt:164` | `TweakboxNetwork.effectiveFetchPolicy(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object` |
 | `CommunityVisitWarningFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunityScreen.kt:47` | `SignedOutCommunity.created(Ljava/lang/Object;Landroid/os/Bundle;)V` |
 | `CommunityVisitWarningFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunityScreen.kt:71` | — |
 | `CommunityVisitWarningFingerprint` | `patches/src/main/kotlin/app/tweakbox/patches/reddit/signedout/CommunityScreen.kt:72` | `SignedOutCommunity.skipVisitNotice(Ljava/lang/Object;Ljava/lang/Object;Z)Z` |
@@ -153,7 +158,7 @@ A signal belongs to the requested object. Check each supported union at its defi
 
 | ID | Must be true | Level | Evidence | Result |
 |---|---|---|---|---|
-| X1 | Opt-in (`default = false`) pinned to `COMPATIBILITY_REDDIT` | L1–L2 | `--validate` build `20261213-235111-6bmgRc` | Pass |
+| X1 | Default-on (`default = true`, opt-in until 2026-12-21) pinned to `COMPATIBILITY_REDDIT` | L1–L2 | `--validate` build `20261213-235111-6bmgRc` (opt-in); default-on not yet re-validated | Pending |
 | X2 | A withheld mature post opens with its comments and no Oops frame | L3 | Check the rendered post, badge and comments. Historical logs retired | Pass (`20261214-032701-Tvrp3R`) |
 | X3 | Feed, inbox, ordinary profiles and other posts stay signed in, also right after Back | L3 | No `Signed-out API` line for them | Pending |
 | X4 | A mature post the account can open stays signed in, without the banner | L3 | Vote state and reply box present | Pending |
@@ -182,6 +187,9 @@ A signal belongs to the requested object. Check each supported union at its defi
 
 ## Verification record
 
+- **2026-12-21** `2026.50.0` (`20261221-175217-p69ZSf`, `emulator-5554`) and `2026.49.0-2649001` (`20261221-175234-FQ7ovZ`). Moved the signed-out status dot (`SignedOutEntry.attachBadge` / `SignedOutCompose.badge`) from top-center below the app bar to the top-end corner of the app bar (`6 dp` end, `statusBarHeight + 6 dp` top, non-clickable `WRAP_CONTENT`) so it no longer floats over feed/media/search content or steals taps from toolbar actions. Visually verified on `r/IdiotsNearTrain` on `emulator-5554`.
+
+- **2026-12-21** Patch coexistence with official Morphe 2.6.0 (default patches) on Reddit 2026.50.0 and 2026.49.0: all 105 patches (92 theirs, 13 ours) applied with `--validate` in either bundle order on Morphe Desktop 2.7.0. On Desktop 2.6.3 Morphe's own *Collapse all comments* fails without our bundle too. Patch-time check only. Other sources were not rerun.
 - **2026-12-19** Patch coexistence on Reddit 2026.50.0 with MightyMich's 1.21.1, Nai's Extra 1.2.1, Morphe 2.7.0-dev.6 and Tweakbox 1.3.0-dev.1. Tweakbox 1.2.1 failed at `CommunityVisitWarningFingerprint` when Morphe's *Remove subreddit dialog* ran first. After widening the flag branch match, `--validate` applied all default patches plus *Remove subreddit dialog* and *View posts signed out* in either bundle order (97-patch run and two-patch runs). Patch-time check only; no device pass.
 
 - 2026-12-18 · 2026.50.0 `20261219-010736-61MSr3`. I16 on API 35. The setting displayed the public eligibility, age verification, read-only and signed-in account wording without changing the toggle. All seven patches validated on the new universal input and both previous inputs.

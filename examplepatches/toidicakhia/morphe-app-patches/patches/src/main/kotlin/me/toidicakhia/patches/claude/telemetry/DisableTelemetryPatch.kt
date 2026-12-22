@@ -4,9 +4,10 @@
  */
 package me.toidicakhia.patches.claude.telemetry
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
@@ -67,7 +68,7 @@ private object EventQueueInitFingerprint : Fingerprint(
  * own event queue (including GrowthBook exposure logging).
  */
 @Suppress("unused")
-val claudeDisableTelemetryPatch = bytecodePatch(
+val claudeDisableTelemetryPatch = patch(
     name = "Disable telemetry",
     description = "Disables Sentry crash reporting, Datadog RUM and Anthropic's " +
         "internal event queue (analytics and feature-flag exposure logging).",

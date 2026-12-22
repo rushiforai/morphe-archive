@@ -35,10 +35,19 @@ final class TopSwipeGuard implements Window.Callback {
     private boolean fromTop;
     private boolean taken;
     private float downY;
+    final PlayerSwipes swipes;
 
     private TopSwipeGuard(Activity activity, Window.Callback inner) {
         this.activity = activity;
         this.inner = inner;
+        this.swipes = new PlayerSwipes(activity);
+    }
+
+    /** The swipes of [activity]'s window, or null. */
+    static PlayerSwipes swipesOf(Activity activity) {
+        Window window = activity.getWindow();
+        Window.Callback callback = window != null ? window.getCallback() : null;
+        return callback instanceof TopSwipeGuard ? ((TopSwipeGuard) callback).swipes : null;
     }
 
     static void install(Activity activity) {
@@ -53,10 +62,15 @@ final class TopSwipeGuard implements Window.Callback {
     public boolean dispatchTouchEvent(MotionEvent event) {
         try {
             int action = event.getActionMasked();
+            if (Tweaks.purpleHome) DragWatch.touch(event);
             if (action == MotionEvent.ACTION_POINTER_DOWN && event.getPointerCount() == 3) {
                 SettingsDialog.show(activity);
             }
-            if (!Tweaks.topSwipeGuard || !Settings.on(Settings.TOP_SWIPE)) return inner.dispatchTouchEvent(event);
+            boolean guard = Tweaks.topSwipeGuard && Settings.on(Settings.TOP_SWIPE);
+            // A drag from the top edge stays the system's, so the swipes never start there.
+            boolean edge = action == MotionEvent.ACTION_DOWN && isLandscape() && event.getY() <= stripHeight();
+            if (!edge && !taken && swipes.handle(event, () -> sendCancel(event))) return true;
+            if (!guard) return inner.dispatchTouchEvent(event);
             if (action == MotionEvent.ACTION_DOWN) {
                 taken = false;
                 downY = event.getY();
@@ -78,6 +92,16 @@ final class TopSwipeGuard implements Window.Callback {
         } catch (Throwable ignored) {
         }
         return inner.dispatchTouchEvent(event);
+    }
+
+    private void sendCancel(MotionEvent event) {
+        MotionEvent cancel = MotionEvent.obtain(event);
+        cancel.setAction(MotionEvent.ACTION_CANCEL);
+        try {
+            inner.dispatchTouchEvent(cancel);
+        } finally {
+            cancel.recycle();
+        }
     }
 
     private boolean isLandscape() {

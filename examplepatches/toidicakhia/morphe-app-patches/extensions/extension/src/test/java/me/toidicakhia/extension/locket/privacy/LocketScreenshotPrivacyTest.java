@@ -45,6 +45,7 @@ import java.util.Map;
 import java.util.Set;
 
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.lock.LocketBiometricLock;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
@@ -71,6 +72,9 @@ class LocketScreenshotPrivacyTest {
 
     @AfterEach
     void tearDown() throws Exception {
+        // LocketLogger.init() queues filesystem work on its IO executor using this
+        // test's @TempDir as filesDir; drain it before JUnit deletes the directory.
+        assertTrue(LocketLogger.flushQuietly(2_000L), "Locket logger IO must drain before temp dir cleanup");
         Thread.setDefaultUncaughtExceptionHandler(savedHandler);
         setPatchApplied(savedPatchApplied);
         setPrefField("appContext", savedAppContext);

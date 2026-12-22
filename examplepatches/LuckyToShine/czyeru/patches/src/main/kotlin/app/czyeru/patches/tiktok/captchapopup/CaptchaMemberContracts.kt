@@ -60,12 +60,16 @@ internal fun ClassDef.hasInstanceMethodInHierarchy(
     return false
 }
 
-/** Validates every virtual call emitted by the risk-control service hook. */
+/**
+ * Validates every virtual call emitted by the risk-control service hook. Returns the callback and
+ * the name of its failure notice: onFail, or on 48.3.2, where R8 renamed it (`LX/0DTP;->LIZ(I)V`),
+ * the callback's one other `(I)V` beside its onSuccess(I, JSONObject).
+ */
 internal fun requireRiskControlMembers(
     requestType: String,
     callbackType: String,
     resolve: (String) -> ClassDef?,
-): ClassDef {
+): Pair<ClassDef, String> {
     val feature = "Hide the risk control CAPTCHA"
     val request = resolve(requestType)
         ?: throw PatchException("$feature: $requestType is not a class in this build.")
@@ -80,10 +84,24 @@ internal fun requireRiskControlMembers(
 
     val callback = resolve(callbackType)
         ?: throw PatchException("$feature: $callbackType is not a class in this build.")
-    check(callback.hasInstanceMethodInHierarchy(resolve, "onFail", "V", listOf("I"))) {
-        "$feature: $callbackType has no onFail(I)V to refuse the request with."
+    val failure = if (callback.hasInstanceMethodInHierarchy(resolve, "onFail", "V", listOf("I"))) {
+        "onFail"
+    } else {
+        callback.renamedFailure()
     }
-    return callback
+    checkNotNull(failure) { "$feature: $callbackType has no onFail(I)V to refuse the request with." }
+    return callback to failure
+}
+
+private fun ClassDef.renamedFailure(): String? {
+    val declares = { name: String, parameters: List<String> ->
+        methods.filter {
+            it.hasInstanceReceiver() && it.accessFlags and AccessFlags.PUBLIC.value != 0 && it.returnType == "V" &&
+                (name.isEmpty() || it.name == name) && it.parameterTypes.map(CharSequence::toString) == parameters
+        }
+    }
+    if (declares("onSuccess", listOf("I", "Lorg/json/JSONObject;")).size != 1) return null
+    return declares("", listOf("I")).singleOrNull()?.name
 }
 
 /**

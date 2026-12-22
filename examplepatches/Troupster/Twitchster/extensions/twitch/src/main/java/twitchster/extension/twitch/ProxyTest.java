@@ -52,6 +52,11 @@ final class ProxyTest {
     /** {name, address with {channel}}. */
     private static final String[][] SERVERS = {
             {"Twitch, web player (baseline)", "twitch:web:site:"},
+            {"This app's own last stream request, replayed", "app:full"},
+            {"This app's last request, token only", "app:plain"},
+            {"PurpleTV with its Exo player, signed in as you", "twitch:android:mobile_player:" + OKHTTP + ":18.2.0:me:Exo2"},
+            {"PurpleTV with its Exo player, signed out", "twitch:android:mobile_player:" + OKHTTP + ":18.2.0::Exo2"},
+            {"This app asking as the Exo player, signed in as you", "twitch:android:mobile_player::32.5.0:me:Exo2"},
             {"PurpleTV's app identity (Twitch 18.2.0), signed out", "twitch:android:mobile_player:" + OKHTTP + ":18.2.0:"},
             {"PurpleTV's app identity (Twitch 18.2.0), signed in as you", "twitch:android:mobile_player:" + OKHTTP + ":18.2.0:me"},
             {"This app's identity (Twitch 32.5.0), signed in as you", "twitch:android:mobile_player::32.5.0:me"},
@@ -66,13 +71,6 @@ final class ProxyTest {
             {"Luminous Europe", "https://eu.luminous.dev/live/{channel}" + QUERY},
             {"Luminous Europe 2", "https://eu2.luminous.dev/live/{channel}" + QUERY},
             {"PerfProd Asia", "https://lb-as.cdn-perfprod.com/live/{channel}" + QUERY},
-            {"PerfProd Europe", "https://lb-eu.cdn-perfprod.com/live/{channel}" + QUERY},
-            {"PerfProd Europe 2", "https://lb-eu2.cdn-perfprod.com/live/{channel}" + QUERY},
-            {"PerfProd Europe 3", "https://lb-eu3.cdn-perfprod.com/live/{channel}" + QUERY},
-            {"PerfProd Europe 4", "https://lb-eu4.cdn-perfprod.com/live/{channel}" + QUERY},
-            {"PerfProd Europe 5", "https://lb-eu5.cdn-perfprod.com/live/{channel}" + QUERY},
-            {"PerfProd North America", "https://lb-na.cdn-perfprod.com/live/{channel}" + QUERY},
-            {"PerfProd South America", "https://lb-sa.cdn-perfprod.com/live/{channel}" + QUERY},
     };
     /** Twitch's public web client, as the web player and ViolaTV use for this request. */
     private static final String CLIENT_ID = "kimne78kx3ncx6brgo4mv6wki5h1ko";
@@ -136,7 +134,7 @@ final class ProxyTest {
                 TextView row = text(activity, SERVERS[i][0] + "\n   waiting", 14, Color.WHITE);
                 row.setPadding(0, (int) (10 * dp), 0, 0);
                 String address = SERVERS[i][1];
-                if (address.startsWith(DIRECT)) {
+                if (address.startsWith(DIRECT) || address.startsWith("app:")) {
                     row.setOnClickListener(r -> Toast.makeText(activity,
                             "Not a proxy: a way of asking Twitch, which needs a patch", Toast.LENGTH_SHORT).show());
                 } else {
@@ -168,7 +166,7 @@ final class ProxyTest {
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(list);
         new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
-                .setTitle("Test ad-free proxies")
+                .setTitle("Test for ads")
                 .setView(scroll)
                 .setPositiveButton("Close", null)
                 .show();
@@ -190,8 +188,14 @@ final class ProxyTest {
             String masterUrl;
             String agent = null;
             String says = "";
-            if (address.startsWith(DIRECT)) {
-                String[] parts = (address + "::").split(":", -1);
+            if (address.startsWith("app:")) {
+                String recorded = Ads.lastStream;
+                if (recorded == null) return new Result("skipped: open a stream in this app first", 0xFFADADB8);
+                masterUrl = replay(recorded, address.equals("app:plain"));
+                says = decision(android.net.Uri.parse(recorded).getQueryParameter("token"));
+            } else if (address.startsWith(DIRECT)) {
+                String[] parts = (address + ":::").split(":", -1);
+                String backend = parts[6].isEmpty() ? null : parts[6];
                 String version = parts[4].isEmpty() ? null : parts[4];
                 String login = null;
                 if ("me".equals(parts[5])) {
@@ -199,7 +203,7 @@ final class ProxyTest {
                     if (login == null) return new Result("skipped: couldn't find your sign-in in this app", 0xFFADADB8);
                 }
                 String[] decision = new String[1];
-                masterUrl = usher(channel, parts[1], parts[2], version, login, decision);
+                masterUrl = usher(channel, parts[1], parts[2], version, login, backend, decision);
                 agent = parts[3].isEmpty() ? null : parts[3];
                 says = decision[0];
             } else {
@@ -245,10 +249,10 @@ final class ProxyTest {
 
     /** Twitch's own playlist address for an anonymous viewer of [platform] and [playerType]. */
     private static String usher(String channel, String platform, String playerType, String version, String login,
-                                String[] decision) throws Exception {
+                                String backend, String[] decision) throws Exception {
         String graph = "{ streamPlaybackAccessToken(channelName: " + org.json.JSONObject.quote(channel)
                 + ", params: {platform: " + org.json.JSONObject.quote(platform)
-                + ", playerBackend: \"mediaplayer\", playerType: " + org.json.JSONObject.quote(playerType)
+                + (backend != null ? "" : ", playerBackend: \"mediaplayer\"") + ", playerType: " + org.json.JSONObject.quote(playerType)
                 + "}) { value signature } }";
         String query = new org.json.JSONObject().put("query", graph).toString();
         boolean android = "android".equals(platform);
@@ -274,10 +278,29 @@ final class ProxyTest {
         if (token == null) throw new IllegalStateException("channel is not live or does not exist");
         decision[0] = decision(token.getString("value"));
         return "https://usher.ttvnw.net/api/channel/hls/" + channel + ".m3u8"
-                + "?allow_source=true&allow_audio_only=true&fast_bread=true&player_backend=mediaplayer"
+                + "?allow_source=true&allow_audio_only=true&fast_bread=true&player_backend=" + (backend != null ? backend : "mediaplayer")
                 + "&playlist_include_framerate=true&p=" + new Random().nextInt(9_999_999)
                 + "&sig=" + java.net.URLEncoder.encode(token.getString("signature"), "UTF-8")
                 + "&token=" + java.net.URLEncoder.encode(token.getString("value"), "UTF-8");
+    }
+
+    /**
+     * The app's own recorded stream address, asked again as a new viewing session. With [plain],
+     * only the token and the basic settings are kept, without the app's extra ones.
+     */
+    private static String replay(String recorded, boolean plain) {
+        android.net.Uri uri = android.net.Uri.parse(recorded);
+        android.net.Uri.Builder builder = uri.buildUpon().clearQuery();
+        java.util.Set<String> basic = new java.util.HashSet<>(java.util.Arrays.asList(
+                "token", "sig", "allow_source", "allow_audio_only", "fast_bread", "player_backend"));
+        for (String name : uri.getQueryParameterNames()) {
+            if (name.equals("cache_buster") || name.equals("p") || name.equals("play_session_id")) continue;
+            if (plain && !basic.contains(name)) continue;
+            for (String value : uri.getQueryParameters(name)) builder.appendQueryParameter(name, value);
+        }
+        builder.appendQueryParameter("p", String.valueOf(new Random().nextInt(9_999_999)));
+        if (!plain) builder.appendQueryParameter("play_session_id", java.util.UUID.randomUUID().toString().replace("-", ""));
+        return builder.build().toString();
     }
 
     /** What Twitch's stream token says about ads for this viewer, such as ", token: show_ads, server_ads". */

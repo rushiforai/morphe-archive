@@ -29,6 +29,7 @@ import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.shadows.ShadowToast;
 
+import app.hushpinterest.extension.shared.L10n;
 import app.hushpinterest.extension.shared.SettingsContextRule;
 import app.hushpinterest.extension.shared.settings.HushPinterestPause;
 import app.hushpinterest.extension.shared.settings.PauseForTests;
@@ -107,8 +108,8 @@ public class SaveButtonColorSettingTest {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
             ShadowLooper.idleMainLooper();
             assertEquals("#3366FF", SAVE_BUTTON_COLOR.savedValue());
-            assertEquals("The Save button turns #3366FF on the next pin you open.", ShadowToast.getTextOfLatestToast());
-            assertEquals("Painting the Save button #3366FF. Tap to change it. The change shows on the next pin you "
+            assertEquals("The Save button turns " + L10n.isolate("#3366FF") + " on the next pin you open.", ShadowToast.getTextOfLatestToast());
+            assertEquals("Painting the Save button " + L10n.isolate("#3366FF") + ". Tap to change it. The change shows on the next pin you "
                     + "open.", row.getSummary());
         });
     }

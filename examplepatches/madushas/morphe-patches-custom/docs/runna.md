@@ -145,26 +145,35 @@ stock builds and the Google-key path are unchanged unless chosen.
   rotated to `lastHeading` with a white outline and a translucent accuracy ring sized from
   the fix accuracy in metres; the initial/unmoving heading is north.
 - **Recenter:** the circular `◎` control below the style button sets `followUser = true` and
-  `userInteracted = false`, resets the camera dedupe keys, centers Runna's native map at the
-  latest fix through `c0.t0(CameraPosition)`, and pushes the same camera immediately to the
-  OSM canvas. Subsequent location fixes follow again.
-- Location comes from Android `LocationManager` (GPS, network, passive). The filter prefers
-  newer, more accurate fixes and never lets a coarser or stale network/fused fix overwrite a
-  GPS/mock fix. Auto-follow centers the map on the current location at zoom 15.5 by calling
-  `c0.t0(CameraPosition)` — the same native camera path Runna's JS uses. Initial location and
-  camera work are posted until after `c0.c` has assigned its `rd.c` wrapper (calling `t0` inside
-  the callback throws a null-pointer; the posted path avoids that). If native camera control
-  ever throws, the overlay falls back to driving its own OSM camera directly.
-- The current map camera is read from `rd.c.i()` (`CameraPosition` fields `a` LatLng and
-  `b`/`c`/`d` zoom/tilt/bearing; `LatLng` fields `a`/`b`) so camera state stays in sync with the
-  OSM renderer; camera changes are also mirrored into the OSM canvas.
+  `userInteracted = false`, resets the camera dedupe keys, and centers the OSM canvas on the
+  latest fix at zoom 15.5 in the same combined camera/location JS call. Subsequent location
+  fixes follow again.
+- **Responsiveness (2026-12-20):** the OSM overlay owns its camera
+  (`directCamera = true` from `start`) and drives it directly from each accepted location fix
+  with one `window.osmSetCameraAndLocation(...)` call; the previous 50 ms main-thread
+  `cameraPoll` that reflected `rd.c.i()` (a Binder IPC) and waited for a host camera write +
+  poll read-back is removed. Route mirroring polls only every 500 ms, caches the
+  `getFeatureCount`/`e0(index)`/coordinate/LatLng reflection handles once, computes a cheap
+  route signature and skips unchanged geometry, sends only appended points to
+  `window.osmAppendRoutes(...)` for a growing last polyline (full `window.osmSetRoutes(...)`
+  only on reset/style), and the WebView tile cache is capped at 192 tiles. The overlay also
+  registers GPS + network (no duplicate `PASSIVE`) and the mock-location preference in
+  `shouldAcceptLocation` was corrected so a real fix can replace a mock fix.
+- Location comes from Android `LocationManager` (GPS and network). The filter prefers newer,
+  more accurate fixes and does not let a stale network/fused fix overwrite GPS. Auto-follow
+  centers the OSM canvas on the current location at zoom 15.5 per accepted fix. Runna's own
+  location event listener still receives forwarded fixes through the react-native-maps inner
+  location callback (`c0$e.a(Location)`), preserving its JS location state.
 - Runna's live route is a react-native-maps polyline feature child
   (`com.rnmaps.maps.u`, coordinates list of `LatLng`). The extension reads the feature list via
   `c0.getFeatureCount()` / `c0.e0(index)`, extracts each polyline's coordinate list, and mirrors
-  it into the OSM canvas as an orange stroke (`window.osmSetRoutes`). This is needed because
-  the native Google polyline is drawn underneath the OSM overlay.
-- Runna's own location event listener receives the forwarded fixes through the react-native-maps
-  inner location callback (`c0$e.a(Location)`), preserving its JS location state.
+  it into the OSM canvas as an orange stroke (`window.osmSetRoutes` initially, then
+  `window.osmAppendRoutes` for appended points). This is needed because the native Google
+  polyline is drawn underneath the OSM overlay.
+- **Sign-in note:** Runna 9.1.0 login is browser/OIDC AppAuth (`react-native-app-auth` against
+  `https://oauth.identity.strava.com/oauth2/auth`, client `runna-mobile`), not a GMS
+  `SignInHubActivity` path. Do **not** add GmsCore as a Runna sign-in fix; its Android Google
+  client ID is only for Google Health linking.
 
 **Device verification (2026-12-20):** Runna 9.1.0 (APKS container code 2099) patched with the
 default bundle plus this patch, signed with the Morphe key, installed on the test device

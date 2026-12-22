@@ -7,11 +7,11 @@
 package app.morphe.patches.pinterest.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.enableCapability
@@ -86,10 +86,10 @@ private val ENDS = setOf(Opcode.RETURN_OBJECT, Opcode.RETURN, Opcode.RETURN_WIDE
  * set and lookups are matched by shape.
  */
 @Suppress("unused")
-val originalImagesPatch = bytecodePatch(
+val originalImagesPatch = patch(
     name = PATCH,
     description = "Loads the original image for each pin and in collages, instead of the large size. Pictures look " +
-        "sharper but use more data. Starts off. Turn it on in HushPinterest settings > Interface.",
+        "sharper but use more data. Starts off. Turn it on in HushPinterest settings > Interface. Pinterest can see this one.",
 ) {
     category("Interface")
     dependsOn(settingsPatch, pinterestExtensionPatch)
@@ -108,7 +108,7 @@ val originalImagesPatch = bytecodePatch(
         val fields = requestFields()
         val method = mutable(chooser)
         val answer = method.freeLocalsAt(PATCH, 0, 1).single()
-        method.addInstructionsWithLabels(0, """
+        method.addInstructions(0, """
             invoke-static { }, $UI_HOOKS->originalImages()Z
             move-result v$answer
             if-eqz v$answer, :hush_image_order
@@ -129,7 +129,7 @@ val originalImagesPatch = bytecodePatch(
         """)
         enableCapability("closeupImage")
         for (read in pageReads) {
-            read.method.addInstructionsWithLabels(read.at, """
+            read.method.addInstructions(read.at, """
                 invoke-static { v${read.images}, p1 }, $UI_HOOKS->pageImage(Ljava/util/Map;Ljava/lang/String;)Ljava/lang/String;
                 move-result-object v${read.answer}
                 if-eqz v${read.answer}, :hush_page_size
@@ -241,15 +241,15 @@ internal class OriginalRetries(
 
     fun install() {
         val next = stockFree.last()
-        stock.addInstructionsWithLabels(0, retry(stockResponse, next, stockFree) + "\nreturn-object v$next",
+        stock.addInstructions(0, retry(stockResponse, next, stockFree) + "\nreturn-object v$next",
             ExternalLabel("hush_no_retry", stock.getInstruction(0)))
-        loop.addInstructionsWithLabels(exit.at, retry(exit.answer, exit.next, loopFree) + "\ngoto :hush_follow_up",
+        loop.addInstructions(exit.at, retry(exit.answer, exit.next, loopFree) + "\ngoto :hush_follow_up",
             ExternalLabel("hush_no_retry", loop.getInstruction(exit.at)),
             ExternalLabel("hush_follow_up", loop.getInstruction(exit.at + 1)))
     }
 }
 
-internal fun BytecodePatchContext.originalRetries(): OriginalRetries {
+internal fun originalRetries(): OriginalRetries {
     fun followUp(text: String) = methodsWithString(text).filter { !it.definingClass.startsWith(EXTENSION_ROOT) && LOCATION_HEADER in it.strings() }.toList()
     val stockFound = followUp(PROXY_AUTH_ERROR).one("$PATCH: the network library's follow-up method")
     val parts = stockFound.followUpParts() ?: throw PatchException("$PATCH: the follow-up method no longer builds a redirect the known way")
@@ -308,7 +308,7 @@ internal class CloseupImage(
 )
 
 /** Both closeup edits, found in full before either is made. */
-internal fun BytecodePatchContext.closeupImage(): CloseupImage {
+internal fun closeupImage(): CloseupImage {
     val builders = mutableListOf<Pair<Method, Pair<Int, MethodReference>>>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -383,7 +383,7 @@ internal fun Method.requestFieldsMade(): Int? {
 internal class RequestFields(val method: MutableMethod, val made: Int, val type: Int, val text: Int)
 
 /** The field builder's edit, found in full before any edit is made. */
-internal fun BytecodePatchContext.requestFields(): RequestFields {
+internal fun requestFields(): RequestFields {
     val found = methodsWithString(UNSUPPORTED_FIELDS).filter { !it.definingClass.startsWith(EXTENSION_ROOT) && it.requestFieldsMade() != null }
         .toList().one("$PATCH: Pinterest's API field builder")
     val made = found.requestFieldsMade()!!
@@ -416,7 +416,7 @@ internal fun Method.pageImageReads(): List<Int> {
 internal class PageImageRead(val method: MutableMethod, val at: Int, val images: Int, val answer: Int)
 
 /** Every read of both page image lookups, last first so an edit leaves the others' places alone. */
-internal fun BytecodePatchContext.pageImageReads(): List<PageImageRead> {
+internal fun pageImageReads(): List<PageImageRead> {
     val lookups = methodsWithString(LARGEST_PAGE_SIZE).filter { !it.definingClass.startsWith(EXTENSION_ROOT) && it.pageImageReads().isNotEmpty() }.toList()
     if (lookups.size != 2) throw PatchException("$PATCH: found ${lookups.size} idea pin page image lookups, expected 2")
     return lookups.flatMap { lookup ->
@@ -451,7 +451,7 @@ internal fun Method.imageLabels(): Map<String, FieldReference> {
  * The image model's rendition chooser and its original rendition: the model's one instance method,
  * taking nothing and answering a rendition, that reads all four and starts with the large one.
  */
-internal fun BytecodePatchContext.imageChooser(): Pair<Method, FieldReference> {
+internal fun imageChooser(): Pair<Method, FieldReference> {
     val description = methodsWithString(IMAGE_DESCRIPTION).filter { it.name == "toString" }.one("$PATCH: image model")
     val labels = description.imageLabels()
     val large = labels[IMAGE_DESCRIPTION]

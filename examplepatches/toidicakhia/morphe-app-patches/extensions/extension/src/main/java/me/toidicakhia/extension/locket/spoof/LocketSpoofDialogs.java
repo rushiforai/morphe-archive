@@ -56,6 +56,7 @@ import java.util.Locale;
 import java.util.concurrent.atomic.AtomicLong;
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.settings.FeatureBoolSetting;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
@@ -224,6 +225,13 @@ public final class LocketSpoofDialogs {
         return new SimpleDateFormat(TIME_PATTERN, Locale.US).format(new Date(millis));
     }
 
+    static String formatSpoofTimeLocalized(long millis) {
+        if (millis <= 0L) {
+            return LocketStrings.t("locket.real_device_clock");
+        }
+        return new SimpleDateFormat(TIME_PATTERN, Locale.US).format(new Date(millis));
+    }
+
     static long parseSpoofTime(String raw) {
         if (raw == null) {
             return 0L;
@@ -362,6 +370,10 @@ public final class LocketSpoofDialogs {
 
         abstract String sheetTitle();
 
+        String sheetTitlePrefix() {
+            return "";
+        }
+
         abstract String footerNotice();
 
         abstract void buildBody(LinearLayout content);
@@ -442,7 +454,7 @@ public final class LocketSpoofDialogs {
             String footer = footerNotice();
             if (footer != null && !footer.isEmpty()) {
                 TextView notice = new TextView(getContext());
-                notice.setText(footer);
+                notice.setText(LocketStrings.t(footer));
                 notice.setTextColor(COLOR_WHITE_50);
                 notice.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
                 notice.setTypeface(fontMedium);
@@ -462,7 +474,7 @@ public final class LocketSpoofDialogs {
             header.setPadding(dp(20), dp(4), dp(16), dp(10));
 
             TextView title = new TextView(getContext());
-            title.setText(sheetTitle());
+            title.setText(sheetTitlePrefix() + LocketStrings.t(sheetTitle()));
             title.setTextColor(COLOR_WHITE);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18.5f);
             title.setTypeface(fontBold);
@@ -475,7 +487,8 @@ public final class LocketSpoofDialogs {
             header.addView(title);
 
             header.addView(LocketBottomSheetChrome.buildCloseButton(getContext(), density, COLOR_WHITE_70,
-                    COLOR_WHITE_08, "Close " + sheetTitle(), this::dismiss));
+                    COLOR_WHITE_08,
+                    LocketStrings.t("locket.close_s", sheetTitlePrefix() + LocketStrings.t(sheetTitle())), this::dismiss));
             return header;
         }
 
@@ -491,7 +504,7 @@ public final class LocketSpoofDialogs {
 
         TextView buildSectionLabel(String text, int topMarginDp) {
             TextView label = new TextView(getContext());
-            label.setText(text);
+            label.setText(LocketStrings.t(text));
             label.setTextColor(COLOR_WHITE_50);
             label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
             label.setTypeface(fontBold);
@@ -507,7 +520,7 @@ public final class LocketSpoofDialogs {
 
         EditText buildDarkInput(String hint, String initialText, int inputType) {
             EditText input = new EditText(getContext());
-            input.setHint(hint);
+            input.setHint(LocketStrings.t(hint));
             input.setHintTextColor(COLOR_WHITE_50);
             input.setTextColor(COLOR_WHITE);
             input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
@@ -528,7 +541,7 @@ public final class LocketSpoofDialogs {
 
         TextView buildChip(String text, boolean selected) {
             TextView chip = new TextView(getContext());
-            chip.setText(text);
+            chip.setText(LocketStrings.t(text));
             chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
             chip.setTypeface(fontBold);
             chip.setSingleLine(true);
@@ -568,7 +581,7 @@ public final class LocketSpoofDialogs {
             textCol.setLayoutParams(colLp);
 
             TextView title = new TextView(getContext());
-            title.setText(titleText);
+            title.setText(LocketStrings.t(titleText));
             title.setTextColor(COLOR_WHITE);
             title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
             title.setTypeface(fontBold);
@@ -627,7 +640,7 @@ public final class LocketSpoofDialogs {
             row.setLayoutParams(rowLp);
 
             TextView resetBtn = new TextView(getContext());
-            resetBtn.setText(resetLabel);
+            resetBtn.setText(LocketStrings.t(resetLabel));
             resetBtn.setTextColor(COLOR_DANGER);
             resetBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
             resetBtn.setTypeface(fontBold);
@@ -647,7 +660,7 @@ public final class LocketSpoofDialogs {
             row.addView(resetBtn);
 
             TextView saveBtn = new TextView(getContext());
-            saveBtn.setText(saveLabel);
+            saveBtn.setText(LocketStrings.t(saveLabel));
             saveBtn.setTextColor(COLOR_ON_GOLD);
             saveBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
             saveBtn.setTypeface(fontBold);
@@ -686,24 +699,29 @@ public final class LocketSpoofDialogs {
 
         @Override
         String sheetTitle() {
-            return "\uD83D\uDCCD Location Spoofer";
+            return "locket.location_spoofer";
+        }
+
+        @Override
+        String sheetTitlePrefix() {
+            return "\uD83D\uDCCD ";
         }
 
         @Override
         String footerNotice() {
-            return "Applies to weather & location overlays";
+            return "locket.applies_to_weather_location_overlays";
         }
 
         @Override
         void buildBody(LinearLayout content) {
             TextView[] subHolder = new TextView[1];
             Switch[] switchHolder = new Switch[1];
-            content.addView(buildToggleCard("Spoof Location", LocketSettings.LOCATION_SPOOF_ENABLED, subHolder,
+            content.addView(buildToggleCard("locket.spoof_location_2", LocketSettings.LOCATION_SPOOF_ENABLED, subHolder,
                     switchHolder, this::refreshStatus));
             this.statusSubtitle = subHolder[0];
             this.enabledSwitch = switchHolder[0];
 
-            content.addView(buildSectionLabel("WORLD CITY PRESETS", 12));
+            content.addView(buildSectionLabel("locket.world_city_presets", 12));
             LinearLayout presetCard = buildCard(0);
             cityChips = new TextView[WORLD_CITIES.length];
             for (int i = 0; i < WORLD_CITIES.length; i += 2) {
@@ -746,7 +764,7 @@ public final class LocketSpoofDialogs {
             }
             content.addView(presetCard);
 
-            content.addView(buildSectionLabel("CUSTOM COORDINATES", 12));
+            content.addView(buildSectionLabel("locket.custom_coordinates", 12));
             LinearLayout coordCard = buildCard(0);
             LinearLayout inputRow = new LinearLayout(getContext());
             inputRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -761,12 +779,12 @@ public final class LocketSpoofDialogs {
                     ? String.format(Locale.US, "%.4f", LocketSettings.getSpoofLongitude())
                     : "";
 
-            latInput = buildDarkInput("Latitude (-90..90)", initLat, coordInputType);
+            latInput = buildDarkInput("locket.latitude_90_90", initLat, coordInputType);
             LinearLayout.LayoutParams latLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             latLp.rightMargin = dp(8);
             latInput.setLayoutParams(latLp);
 
-            lonInput = buildDarkInput("Longitude (-180..180)", initLon, coordInputType);
+            lonInput = buildDarkInput("locket.longitude_180_180", initLon, coordInputType);
             lonInput.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             inputRow.addView(latInput);
@@ -774,7 +792,7 @@ public final class LocketSpoofDialogs {
             coordCard.addView(inputRow);
             content.addView(coordCard);
 
-            content.addView(buildActionRow("Reset to Real", this::resetLocation, "Save Location", this::saveLocation));
+            content.addView(buildActionRow("locket.reset_to_real", this::resetLocation, "locket.save_location", this::saveLocation));
             refreshStatus();
         }
 
@@ -809,11 +827,11 @@ public final class LocketSpoofDialogs {
                     ? parseCoordinate(lonInput.getText().toString(), -180.0, 180.0)
                     : LocketSettings.getSpoofLongitude();
             if (!on) {
-                statusSubtitle.setText("Off \u00B7 Using real GPS location");
+                statusSubtitle.setText(LocketStrings.t("locket.off_using_real_gps_location"));
             } else if (!Double.isNaN(lat) && !Double.isNaN(lon)) {
-                statusSubtitle.setText(String.format(Locale.US, "Active \u00B7 %.4f, %.4f", lat, lon));
+                statusSubtitle.setText(LocketStrings.t("locket.active_4f_4f", lat, lon));
             } else {
-                statusSubtitle.setText("On \u00B7 Pick a city or enter coordinates");
+                statusSubtitle.setText(LocketStrings.t("locket.on_pick_a_city_or_enter_coordinates"));
             }
         }
 
@@ -822,7 +840,7 @@ public final class LocketSpoofDialogs {
             LocketSettings.LOCATION_SPOOF_ENABLED.set(hostActivity, false);
             LocketPreferences.flush(hostActivity);
             notifyChanged(onChanged);
-            Toast.makeText(hostActivity, "Location reset to real GPS", Toast.LENGTH_SHORT).show();
+            Toast.makeText(hostActivity, LocketStrings.t("locket.location_reset_to_real_gps"), Toast.LENGTH_SHORT).show();
             dismiss();
         }
 
@@ -836,7 +854,7 @@ public final class LocketSpoofDialogs {
             double lat = parseCoordinate(rawLat, -90.0, 90.0);
             double lon = parseCoordinate(rawLon, -180.0, 180.0);
             if (Double.isNaN(lat) || Double.isNaN(lon)) {
-                Toast.makeText(hostActivity, "Enter valid latitude and longitude", Toast.LENGTH_SHORT).show();
+                Toast.makeText(hostActivity, LocketStrings.t("locket.enter_valid_latitude_and_longitude"), Toast.LENGTH_SHORT).show();
                 return;
             }
             LocketSettings.setSpoofCoordinates(hostActivity, lat, lon);
@@ -844,7 +862,7 @@ public final class LocketSpoofDialogs {
             LocketPreferences.flush(hostActivity);
             notifyChanged(onChanged);
             Toast.makeText(hostActivity,
-                            String.format(Locale.US, "Spoof location saved (%.4f, %.4f)", lat, lon), Toast.LENGTH_SHORT)
+                            LocketStrings.t("locket.spoof_location_saved_4f_4f", lat, lon), Toast.LENGTH_SHORT)
                     .show();
             dismiss();
         }
@@ -867,26 +885,31 @@ public final class LocketSpoofDialogs {
 
         @Override
         String sheetTitle() {
-            return "\uD83D\uDD25 Streak Spoofer";
+            return "locket.streak_spoofer";
+        }
+
+        @Override
+        String sheetTitlePrefix() {
+            return "\uD83D\uDD25 ";
         }
 
         @Override
         String footerNotice() {
-            return "Display only; server streak is unchanged";
+            return "locket.display_only_server_streak_is_unchanged";
         }
 
         @Override
         void buildBody(LinearLayout content) {
             TextView[] subHolder = new TextView[1];
             Switch[] switchHolder = new Switch[1];
-            content.addView(buildToggleCard("Spoof Streak", LocketSettings.STREAK_SPOOF_ENABLED, subHolder,
+            content.addView(buildToggleCard("locket.spoof_streak_2", LocketSettings.STREAK_SPOOF_ENABLED, subHolder,
                     switchHolder, this::refreshStatus));
             this.statusSubtitle = subHolder[0];
             this.enabledSwitch = switchHolder[0];
 
             int currentDays = LocketSettings.STREAK_SPOOF_DAYS.get();
 
-            content.addView(buildSectionLabel("QUICK PRESETS", 12));
+            content.addView(buildSectionLabel("locket.quick_presets", 12));
             LinearLayout presetCard = buildCard(0);
             presetChips = new TextView[STREAK_PRESETS.length];
             for (int i = 0; i < STREAK_PRESETS.length; i += 4) {
@@ -908,7 +931,7 @@ public final class LocketSpoofDialogs {
                         continue;
                     }
                     final int days = STREAK_PRESETS[idx];
-                    TextView chip = buildChip(days + "d", days == currentDays);
+                    TextView chip = buildChip(LocketStrings.t("locket.d_d", days), days == currentDays);
                     LinearLayout.LayoutParams chipLp =
                             new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                     if (col < 3) {
@@ -928,16 +951,16 @@ public final class LocketSpoofDialogs {
             }
             content.addView(presetCard);
 
-            content.addView(buildSectionLabel("CUSTOM DAYS (0 - 36500)", 12));
+            content.addView(buildSectionLabel("locket.custom_days_0_36500", 12));
             LinearLayout inputCard = buildCard(0);
             daysInput = buildDarkInput(
-                    "0 = real streak", currentDays > 0 ? String.valueOf(currentDays) : "", InputType.TYPE_CLASS_NUMBER);
+                    "locket.0_real_streak", currentDays > 0 ? String.valueOf(currentDays) : "", InputType.TYPE_CLASS_NUMBER);
             daysInput.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
             inputCard.addView(daysInput);
             content.addView(inputCard);
 
-            content.addView(buildActionRow("Reset", this::resetStreak, "Save Streak", this::saveStreak));
+            content.addView(buildActionRow("locket.reset", this::resetStreak, "locket.save_streak", this::saveStreak));
             refreshStatus();
         }
 
@@ -961,9 +984,9 @@ public final class LocketSpoofDialogs {
                     ? parseStreakDays(daysInput.getText().toString())
                     : LocketSettings.STREAK_SPOOF_DAYS.get();
             if (!on || days <= 0) {
-                statusSubtitle.setText("Off \u00B7 Showing real streak");
+                statusSubtitle.setText(LocketStrings.t("locket.off_showing_real_streak"));
             } else {
-                statusSubtitle.setText("Active \u00B7 Showing " + days + " days");
+                statusSubtitle.setText(LocketStrings.t("locket.active_showing_d_days", days));
             }
         }
 
@@ -972,7 +995,7 @@ public final class LocketSpoofDialogs {
             LocketSettings.STREAK_SPOOF_ENABLED.set(hostActivity, false);
             LocketPreferences.flush(hostActivity);
             notifyChanged(onChanged);
-            Toast.makeText(hostActivity, "Streak reset to real count", Toast.LENGTH_SHORT).show();
+            Toast.makeText(hostActivity, LocketStrings.t("locket.streak_reset_to_real_count"), Toast.LENGTH_SHORT).show();
             dismiss();
         }
 
@@ -983,8 +1006,8 @@ public final class LocketSpoofDialogs {
             LocketPreferences.flush(hostActivity);
             notifyChanged(onChanged);
             String msg = (enabledSwitch.isChecked() && days > 0)
-                    ? "Streak spoof set to " + days + " days"
-                    : "Streak spoof cleared";
+                    ? LocketStrings.t("locket.streak_spoof_set_to_d_days", days)
+                    : LocketStrings.t("locket.streak_spoof_cleared");
             Toast.makeText(hostActivity, msg, Toast.LENGTH_SHORT).show();
             dismiss();
         }
@@ -1028,12 +1051,17 @@ public final class LocketSpoofDialogs {
 
         @Override
         String sheetTitle() {
-            return "\u23F0 Time Spoofer";
+            return "locket.time_spoofer";
+        }
+
+        @Override
+        String sheetTitlePrefix() {
+            return "\u23F0 ";
         }
 
         @Override
         String footerNotice() {
-            return "Freezes app-level clock for time overlays";
+            return "locket.freezes_app_level_clock_for_time_overlays";
         }
 
         @Override
@@ -1043,12 +1071,12 @@ public final class LocketSpoofDialogs {
 
             TextView[] subHolder = new TextView[1];
             Switch[] switchHolder = new Switch[1];
-            content.addView(buildToggleCard("Spoof Time", LocketSettings.TIME_SPOOF_ENABLED, subHolder,
+            content.addView(buildToggleCard("locket.spoof_time_2", LocketSettings.TIME_SPOOF_ENABLED, subHolder,
                     switchHolder, this::refreshDisplay));
             this.statusSubtitle = subHolder[0];
             this.enabledSwitch = switchHolder[0];
 
-            content.addView(buildSectionLabel("DATE & TIME", 12));
+            content.addView(buildSectionLabel("locket.date_time", 12));
             LinearLayout pickerCard = buildCard(0);
 
             previewValue = new TextView(getContext());
@@ -1071,7 +1099,7 @@ public final class LocketSpoofDialogs {
             pbLp.topMargin = dp(10);
             pickerButtons.setLayoutParams(pbLp);
 
-            TextView dateBtn = buildChip("\uD83D\uDCC5 Pick Date", false);
+            TextView dateBtn = buildChip("locket.pick_date", false);
             LinearLayout.LayoutParams dateLp =
                     new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             dateLp.rightMargin = dp(8);
@@ -1079,7 +1107,7 @@ public final class LocketSpoofDialogs {
             dateBtn.setOnClickListener(v -> openDatePicker());
             pickerButtons.addView(dateBtn);
 
-            TextView timeBtn = buildChip("\uD83D\uDD52 Pick Time", false);
+            TextView timeBtn = buildChip("locket.pick_time", false);
             timeBtn.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             timeBtn.setOnClickListener(v -> openTimePicker());
             pickerButtons.addView(timeBtn);
@@ -1093,7 +1121,7 @@ public final class LocketSpoofDialogs {
             qrLp.topMargin = dp(8);
             quickRow.setLayoutParams(qrLp);
 
-            String[] quickLabels = {"Now", "-1h", "-6h", "Yesterday"};
+            String[] quickLabels = {"locket.now", "locket.1h", "locket.6h", "locket.yesterday"};
             long[] quickOffsetsMs = {0L, -3_600_000L, -21_600_000L, -86_400_000L};
             for (int i = 0; i < quickLabels.length; i++) {
                 final long offset = quickOffsetsMs[i];
@@ -1114,7 +1142,7 @@ public final class LocketSpoofDialogs {
             pickerCard.addView(quickRow);
 
             manualInput = buildDarkInput("yyyy-MM-dd HH:mm",
-                    formatSpoofTime(selectedMillis.get()), InputType.TYPE_CLASS_TEXT);
+                    formatSpoofTimeLocalized(selectedMillis.get()), InputType.TYPE_CLASS_TEXT);
             LinearLayout.LayoutParams manLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT);
             manLp.topMargin = dp(10);
@@ -1123,7 +1151,7 @@ public final class LocketSpoofDialogs {
 
             content.addView(pickerCard);
 
-            content.addView(buildActionRow("Reset to Real", this::resetTime, "Save Time", this::saveTime));
+            content.addView(buildActionRow("locket.reset_to_real", this::resetTime, "locket.save_time", this::saveTime));
             refreshDisplay();
         }
 
@@ -1197,7 +1225,7 @@ public final class LocketSpoofDialogs {
         }
 
         private void refreshDisplay() {
-            String formatted = formatSpoofTime(selectedMillis.get());
+            String formatted = formatSpoofTimeLocalized(selectedMillis.get());
             if (previewValue != null) {
                 previewValue.setText(formatted);
             }
@@ -1206,7 +1234,9 @@ public final class LocketSpoofDialogs {
             }
             if (statusSubtitle != null) {
                 boolean on = enabledSwitch != null && enabledSwitch.isChecked();
-                statusSubtitle.setText(on ? "Active \u00B7 " + formatted : "Off \u00B7 Real device clock");
+                statusSubtitle.setText(on
+                        ? LocketStrings.t("locket.active_s", formatted)
+                        : LocketStrings.t("locket.off_real_device_clock"));
             }
         }
 
@@ -1215,7 +1245,7 @@ public final class LocketSpoofDialogs {
             LocketSettings.TIME_SPOOF_ENABLED.set(hostActivity, false);
             LocketPreferences.flush(hostActivity);
             notifyChanged(onChanged);
-            Toast.makeText(hostActivity, "Clock reset to real time", Toast.LENGTH_SHORT).show();
+            Toast.makeText(hostActivity, LocketStrings.t("locket.clock_reset_to_real_time"), Toast.LENGTH_SHORT).show();
             dismiss();
         }
 
@@ -1230,7 +1260,7 @@ public final class LocketSpoofDialogs {
                 long parsed = parseSpoofTime(raw);
                 if (parsed <= 0L) {
                     Toast.makeText(hostActivity,
-                                    "Use format yyyy-MM-dd HH:mm (e.g. 2026-12-25 09:30)", Toast.LENGTH_SHORT)
+                                    LocketStrings.t("locket.use_format_yyyy_mm_dd_hh_mm_e_g_2026_12_25_09_30"), Toast.LENGTH_SHORT)
                             .show();
                     return;
                 }
@@ -1241,8 +1271,9 @@ public final class LocketSpoofDialogs {
             LocketSettings.TIME_SPOOF_ENABLED.set(hostActivity, enabledSwitch.isChecked());
             LocketPreferences.flush(hostActivity);
             notifyChanged(onChanged);
-            Toast.makeText(hostActivity, "Spoofed time saved (" + formatSpoofTime(millis) + ")", Toast.LENGTH_SHORT)
-                    .show();
+            Toast.makeText(hostActivity,
+                            LocketStrings.t("locket.spoofed_time_saved_s", formatSpoofTimeLocalized(millis)),
+                            Toast.LENGTH_SHORT).show();
             dismiss();
         }
     }

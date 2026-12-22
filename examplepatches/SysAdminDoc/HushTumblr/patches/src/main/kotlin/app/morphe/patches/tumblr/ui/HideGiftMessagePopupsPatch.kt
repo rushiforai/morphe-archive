@@ -5,7 +5,7 @@
  */
 package app.morphe.patches.tumblr.ui
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
@@ -61,7 +61,7 @@ val hideGiftMessagePopupsPatch = bytecodePatch(
         requireStatusMethod("giftMessagePopup")
         val (renderer, getter) = resolveGiftPopup().let { it.renderer to it.keyGetter }
         val first = renderer.getInstruction(0)
-        renderer.addInstructionsWithLabels(0, """
+        renderer.addInstructions(0, """
             invoke-virtual/range {p0 .. p0}, ${getter.definingClass}->${getter.name}()Ljava/lang/String;
             move-result-object v0
             invoke-static {v0}, $GIFT_POPUP_HOOK

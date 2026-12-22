@@ -1002,6 +1002,36 @@
       ]
     },
     {
+      "feature_id": "emoji_kitchen_browse",
+      "public_patch_name": "Emoji Kitchen Browse",
+      "feature_marker": "dev.jason.gboardpatches.feature.emoji_kitchen_browse",
+      "target_family_ids": [
+        "flag.reader"
+      ],
+      "migration_scope": "version-sensitive",
+      "consumer_files": [
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/emojikitchenbrowse/GboardEmojiKitchenBrowseFeatureMarkerPatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/emojikitchenbrowse/GboardEmojiKitchenBrowseFlagValuePatch.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt",
+        "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/shared/GboardFlagFamilyComposer.kt"
+      ],
+      "contributions": [
+        {
+          "contribution_id": "emoji_kitchen_browse.flag",
+          "anchor_family_id": "flag_bool_getter",
+          "phase": "after_stock_result",
+          "order": 1600,
+          "required_bindings": [
+            "flag_bool_getter",
+            "flag_name_field"
+          ],
+          "runtime_calls": [
+            "EMOJI_KITCHEN_BROWSE_RUNTIME_APPLY_FLAG_VALUE"
+          ]
+        }
+      ]
+    },
+    {
       "feature_id": "emojis_stickers_gifs_tab_order",
       "public_patch_name": "Emojis, stickers & GIFs Tab Order",
       "feature_marker": "dev.jason.gboardpatches.feature.symbol_footer_order",

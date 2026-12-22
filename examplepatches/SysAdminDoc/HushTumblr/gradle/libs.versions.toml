@@ -20,23 +20,26 @@
 # kotlin-reflect or kotlinx-serialization (PatchListGenerator names option types itself), no
 # BytecodeMode at all, PackageMetadata takes usesEmbeddedDex and minSdkVersion, and ApkMerger.merge
 # swaps cleanMetaInf for a TargetDevice and a step callback. 2.8.0 (2026-12-02, Manager 2.10.0)
-# gave addInstructions() labels and deprecated addInstructionsWithLabels(), which callers here
-# still use, so the build warns at each. 2.8.2 went stable on 2026-12-03 with Manager 2.10.2 and
+# gave addInstructions() labels and deprecated addInstructionsWithLabels(), which nothing here
+# calls any more. 2.8.2 went stable on 2026-12-03 with Manager 2.10.2 and
 # desktop 2.6.3; it only moves smali to a68ae1212f. 2.9.0 went stable on 2026-12-11 with Manager
 # 2.11.0 and desktop 2.7.0: same smali, ARSCLib and Kotlin as 2.8.2. It fails a patch whose added
 # registers would split explicit ones, leaves the method untouched when adding instructions with
 # temporary registers fails, fails a raw resource patch that changes the manifest (the manifest
 # patches here are decoded resourcePatch ones) and loads only the classes a bundle's index names.
-morphe-patcher = "2.9.0"
+# 2.9.1 went stable on 2026-12-20 with Manager 2.12.0 and desktop 2.8.0: keeps smali a68ae1212f
+# and Kotlin 2.4.21, moves ARSCLib to 07bc67108b (parallel APK reads, overlapping zip entries),
+# avoids redundant shared dependency traversal and streams bundle index reads.
+morphe-patcher = "2.9.1"
 # First stable Manager release that bundled the patcher above. The release fact check holds the
 # README's stated floor to this value.
-manager-floor = "2.11.0"
+manager-floor = "2.12.0"
 # Read by the software.morphe.patches settings plugin, not by anything in this repo: remove it and
 # configuration fails with "Library or version with alias smali not found in version catalog"
 # (plugin 2.2.0 and later take a library entry first and fall back to a bare version like this one). The commit
 # resolves as com.github.MorpheApp.smali through JitPack. It is not waiting on an official
 # release, which google/smali 3.0.10 delivered on 2026-08-20: the pin has to be the commit the
-# patcher above requests (2.9.0 and 2.8.2 ask for a68ae1212f, 2.8.1 and 2.7.0 for aee934e659, 2.6.0 for
+# patcher above requests (2.9.1, 2.9.0 and 2.8.2 ask for a68ae1212f, 2.8.1 and 2.7.0 for aee934e659, 2.6.0 for
 # 5a5249e22f, 2.5.0 and 2.4.0 for 5eaff5a2c9, 2.3.0 back to 2.1.0 for ac700e1942, 2.0.0 for
 # 4220ae75f7). ac700e1942 sorts above 5eaff5a2c9, so this pin has to move with the patcher.
 # Gradle keeps whichever version sorts higher, not the newer commit, and another group's smali
@@ -68,6 +71,16 @@ httpclient = "4.5.14"
 # AGP 9.5.3's build tools ask for is outside CVE-2025-8916, and GitHub's advisory database lists
 # its bcprov inside CVE-2026-8763 and CVE-2026-13506 and its bcpkix inside CVE-2026-5588.
 bouncycastle = "1.87"
+# Test-only pins for :patches and :extensions:tumblr.
+junit = "4.13.2"
+# The apksig the patcher above brings at run time, on the patch tests' compile classpath as well.
+apksig = "9.1.1"
+# The module and commit the patcher above brings at run time (2.9.1 brings 07bc67108b; 2.9.0,
+# 2.8.2 and 2.7.0 brought e016e76dcc), on the patch tests' compile classpath as well. Gradle keeps
+# whichever of two commits sorts higher, not the newer one ("e016e76dcc" > "07bc67108b"), so this
+# pin moves with the patcher. REAndroid's own arsclib is a different module sharing the
+# com.reandroid classes, so it can't stand in for this one.
+arsclib = "07bc67108b"
 
 [libraries]
 # Maven Central's copy since plugin 2.3.0. Its 2.8.2 jar is byte for byte the GitHub Packages one
@@ -77,6 +90,9 @@ annotation = { module = "androidx.annotation:annotation", version.ref = "annotat
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin-stdlib" }
+junit = { module = "junit:junit", version.ref = "junit" }
+apksig = { module = "com.android.tools.build:apksig", version.ref = "apksig" }
+arsclib = { module = "com.github.MorpheApp:ARSCLib", version.ref = "arsclib" }
 
 [plugins]
 android-library = { id = "com.android.library" }

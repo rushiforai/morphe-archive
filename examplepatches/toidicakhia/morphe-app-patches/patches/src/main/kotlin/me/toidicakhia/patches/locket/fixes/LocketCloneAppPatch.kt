@@ -1,10 +1,9 @@
 package me.toidicakhia.patches.locket.fixes
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
-import app.morphe.patcher.patch.stringOption
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -116,7 +115,7 @@ internal fun isFirebaseRegistrationValidator(classType: String, isStatic: Boolea
     return false
 }
 
-private val locketSpoofFirebasePackagePatch = bytecodePatch(
+private val locketSpoofFirebasePackagePatch = patch(
     description = "Spoofs the Android package name to the original Locket package for Firebase registration and requests on cloned builds.",
 ) {
     execute {
@@ -280,7 +279,7 @@ internal fun cloneLocketManifest(manifest: Document, packageName: String, label:
 }
 
 @Suppress("unused")
-val locketCloneAppPatch = resourcePatch(
+val locketCloneAppPatch = patch(
     name = "Clone app",
     description = "Install Locket alongside the original with separate app data. Use a unique package name " +
         "for each clone. Some sign-in methods and app links may not work.",

@@ -1,7 +1,7 @@
 package me.toidicakhia.patches.htnct
 
-import app.morphe.patcher.patch.Option
-import app.morphe.patcher.patch.OptionException
+import app.morphe.patcher.patch.*
+
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.*
 import me.toidicakhia.patches.shared.gms.*

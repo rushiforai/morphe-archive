@@ -266,6 +266,34 @@ public class LocketRuntimeModulesTest {
     }
 
     @Test
+    void spoofsLongStreakCountRespectsFlagsAndPause() {
+        // Unapplied -> passthrough
+        assertEquals(12L, LocketSpoofs.spoofStreakCount(12L));
+        assertEquals(0L, LocketSpoofs.spoofStreakCount(0L));
+
+        LocketSettings.markStreakSpoofPatchApplied();
+        LocketSettings.STREAK_SPOOF_ENABLED.set(prefs, true);
+        LocketSettings.STREAK_SPOOF_DAYS.set(prefs, 777);
+        assertEquals(777L, LocketSpoofs.spoofStreakCount(12L));
+        assertEquals(777L, LocketSpoofs.spoofStreakCount(0L));
+
+        // Zero days -> original
+        LocketSettings.STREAK_SPOOF_DAYS.set(prefs, 0);
+        assertEquals(12L, LocketSpoofs.spoofStreakCount(12L));
+        assertEquals(0L, LocketSpoofs.spoofStreakCount(0L));
+
+        // Paused -> original
+        LocketSettings.STREAK_SPOOF_DAYS.set(prefs, 777);
+        LocketSettings.setPausedForTest(true);
+        assertEquals(12L, LocketSpoofs.spoofStreakCount(12L));
+        LocketSettings.setPausedForTest(false);
+
+        // Disabled -> original
+        LocketSettings.STREAK_SPOOF_ENABLED.set(prefs, false);
+        assertEquals(12L, LocketSpoofs.spoofStreakCount(12L));
+    }
+
+    @Test
     void spoofsWrapLocationConsumerProxyContractAndExceptionUnwrapping() throws Exception {
         FakeLocationConsumer raw = new FakeLocationConsumer("gps-listener");
 

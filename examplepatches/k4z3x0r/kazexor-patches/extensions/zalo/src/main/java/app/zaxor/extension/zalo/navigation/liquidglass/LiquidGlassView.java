@@ -4,7 +4,10 @@
  * MIT License
  *
  * Copyright (c) 2025-2026 pandadog
+ * Intermediate source: https://github.com/Nezumi-2711/morphe-patches @ 10a2e203
  * Modified by https://github.com/k4z3x0r/kazexor-patches
+ * The Java GPU implementation was adapted through Nezumi-2711 from the Kotlin library.
+ * KazeXor restored this intermediate credit on 2026-12-20.
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal

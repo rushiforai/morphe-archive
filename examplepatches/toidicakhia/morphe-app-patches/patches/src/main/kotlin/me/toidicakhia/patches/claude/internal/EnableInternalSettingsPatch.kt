@@ -4,7 +4,8 @@
  */
 package me.toidicakhia.patches.claude.internal
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.claude.network.forceInternalFlag
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
 
@@ -23,7 +24,7 @@ import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
  * accounts; flag overrides only change client-side behaviour.
  */
 @Suppress("unused")
-val claudeEnableInternalSettingsPatch = bytecodePatch(
+val claudeEnableInternalSettingsPatch = patch(
     name = "Enable internal settings",
     description = "Shows the internal settings bubble, unlocking the built-in " +
         "GrowthBook override editor, endpoint selection and debug toggles. " +

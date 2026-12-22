@@ -5,6 +5,8 @@ import android.util.Log;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import app.aqua.extension.facebook.settings.FacebookPrefs;
 
@@ -16,6 +18,7 @@ import app.aqua.extension.facebook.settings.FacebookPrefs;
 @SuppressWarnings("unused")
 public final class FacebookFeed {
     private static final String TAG = "AquaFbFeed";
+    private static final Method[] EMPTY_METHODS = new Method[0];
 
     private static volatile Method edgeCategoryMethod;
     private static volatile Method edgeUnitMethod;
@@ -24,15 +27,34 @@ public final class FacebookFeed {
     private static volatile Field causeAutoRefreshField;
     private static volatile Field causeManualField;
     private static volatile Field causeNameField;
+    private static final Map<Class<?>, Method> EDGE_CATEGORY_CACHE = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, Method[]> SPONSORED_METHOD_CACHE = new ConcurrentHashMap<>();
 
     private FacebookFeed() { }
 
+    /** Returns true when the user has enabled hiding Facebook ads. */
+    public static boolean shouldHideAds() {
+        return FacebookPrefs.bool(FacebookPrefs.HIDE_FEED_ADS, FacebookPrefs.DEFAULT_HIDE_FEED_ADS);
+    }
+
     /**
-     * Hooked at the start of LX/01t0;->addNewEdgeToCollection(..., GraphQLFeedUnitEdge, ...).
+     * Hooked from {@code GraphQLFeedUnitEdge.aquaHidesEdge} at the entry of Facebook's
+     * {@code addNewEdgeToCollection} (or its outlined 583+ body method).
+     */
+    public static boolean shouldDropFeedEdge(Object categoryObj, Object unit) {
+        return shouldDropInternal(categoryObj, unit, null);
+    }
+
+    /**
+     * Legacy entry point taking a {@code GraphQLFeedUnitEdge} directly.
      * Returns true to drop the edge before it enters the feed.
      */
     public static boolean shouldDropFeedEdge(Object feedUnitEdge) {
         if (feedUnitEdge == null) return false;
+        return shouldDropInternal(null, null, feedUnitEdge);
+    }
+
+    private static boolean shouldDropInternal(Object categoryObj, Object unitObj, Object feedUnitEdge) {
         boolean hideAds = FacebookPrefs.bool(FacebookPrefs.HIDE_FEED_ADS, FacebookPrefs.DEFAULT_HIDE_FEED_ADS);
         boolean hideSuggestions = FacebookPrefs.bool(
             FacebookPrefs.HIDE_SUGGESTIONS,
@@ -50,7 +72,9 @@ public final class FacebookFeed {
         if (!hideAds && !hideSuggestions && !hideFeedReels && !hideFeedStories && !focusMode) return false;
 
         try {
-            String category = extractCategory(feedUnitEdge);
+            String category = categoryObj != null
+                ? extractCategoryValue(categoryObj)
+                : (feedUnitEdge != null ? extractCategory(feedUnitEdge) : null);
             if (category != null) {
                 String upper = category.toUpperCase(Locale.US);
                 if (hideAds && isAdCategory(upper)) {
@@ -74,8 +98,17 @@ public final class FacebookFeed {
                 }
             }
 
-            Object unit = extractFeedUnit(feedUnitEdge);
+            if (hideAds && isSponsoredObject(feedUnitEdge)) {
+                return true;
+            }
+
+            Object unit = unitObj != null
+                ? unitObj
+                : (feedUnitEdge != null ? extractFeedUnit(feedUnitEdge) : null);
             if (unit != null) {
+                if (hideAds && isSponsoredObject(unit)) {
+                    return true;
+                }
                 String unitName = extractUnitName(unit);
                 if (unitName != null) {
                     String lower = unitName.toLowerCase(Locale.US);
@@ -193,6 +226,8 @@ public final class FacebookFeed {
         return lower.contains("multiads")
             || lower.contains("sponsored")
             || lower.contains("adfeedunit")
+            || lower.contains("adstory")
+            || lower.contains("ad_story")
             || lower.contains("commercialbreak")
             || lower.contains("adbreak")
             || lower.contains("instream")
@@ -212,22 +247,98 @@ public final class FacebookFeed {
             || lower.contains("advertisement");
     }
 
+    private static boolean isSponsoredObject(Object obj) {
+        if (obj == null) return false;
+        Class<?> cls = obj.getClass();
+        Method[] methods = SPONSORED_METHOD_CACHE.get(cls);
+        if (methods == null) {
+            java.util.List<Method> found = new java.util.ArrayList<>(4);
+            for (Method m : cls.getMethods()) {
+                if (m.getParameterTypes().length != 0) continue;
+                String name = m.getName();
+                if ("getSponsoredData".equals(name)
+                    || "isSponsored".equals(name)
+                    || "isSponsoredContent".equals(name)
+                    || "getAdInfo".equals(name)) {
+                    m.setAccessible(true);
+                    found.add(m);
+                }
+            }
+            methods = found.isEmpty() ? EMPTY_METHODS : found.toArray(new Method[0]);
+            SPONSORED_METHOD_CACHE.put(cls, methods);
+        }
+        for (Method m : methods) {
+            try {
+                Object val = m.invoke(obj);
+                if (val instanceof Boolean) {
+                    if ((Boolean) val) return true;
+                } else if (val != null) {
+                    return true;
+                }
+            } catch (Throwable ignored) {
+                // Ignore inaccessible/throwing getters.
+            }
+        }
+        return false;
+    }
+
     private static String extractCategory(Object edge) {
         try {
+            Class<?> cls = edge.getClass();
             Method m = edgeCategoryMethod;
-            if (m == null) {
-                m = edge.getClass().getMethod("Crg");
-                edgeCategoryMethod = m;
+            if (m == null || !m.getDeclaringClass().isInstance(edge)) {
+                m = EDGE_CATEGORY_CACHE.get(cls);
+                if (m == null) {
+                    try {
+                        m = cls.getMethod("Crg");
+                    } catch (NoSuchMethodException ignored) {
+                        try {
+                            m = cls.getMethod("getCategory");
+                        } catch (NoSuchMethodException ignored2) {
+                            for (Method candidate : cls.getMethods()) {
+                                if (candidate.getParameterTypes().length == 0
+                                    && candidate.getReturnType().getSimpleName().contains("Category")) {
+                                    m = candidate;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    if (m != null) {
+                        m.setAccessible(true);
+                        EDGE_CATEGORY_CACHE.put(cls, m);
+                        edgeCategoryMethod = m;
+                    }
+                }
             }
+            if (m == null) return null;
             Object cat = m.invoke(edge);
-            if (cat == null) return null;
+            return cat != null ? extractCategoryValue(cat) : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static String extractCategoryValue(Object cat) {
+        if (cat == null) return null;
+        try {
+            if (cat instanceof Enum<?>) {
+                return ((Enum<?>) cat).name();
+            }
             Field f = categoryServerValueField;
-            if (f == null) {
+            if (f == null || !f.getDeclaringClass().isInstance(cat)) {
                 try {
                     f = cat.getClass().getField("serverValue");
-                    categoryServerValueField = f;
                 } catch (NoSuchFieldException ignored) {
-                    // Fall back to toString().
+                    try {
+                        f = cat.getClass().getDeclaredField("serverValue");
+                        f.setAccessible(true);
+                    } catch (NoSuchFieldException ignored2) {
+                        f = null;
+                    }
+                }
+                if (f != null) {
+                    categoryServerValueField = f;
                 }
             }
             if (f != null) {
@@ -236,7 +347,7 @@ public final class FacebookFeed {
             }
             return cat.toString();
         } catch (Throwable ignored) {
-            return null;
+            return cat.toString();
         }
     }
 

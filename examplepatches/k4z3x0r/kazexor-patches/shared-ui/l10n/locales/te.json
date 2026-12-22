@@ -116,7 +116,7 @@
   "about_installed": "ఇన్‌స్టాల్ చేయబడింది",
   "about_changelog_heading": "సమీకృత మార్పుల జాబితా",
   "about_oss_heading": "ఓపెన్-సోర్స్ గుర్తింపు",
-  "about_oss_body": "Morphe Patcher (GPL-3.0) ఆధారంగా నిర్మించబడింది. Aurora X0R డిజైన్ సిస్టమ్ 100% రూట్ లేని అసలైన UI ఇంజిన్. రిపోజిటరీ: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · GitHub ప్రాజెక్ట్ & విడుదలలు: %1$s",
   "lang_title": "భాష & ప్రాంతం",
   "lang_subtitle": "%1$d ధృవీకరించిన భాషలు • RTL మద్దతు ఉంది",
   "lang_search_hint": "భాష, లిపి లేదా కోడ్ వెతకండి...",

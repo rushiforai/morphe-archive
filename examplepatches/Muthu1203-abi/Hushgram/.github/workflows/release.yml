@@ -43,7 +43,7 @@ jobs:
       - name: Test the messages lock, glass and translations (manual run)
         if: github.event_name == 'workflow_dispatch'
         run: |
-          ./gradlew :extensions:instagram:testDebugUnitTest --tests '*MessagesLockTest' --tests '*HiddenChatsTest' --tests '*ResumePlaybackTest' --tests '*L10nCatalogTest'             --tests '*GlassTabBarTest' --tests '*LiquidGlassSettingsTest' --tests '*GlassChatSettingsTest'             --tests '*NeutralDefaultsSettingsTest' --tests '*ReelBlurBarsSettingsTest' --tests '*LicenseNoticeTest'
+          ./gradlew :extensions:instagram:testDebugUnitTest --tests '*MessagesLockTest' --tests '*HiddenChatsTest' --tests '*ResumePlaybackTest' --tests '*FeedHoldSeekTest' --tests '*HomeLeftSwipeTest' --tests '*FeedDoubleTapSkipTest' --tests '*L10nCatalogTest'             --tests '*GlassTabBarTest' --tests '*LiquidGlassSettingsTest' --tests '*GlassChatSettingsTest'             --tests '*NeutralDefaultsSettingsTest' --tests '*ReelBlurBarsSettingsTest' --tests '*LicenseNoticeTest'
           ./gradlew :patches:test --tests '*DefaultCatalogTest' --tests '*GlassTabBarHookTest' --tests '*FullScreenBarsHookTest'
         env:
           GITHUB_ACTOR: ${{ github.actor }}

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="section_home">Home screen</string>
+    <string name="section_ads">Ads</string>
+    <string name="section_menus">Menus</string>
+    <string name="section_other">Other</string>
+    <string name="section_widget">Widget</string>
+    <string name="section_privacy">Privacy</string>
+    <string name="section_appearance">Appearance</string>
+
+    <string name="wheel_on_home">Hediye Çarkı</string>
+    <string name="wheel_on_home_summary">Shows a card for the gift wheel next to the bill.</string>
+    <string name="wheel_ready">Ready to spin</string>
+    <string name="wheel_claimed">Gift claimed</string>
+    <string name="block_trackers">Block trackers</string>
+    <string name="block_trackers_summary">Stops analytics, ad tracking and session recording. Notifications keep working.</string>
+    <string name="widget_internet">Internet</string>
+    <string name="widget_internet_summary">Shows what is left of your internet.</string>
+    <string name="widget_minutes">Minutes</string>
+    <string name="widget_minutes_summary">Shows what is left of your minutes.</string>
+    <string name="widget_sms">SMS</string>
+    <string name="widget_sms_summary">Shows what is left of your SMS.</string>
+    <string name="widget_add_ons">Add-on packages</string>
+    <string name="widget_add_ons_summary">Also shows the add-on packages of the types above.</string>
+    <string name="usage_on_home">Remaining usage</string>
+    <string name="usage_on_home_summary">Shows your tariff and add-on packages on the home screen.</string>
+    <string name="used_amounts">Used amounts</string>
+    <string name="used_amounts_summary">Shows how much data, minutes and SMS you have used.</string>
+    <string name="usage_colors">Usage colors</string>
+    <string name="usage_colors_summary">Colors the usage bars from green to red as you use them up.</string>
+    <string name="hide_home_promotions">Hide promotions</string>
+    <string name="hide_home_promotions_summary">Hides offers, stories, products and campaigns.</string>
+    <string name="hide_categories">Hide categories</string>
+    <string name="hide_categories_summary">Hides the tiles for Pay, Happy, Premium and others.</string>
+
+    <string name="disable_popups">Block popups</string>
+    <string name="disable_popups_summary">Blocks campaign popups and the request to rate the app.</string>
+    <string name="hide_account_promotions">Hide account promotions</string>
+    <string name="hide_account_promotions_summary">Hides the Yanımda Premium and Puanlar Yanımda tiles.</string>
+    <string name="hide_tariff_banners">Hide tariff banners</string>
+    <string name="hide_tariff_banners_summary">Hides the banners on the tariff and contract pages.</string>
+    <string name="hide_usage_banner">Hide usage banner</string>
+    <string name="hide_usage_banner_summary">Hides the banner on the remaining usage page.</string>
+
+    <string name="hide_advantages">Hide Avantajlar tab</string>
+    <string name="hide_advantages_summary">Hides the Avantajlar tab in the bottom bar.</string>
+    <string name="hide_digital_services">Hide Dijital servisler</string>
+    <string name="hide_digital_services_summary">Hides the Dijital servisler entry in the tariff menu.</string>
+    <string name="clean_shortcuts">Clean up shortcuts</string>
+    <string name="clean_shortcuts_summary">Removes Eğlence and Bana ne var? from the menu of the app icon.</string>
+
+    <string name="hide_tobi">Hide TOBi</string>
+    <string name="hide_tobi_summary">Hides the button, the icon and the speech bubble of TOBi.</string>
+    <string name="tariff_notifications">Only tariff notifications</string>
+    <string name="tariff_notifications_summary">Hides all notifications that are not about your tariff and packages.</string>
+    <string name="skip_happy_animation">Skip the Happy animation</string>
+    <string name="skip_happy_animation_summary">Skips the animation when opening Vodafone Happy or Hediye Çarkı.</string>
+
+    <string name="dark_mode">Dark mode</string>
+    <string name="dark_mode_system">Same as the phone</string>
+    <string name="dark_mode_light">Always light</string>
+    <string name="dark_mode_dark">Always dark</string>
+</resources>

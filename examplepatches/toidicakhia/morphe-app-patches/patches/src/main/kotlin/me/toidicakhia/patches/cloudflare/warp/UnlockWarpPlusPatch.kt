@@ -1,11 +1,12 @@
 package me.toidicakhia.patches.cloudflare.warp
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
 
 @Suppress("unused")
-val unlockWarpPlusPatch = bytecodePatch(name = "Spoof WARP+ unlimited UI",
+val unlockWarpPlusPatch = patch(name = "Spoof WARP+ unlimited UI",
     description = "Shows every account as WARP+ unlimited.", default = true) {
     compatibleWith(WARP_COMPATIBILITY)
 

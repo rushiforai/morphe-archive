@@ -1102,10 +1102,15 @@ final class MessageLogAttachment {
     }
 
     /** The address [held] points at, when it's the signed one the message came with. A file on the phone is left alone. */
-    private static String signed(Object held) {
+    static String signed(Object held) {
         if (held == null) return null;
         String url = held.toString();
-        return url.startsWith("https://") ? url : null;
+        if (!url.startsWith("https://")) return null;
+        try {
+            return allowedDownloadUrl(new URL(url)) ? url : null;
+        } catch (java.net.MalformedURLException invalid) {
+            return null;
+        }
     }
 
     /**
@@ -1393,18 +1398,94 @@ final class MessageLogAttachment {
         return best;
     }
 
+    /** Opens an HTTP connection for a download URL. Tests replace it to exercise redirect and length handling offline. */
+    interface ConnectionOpener { HttpURLConnection open(URL url) throws IOException; }
+    static ConnectionOpener opener = url -> (HttpURLConnection) url.openConnection();
+
+    /** Maximum redirects followed per media fetch, keeping every hop on https without userinfo. */
+    private static final int MAX_REDIRECTS = 5;
+
+    private static String normalizeHost(String host) {
+        if (host == null) return "";
+        String lower = host.toLowerCase(java.util.Locale.ROOT);
+        while (lower.endsWith(".")) lower = lower.substring(0, lower.length() - 1);
+        return lower;
+    }
+
+    private static boolean isMetaCdnHost(String host) {
+        return host.equals("fbcdn.net") || host.endsWith(".fbcdn.net")
+            || host.equals("fbsbx.com") || host.endsWith(".fbsbx.com")
+            || host.equals("facebook.com") || host.endsWith(".facebook.com")
+            || host.equals("messenger.com") || host.endsWith(".messenger.com");
+    }
+
+    static boolean allowedRedirectHost(String initialHost, String targetHost) {
+        String from = normalizeHost(initialHost);
+        String to = normalizeHost(targetHost);
+        if (from.isEmpty() || to.isEmpty()) return false;
+        return from.equals(to) || (isMetaCdnHost(from) && isMetaCdnHost(to));
+    }
+
+    /** Whether [url] is an https address with a public DNS hostname (no raw IPs, local domains, or credentials). */
+    static boolean allowedDownloadUrl(URL url) {
+        if (url == null || !"https".equalsIgnoreCase(url.getProtocol())) return false;
+        if (url.getUserInfo() != null) return false;
+        String host = normalizeHost(url.getHost());
+        if (host.isEmpty()) return false;
+        if ("localhost".equals(host) || host.endsWith(".localhost")
+                || host.endsWith(".local") || host.endsWith(".internal")) return false;
+        String literal = host.startsWith("[") && host.endsWith("]") ? host.substring(1, host.length() - 1) : host;
+        // Reject IPv6 literals and decimal/octal/hex/mixed IPv4 literals outright (Messenger CDNs always use DNS names).
+        if (literal.indexOf(':') >= 0
+                || literal.matches("(?:0[xX][0-9a-fA-F]+|[0-9]+)(?:\\.(?:0[xX][0-9a-fA-F]+|[0-9]+)){0,3}")) {
+            return false;
+        }
+        return true;
+    }
+
+    /** Opens [address] following at most [MAX_REDIRECTS] checked https redirects, or returns null on refusal. */
+    static HttpURLConnection openChecked(String address, String method) throws IOException {
+        URL current = new URL(address);
+        if (!allowedDownloadUrl(current)) return null;
+        String initialHost = current.getHost();
+        for (int hops = 0; hops <= MAX_REDIRECTS; hops++) {
+            HttpURLConnection connection = opener.open(current);
+            try {
+                connection.setRequestMethod(method);
+                connection.setInstanceFollowRedirects(false);
+                connection.setConnectTimeout(TIMEOUT_MS);
+                connection.setReadTimeout(TIMEOUT_MS);
+                int code = connection.getResponseCode();
+                if (code == HttpURLConnection.HTTP_MOVED_PERM || code == HttpURLConnection.HTTP_MOVED_TEMP
+                        || code == HttpURLConnection.HTTP_SEE_OTHER || code == 307 || code == 308) {
+                    String location = connection.getHeaderField("Location");
+                    connection.disconnect();
+                    if (location == null || location.isEmpty() || hops == MAX_REDIRECTS) return null;
+                    URL next = new URL(current, location);
+                    if (!allowedDownloadUrl(next) || !allowedRedirectHost(initialHost, next.getHost())) return null;
+                    current = next;
+                    continue;
+                }
+                return connection;
+            } catch (IOException | RuntimeException error) {
+                connection.disconnect();
+                throw error;
+            }
+        }
+        return null;
+    }
+
     /** How many bytes the server says are at [address], or -1 when it won't say. */
-    private static long length(String address) {
+    static long length(String address) {
         HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL(address).openConnection();
-            connection.setRequestMethod("HEAD");
-            connection.setInstanceFollowRedirects(true);
-            connection.setConnectTimeout(TIMEOUT_MS);
-            connection.setReadTimeout(TIMEOUT_MS);
-            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) return -1;
+            connection = openChecked(address, "HEAD");
+            if (connection == null || connection.getResponseCode() != HttpURLConnection.HTTP_OK) return -1;
             return connection.getContentLengthLong();
-        } catch (Exception unreachable) {
+        } catch (IOException unreachable) {
+            return -1;
+        } catch (RuntimeException unexpected) {
+            Settings.hookFailedPrivately(MessageLog.KEY, "Couldn't check a message attachment's size", unexpected);
             return -1;
         } finally {
             if (connection != null) connection.disconnect();
@@ -1412,19 +1493,19 @@ final class MessageLogAttachment {
     }
 
     /** The bytes at [address], or null when the answer isn't one file the biggest kind's size. The kind's own cap follows. */
-    private static byte[] get(String address) {
+    static byte[] get(String address) {
         HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL(address).openConnection();
-            connection.setInstanceFollowRedirects(true);
-            connection.setConnectTimeout(TIMEOUT_MS);
-            connection.setReadTimeout(TIMEOUT_MS);
-            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) return null;
-            if (connection.getContentLength() > MAX_VIDEO_BYTES) return null;
+            connection = openChecked(address, "GET");
+            if (connection == null || connection.getResponseCode() != HttpURLConnection.HTTP_OK) return null;
+            if (connection.getContentLengthLong() > MAX_VIDEO_BYTES) return null;
             try (InputStream in = connection.getInputStream()) {
                 return readCapped(in);
             }
-        } catch (Exception unreachable) {
+        } catch (IOException unreachable) {
+            return null;
+        } catch (RuntimeException unexpected) {
+            Settings.hookFailedPrivately(MessageLog.KEY, "Couldn't fetch a message attachment", unexpected);
             return null;
         } finally {
             if (connection != null) connection.disconnect();

@@ -11,13 +11,15 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.ads.pinModel
 import app.morphe.patches.pinterest.ads.serializedFields
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.pinterest.misc.extension.isAppClass
+import app.morphe.patches.pinterest.privacy.openScreens
 import app.morphe.patches.pinterest.ui.PIN_CLOSEUP_BASE_MODULE
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -491,6 +493,19 @@ class PinActionsFixtureTest {
         })
     }
 
+    @Test
+    fun `Back to the download list comes with downloads where Pinterest's open screens read the same way`() {
+        val build = Fixtures.declaredBuilds().last()
+        val classes = read(build)
+        for ((app, there) in listOf((classes + openScreens(build)).distinctBy { it.type } to 1, classes to 0)) {
+            val context = PatchContexts.of(ExtensionDex.classes() + app)
+            downloadPinsPatch.execute(context)
+            assertFlag(context, "pinDownloads", 1)
+            assertFlag(context, "downloadReturn", there)
+            assertFlag(context, "historyReturn", 0)
+        }
+    }
+
     // A carousel pin's closeup says which slide it shows through its slide change, so a download saves that slide.
     @Test
     fun `the closeup carousel reports each slide it changes to before its own check in each declared build`() {
@@ -683,7 +698,7 @@ class PinActionsFixtureTest {
         return listOf(location, fragment) + FixtureDex.classes(build, held).values
     }
 
-    private fun assertFlag(context: BytecodePatchContext, name: String, expected: Int) {
+    private fun assertFlag(context: TestPatchContext, name: String, expected: Int) {
         val instructions = context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.implementation!!.instructions.toList()
         assertEquals(Opcode.CONST_4, instructions[0].opcode)
         assertEquals(name, expected, (instructions[0] as NarrowLiteralInstruction).narrowLiteral)

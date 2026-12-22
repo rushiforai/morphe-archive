@@ -75,5 +75,7 @@
   "file": "file-01",
   "storage": "hard-drive",
   "contact_list": "contact-book",
-  "user_circle": "user-circle"
+  "user_circle": "user-circle",
+  "cloud": "cloud",
+  "paint_brush": "paint-brush-02"
 }

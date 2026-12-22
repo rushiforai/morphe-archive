@@ -77,7 +77,7 @@ function createHarness(opts = {}) {
     ctx.global = ctx;
 
     const marker = 'global.__fifixPatches = Object.freeze(';
-    const probe = 'global.__fifixTest = { settingsSections, status, hubBackgroundColor, hubBackgroundValue, HubBackgroundControls, FifixHubPage, serverNativeExperiment, serverNativePrepare, serverNativeStop, serverNativeOpen, ImageZoomSheet, imageZoomClamp, imageZoomFit, imageZoomBound, imageZoomAt, imageZoomAttachment, favouriteTagsClean, favouriteTagsSet, favouriteTags, favouriteGifKey, favouriteFilter, favouriteTagSheet, FavouriteGifTagsEditor, favouriteGifEvent, favouriteGifInit, favouriteGifSearch, favouriteGifNoResults, translateScopeTargetsClean, translateScopeSet, translateScopeTarget, translateTarget, translateRow, translateReply, translateBatch, translate, translateScopeBlocked, translateToggleScope, bookmarkCleanTags, localBookmarkSetTags, serverSettingsOverview, serverSettingsRequestMembers, draftPreviewParts, serverHiddenBarProps, sentHistory, sentHistoryLoad, sentHistoryRecord, sentHistoryKey, sentHistoryData, serverEdits, serverEditSet, serverEditClean, serverEditData, serverSettingsSnapshot, serverInfoMenu, localBookmarksImportJson, persistentDraftsInit, listeners, notify, localBookmarkSetNote, localBookmarksSanitize, localBookmarksMap, reopenDiscord, settingsSnapshot, nitroThemeSet, nitroTheme, settings, defaultSettings, setSetting, acceptedSetting, migrateSettings, featureFor, safeDecodeUri, fetchWithTimeout, backupContents, backupIsDefault, backupText, backupParse, backupApply, rearmFeatureInits, sanitizeThemeSpec, sanitizeCustomIconPack, customThemes, BUILTIN_THEMES, platformChanged, platformSubscribe, currentId, rawDeleted, debugLogStart, diagnosticsText, fifixFlux, safeStoreListen, quest, questRetryAfter, questsScan, questsSettingChanged, badges, badgeStartGame, badgeProblem, bgKeepAlive, bgDataSyncRemaining, backgroundSync, bgKeepAliveDetach, persistDeleted, staffTagKind, staffTag, autoMuteGuildState, keepScreenAwakeSync, deleted, edits, noDeleteDismiss, noDeletePruneByAge, noDeleteExportJson, noDeleteFormatAt, fixCustomHostMap, fixContent, messagePlainText, sendGuardSecrets, sendGuardReasons, textExtrasStyle, textExtrasCommand, messageLinkList, translateOutgoingParse, translateOutgoingMask, translateOutgoingFetch, textMacrosExpand, extractCodeBlocks, quoteForwardPayload, keywordAlertsMatch, callTimerState, persistDraftState, persistentDraftsLoad, typingAvatarIds, typingAvatarMax, typingAvatarsBar, TypingAvatarsSettings, TypingIndicatorUnlockSettings, typingIndicatorUnlockConfig, viewerTarget, expandBar, expandBarCap, expandBarVisibleCap, expandBarLayout, expandBarStyle, expandBarProps, expandBarContent, expandBarSet, expandBarWrap, expandBarHeights, expandBarScale, expandBarSyncScale, nativeRegistry, wakeLockState, compileWordRules, matchWordRules, cleanLocalNicknamesData, localNicknamesMap, localNicknamesRow, localNicknamesMergeJson, localNicknameSet, betterFoldersInit, betterFoldersCollapseAll, wordMuteReason, wordMuteApplyRow, wordMuteMessageRow, wordMuteSheet, wordMuteHiddenKeys, wordMuteCollapsedKeys, chatRowPass, hideBlockedChannelStream, wordMuteRevealed, wordMuteChannelHidden, wordMuteMergeRules, lastSeenMap, lastSeenLoad, lastSeenRecord, lastSeenSummary, lastSeenInit, LastSeenSettings, initFiles, cleanSnowflakeList, channelIsDm, noTypingShouldBlock, noMosaicHook, silentReadOrig, silentReadState, silentReadBlocksChannel, silentReadMarkChannel, silentReadInit, silentReadChannelSheet, withSilentReadBypass, channelNotesMap, channelNotesState, channelNotesLoad, channelNoteSet, channelNotesExportJson, channelNotesMergeJson, channelNotesClear, channelNotesChannelSheet, ChannelNoteSheet, ChannelNotesSettings, readingAnchorMap, readingAnchorState, readingAnchorLoad, readingAnchorSet, readingAnchorClearOne, readingAnchorClearAll, readingAnchorJump, readingAnchorExportJson, readingAnchorMergeJson, readingAnchorMessageSheet, readingAnchorChannelSheet, ReadingAnchorSettings, hideCosmeticsMessageRow, hideCosmeticsReturnNull, hideCosmeticsReturnFalse, reduceStickerAnim, reduceGifAnim, reduceProfileEffectAnim, ReduceAnimationsSettings, NoTypingSettings, NoMosaicSettings, SilentReadSettings, swipeGuardReplyUseHook, swipeGuardMembersUseHook, swipeGuardMembersFnHook, SwipeGuardsSettings, hideReactionsFilterBurst, hideReactionsMessageRow, hideReactionsTransformHook, HideReactionsSettings, unreadDigestInit, unreadDigestCollect, unreadDigestJump, unreadDigestMarkRead, UnreadDigestSettings, linkSafetyState, cleanDomainList, linkSafetyAnalyze, linkSafetyOpenUrl, linkSafetyMaskedClick, linkSafetyMessageRow, LinkSafetySettings, PrivacyQuickPanelSettings, revealMaskedLinksRow, isDiscordExpressionCdn, shareLink, emojiMessage, sendStickers, reviewJson, translateRequest, isOnWifiNetwork, FullImagesSettings, OriginalQualitySettings, HideSystemMessagesSettings, hideSystemMessageShouldDropMsg, collapseCategoriesInit, collapseCategoriesToggleGuild, collapseCategoriesServerMenu, collapseCategoriesChannelSheet, CollapseCategoriesSettings, quickPinsOpen, quickPinsHeader, quickPinsChannelSheet, quickPinsThreadSheet, QuickPinsSettings, redactorMessage, ScreenshotRedactorSettings, NoVoiceCancelSettings, ForceKrispSettings, forceKrispApplyNow, VoicePlaybackSettings, HideIcymiSettings, messageRequestsCollect, messageRequestsAct, messageRequestsRejectBatch, MessageRequestsSettings, pollToolsFormat, pollToolsOpenModal, PollToolsSettings, CodecControlSettings, modViewCollectSnapshot, modViewBuildSummaryText, modViewInvokeAction, openModView, ModViewSheet, ModViewSettings };\n    ';
+    const probe = 'global.__fifixTest = { settingsSections, status, hubBackgroundColor, hubBackgroundValue, HubBackgroundControls, FifixHubPage, serverNativeExperiment, serverNativePrepare, serverNativeStop, serverNativeOpen, ImageZoomSheet, imageZoomClamp, imageZoomFit, imageZoomBound, imageZoomAt, imageZoomAttachment, favouriteTagsClean, favouriteTagsSet, favouriteTags, favouriteGifKey, favouriteFilter, favouriteTagSheet, FavouriteGifTagsEditor, favouriteGifEvent, favouriteGifInit, favouriteGifSearch, favouriteGifNoResults, translateScopeTargetsClean, translateScopeSet, translateScopeTarget, translateTarget, translateRow, translateReply, translateBatch, translate, translateScopeBlocked, translateToggleScope, bookmarkCleanTags, localBookmarkSetTags, serverSettingsOverview, serverSettingsRequestMembers, serverSettingsCopySnapshot, sessionKeeper, sessionKeeperHold, sessionKeeperState, hookAuthStore, sharpEmojiWalk, sharpEmojiCornersContent, draftPreviewParts, serverHiddenBarProps, sentHistory, sentHistoryLoad, sentHistoryRecord, sentHistoryKey, sentHistoryData, serverEdits, serverEditSet, serverEditClean, serverEditData, serverSettingsSnapshot, serverInfoMenu, localBookmarksImportJson, persistentDraftsInit, listeners, notify, localBookmarkSetNote, localBookmarksSanitize, localBookmarksMap, reopenDiscord, settingsSnapshot, nitroThemeSet, nitroTheme, settings, defaultSettings, setSetting, acceptedSetting, migrateSettings, featureFor, safeDecodeUri, fetchWithTimeout, backupContents, backupIsDefault, backupText, backupParse, backupApply, rearmFeatureInits, sanitizeThemeSpec, sanitizeCustomIconPack, customThemes, BUILTIN_THEMES, platformChanged, platformSubscribe, currentId, rawDeleted, debugLogStart, diagnosticsText, fifixFlux, safeStoreListen, quest, questRetryAfter, questsScan, questsSettingChanged, badges, badgeStartGame, badgeProblem, bgKeepAlive, bgDataSyncRemaining, backgroundSync, bgKeepAliveDetach, persistDeleted, staffTagKind, staffTag, autoMuteGuildState, keepScreenAwakeSync, deleted, edits, noDeleteDismiss, noDeletePruneByAge, noDeleteExportJson, noDeleteFormatAt, fixCustomHostMap, fixContent, messagePlainText, sendGuardSecrets, sendGuardReasons, textExtrasStyle, textExtrasCommand, messageLinkList, translateOutgoingParse, translateOutgoingMask, translateOutgoingFetch, textMacrosExpand, extractCodeBlocks, quoteForwardPayload, keywordAlertsMatch, callTimerState, persistDraftState, persistentDraftsLoad, typingAvatarIds, typingAvatarMax, typingAvatarsBar, TypingAvatarsSettings, TypingIndicatorUnlockSettings, typingIndicatorUnlockConfig, viewerTarget, expandBar, expandBarCap, expandBarVisibleCap, expandBarLayout, expandBarStyle, expandBarProps, expandBarContent, expandBarSet, expandBarWrap, expandBarHeights, expandBarScale, expandBarSyncScale, nativeRegistry, wakeLockState, compileWordRules, matchWordRules, cleanLocalNicknamesData, localNicknamesMap, localNicknamesRow, localNicknamesMergeJson, localNicknameSet, betterFoldersInit, betterFoldersCollapseAll, wordMuteReason, wordMuteApplyRow, wordMuteMessageRow, wordMuteSheet, wordMuteHiddenKeys, wordMuteCollapsedKeys, chatRowPass, hideBlockedChannelStream, wordMuteRevealed, wordMuteChannelHidden, wordMuteMergeRules, lastSeenMap, lastSeenLoad, lastSeenRecord, lastSeenSummary, lastSeenInit, LastSeenSettings, initFiles, cleanSnowflakeList, channelIsDm, noTypingShouldBlock, noMosaicHook, silentReadOrig, silentReadState, silentReadBlocksChannel, silentReadMarkChannel, silentReadInit, silentReadChannelSheet, withSilentReadBypass, channelNotesMap, channelNotesState, channelNotesLoad, channelNoteSet, channelNotesExportJson, channelNotesMergeJson, channelNotesClear, channelNotesChannelSheet, ChannelNoteSheet, ChannelNotesSettings, readingAnchorMap, readingAnchorState, readingAnchorLoad, readingAnchorSet, readingAnchorClearOne, readingAnchorClearAll, readingAnchorJump, readingAnchorExportJson, readingAnchorMergeJson, readingAnchorMessageSheet, readingAnchorChannelSheet, ReadingAnchorSettings, hideCosmeticsMessageRow, hideCosmeticsReturnNull, hideCosmeticsReturnFalse, reduceStickerAnim, reduceGifAnim, reduceProfileEffectAnim, ReduceAnimationsSettings, NoTypingSettings, NoMosaicSettings, SilentReadSettings, swipeGuardReplyUseHook, swipeGuardMembersUseHook, swipeGuardMembersFnHook, SwipeGuardsSettings, hideReactionsFilterBurst, hideReactionsMessageRow, hideReactionsTransformHook, HideReactionsSettings, unreadDigestInit, unreadDigestCollect, unreadDigestJump, unreadDigestMarkRead, UnreadDigestSettings, linkSafetyState, cleanDomainList, linkSafetyAnalyze, linkSafetyOpenUrl, linkSafetyMaskedClick, linkSafetyMessageRow, LinkSafetySettings, PrivacyQuickPanelSettings, revealMaskedLinksRow, isDiscordExpressionCdn, shareLink, emojiMessage, sendStickers, reviewJson, translateRequest, isOnWifiNetwork, FullImagesSettings, OriginalQualitySettings, HideSystemMessagesSettings, hideSystemMessageShouldDropMsg, collapseCategoriesInit, collapseCategoriesToggleGuild, collapseCategoriesServerMenu, collapseCategoriesChannelSheet, CollapseCategoriesSettings, quickPinsOpen, quickPinsHeader, quickPinsChannelSheet, quickPinsThreadSheet, QuickPinsSettings, redactorMessage, ScreenshotRedactorSettings, NoVoiceCancelSettings, ForceKrispSettings, forceKrispApplyNow, VoicePlaybackSettings, HideIcymiSettings, messageRequestsCollect, messageRequestsAct, messageRequestsRejectBatch, MessageRequestsSettings, pollToolsFormat, pollToolsOpenModal, PollToolsSettings, CodecControlSettings, modViewCollectSnapshot, modViewBuildSummaryText, modViewInvokeAction, openModView, ModViewSheet, ModViewSettings };\n    ';
     const instrumented = SRC
         .replace('const features = /*__FEATURES__*/{};', 'const features = new Proxy({}, { get: (t, k) => k === "toJSON" ? undefined : true });')
         .replace(marker, probe + marker);
@@ -4700,6 +4700,93 @@ async function run() {
         assert.ok(h.__r(17062).SETTING_RENDERER_CONFIG.FIFIX_PLUGINS);
         assert.equal(createList(result).sections.filter(section => section.settings.includes('FIFIX_PLUGINS')).length,1,'do not duplicate section');
         ok('settings list recovers when registry loads after the initial list');
+    }
+
+    // #22: a 4004 close while backgrounded must not sign the account out until the token is verified refused.
+    {
+        const h = createHarness();
+        const { ctx, __r, internal } = h;
+        for (const k of Object.keys(ctx.__fifixPatches.settings)) {
+            if (typeof ctx.__fifixPatches.settings[k] === 'boolean') ctx.__fifixPatches.settings[k] = true;
+        }
+        // The auth store module (502) with a recording handleConnectionClosed.
+        const calls = { deauth: 0, verify: 0 };
+        const store = {
+            getId: () => '1',
+            handleConnectionClosed(close) { calls.deauth++; return 'ran:' + JSON.stringify(close); }
+        };
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: store }; }, 502, []);
+        // TokenManager (1098) and HTTP (1285) for the re-check; accountSwitchCheck is shared with the switcher.
+        ctx.__d((g, r, id, ia, m) => { m.exports = { getToken: uid => 'token-1', setToken: () => {} }; }, 1098, []);
+        let answer = { ok: true, status: 200, body: { id: '1' } };
+        ctx.__d((g, r, id, ia, m) => { m.exports = { HTTP: { get(req) {
+            calls.verify++;
+            // Honor accountSwitchCheck's interceptResponse contract the way Discord's real client does.
+            if (!answer.ok && typeof req.interceptResponse === 'function') {
+                const error = new Error('HTTP ' + answer.status); error.status = answer.status;
+                return Promise.reject(req.interceptResponse(answer, null, e => e) ? error : error);
+            }
+            return Promise.resolve(answer);
+        } } }; }, 1285, []);
+        // currentUser comes from UserStore (1388); the keeper compares the token's owner to it.
+        ctx.__d((g, r, id, ia, m) => { m.exports = { default: { getCurrentUser: () => ({ id: '1', username: 'u' }), getUser: () => ({ id: '1', username: 'u' }) } }; }, 1388, []);
+        // No RN in the harness: the keeper is already "active" by default, which is the foreground case.
+        // Activate the stores first, the way Discord's own imports would: UserStore sets userStore (case 1388),
+        // TokenManager and HTTP are lazily read by the keeper's re-check through accountTokens/accountSwitchCheck.
+        __r(1388); __r(1098); __r(1285);
+        const exported = __r(502);
+        assert.equal(exported.default.handleConnectionClosed.__fifixSessionKeeper, true, 'hook wraps handleConnectionClosed');
+        // A non-4004 close runs straight through.
+        const direct = store.handleConnectionClosed.__fifixOrig.call(store, [0, 1000]);
+        assert.equal(direct, 'ran:[0,1000]', 'non-4004 close path is untouched');
+        // A 4004 close in the foreground is held, verified, and dropped when the token still answers.
+        const p1 = exported.default.handleConnectionClosed.call(store, [0, 4004]);
+        assert.ok(p1 && typeof p1.then === 'function', 'held close answers a promise, like Flux dispatch');
+        await h.flush();
+        assert.equal(calls.deauth, 1, 'the non-4004 call above is the only direct run');
+        assert.equal(calls.verify, 1, 'one re-check for the held close');
+        assert.ok(internal.sessionKeeper.suspended.length === 0, 'nothing is left held after draining');
+        // A 4004 close while backgrounded stays held until the foreground listener fires.
+        internal.sessionKeeper.lastState = 'background';
+        exported.default.handleConnectionClosed.call(store, [0, 4004]);
+        assert.equal(internal.sessionKeeper.suspended.length, 1, 'close is held while backgrounded');
+        assert.equal(calls.deauth, 1, 'no logout ran while hidden');
+        internal.sessionKeeperState('active');
+        await h.flush();
+        assert.equal(calls.verify, 2, 'the held close is verified on return');
+        assert.equal(calls.deauth, 1, 'a token Discord still answers never logs out');
+        // A really refused token (401) finishes the logout.
+        internal.sessionKeeper.lastState = 'background';
+        answer = { ok: false, status: 401, body: { } };
+        // accountSwitchCheck maps 401 to "invalid" through interceptResponse; emulate that answer directly.
+        exported.default.handleConnectionClosed.call(store, [0, 4004]);
+        internal.sessionKeeperState('active');
+        await h.flush();
+        assert.equal(calls.deauth, 2, 'a refused token completes its logout');
+        ok('#22: 4004 close is held while hidden, verified once, dropped when the token answers, finished when refused');
+    }
+
+    // #23: sharp emoji corners only rewrites borderRadius styles inside CustomEmojiContent's own tree.
+    {
+        const h = createHarness();
+        const { ctx, internal } = h;
+        const sharp = { type: 'View', props: { style: [{ borderRadius: 8, width: 24 }, { height: 24 }], children: [
+            { type: 'Image', props: { style: { borderRadius: 12 } } }
+        ] } };
+        internal.sharpEmojiWalk(sharp, new Set());
+        assert.equal(sharp.props.style[0].borderRadius, 0, 'outer radius zeroed');
+        assert.equal(sharp.props.style[1].height, 24, 'other style keys untouched');
+        assert.equal(sharp.props.children[0].props.style.borderRadius, 0, 'nested image radius zeroed');
+        assert.equal(sharp.props.style[1].height, 24, 'sibling entries untouched');
+        const kept = { props: { style: { borderRadius: 4 } } };
+        internal.sharpEmojiWalk(kept, new Set([kept]));   // already seen: never re-walked
+        assert.equal(kept.props.style.borderRadius, 4, 'seen nodes are left alone');
+        const zero = { props: { style: { borderRadius: 0 } } };
+        internal.sharpEmojiWalk(zero, new Set());
+        assert.equal(zero.props.style.borderRadius, 0, 'already-sharp stays sharp');
+        const cyclic = { props: {} }; cyclic.props.children = cyclic;
+        internal.sharpEmojiWalk(cyclic, new Set());   // must not throw
+        ok('#23: sharp corners walk zeroes radii, keeps other styles, and survives cycles');
     }
 
     console.log(`\nissue regressions OK: ${passed}/${passed} passed`);

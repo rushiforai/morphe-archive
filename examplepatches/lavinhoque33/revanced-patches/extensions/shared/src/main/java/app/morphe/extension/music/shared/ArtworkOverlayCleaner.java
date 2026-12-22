@@ -57,6 +57,30 @@ public final class ArtworkOverlayCleaner {
     }
 
     /**
+     * The app keeps a black box with the bounds of the player artwork behind it,
+     * which shows through the faded edge of the new artwork.
+     *
+     * @param owner   Identifies the caller in {@link #restore(Object)}.
+     * @param artwork The view of the patch that draws the artwork.
+     */
+    public static void hideViewsBehind(Object owner, ImageView thumbnail, ViewGroup playerPage, View artwork) {
+        hideBackground(owner, thumbnail);
+        hideForeground(owner, thumbnail);
+
+        View path = thumbnail;
+        while (path != playerPage && path.getParent() instanceof ViewGroup group) {
+            // Only views drawn before the artwork, which are behind it.
+            for (int i = 0, end = group.indexOfChild(path); i < end; i++) {
+                View child = group.getChildAt(i);
+                if (child != artwork && hasArtworkBounds(child, thumbnail)) hideView(owner, child);
+            }
+            // A parent can't be made transparent, so only its background is removed.
+            if (group != playerPage && hasArtworkBounds(group, thumbnail)) hideBackground(owner, group);
+            path = group;
+        }
+    }
+
+    /**
      * The double tap to seek overlay darkens a box where the player artwork was.
      * Only its dimming is removed. Touches and text are not changed.
      *
@@ -94,7 +118,7 @@ public final class ArtworkOverlayCleaner {
     /**
      * @return If the view was added by a patch, such as the artwork itself.
      */
-    private static boolean isPatchView(View view) {
+    public static boolean isPatchView(View view) {
         return view.getClass().getName().startsWith(PATCH_VIEW_PREFIX);
     }
 

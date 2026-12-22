@@ -48,11 +48,11 @@ public final class ShareSheetPinnedChats {
     }
 
     public static boolean isEnabled(Context context) {
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.SHARE_SHEET_PINNED_ENABLED, true);
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.SHARE_SHEET_PINNED_ENABLED, false);
     }
 
     public static boolean isMyCloudAutoPinned(Context context) {
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.SHARE_SHEET_PIN_MY_CLOUD, true);
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.SHARE_SHEET_PIN_MY_CLOUD, false);
     }
 
     private static String prefKey() {

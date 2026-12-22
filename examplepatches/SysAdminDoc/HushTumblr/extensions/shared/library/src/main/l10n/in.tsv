@@ -4,7 +4,7 @@
 %1$d items in that file aren't settings this version of HushTumblr knows, so they'll be left out.	%1$d item dalam file itu bukan pengaturan yang dikenali versi HushTumblr ini, jadi tidak akan disertakan.
 %1$d setting will change.	%1$d pengaturan akan berubah.
 %1$d settings will change.	%1$d pengaturan akan berubah.
-%1$s. It was set when you patched, so Pause can't turn it off. To rule it out, patch again and leave out that patch.	%1$s. Ini diatur saat Anda menambal, jadi Jeda tidak dapat mematikannya. Untuk memastikan bukan ini penyebabnya, tambal ulang tanpa tambalan yang tertera dalam kurung setelahnya.
+%1$s. It was set when you patched, so Pause can't turn it off. To rule it out, patch again and leave out that patch.	%1$s. Ini diatur saat Anda menambal, jadi Jeda tidak dapat mematikannya. Untuk memastikan bukan ini penyebabnya, tambal ulang tanpa tambalan itu.
 %1$s. They were set when you patched, so Pause can't turn them off. To rule one out, patch again and leave out the patch in brackets after it.	%1$s. Ini diatur saat Anda menambal, jadi Jeda tidak dapat mematikannya. Untuk memastikan bukan ini penyebabnya, tambal ulang tanpa tambalan yang tertera dalam kurung setelahnya.
 A diagnostic report is already being saved.	Sudah ada laporan diagnostik yang sedang disimpan.
 A file named %1$s in %2$s paused HushTumblr.	File bernama %1$s di %2$s menjeda HushTumblr.
@@ -332,6 +332,8 @@ TumblrMart buttons	tombol TumblrMart
 # context: the footer under a post, with its like, reblog, comment, share and Save buttons and their counts. Use the words Tumblr shows in your language for notes and for each button.
 Hide note counts	Sembunyikan jumlah nota
 Takes the like, reblog and comment counts off the footer under posts and off a post's notes, and keeps the buttons.	Menghapus jumlah suka, reblog, dan komentar dari bagian bawah postingan dan dari nota postingan, tapi tombolnya tetap ada.
+One notes count	Satu jumlah nota
+Shows a post's notes as one count beside the comment button, in place of the separate reply, reblog and like counts.	Menampilkan nota postingan sebagai satu jumlah di samping tombol komentar, menggantikan jumlah balasan, reblog, dan suka yang terpisah.
 Hide the like button	Sembunyikan tombol suka
 Takes the like button out of the footer under posts, and the reactions off community posts.	Menghapus tombol suka dari bagian bawah postingan, dan reaksi dari postingan komunitas.
 Hide the reblog button	Sembunyikan tombol reblog
@@ -426,6 +428,8 @@ Keep reblogs in communities	Pertahankan reblog di komunitas
 When reblogs are hidden, keep ones shared to a community. Other post filters still apply.	Saat reblog disembunyikan, pertahankan yang dibagikan ke komunitas. Filter postingan lainnya tetap berlaku.
 Hide your own reblogs	Sembunyikan reblog milikmu
 Takes the reblogs you made out of your dashboard. Your blog and the rest of Tumblr still show them.	Menghapus reblog yang kamu buat dari dasbor. Blogmu dan bagian lain Tumblr tetap menampilkannya.
+Hide your own posts	Sembunyikan postinganmu sendiri
+Takes all of your own posts, originals and reblogs, out of your dashboard. Your blog, Drafts, Queue and single-post views still show them.	Menghapus semua postinganmu sendiri, baik asli maupun reblog, dari dasbor. Blogmu, Draf, Antrean, dan tampilan satu postingan tetap menampilkannya.
 # context: a switch on the Feed page, next to Hide your own reblogs. It hides posts where someone else reblogged a post you made, or reblogged it from you.
 Hide reblogs of your posts	Sembunyikan reblog postinganmu
 Takes other people's reblogs of your posts out of your dashboard. Your blog and the rest of Tumblr still show them.	Menghapus reblog orang lain atas postinganmu dari dasbor. Blogmu dan bagian lain Tumblr tetap menampilkannya.
@@ -461,6 +465,17 @@ Stored only on this device for this Tumblr account. Tap a row to remove it. Up t
 This device keeps muted post lists for eight accounts. When a ninth account mutes a post, the list that's gone longest without a change is deleted.	Perangkat ini menyimpan daftar postingan yang dibisukan untuk delapan akun. Saat akun kesembilan membisukan postingan, daftar yang paling lama tidak berubah akan dihapus.
 Post	Postingan
 Clear muted posts	Hapus postingan yang dibisukan
+Export JSON	Ekspor JSON
+Import JSON	Impor JSON
+Import muted posts	Impor postingan yang dibisukan
+Paste JSON exported from Manage muted posts. Entries merge into this account's list.	Tempel JSON yang diekspor dari Kelola postingan yang dibisukan. Entri digabungkan ke daftar akun ini.
+Paste exported JSON	Tempel JSON hasil ekspor
+That doesn't look like a valid muted posts backup.	Itu tidak tampak seperti cadangan postingan yang dibisukan yang valid.
+Copied %1$d muted entries as JSON for this account.	%1$d entri yang dibisukan disalin sebagai JSON untuk akun ini.
+Couldn't copy muted posts. Try again.	Tidak bisa menyalin postingan yang dibisukan. Coba lagi.
+Imported %1$d muted entries for this account.	%1$d entri yang dibisukan diimpor untuk akun ini.
+All entries in that backup are already on this account's list.	Semua entri di cadangan itu sudah ada di daftar akun ini.
+Import would exceed the 500-entry limit for this account. Nothing was changed.	Impor akan melebihi batas 500 entri untuk akun ini. Tidak ada yang diubah.
 Post unmuted	Postingan ditampilkan kembali
 Muted posts cleared	Postingan yang dibisukan dihapus
 Reveal allowed mature content	Tampilkan konten dewasa yang diizinkan
@@ -649,3 +664,6 @@ Hide the HushTumblr shortcut	Sembunyikan pintasan HushTumblr
 Takes HushTumblr settings out of the menu that opens when you long-press Tumblr's icon. The Tumblr logo, the Home tab and Tumblr's settings still open this screen.	Menghapus pengaturan HushTumblr dari menu yang terbuka saat kamu menekan lama ikon Tumblr. Logo Tumblr, tab Beranda, dan pengaturan Tumblr tetap membuka layar ini.
 Hide people shortcuts	Sembunyikan pintasan orang
 Takes the people Tumblr adds out of the menu that opens when you long-press Tumblr's icon. They leave the share sheet's suggestions too.	Menghapus orang yang ditambahkan Tumblr dari menu yang terbuka saat kamu menekan lama ikon Tumblr. Mereka juga hilang dari saran di menu berbagi.
+# context: switch under Sharper images on the Posts page that loads a still frame for animated GIFs in feeds
+Pause feed GIFs	Jeda GIF di beranda
+Loads a still frame for animated GIFs in feeds when Tumblr has one. Full-screen view still animates.	Memuat gambar diam untuk GIF animasi di beranda saat Tumblr menyediakannya. Tampilan layar penuh tetap bergerak.

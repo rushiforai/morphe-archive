@@ -40,6 +40,32 @@ public final class FileSizesForTests {
         FileSizes.main = Runnable::run;
     }
 
+    private static FileSizes.Reader savedReader;
+
+    /** The pins whose file was checked since {@link #answerFiles}. */
+    public static final List<Object> CHECKED = new ArrayList<>();
+
+    /**
+     * Answers each pin's file check from [files] by the address of the copy Pinterest supplied (no
+     * answer when it's missing), once {@link #runAsks} runs.
+     */
+    public static void answerFiles(Map<String, FileSizes.Checked> files, List<Runnable> asks) {
+        answer(new java.util.HashMap<>(), asks);
+        if (savedReader == null) savedReader = FileSizes.reader;
+        CHECKED.clear();
+        FileSizes.reader = pin -> {
+            CHECKED.add(pin);
+            FileSizes.Checked found = files.get(PinFacts.imageUrl(pin));
+            if (found == null) throw new java.io.IOException("no answer for this pin");
+            return found;
+        };
+    }
+
+    /** What a check of a file could find. */
+    public static FileSizes.Checked checked(int width, int height, long bytes, boolean original) {
+        return new FileSizes.Checked(width, height, bytes, original);
+    }
+
     /** Runs what waits for the worker, in order. */
     public static void runAsks(List<Runnable> asks) {
         List<Runnable> now = new ArrayList<>(asks);
@@ -54,7 +80,12 @@ public final class FileSizesForTests {
             FileSizes.main = savedMain;
             savedLookup = null;
         }
+        if (savedReader != null) {
+            FileSizes.reader = savedReader;
+            savedReader = null;
+        }
         FileSizes.forget();
         ASKED.clear();
+        CHECKED.clear();
     }
 }

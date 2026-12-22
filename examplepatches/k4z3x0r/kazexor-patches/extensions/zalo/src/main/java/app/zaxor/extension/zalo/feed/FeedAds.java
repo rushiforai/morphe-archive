@@ -37,6 +37,6 @@ public final class FeedAds {
     }
 
     static boolean isFeedAdsHidden(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_FEED_ADS, true);
+        return ZaxorPrefs.bool(context, ZaxorPrefs.HIDE_FEED_ADS, false);
     }
 }

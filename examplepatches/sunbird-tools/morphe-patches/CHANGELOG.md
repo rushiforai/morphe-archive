@@ -1,3 +1,9 @@
+## [0.1.8](https://github.com/sunbird-tools/morphe-patches/compare/v0.1.7...v0.1.8) (2026-12-21)
+
+### 🚀 Updated App Support
+
+* bundle the Sunbird 2026.12.21.2130-8e0c24c29 loader ([1319d31](https://github.com/sunbird-tools/morphe-patches/commit/1319d316393e80120235d8db43749a5f159dd0aa))
+
 ## [0.1.7](https://github.com/sunbird-tools/morphe-patches/compare/v0.1.6...v0.1.7) (2026-12-21)
 
 ### 🚀 Updated App Support

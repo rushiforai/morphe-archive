@@ -69,11 +69,21 @@ public final class FeatureCatalogTest {
                 "linimal.square-ads");
         assertGroup(groups.get(1), SettingsSection.ADS_PREMIUM,
                 "linimal.premium",
-                "linimal.premium-settings-row");
+                "linimal.premium-settings-row",
+                "linimal.font-premium-promotion");
         assertEquals("トーク一覧の広告を非表示", groups.get(0).getEntries().get(0).getTitle());
         assertEquals("ホームの広告を非表示", groups.get(0).getEntries().get(1).getTitle());
         assertEquals("オープンチャットの広告を非表示", groups.get(0).getEntries().get(2).getTitle());
         assertEquals("Premium の案内", groups.get(1).getSection().getTitle());
+        FeatureCatalog.Entry promotion = groups.get(1).getEntries().get(2);
+        assertEquals("フォントの Premium 案内を非表示", promotion.getTitle());
+        assertTrue(promotion.getSummary().contains("フォント設定を開いたときの新着フォントの紹介ポップアップ"));
+        assertTrue(promotion.getSummary().contains("限定フォント一覧の上にある Premium の加入案内バナー"));
+        assertTrue(promotion.getSummary().contains("「適用」時の加入案内ダイアログ"));
+        assertTrue(promotion.getSummary().contains("短いトースト"));
+        assertTrue(promotion.getSummary().contains("利用条件、契約内容は変わりません"));
+        assertTrue(promotion.getSummary().contains("フォント設定を開き直す"));
+        assertNull(promotion.getBlockedBy());
     }
 
     @Test
@@ -222,10 +232,14 @@ public final class FeatureCatalogTest {
                 SettingsPage.THEME, allCatalogFeatureIds());
 
         assertEquals(1, groups.size());
-        assertGroup(groups.get(0), null, "linimal.amoled-theme", "linimal.official-fonts", "linimal.custom-font");
+        assertGroup(groups.get(0), null, "linimal.amoled-theme", "linimal.official-fonts",
+                "linimal.font-settings-entry", "linimal.custom-font");
         assertEquals("ダークモードを真っ黒にする", groups.get(0).getEntries().get(0).getTitle());
         assertEquals("LINE のフォント設定を有効にする", groups.get(0).getEntries().get(1).getTitle());
-        assertEquals("カスタムフォントを使う", groups.get(0).getEntries().get(2).getTitle());
+        FeatureCatalog.Entry entry = groups.get(0).getEntries().get(2);
+        assertEquals("カスタムフォントの入口を表示", entry.getTitle());
+        assertEquals("LINE のフォント設定から、Linimal の外観設定を開けるようにします。", entry.getSummary());
+        assertEquals("カスタムフォントを使う", groups.get(0).getEntries().get(3).getTitle());
     }
 
     @Test

@@ -1,7 +1,41 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.14.0",
+  "version": "1.26.10",
   "patches": [
+    {
+      "name": "Ask for streams as the Exo player",
+      "description": "The stream request names PurpleTV's Exo player instead of Twitch's own, as PurpleTV does with its Exo player setting.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#9146FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Checked against the app's code. Other versions may fail to patch."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Black fullscreen side bars",
       "description": "Paints the strip beside the landscape player (next to the camera cutout) black instead of gray.",
@@ -51,6 +85,31 @@
               "isExperimental": false,
               "minSdk": null,
               "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "tv.orange",
+          "name": "PurpleTV",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#9146FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.2.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "PurpleTV 2.4_r2. Not yet confirmed on a device."
             },
             {
               "version": null,
@@ -133,6 +192,74 @@
       "options": []
     },
     {
+      "name": "Decline ad breaks",
+      "description": "When a stream wants an ad break, the app treats it as having no ad to show, as PurpleTV's ad blocker does.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#9146FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Checked against the app's code. Other versions may fail to patch."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Following tab in columns",
+      "description": "In landscape, PurpleTV's Following tab shows live channels in columns and no Stories row, and a menu button replaces the top and bottom bars.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tv.orange",
+          "name": "PurpleTV",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#9146FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.2.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "PurpleTV 2.4_r2. Not yet confirmed on a device."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide chat mode popup",
       "description": "Hides the \"Changed to ... / Next Mode\" popup shown when the landscape chat mode changes.",
       "default": true,
@@ -181,6 +308,31 @@
               "isExperimental": false,
               "minSdk": null,
               "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "tv.orange",
+          "name": "PurpleTV",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#9146FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.2.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "PurpleTV 2.4_r2. Not yet confirmed on a device."
             },
             {
               "version": null,
@@ -243,6 +395,31 @@
               "isExperimental": false,
               "minSdk": null,
               "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "tv.orange",
+          "name": "PurpleTV",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#9146FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.2.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "PurpleTV 2.4_r2. Not yet confirmed on a device."
             },
             {
               "version": null,
@@ -348,6 +525,31 @@
               "description": null
             }
           ]
+        },
+        {
+          "packageName": "tv.orange",
+          "name": "PurpleTV",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#9146FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.2.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "PurpleTV 2.4_r2. Not yet confirmed on a device."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
         }
       ],
       "options": []
@@ -401,6 +603,31 @@
               "isExperimental": false,
               "minSdk": null,
               "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "tv.orange",
+          "name": "PurpleTV",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#9146FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.2.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "PurpleTV 2.4_r2. Not yet confirmed on a device."
             },
             {
               "version": null,
@@ -517,6 +744,40 @@
       "options": []
     },
     {
+      "name": "Separate quality for Wi-Fi and mobile data",
+      "description": "The stream quality you pick is remembered separately on Wi-Fi and on mobile data. When a stream does not have it, the highest quality below it is used instead of Auto.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tv.orange",
+          "name": "PurpleTV",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#9146FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.2.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "PurpleTV 2.4_r2. Not yet confirmed on a device."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Sort Following by viewers",
       "description": "The Following tab lists live channels with the most viewers first every time Twitch starts, instead of Twitch's recommended order.",
       "default": true,
@@ -599,6 +860,152 @@
               "isExperimental": false,
               "minSdk": null,
               "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "tv.orange",
+          "name": "PurpleTV",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#9146FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.2.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "PurpleTV 2.4_r2. Not yet confirmed on a device."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Volume and brightness swipes",
+      "description": "In landscape, drag up or down on the left third of the player for brightness and the right third for volume, as in ViolaTV. Leave it off where ViolaTV's swipes are already on.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#9146FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
+              "version": "32.4.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
+              "version": "32.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Confirmed on a Pixel with Android 17."
+            },
+            {
+              "version": "31.9.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
+              "version": "30.7.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "The patches use no version-specific code. Not yet confirmed on a device."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "tv.orange",
+          "name": "PurpleTV",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#9146FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.2.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "PurpleTV 2.4_r2. Not yet confirmed on a device."
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Watch streams signed out",
+      "description": "Asks Twitch for the stream itself without your login, as PurpleTV's old app does. Chat, follows and the rest of the app stay signed in.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tv.twitch.android.app",
+          "name": "Twitch",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#9146FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "32.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Checked against the app's code. Other versions may fail to patch."
             },
             {
               "version": null,

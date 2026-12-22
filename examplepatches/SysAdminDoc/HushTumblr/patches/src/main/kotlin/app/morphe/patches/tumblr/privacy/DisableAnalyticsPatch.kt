@@ -35,9 +35,9 @@ import app.morphe.patches.tumblr.misc.extension.requireStatusMethod
 import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
 import app.morphe.patches.tumblr.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.isJumpTarget
 import app.morphe.util.readsAfter
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -111,16 +111,16 @@ private fun Method.holdsApplicationAt(at: Int): Boolean = try {
 /**
  * Tumblr's launch setup, a static method taking the application, turns Crashlytics collection on
  * every launch, and that call outranks the manifest flag. This hands the value it passes to
- * [CRASH_REPORTS_HOOK] first. A build without Crashlytics has nothing to keep off. The answer goes
- * back into the value's own register, so nothing after the call may read that register again. A
- * setup the hook doesn't fit is left alone and answers false, so the capability stays off and the
+ * [CRASH_REPORTS_HOOK] first. The answer goes back into the value's own register, so nothing after
+ * the call may read that register again. A build without Crashlytics has nothing to keep off, and a
+ * setup the hook doesn't fit is left alone; both answer false, so the capability stays off and the
  * rest of the patch still works. Throws only when the extension lacks the hook.
  */
 internal fun BytecodePatchContext.hookCrashReports(): Boolean {
     requireExtensionHook(PATCH, CRASH_REPORTS_HOOK)
     if (classDefByOrNull(CRASHLYTICS) == null) {
-        patchLog.info("$PATCH: this build has no Crashlytics, so it has nothing to keep off")
-        return true
+        patchLog.warning("$PATCH: this build has no Crashlytics, so there's no crash reporting to keep off")
+        return false
     }
     val setups = appClassesWithString(CRASHLYTICS_SETUP_KEY).flatMap { it.methods }.filter { method ->
         method.isStatic() && method.hasShape(listOf("Landroid/app/Application;"), "V") &&
@@ -134,7 +134,7 @@ internal fun BytecodePatchContext.hookCrashReports(): Boolean {
     val application = setup?.parameterRegisterNumber(0) ?: -1
     val value = call?.registerD ?: -1
     val fits = call != null && call.registerCount == 2 && application < 16 && value < 16 && value != application &&
-        (mutableOf(setup!!).implementation!!.instructions[at] as BuilderInstruction).location.labels.isEmpty() &&
+        !mutableOf(setup!!).isJumpTarget(at) &&
         setup.holdsApplicationAt(at) && setup.readsAfter(at, value).isEmpty()
     if (!fits) {
         patchLog.warning(

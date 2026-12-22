@@ -133,19 +133,13 @@ final class RoadNoticeClient {
     private static void poll(Context app, boolean forceDownload) {
         SharedPreferences preferences = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         preferences.edit().putLong(KEY_LAST_CHECK, System.currentTimeMillis()).apply();
-        java.util.ArrayList<String> failures = new java.util.ArrayList<String>();
-        for (String base : WazeModEndpoints.defaults()) {
-            try {
-                pollFrom(app, preferences, base, forceDownload);
-                return;
-            } catch (Throwable error) {
-                failures.add(WazeModEndpoints.failure(base, safeMessage(error)));
-                Log.w(TAG, "endpoint failed " + base + ": " + safeMessage(error));
-            }
+        try {
+            pollFrom(app, preferences, WazeModEndpoints.PRIMARY, forceDownload);
+        } catch (Throwable error) {
+            String failure = safeMessage(error);
+            preferences.edit().putString(KEY_LAST_RESULT, "ERROR: " + failure).apply();
+            Log.w(TAG, "update kept old database: " + failure);
         }
-        String failure = WazeModEndpoints.joinFailures(failures);
-        preferences.edit().putString(KEY_LAST_RESULT, "ERROR: " + failure).apply();
-        Log.w(TAG, "update kept old database: " + failure);
     }
 
     private static void pollFrom(Context app, SharedPreferences preferences, String base,

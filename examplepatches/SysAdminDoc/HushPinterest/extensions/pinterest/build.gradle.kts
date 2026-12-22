@@ -1,41 +1,4 @@
-/**
- * Writes NOTICE into a Java constant, so the Licenses row shows exactly the file the repository
- * ships. Morphe's section 7b notice has to reach the person using the app, and a hand-kept copy
- * would drift from NOTICE the first time either changed.
- */
-abstract class GenerateLicenseNotice : DefaultTask() {
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val notice: RegularFileProperty
-
-    @get:OutputDirectory
-    abstract val outputDir: DirectoryProperty
-
-    @TaskAction
-    fun generate() {
-        val text = notice.get().asFile.readText(Charsets.UTF_8).replace("\r\n", "\n")
-        val literal = buildString {
-            for (ch in text) {
-                when (ch) {
-                    '\\' -> append("\\\\")
-                    '"' -> append("\\\"")
-                    '\n' -> append("\\n")
-                    else -> if (ch.code < 0x20 || ch.code > 0x7e) append("\\u%04x".format(ch.code)) else append(ch)
-                }
-            }
-        }
-        val directory = outputDir.get().asFile.resolve("app/hushpinterest/extension/pinterest/settings")
-        directory.mkdirs()
-        directory.resolve("LicenseNotice.java").writeText(
-            "package app.hushpinterest.extension.pinterest.settings;\n\n" +
-                "/** Generated from NOTICE by :extensions:pinterest:generateLicenseNotice. Do not edit. */\n" +
-                "public final class LicenseNotice {\n" +
-                "    public static final String TEXT = \"$literal\";\n\n" +
-                "    private LicenseNotice() {\n    }\n}\n",
-            Charsets.UTF_8,
-        )
-    }
-}
+import app.hushpinterest.bundle.GenerateLicenseNotice
 
 val generateLicenseNotice = tasks.register<GenerateLicenseNotice>("generateLicenseNotice") {
     notice.set(rootProject.layout.projectDirectory.file("NOTICE"))
@@ -43,7 +6,7 @@ val generateLicenseNotice = tasks.register<GenerateLicenseNotice>("generateLicen
 }
 
 extensions.getByType<com.android.build.api.variant.ApplicationAndroidComponentsExtension>().onVariants { variant ->
-    variant.sources.java?.addGeneratedSourceDirectory(generateLicenseNotice, GenerateLicenseNotice::outputDir)
+    variant.sources.java?.addGeneratedSourceDirectory(generateLicenseNotice) { it.outputDir }
 }
 
 // Robolectric 4.18.1 asks for Bouncy Castle 1.86.2 twice: by name, through the bc-jdk18on-bom it
@@ -198,8 +161,8 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     // The payload runs inside Pinterest. javac and Robolectric run on a modern JDK, so a call above

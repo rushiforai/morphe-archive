@@ -8,6 +8,7 @@ package app.morphe.extension.pinedrama.feed;
 
 import android.app.Activity;
 import android.app.Application;
+import android.graphics.Paint;
 import android.os.Bundle;
 import android.util.TypedValue;
 import android.view.View;
@@ -21,14 +22,16 @@ import app.morphe.extension.pinedrama.settings.Settings;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
  * Native description and author sizes, independent of the spoken-caption renderer.
  *
- * <p>The author size also sizes the post date beside the name. PineDrama's own row draws both in the
- * same font (tux font 42), so they share one size, and the row's owner holds both views.
+ * <p>The author size also sizes the post date beside the name. PineDrama's own row draws both in one
+ * tux font (48.3.3's font setter hands the name and the date the same one), so they share one
+ * size, and the row's owner holds both views.
  */
 public final class FeedTextSize {
     public static final int MIN_TEXT_SIZE = 8;
@@ -88,6 +91,53 @@ public final class FeedTextSize {
         return value <= 0 ? 0 : Math.max(MIN_TEXT_SIZE, Math.min(MAX_TEXT_SIZE, value));
     }
 
+    /** Called after each native description builder selects its font, before any line breaking. */
+    public static void descriptionBuilder(Object owner, Object builder) {
+        View view = descriptionViewOf(owner);
+        if (view == null || builder == null) return;
+        BUILDERS.put(builder, new WeakReference<>(view));
+        resizeDescriptionBuilder(builder, view);
+        DescriptionSize state = DESCRIPTIONS.get(owner);
+        if (state == null || state.view.get() != view) {
+            DESCRIPTIONS.put(owner, new DescriptionSize(view, descriptionPixels(view)));
+        } else {
+            state.requestedPx = descriptionPixels(view);
+        }
+    }
+
+    /** Native fitting can change its input between builds. Reapply only to a marked builder. */
+    public static void descriptionBuilding(Object builder) {
+        WeakReference<View> reference = BUILDERS.get(builder);
+        View view = reference == null ? null : reference.get();
+        if (view != null) resizeDescriptionBuilder(builder, view);
+    }
+
+    /** A font-ID cache cannot describe arbitrary sizes, including the transition back to native. */
+    public static boolean freshDescription(Object owner) {
+        DescriptionSize state = DESCRIPTIONS.get(owner);
+        View view = descriptionViewOf(owner);
+        // A replaced View can reuse its native layout without a builder; track it for the next change.
+        // The controller's cached layouts outlive its View, so the replacement inherits the size
+        // they were built at. Seeding it from the setting would hide a change made while detached.
+        if (view != null && (state == null || state.view.get() != view)) {
+            state = state == null ? new DescriptionSize(view, descriptionPixels(view))
+                    : new DescriptionSize(view, state.requestedPx);
+            DESCRIPTIONS.put(owner, state);
+        }
+        return clampSize(Settings.FEED_DESCRIPTION_TEXT_SIZE.get()) != 0 || state != null && state.rebuilding;
+    }
+
+    /**
+     * The patch passes the builder's own Paint. Its native font, spans, line limits and ellipsis
+     * remain the native builder's responsibility. True tells the bridge to bypass its font-ID cache.
+     */
+    public static boolean descriptionPaint(Paint paint, View view) {
+        float wanted = descriptionPixels(view);
+        if (paint == null || wanted == 0) return false;
+        paint.setTextSize(wanted);
+        return true;
+    }
+
     private static float descriptionPixels(View view) {
         int size = clampSize(Settings.FEED_DESCRIPTION_TEXT_SIZE.get());
         return size == 0 || view == null ? 0 : pixels(view, size);
@@ -100,12 +150,81 @@ public final class FeedTextSize {
 
     public static void beforeAuthorOwnerBind(Object owner) { beforeAuthorBind(authorViewOf(owner)); }
 
+    /** onViewCreated stored a new title. The old one must not keep the owner and its old item. */
+    public static void authorOwnerBound(Object owner) {
+        TextView view = authorViewOf(owner);
+        if (view == null) return;
+        TextView date = dateViewOf(owner);
+        releaseReplacedAuthors(owner, view, date);
+        authorBound(view);
+        dateBound(owner, date);
+    }
+
+    /**
+     * The native binder measures and may shorten a name before setText, so size comes first. It
+     * measures the post date beside the name too, so the date is sized before the name.
+     */
+    public static void authorBinding(Object owner, Object item) {
+        TextView view = authorViewOf(owner);
+        if (view == null) return;
+        TextView date = dateViewOf(owner);
+        releaseReplacedAuthors(owner, view, date);
+        if (date != null) {
+            beforeAuthorBind(date);
+            dateBound(owner, date);
+        }
+        beforeAuthorBind(view);
+        authorBound(view);
+        AuthorSize state = AUTHORS.get(view);
+        state.owner = new WeakReference<>(owner);
+        state.item = new WeakReference<>(item);
+        state.requestedPx = authorPixels(view);
+    }
+
+    /** The post date follows the author size. Its text, spans and visibility stay PineDrama's. */
+    private static void dateBound(Object owner, TextView date) {
+        if (date == null) return;
+        authorBound(date);
+        AuthorSize state = AUTHORS.get(date);
+        state.date = true;
+        state.owner = new WeakReference<>(owner);
+        state.requestedPx = authorPixels(date);
+    }
+
     /** Restore before native rebinding, even when its new size happens to equal our override. */
     public static void beforeAuthorBind(View view) {
         if (!(view instanceof TextView)) return;
         TextView text = (TextView) view;
         AuthorSize state = AUTHORS.get(text);
         if (state != null) restore(text, state);
+    }
+
+    /** Called after the owning native author bind. Text, spans and tap listeners stay untouched. */
+    public static void authorBound(View view) {
+        if (!(view instanceof TextView)) return;
+        TextView text = (TextView) view;
+        AuthorSize state = AUTHORS.get(text);
+        if (state == null) {
+            state = new AuthorSize(text.getTextSize());
+            AUTHORS.put(text, state);
+        }
+        apply(text, state);
+    }
+
+    /**
+     * A recycled owner binds a new title and date. Its old ones go back to native and stop
+     * refreshing it.
+     */
+    private static void releaseReplacedAuthors(Object owner, TextView current, TextView currentDate) {
+        Iterator<Map.Entry<TextView, AuthorSize>> entries = AUTHORS.entrySet().iterator();
+        while (entries.hasNext()) {
+            Map.Entry<TextView, AuthorSize> entry = entries.next();
+            TextView key = entry.getKey();
+            if (key != current && key != currentDate && entry.getValue().owner.get() == owner) {
+                restore(key, entry.getValue());
+                entries.remove();
+            }
+        }
     }
 
     private static void apply(TextView text, AuthorSize state) {
@@ -290,6 +409,11 @@ public final class FeedTextSize {
     static TextView authorViewOf(Object owner) {
         Native stand = nativeForTests;
         return stand == null ? null : stand.authorViewOf(owner);
+    }
+
+    static TextView dateViewOf(Object owner) {
+        Native stand = nativeForTests;
+        return stand == null ? null : stand.postDateViewOf(owner);
     }
 
     static void resizeDescriptionBuilder(Object builder, View view) {

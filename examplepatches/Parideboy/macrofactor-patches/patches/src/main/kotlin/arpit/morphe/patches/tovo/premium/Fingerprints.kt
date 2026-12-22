@@ -110,8 +110,8 @@ object ServerProSyncFingerprint : Fingerprint(
  * means the patch should stop rather than guess.
  */
 object StatsCacheLoadFingerprint : Fingerprint(
-    definingClass = "Lfi6;",
-    name = "c",
+    definingClass = "Lj17;",
+    name = "d",
     parameters = listOf("Landroid/content/Context;"),
     returnType = "V",
 )
@@ -122,15 +122,15 @@ object StatsCacheLoadFingerprint : Fingerprint(
  * payload's `locked` list — forcing the payload alone still left the lock row on screen.
  */
 object StatsSectionsFingerprint : Fingerprint(
-    definingClass = "Lak6;",
+    definingClass = "Ly27;",
     name = "j",
     returnType = "V",
     parameters = listOf(
-        "Lni6;",
-        "Lni6;",
+        "Lr17;",
+        "Lr17;",
         "Lcom/worldexia/convoy/main/ServerStats;",
         "Z",
-        "Lyq0;",
+        "Lvy0;",
         "I",
     ),
 )
@@ -141,9 +141,9 @@ object StatsSectionsFingerprint : Fingerprint(
  * payload only survives if this merge is neutralised.
  */
 object StatsNetworkMergeFingerprint : Fingerprint(
-    definingClass = "Lfi6;",
+    definingClass = "Lj17;",
     name = "a",
-    parameters = listOf("Lmi6;", "Lix0;"),
+    parameters = listOf("Lq17;", "Ln51;"),
     returnType = "Ljava/lang/Object;",
 )
 
@@ -153,9 +153,9 @@ object StatsNetworkMergeFingerprint : Fingerprint(
  * before the Statistiche screen composes.
  */
 object StatsStateResetFingerprint : Fingerprint(
-    definingClass = "Lpz;",
+    definingClass = "Lq06;",
     name = "emit",
-    parameters = listOf("Ljava/lang/Object;", "Lhx0;"),
+    parameters = listOf("Ljava/lang/Object;", "Lm51;"),
     returnType = "Ljava/lang/Object;",
 )
 
@@ -165,8 +165,8 @@ object StatsStateResetFingerprint : Fingerprint(
  * all-zero copy otherwise; that comparison is what kept the six dashboards empty.
  */
 object StatsForPeriodFingerprint : Fingerprint(
-    definingClass = "Lfi6;",
-    name = "h",
-    parameters = listOf("Lmi6;"),
+    definingClass = "Lj17;",
+    name = "j",
+    parameters = listOf("Lq17;"),
     returnType = "Lcom/worldexia/convoy/main/ServerStats;",
 )

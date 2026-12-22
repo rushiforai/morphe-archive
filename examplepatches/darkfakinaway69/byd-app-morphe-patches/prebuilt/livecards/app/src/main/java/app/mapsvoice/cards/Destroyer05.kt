@@ -19,9 +19,11 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -42,8 +44,11 @@ import kotlin.math.roundToInt
 
 private const val TANK_LITRES = 48
 
-/** "27" and "/ 48 L", worked out from the fuel gauge, which counts in whole percents (about half a litre). */
-internal fun destroyer05Litres(percent: Int) = (percent * TANK_LITRES / 100f).roundToInt().toString() to "/ $TANK_LITRES L"
+/**
+ * "25.44" and "/ 48 L": the gauge's percent of the tank, to two decimals (owner, 2026-12-20). The gauge counts in whole
+ * percents, so the real fuel is within 0.48 L above it.
+ */
+internal fun destroyer05Litres(percent: Int) = String.format(java.util.Locale.US, "%.2f", percent * TANK_LITRES / 100.0) to "/ $TANK_LITRES L"
 
 /** The body is darker towards its sides: [edge], [side] (at [sideAt] of its width), [middle]. [outline]: keeps it apart from the card. [gloss]: more reflections. */
 private class Paint(
@@ -89,10 +94,11 @@ internal fun destroyer05Ground(dark: Boolean): Brush = Brush.verticalGradient(
     if (dark) listOf(Color(0xFF15171D), Color(0xFF30333B)) else listOf(Color(0xFFC3CCDD), Color(0xFFE6E9F2)),
 )
 
-// The drawing is WIDTH x HEIGHT, the car itself starting at TOP: above it, the headlights' light. SWING is kept free on
-// both sides for the open doors, so that nothing beside the drawing is ever under one.
+// The drawing is WIDTH x HEIGHT, the car itself starting at TOP: above it, the headlights' light; below it (the car is
+// 253.4 long) room for the rear fog lamp's glow (owner, 2026-12-20: there was little space below the car). SWING is kept
+// free on both sides for the open doors, so that nothing beside the drawing is ever under one.
 private const val WIDTH = 140f
-private const val HEIGHT = 290f
+private const val HEIGHT = 310f
 private const val TOP = 34f
 private const val SWING = 9f
 internal const val DESTROYER_05_ASPECT = (WIDTH + 2 * SWING) / HEIGHT
@@ -135,14 +141,38 @@ private val SUNROOF = path("M55 113 L85 113 Q91 113 91 119 L91 132 Q91 138 85 13
 /** A headlight: a slim, dark lens, and along its lower edge (the front one, from above) the strip of the driving light. */
 private val HEADLIGHT = path("M27.4 26 C30.4 16.6 37 9.2 46.4 5 C39.4 10 32.6 17.6 27.4 26Z")
 private val DRIVING_LIGHT = path("M29.4 24.6 L28.4 24 C31.4 16.4 37.6 9.6 45.8 5.6")
-/** The turn signal on the left: at the front, on the mirror (it turns with it) and at the back. */
-private val SIGNAL = path("M28.4 24 C31.4 16.4 37.6 9.6 45.8 5.6 M24.4 231 C26.4 239.6 30.2 244.6 37 247")
-private val MIRROR_SIGNAL = path("M13.8 87.2 C15.6 85.2 17.6 83.8 19.8 83")
+/**
+ * The turn signal on the left: at the front, on the mirror (it turns with it) and at the back. Each is drawn from its
+ * inner end outwards, as the car's sequential signals light (owner, 2026-12-20: "from inside going outside").
+ */
+private val SIGNALS = listOf(
+    path("M45.8 5.6 C37.6 9.6 31.4 16.4 28.4 24"),          // front: from the nose out to the corner
+    path("M19.8 83 C17.6 83.8 15.6 85.2 13.8 87.2"),          // mirror: from the door out to its tip
+    path("M37 247 C30.2 244.6 26.4 239.6 24.4 231"),          // back: from the middle out to the corner
+)
+private val SIGNAL_LENGTHS = SIGNALS.map { PathMeasure().apply { setPath(it, false) }.length }
 private val AMBER = Color(0xFFFFA800)
+/**
+ * The rear fog lamp: on the Destroyer 05 one only, at the back on the left, red (owner, 2026-12-20), in the bumper below
+ * the trunk. Drawn on the left only, never mirrored, with a faint glow: far less than the headlights' light.
+ */
+/**
+ * Where its light starts: the body's edge behind the lamp. A soft glow only, on the ground just behind the car (owner,
+ * 2026-12-21: starting right at the car's end, very short and a little wider).
+ */
+private val FOG_AT = Offset(46f, 251.9f)
+private val FOG_RED = Color(0xFFFF3030)
+/**
+ * The tail lights: the Destroyer 05's light bar across the back, along the trunk's lower edge, lit with the position
+ * lamps or the beams (owner, 2026-12-20: "a glowing red line behind").
+ */
+// Along the back of the body, just inside its outline (owner, 2026-12-21: "very near to the outline of the car").
+private val TAIL = path("M22.6 229 C24.9 241.4 29 246.4 37.1 248.4 C47 251 58 252.2 70 252.2 C82 252.2 93 251 102.9 248.4 C111 246.4 115.1 241.4 117.4 229")
+private val TAIL_RED = Color(0xFFE5232F)
 /** The arrow beside the nose, on the left; green, as in the instrument cluster. It moves outwards by ARROW_WAY. */
 private val ARROW = path("M-2.6 8 L7.4 -1.6 Q9 -3 9 -0.9 L9 3.6 L17 3.6 Q18.6 3.6 18.6 5.2 L18.6 10.8 Q18.6 12.4 17 12.4 L9 12.4 L9 16.9 Q9 19 7.4 17.6Z")
 private const val ARROW_WAY = 5f
-private const val SIGNAL_MS = 800
+private const val SIGNAL_MS = 900
 
 private val HOOD = path("M70 4 C82 4 90 5.4 95.5 8.8 C104 14.4 108.4 28 109 58.4 C98 54 86 52 70 52 C54 52 42 54 31 58.4 C31.6 28 36 14.4 44.5 8.8 C50 5.4 58 4 70 4Z")
 private val TRUNK = path("M34 232 C45 236 57 237.4 70 237.4 C83 237.4 95 236 106 232 L108 239 C104 245 94 249 70 249 C46 249 36 245 32 239Z")
@@ -191,20 +221,25 @@ private val HEADLIGHTS_OFF = Color(0xFF8A93A1)
 private val LENS = Color(0xFF2B313C)
 
 /**
- * [lights]: what the car reports, 1 = on: parking lights, low beam, high beam, left and right turn signal; null (nothing
- * reported) draws them off. BYD Destroyer Services sends the turn signals since 1.3.0 (API 7).
- * The parking lights light the strip of the driving light only, the beams also the road, the high beam more strongly.
+ * [lights]: what the car reports, 1 = on: parking lights, low beam, high beam, left and right turn signal, front and rear
+ * fog lamp; null (nothing reported) draws them off. BYD Destroyer Services sends the turn signals since 1.3.0 (API 7), the
+ * fog lamps since 1.5.0 (API 13). The Destroyer 05 has no front fog lamps (owner, 2026-12-20), so only the rear one is drawn.
+ * The front driving lights are always lit, as on the Destroyer 05 (owner, 2026-12-20: on whatever the switch says); the
+ * parking lights (the position lamps, first in [lights]) and the beams light the tail lights' red line at the back, the
+ * beams also the road, the high beam more strongly.
  * [doors]: 1 = open: left front, right front, left rear, right rear, hood, trunk. They swing open and shut,
  * within the drawing (SWING).
  */
 @Composable
-internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean, lights: List<Int>?, doors: List<Int>?, modifier: Modifier) {
+internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean, lights: List<Int>?, doors: List<Int>?, modifier: Modifier, wheelColor: Color = WHEEL) {
     val open = List(6) { i ->
         animateFloatAsState(if (doors?.getOrNull(i) == 1) 1f else 0f, spring(0.75f, Spring.StiffnessLow), label = "door")
     }
     val beam by animateFloatAsState(if (lights != null && (lights.getOrNull(1) == 1 || lights.getOrNull(2) == 1)) 1f else 0f, label = "beam")
-    val lamps by animateFloatAsState(if (lights != null && lights.take(3).any { it == 1 }) 1f else 0f, label = "lamps")
+    val lamps = 1f   // the driving lights: always on on the Destroyer 05
+    val tail by animateFloatAsState(if (lights != null && lights.take(3).any { it == 1 }) 1f else 0f, label = "tail lights")
     val high by animateFloatAsState(if (lights.highBeam()) 1f else 0f, label = "high beam")
+    val fog by animateFloatAsState(if (lights?.getOrNull(6) == 1) 1f else 0f, label = "rear fog")
     // One clock for both sides, so hazards blink together (owner, 2026-12-18: they didn't).
     val on = List(2) { side -> lights?.getOrNull(3 + side) == 1 }
     val clock = flashing(on.any { it })
@@ -230,13 +265,13 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
             translate(0f, 1.5f) { for (width in SHADOW) drawPath(BODY, Color.Black, alpha = 0.035f, style = Stroke(width)) }
             for (side in 0..1) side(side) {
                 // Mostly under the body: only their outer edges show.
-                drawRoundRect(WHEEL, Offset(18f, FRONT_WHEEL - 18f), Size(13f, 36f), CornerRadius(3.5f))
-                drawRoundRect(WHEEL, Offset(15.2f, REAR_WHEEL - 18f), Size(13f, 36f), CornerRadius(3.5f))
+                drawRoundRect(wheelColor, Offset(18f, FRONT_WHEEL - 18f), Size(13f, 36f), CornerRadius(3.5f))
+                drawRoundRect(wheelColor, Offset(15.2f, REAR_WHEEL - 18f), Size(13f, 36f), CornerRadius(3.5f))
                 // On the front door: it turns with it, and so stays by the hinge.
                 rotate(FRONT_DOOR.angle * open[side].value, FRONT_DOOR.hinge) {
                     drawPath(MIRROR, paint.mirrors)
                     drawPath(MIRROR, outline ?: line, style = Stroke(1f))
-                    signal(MIRROR_SIGNAL, signalAt(side))
+                    signal(1, signalAt(side))
                 }
             }
             drawPath(BODY, body)
@@ -257,6 +292,8 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
             drawPath(WINDSHIELD_SHINE, Color.White, alpha = 0.05f)
             drawPath(REAR_WINDOW, glass(193f, 234f))
             if (sunroof) drawPath(SUNROOF, glass(113f, 138f))
+            // Under the turn signals' amber, which lies on the same corners.
+            if (tail > 0f) tailLights(tail)
             for (side in 0..1) side(side) {
                 drawPath(SHOULDER, shoulder, alpha = 0.35f, style = Stroke(0.8f, cap = StrokeCap.Round))
                 drawPath(DOOR_GAPS, line, style = Stroke(0.8f))
@@ -268,7 +305,7 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
                 drawPath(HEADLIGHT, lerp(lerp(paint.side, HEADLIGHTS_OFF, 0.45f), LENS, lamps))
                 drawPath(DRIVING_LIGHT, paint.headlights, alpha = 0.3f * lamps, style = Stroke(3.2f, cap = StrokeCap.Round))   // its glow
                 drawPath(DRIVING_LIGHT, paint.headlights, alpha = lamps, style = Stroke(1.2f, cap = StrokeCap.Round))
-                signal(SIGNAL, signalAt(side))
+                signal(0, signalAt(side)); signal(2, signalAt(side))
                 val opened = maxOf(open[side].value, open[side + 2].value).coerceIn(0f, 1f)
                 drawPath(MIDDLE_FRAME, body, alpha = opened)
                 drawPath(REAR_FRAME, body, alpha = open[side + 2].value.coerceIn(0f, 1f))
@@ -284,6 +321,7 @@ internal fun Destroyer05Drawing(colour: String?, sunroof: Boolean, dark: Boolean
                 }
                 drawPath(RAIL, body)
             }
+            if (fog > 0f) rearFog(fog)
             for (side in 0..1) side(side) { arrow(signalAt(side), dark) }
             drawImage(light, dstOffset = IntOffset(0, -TOP.toInt()), dstSize = IntSize(WIDTH.toInt(), 70), alpha = beam)
             if (high > 0f) drawImage(light, dstOffset = IntOffset(0, -TOP.toInt()), dstSize = IntSize(WIDTH.toInt(), 70), alpha = high)
@@ -300,6 +338,25 @@ internal fun List<Int>?.lowBeam() = this?.getOrNull(1) == 1
 private val BEAM_LAMP = path("M13.6 4.6 H14.6 C19.2 4.6 22.2 7.8 22.2 12 C22.2 16.2 19.2 19.4 14.6 19.4 H13.6 C12 17.2 11.4 14.8 11.4 12 C11.4 9.2 12 6.8 13.6 4.6Z")
 private val HIGH_RAYS = path("M1.8 5.8 H9.4 M1.8 8.9 H8.4 M1.8 12 H8.2 M1.8 15.1 H8.4 M1.8 18.2 H9.4")
 private val LOW_RAYS = path("M9.4 5.6 L1.8 9.2 M8.4 9.8 L1.8 12.9 M8.2 14 L1.8 17 M9.2 17.6 L1.8 21.1")
+
+/** Is the rear fog lamp on? Seventh in them. */
+internal fun List<Int>?.rearFog() = this?.getOrNull(6) == 1
+
+private val FOG_LAMP = path("M10.4 4.6 H9.4 C4.8 4.6 1.8 7.8 1.8 12 C1.8 16.2 4.8 19.4 9.4 19.4 H10.4 C12 17.2 12.6 14.8 12.6 12 C12.6 9.2 12 6.8 10.4 4.6Z")
+private val FOG_RAYS = path("M15 7.4 H22.2 M15 12 H22.2 M15 16.6 H22.2")
+private val FOG_WAVE = path("M18.6 3.4 C16.8 6.2 20.4 9 18.6 12 C16.8 15 20.4 17.8 18.6 20.6")
+
+/** The dashboard's sign for the rear fog lamp: amber, rays to the right crossed by a wavy line. */
+@Composable
+internal fun FogSign(dark: Boolean, modifier: Modifier) = Canvas(modifier) {
+    val colour = if (dark) Color(0xFFFFB020) else Color(0xFFB86A00)
+    val scale = size.height / 24f
+    withTransform({ scale(scale, scale, Offset.Zero) }) {
+        drawPath(FOG_LAMP, colour)
+        drawPath(FOG_RAYS, colour, style = Stroke(1.9f, cap = StrokeCap.Round))
+        drawPath(FOG_WAVE, colour, style = Stroke(1.6f, cap = StrokeCap.Round))
+    }
+}
 
 /** The dashboard's sign for the headlights, for beside the card's title: [high] blue with straight rays, else green with rays pointing down. */
 @Composable
@@ -327,12 +384,51 @@ private fun flash(at: Float) = when {
     else -> 0f
 }
 
-/** A turn signal's lamp with its glow. */
-private fun DrawScope.signal(shape: Path, at: Float) {
-    val by = flash(at)
-    if (by <= 0f) return
+/** How much of a sequential signal is lit at [at] in its flash: it runs from its inner end outwards, stays, then goes off. */
+private fun lit(at: Float) = if (at < 0f) 0f else (at / 0.4f).coerceIn(0f, 1f).let { 1f - (1f - it) * (1f - it) }
+
+/** One of [SIGNALS] with its glow, lit from its inner end out to [lit] of its length. */
+private fun DrawScope.signal(which: Int, at: Float) {
+    val by = if (at < 0.6f) 1f else flash(at)
+    val part = lit(at)
+    if (at < 0f || by <= 0f || part <= 0f) return
+    val length = SIGNAL_LENGTHS[which]
+    val shape = Path().also { PathMeasure().apply { setPath(SIGNALS[which], false) }.getSegment(0f, length * part, it, true) }
     for ((width, alpha) in listOf(8f to 0.14f, 5f to 0.22f, 1.8f to 1f)) {
         drawPath(shape, AMBER, alpha = alpha * by, style = Stroke(width, cap = StrokeCap.Round))
+    }
+}
+
+/** The tail lights, lit by [by] (0..1): a glowing red bar along the back with a subtle red glow behind it. */
+private fun DrawScope.tailLights(by: Float) {
+    scale(1.8f, 0.72f, Offset(70f, 254f)) {
+        drawCircle(
+            Brush.radialGradient(
+                listOf(TAIL_RED.copy(alpha = 0.16f * by), TAIL_RED.copy(alpha = 0.06f * by), TAIL_RED.copy(alpha = 0f)),
+                Offset(70f, 254f), 22f,
+            ),
+            radius = 22f, center = Offset(70f, 254f),
+        )
+    }
+    for ((width, alpha) in listOf(10f to 0.08f, 6f to 0.16f, 3.2f to 0.30f, 1.3f to 1f)) {
+        drawPath(TAIL, TAIL_RED, alpha = alpha * by, style = Stroke(width, cap = StrokeCap.Round))
+    }
+}
+
+/**
+ * The rear fog lamp, lit by [by] (0..1): a glow only, like the headlights' light but red and short: bright at the lamp,
+ * spreading and fading on the ground behind it.
+ */
+private fun DrawScope.rearFog(by: Float) {
+    // Only outside the car: it starts at the body's edge. 18 long and 14 to each side (owner, 2026-12-21: the short
+    // one was too hard to notice), brighter at the lamp.
+    clipPath(BODY, ClipOp.Difference) {
+        scale(0.78f, 1f, FOG_AT) {
+            drawCircle(Brush.radialGradient(
+                0f to FOG_RED.copy(alpha = 0.8f * by), 0.45f to FOG_RED.copy(alpha = 0.35f * by), 1f to FOG_RED.copy(alpha = 0f),
+                center = FOG_AT, radius = 18f,
+            ), radius = 18f, center = FOG_AT)
+        }
     }
 }
 

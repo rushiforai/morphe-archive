@@ -192,14 +192,14 @@ val customizeReplySortingPatch = bytecodePatch(
 
         // The conversation repository takes the post id and then the sort, and the timeline source
         // it loads them through. Which code makes it varies (the conversation itself up to 12.38,
-        // a factory from 12.39), and so do the arguments before the id (12.46 added a Boolean
-        // first), so it is found by that shape. Other post classes take the id and the sort but
-        // no timeline source.
+        // a factory from 12.39), and so do the arguments around the id (12.46 added a Boolean
+        // first; 12.53 put two arguments between the id and the sort), so it is found by that
+        // shape. Other post classes take the id and the sort but no timeline source.
         val sortType = ReplySortFingerprint.classDef.type
         fun sortIndex(method: Method): Int? {
             if (method.name != "<init>") return null
             val params = method.parameterTypes.map { it.toString() }
-            val index = (1 until params.size).firstOrNull { params[it] == sortType && params[it - 1] == "J" } ?: return null
+            val index = (1 until params.size).firstOrNull { params[it] == sortType && "J" in params.subList(0, it) } ?: return null
             return index.takeIf { params.any { it.startsWith("Lcom/x/repositories/urt/") } }
         }
         val repositories = mutableListOf<Pair<ClassDef, Method>>()

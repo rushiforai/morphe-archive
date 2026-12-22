@@ -58,7 +58,7 @@
 | Trung thực 100% về phiên bản APK, thiết bị kiểm thử, lỗi gặp phải và bằng chứng runtime | Giả mạo kết quả kiểm thử, ảnh chụp màn hình, log lỗi hoặc bỏ qua cổng kiểm định an toàn |
 | Bảo vệ quyền riêng tư: luôn làm mờ / cắt sạch token, cookie, số điện thoại, dữ liệu cá nhân trước khi đính kèm log | Đăng tải dữ liệu riêng tư (PII), thông tin đăng nhập, khóa ký, tệp APK vi phạm bản quyền hoặc mã độc |
 | Tôn trọng ranh giới hợp pháp & công bằng của dự án (100% Non-Root, không vượt DRM/thanh toán/gian lận) | Yêu cầu hoặc phát tán công cụ bẻ khóa gói trả phí, phá DRM, vượt bảo vệ tài khoản hoặc gian lận trực tuyến |
-| Ghi công rõ ràng nguồn mã nguồn mở tương thích giấy phép trong [`NOTICE`](../NOTICE) | Đạo mã nguồn, vi phạm GPL-3.0 §7(b)/(c)/(e), hoặc sao chép mã từ kho không có giấy phép |
+| Ghi công rõ ràng nguồn mã nguồn mở tương thích giấy phép trong [`NOTICE`](../NOTICE) | Đạo mã nguồn, gỡ bỏ copyright/attribution GPL-3.0 §4/§5(a), hoặc sao chép mã từ kho không có giấy phép |
 
 ### 3. Quy Trình Thực Thi Minh Bạch (4 Cấp Độ)
 
@@ -97,7 +97,7 @@ We as contributors and maintainers of **KazeXor Patches** pledge to make partici
 | Reporting honest APK versions, real device results, and genuine runtime logs | Fabricating test evidence, screenshots, or logs, or circumventing CI safety gates |
 | Redacting tokens, cookies, credentials, and personal data (PII) before posting diagnostics | Publishing others' private information (doxxing), leaked secrets, malware, or pirated APKs |
 | Respecting the project's Non-Root, anti-piracy, and fair-play engineering boundaries | Requesting or submitting paid-tier cracks, DRM bypasses, account exploits, or game cheats |
-| Giving accurate GPL-3.0 §7(b)/(c)/(e) commit attribution in [`NOTICE`](../NOTICE) | Plagiarizing code, stripping licenses, or copying code from unlicensed repositories |
+| Giving accurate GPL-3.0 §4/§5(a) copyright and upstream attribution in [`NOTICE`](../NOTICE) | Plagiarizing code, stripping licenses, or copying code from unlicensed repositories |
 
 <a id="enforcement-ladder"></a>
 

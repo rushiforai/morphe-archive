@@ -1,10 +1,10 @@
-# 🧩 Patches
+# 🧩 Madusha's Morphe Patches
 
-Pdb Patches — a Morphe patch bundle for a small set of Android apps.
+A multi-app Morphe patch bundle for Android — telemetry and ad removal, security-check bypasses, settings screens and power-user features across a growing set of apps.
 
 ## ❓ About
 
-Pdb Patches are built on the prior work of [ReVanced](https://github.com/ReVanced) and the
+Madusha's Morphe Patches are built on the prior work of [ReVanced](https://github.com/ReVanced) and the
 [Morphe](https://github.com/MorpheApp) patch ecosystem, and follow their conventions
 (per-app patch list, universal patches, changelog in the release notes). Patches for
 specific apps are re-implementations of publicly documented behaviour unless a CREDITs
@@ -23,25 +23,37 @@ and the app notes say so plainly instead of pretending otherwise.
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.2.0](https://github.com/madushas/morphe-patches-custom/releases/tag/v1.2.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**138 patches** across **14 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.3.3](https://github.com/madushas/morphe-patches-custom/releases/tag/v1.3.3)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**208 patches** across **26 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Glassdoor**](PATCHES.md#glassdoor-comglassdoorapp) | 6 | `13.16.0`, `13.15.1` | [`com.glassdoor.app`](https://play.google.com/store/apps/details?id=com.glassdoor.app) |
-| 2 | [**Hutch**](PATCHES.md#hutch-comomobioetisalatone) | 6 | `5.0.0`, `4.4.1` | [`com.omobio.etisalatone`](https://play.google.com/store/apps/details?id=com.omobio.etisalatone) |
-| 3 | [**Jooble**](PATCHES.md#jooble-joobleorg) | 4 | `1.49.0`, `1.47.0` | [`jooble.org`](https://play.google.com/store/apps/details?id=jooble.org) |
-| 4 | [**Material Capsule**](PATCHES.md#material-capsule-compryshedkomtisland) | 5 | `17.3`, `20.5` | [`com.pryshedko.mtisland`](https://play.google.com/store/apps/details?id=com.pryshedko.mtisland) |
-| 5 | [**MyDialog**](PATCHES.md#mydialog-testomobiodialogsc) | 17 | `18.7.3`, `18.7.2`, `18.7.0`, `18.6.5` | [`test.omobio.dialogsc`](https://play.google.com/store/apps/details?id=test.omobio.dialogsc) |
-| 6 | [**MyDialog**](PATCHES.md#mydialog-netomobiodialogsc) | 16 | `18.7.3`, `18.7.2`, `18.7.0`, `18.6.5` | [`net.omobio.dialogsc`](https://play.google.com/store/apps/details?id=net.omobio.dialogsc) |
-| 7 | [**Nike Run Club**](PATCHES.md#nike-run-club-comnikeplusgps) | 7 | `4.80.0`, `4.80.1` | [`com.nike.plusgps`](https://play.google.com/store/apps/details?id=com.nike.plusgps) |
-| 8 | [**Pdb**](PATCHES.md#pdb-pdbapp) | 14 | `2.135.1`, `2.143.0` | [`pdb.app`](https://play.google.com/store/apps/details?id=pdb.app) |
-| 9 | [**Pluralsight**](PATCHES.md#pluralsight-compluralsight) | 4 | `2026.11.05` | [`com.pluralsight`](https://play.google.com/store/apps/details?id=com.pluralsight) |
-| 10 | [**Runna**](PATCHES.md#runna-comrunbuddyprod) | 23 | `8.63.0`, `9.0.0`, `9.1.0` | [`com.runbuddy.prod`](https://play.google.com/store/apps/details?id=com.runbuddy.prod) |
-| 11 | [**Shima+ Dynamic Island**](PATCHES.md#shima-dynamic-island-compiyushisland) | 5 | `0.5.1` | [`com.piyush.island`](https://play.google.com/store/apps/details?id=com.piyush.island) |
-| 12 | [**Skillshare**](PATCHES.md#skillshare-comskillshareskillshare) | 5 | `5.4.81` | [`com.skillshare.Skillshare`](https://play.google.com/store/apps/details?id=com.skillshare.Skillshare) |
-| 13 | [**Strava**](PATCHES.md#strava-comstrava) | 12 | `486.9`, `486.11`, `490.15`, `494.14` | [`com.strava`](https://play.google.com/store/apps/details?id=com.strava) |
-| 14 | [**We Love Deals**](PATCHES.md#we-love-deals-comthinawelovedeals) | 4 | `1.2.0` | [`com.thina.welovedeals`](https://play.google.com/store/apps/details?id=com.thina.welovedeals) |
-| 15 | [**Universal**](PATCHES.md#universal) | 10 | — | — |
+| 1 | [**Apneo**](PATCHES.md#apneo-comvmiapneoandroid) | 3 | `1.5.13827` | [`com.vmi.apneo.android`](https://play.google.com/store/apps/details?id=com.vmi.apneo.android) |
+| 2 | [**Bing / Copilot**](PATCHES.md#bing--copilot-commicrosoftbing) | 5 | `34.7.441217022` | [`com.microsoft.bing`](https://play.google.com/store/apps/details?id=com.microsoft.bing) |
+| 3 | [**DeepSeek**](PATCHES.md#deepseek-comdeepseekchat) | 8 | `2.10.0`, `2.10.4` | [`com.deepseek.chat`](https://play.google.com/store/apps/details?id=com.deepseek.chat) |
+| 4 | [**Glassdoor**](PATCHES.md#glassdoor-comglassdoorapp) | 6 | `13.16.0`, `13.15.1` | [`com.glassdoor.app`](https://play.google.com/store/apps/details?id=com.glassdoor.app) |
+| 5 | [**Grok**](PATCHES.md#grok-aixgrok) | 8 | `1.2.66-release.00`, `1.2.60-release.01` | [`ai.x.grok`](https://play.google.com/store/apps/details?id=ai.x.grok) |
+| 6 | [**Grok Build**](PATCHES.md#grok-build-aixgrokbuild) | 2 | `0.6.0` | [`ai.x.grok.build`](https://play.google.com/store/apps/details?id=ai.x.grok.build) |
+| 7 | [**Hutch**](PATCHES.md#hutch-comomobioetisalatone) | 6 | `5.0.0`, `4.4.1` | [`com.omobio.etisalatone`](https://play.google.com/store/apps/details?id=com.omobio.etisalatone) |
+| 8 | [**Jooble**](PATCHES.md#jooble-joobleorg) | 4 | `1.49.0`, `1.47.0` | [`jooble.org`](https://play.google.com/store/apps/details?id=jooble.org) |
+| 9 | [**Kimi**](PATCHES.md#kimi-commoonshotkimichat) | 10 | `3.2.3` | [`com.moonshot.kimichat`](https://play.google.com/store/apps/details?id=com.moonshot.kimichat) |
+| 10 | [**Liner**](PATCHES.md#liner-comgetlinerliner) | 7 | `26.45.0` | [`com.getliner.liner`](https://play.google.com/store/apps/details?id=com.getliner.liner) |
+| 11 | [**Material Capsule**](PATCHES.md#material-capsule-compryshedkomtisland) | 5 | `17.3`, `20.5` | [`com.pryshedko.mtisland`](https://play.google.com/store/apps/details?id=com.pryshedko.mtisland) |
+| 12 | [**Microsoft Copilot**](PATCHES.md#microsoft-copilot-commicrosoftofficeofficehubrow) | 11 | `16.0.20813.20018` | [`com.microsoft.office.officehubrow`](https://play.google.com/store/apps/details?id=com.microsoft.office.officehubrow) |
+| 13 | [**MiniMax**](PATCHES.md#minimax-comminimaxai) | 8 | `4.25.0`, `4.26.1` | [`com.minimax.ai`](https://play.google.com/store/apps/details?id=com.minimax.ai) |
+| 14 | [**MyDialog**](PATCHES.md#mydialog-netomobiodialogsc) | 17 | `18.7.3`, `18.7.2`, `18.7.0`, `18.6.5` | [`net.omobio.dialogsc`](https://play.google.com/store/apps/details?id=net.omobio.dialogsc) |
+| 15 | [**Nike Run Club**](PATCHES.md#nike-run-club-comnikeplusgps) | 7 | `4.80.0`, `4.80.1` | [`com.nike.plusgps`](https://play.google.com/store/apps/details?id=com.nike.plusgps) |
+| 16 | [**Pdb**](PATCHES.md#pdb-pdbapp) | 14 | `2.135.1`, `2.143.0` | [`pdb.app`](https://play.google.com/store/apps/details?id=pdb.app) |
+| 17 | [**Pixel Studio**](PATCHES.md#pixel-studio-comgoogleandroidappspixelcreativeassistant) | 6 | `2.3.001.1014772875.01-release` | [`com.google.android.apps.pixel.creativeassistant`](https://play.google.com/store/apps/details?id=com.google.android.apps.pixel.creativeassistant) |
+| 18 | [**Pluralsight**](PATCHES.md#pluralsight-compluralsight) | 4 | `2026.11.05` | [`com.pluralsight`](https://play.google.com/store/apps/details?id=com.pluralsight) |
+| 19 | [**Runna**](PATCHES.md#runna-comrunbuddyprod) | 23 | `8.63.0`, `9.0.0`, `9.1.0` | [`com.runbuddy.prod`](https://play.google.com/store/apps/details?id=com.runbuddy.prod) |
+| 20 | [**Shima+ Dynamic Island**](PATCHES.md#shima-dynamic-island-compiyushisland) | 5 | `0.5.1` | [`com.piyush.island`](https://play.google.com/store/apps/details?id=com.piyush.island) |
+| 21 | [**Sider**](PATCHES.md#sider-aisiderchatgptandroid) | 8 | `4.1.0` | [`ai.sider.ChatGPT.android`](https://play.google.com/store/apps/details?id=ai.sider.ChatGPT.android) |
+| 22 | [**Skillshare**](PATCHES.md#skillshare-comskillshareskillshare) | 5 | `5.4.81` | [`com.skillshare.Skillshare`](https://play.google.com/store/apps/details?id=com.skillshare.Skillshare) |
+| 23 | [**Stamina**](PATCHES.md#stamina-comshuowangstamina) | 3 | `1.24.2` | [`com.shuowang.stamina`](https://play.google.com/store/apps/details?id=com.shuowang.stamina) |
+| 24 | [**Strava**](PATCHES.md#strava-comstrava) | 13 | `486.9`, `486.11`, `490.15`, `494.14` | [`com.strava`](https://play.google.com/store/apps/details?id=com.strava) |
+| 25 | [**VPN by Google**](PATCHES.md#vpn-by-google-comgoogleandroidappsprivacywildlife) | 6 | `2026.12.12.1042813214.0-release` | [`com.google.android.apps.privacy.wildlife`](https://play.google.com/store/apps/details?id=com.google.android.apps.privacy.wildlife) |
+| 26 | [**We Love Deals**](PATCHES.md#we-love-deals-comthinawelovedeals) | 4 | `1.2.0` | [`com.thina.welovedeals`](https://play.google.com/store/apps/details?id=com.thina.welovedeals) |
+| 27 | [**Universal**](PATCHES.md#universal) | 10 | — | — |
 <!-- PATCHES_END -->
 
 &nbsp;

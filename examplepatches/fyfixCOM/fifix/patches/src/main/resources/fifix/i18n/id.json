@@ -3775,6 +3775,17 @@
     "Reset dashboard background": "Atur ulang latar dashboard",
     "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.": "Hanya dashboard Fifix yang berubah. Kartu tetap tidak transparan agar mudah dibaca; layar Discord lain tidak berubah.",
     "Fifix storage is unavailable; background changes may not persist.": "Penyimpanan Fifix tidak tersedia; perubahan latar mungkin tidak tersimpan.",
-    "Selected": "Dipilih"
+    "Selected": "Dipilih",
+    "Sharp emoji corners": "Sudut siku untuk emoji",
+    "Draws custom and animated (Nitro) emojis in chat with sharp corners instead of rounded ones. Thanks to @itserenx for the report (#23).": "Menggambar emoji kustom dan animasi (Nitro) di chat dengan sudut siku alih-alih membulat. Terima kasih @itserenx atas laporannya (#23).",
+    "Animated emojis only": "Hanya emoji animasi",
+    "Leaves non-animated custom emojis rounded, the way Discord draws them.": "Membiarkan emoji kustom non-animasi tetap membulat, seperti Discord menggambarnya.",
+    "Applies to": "Berlaku untuk",
+    "Changes only how this phone draws emojis in chat. Server emoji images are never modified.": "Hanya mengubah cara ponsel ini menggambar emoji di chat. Gambar emoji tidak pernah diubah.",
+    "Tools": "Alat",
+    "Copy settings snapshot (JSON)": "Salin cuplikan pengaturan (JSON)",
+    "Copies exactly what this viewer shows: roles, permissions, cached members and the overview. No tokens, no account data.": "Menyalin persis apa yang ditampilkan penampil ini: peran, izin, anggota yang di-cache, dan ikhtisar. Tanpa token, tanpa data akun.",
+    "Copying is unavailable here": "Menyalin tidak tersedia di sini",
+    "Snapshot copied: {n} roles": "Cuplikan disalin: {n} peran"
   }
 }

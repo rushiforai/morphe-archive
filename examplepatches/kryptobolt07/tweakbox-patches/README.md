@@ -16,16 +16,16 @@ Click the button below to add this source in Morphe Manager (supports both `main
 </a>
 
 - **Stable (`main`):** Default after adding the source, or manually add `https://github.com/kryptobolt07/tweakbox-patches` in Morphe Manager / Morphe Desktop.
-- **Pre-release (`dev`):** Open the **Tweakbox Patches** source card in Morphe Manager and enable **Pre-release patches** (and **Experimental app versions** for experimental targets; opt-in patches require Expert mode), or manually add `https://github.com/kryptobolt07/tweakbox-patches/tree/dev`.
+- **Pre-release (`dev`):** Open the **Tweakbox Patches** source card in Morphe Manager and enable **Pre-release patches** (and **Experimental app versions** for experimental targets), or manually add `https://github.com/kryptobolt07/tweakbox-patches/tree/dev`. Reddit patches are selected by default except for the optional dev diagnostics patch.
 
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.4.0](https://github.com/kryptobolt07/tweakbox-patches/releases/tag/v1.4.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**8 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.8.0](https://github.com/kryptobolt07/tweakbox-patches/releases/tag/v1.8.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**15 patches** across **2 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Reddit**](PATCHES.md#reddit-comredditfrontpage) | 7 | `2026.50.0`, `2026.49.0` | [`com.reddit.frontpage`](https://play.google.com/store/apps/details?id=com.reddit.frontpage) |
+| 1 | [**Reddit**](PATCHES.md#reddit-comredditfrontpage) | 14 | `2026.50.0`, `2026.49.0` | [`com.reddit.frontpage`](https://play.google.com/store/apps/details?id=com.reddit.frontpage) |
 | 2 | [**XYZ app**](PATCHES.md#xyz-app-comexampleapp) | 1 | `2.0.0`, `1.0.2` | [`com.example.app`](https://play.google.com/store/apps/details?id=com.example.app) |
 <!-- PATCHES_END -->
 

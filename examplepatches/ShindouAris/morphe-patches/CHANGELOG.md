@@ -1,3 +1,79 @@
+## [1.19.0](https://github.com/ShindouAris/morphe-patches/compare/v1.18.0...v1.19.0) (2026-12-21)
+
+### ✨ New Features
+
+* **Google Maps:** add navigation turn preview card (V1 and V2) ([64a5bf4](https://github.com/ShindouAris/morphe-patches/commit/64a5bf40aec6f1146a8ac5bc11ef383c8ea7deb3))
+
+### 🐛 Bug Fixes
+
+* **Google Maps:** disclose turn preview data use and bound tile requests and cache lifetime ([efff571](https://github.com/ShindouAris/morphe-patches/commit/efff571d39f26fc9e2de32a8ae257aaae79e91f9))
+
+## [1.19.0-dev.1](https://github.com/ShindouAris/morphe-patches/compare/v1.18.0...v1.19.0-dev.1) (2026-12-21)
+
+### ✨ New Features
+
+* **Google Maps:** add navigation turn preview card (V1 and V2) ([64a5bf4](https://github.com/ShindouAris/morphe-patches/commit/64a5bf40aec6f1146a8ac5bc11ef383c8ea7deb3))
+
+### 🐛 Bug Fixes
+
+* **Google Maps:** disclose turn preview data use and bound tile requests and cache lifetime ([efff571](https://github.com/ShindouAris/morphe-patches/commit/efff571d39f26fc9e2de32a8ae257aaae79e91f9))
+
+## [1.18.0](https://github.com/ShindouAris/morphe-patches/compare/v1.17.0...v1.18.0) (2026-12-21)
+
+### ✨ New Features
+
+* add support for YouTube Music variants in Waze audio SDK ([d41e865](https://github.com/ShindouAris/morphe-patches/commit/d41e865697d169f46fdd732406db42dd4e9c8b69))
+* **Google Maps:** add Android Auto rotary controls and improve split-screen route previews ([a29de8e](https://github.com/ShindouAris/morphe-patches/commit/a29de8ec65000a2fd4a3c9fef9f2242150a7cfff))
+* **Google Maps:** make current speed optional and tighten V3 alert spacing ([9500c54](https://github.com/ShindouAris/morphe-patches/commit/9500c54d36a0c28a640ae004a976d3109bde8d8f))
+* **Google Maps:** support Waze Mod autostart on Android Auto and show location permission status ([da391e3](https://github.com/ShindouAris/morphe-patches/commit/da391e306d501f1844102be5df377ec49b8edae6))
+* **maps:** auto-start Waze Mod in background from phone overlay ([55b9b8e](https://github.com/ShindouAris/morphe-patches/commit/55b9b8eb0ddf171ad472a7e1df7a3dc77c942106))
+* **waze:** add Google and Mapbox satellite layers and update V18 settings ([84c1daf](https://github.com/ShindouAris/morphe-patches/commit/84c1daff6b00bd1eada6602295c9a69811a77524))
+* **waze:** redesign mod settings and sync V18-dev.2 traffic and night themes ([2f72368](https://github.com/ShindouAris/morphe-patches/commit/2f723688acc063ed12fe5fa355f36e96f36958f7))
+* **waze:** support silent headless background startup and audio muting ([f6bddb6](https://github.com/ShindouAris/morphe-patches/commit/f6bddb61cfa49b7d3faf7665537ba94e090d7dd2))
+* **waze:** sync V18 traffic rendering and gRPC close guard from 882fdc2 ([597a034](https://github.com/ShindouAris/morphe-patches/commit/597a034327e63a3efe966794e6bf25805bd10985))
+
+### 🐛 Bug Fixes
+
+* **Google Maps:** tie the Waze data connection to the Android Auto session ([8bae651](https://github.com/ShindouAris/morphe-patches/commit/8bae651a8e97a3c4e93a2c3f1799475ef84aab6f))
+
+## [1.18.0-dev.5](https://github.com/ShindouAris/morphe-patches/compare/v1.18.0-dev.4...v1.18.0-dev.5) (2026-12-21)
+
+### ✨ New Features
+
+* **waze:** add Google and Mapbox satellite layers and update V18 settings ([84c1daf](https://github.com/ShindouAris/morphe-patches/commit/84c1daff6b00bd1eada6602295c9a69811a77524))
+
+### 🐛 Bug Fixes
+
+* **Google Maps:** tie the Waze data connection to the Android Auto session ([8bae651](https://github.com/ShindouAris/morphe-patches/commit/8bae651a8e97a3c4e93a2c3f1799475ef84aab6f))
+
+## [1.18.0-dev.4](https://github.com/ShindouAris/morphe-patches/compare/v1.18.0-dev.3...v1.18.0-dev.4) (2026-12-18)
+
+### ✨ New Features
+
+* **Google Maps:** add Android Auto rotary controls and improve split-screen route previews ([a29de8e](https://github.com/ShindouAris/morphe-patches/commit/a29de8ec65000a2fd4a3c9fef9f2242150a7cfff))
+* **waze:** redesign mod settings and sync V18-dev.2 traffic and night themes ([2f72368](https://github.com/ShindouAris/morphe-patches/commit/2f723688acc063ed12fe5fa355f36e96f36958f7))
+
+## [1.18.0-dev.3](https://github.com/ShindouAris/morphe-patches/compare/v1.18.0-dev.2...v1.18.0-dev.3) (2026-12-17)
+
+### ✨ New Features
+
+* **Google Maps:** make current speed optional and tighten V3 alert spacing ([9500c54](https://github.com/ShindouAris/morphe-patches/commit/9500c54d36a0c28a640ae004a976d3109bde8d8f))
+* **Google Maps:** support Waze Mod autostart on Android Auto and show location permission status ([da391e3](https://github.com/ShindouAris/morphe-patches/commit/da391e306d501f1844102be5df377ec49b8edae6))
+
+## [1.18.0-dev.2](https://github.com/ShindouAris/morphe-patches/compare/v1.18.0-dev.1...v1.18.0-dev.2) (2026-12-17)
+
+### ✨ New Features
+
+* **maps:** auto-start Waze Mod in background from phone overlay ([55b9b8e](https://github.com/ShindouAris/morphe-patches/commit/55b9b8eb0ddf171ad472a7e1df7a3dc77c942106))
+* **waze:** support silent headless background startup and audio muting ([f6bddb6](https://github.com/ShindouAris/morphe-patches/commit/f6bddb61cfa49b7d3faf7665537ba94e090d7dd2))
+
+## [1.18.0-dev.1](https://github.com/ShindouAris/morphe-patches/compare/v1.17.0...v1.18.0-dev.1) (2026-12-17)
+
+### ✨ New Features
+
+* add support for YouTube Music variants in Waze audio SDK ([d41e865](https://github.com/ShindouAris/morphe-patches/commit/d41e865697d169f46fdd732406db42dd4e9c8b69))
+* **waze:** sync V18 traffic rendering and gRPC close guard from 882fdc2 ([597a034](https://github.com/ShindouAris/morphe-patches/commit/597a034327e63a3efe966794e6bf25805bd10985))
+
 ## [1.17.0](https://github.com/ShindouAris/morphe-patches/compare/v1.16.0...v1.17.0) (2026-12-16)
 
 ### ✨ New Features
@@ -149,6 +225,23 @@
 * **waze:** set the map editor's colours too ([3b57fa4](https://github.com/ShindouAris/morphe-patches/commit/3b57fa43398f74209fa326d311ef37a4339373e7))
 * **waze:** write the map colours into Waze's lua skins instead of shipping copies ([a6b6fac](https://github.com/ShindouAris/morphe-patches/commit/a6b6facb4b7819d2105a1012809fcf684052a913))
 
+## [1.4.0-dev.1](https://github.com/ShindouAris/morphe-patches/compare/v1.3.1...v1.4.0-dev.1) (2026-11-27)
+
+### ✨ New Features
+
+* **waze:** add microG-RE and original microG support for Waze ([39a073e](https://github.com/ShindouAris/morphe-patches/commit/39a073e2b7fa091aa628a74cea1c8c697cb1e39e))
+* **waze:** add the "Waze Mod" patch ([0790dad](https://github.com/ShindouAris/morphe-patches/commit/0790dada2eeed12673b6d3c346913ebd2da4f546))
+* **waze:** add the Waze Mod extension ([bcea067](https://github.com/ShindouAris/morphe-patches/commit/bcea067935422ac23d3ade53dac919d865250ebc))
+* **waze:** add the Waze Mod's assets, resources and native library ([e9ab107](https://github.com/ShindouAris/morphe-patches/commit/e9ab107546867a658ae2395a4ed81e1e668760e7))
+* **waze:** make the Mod's extension the international edition ([218047a](https://github.com/ShindouAris/morphe-patches/commit/218047adbe42cf5abda64af9efde0e6d4afd6c21))
+
+### 🐛 Bug Fixes
+
+* **waze:** bring back the Vietnam guard ([7f9f664](https://github.com/ShindouAris/morphe-patches/commit/7f9f664e6e7f5bd8df95a18528859a4d1ef9978e))
+* **waze:** microG-RE answers Google ID sign-in under its own type name ([ab62778](https://github.com/ShindouAris/morphe-patches/commit/ab627784d8f2d728bd34a41e2501977b38a18740))
+* **waze:** set the map editor's colours too ([3b57fa4](https://github.com/ShindouAris/morphe-patches/commit/3b57fa43398f74209fa326d311ef37a4339373e7))
+* **waze:** write the map colours into Waze's lua skins instead of shipping copies ([a6b6fac](https://github.com/ShindouAris/morphe-patches/commit/a6b6facb4b7819d2105a1012809fcf684052a913))
+
 ## [1.3.1](https://github.com/ShindouAris/morphe-patches/compare/v1.3.0...v1.3.1) (2026-11-27)
 
 ### 🐛 Bug Fixes
@@ -156,6 +249,35 @@
 * maps finds the Waze Mod tester build and says when its Data API is missing ([4fbfa9e](https://github.com/ShindouAris/morphe-patches/commit/4fbfa9ec3901c82521c5bd91d4acbf31b1d5f25c))
 
 ## [1.3.0](https://github.com/ShindouAris/morphe-patches/compare/v1.2.0...v1.3.0) (2026-11-27)
+
+### ✨ New Features
+
+* **maps:** Customization asks xADAS for access from the phone, so Maps is listed in xADAS Settings ([b37693f](https://github.com/ShindouAris/morphe-patches/commit/b37693fb8a1c62bb5093c06f8473514aefc41e1c))
+
+## [1.3.0-dev.3](https://github.com/ShindouAris/morphe-patches/compare/v1.3.0-dev.2...v1.3.0-dev.3) (2026-11-27)
+
+### ✨ New Features
+
+* **waze:** add microG-RE and original microG support for Waze ([39a073e](https://github.com/ShindouAris/morphe-patches/commit/39a073e2b7fa091aa628a74cea1c8c697cb1e39e))
+* **waze:** add the "Waze Mod" patch ([0790dad](https://github.com/ShindouAris/morphe-patches/commit/0790dada2eeed12673b6d3c346913ebd2da4f546))
+* **waze:** add the Waze Mod extension ([bcea067](https://github.com/ShindouAris/morphe-patches/commit/bcea067935422ac23d3ade53dac919d865250ebc))
+* **waze:** add the Waze Mod's assets, resources and native library ([e9ab107](https://github.com/ShindouAris/morphe-patches/commit/e9ab107546867a658ae2395a4ed81e1e668760e7))
+* **waze:** make the Mod's extension the international edition ([218047a](https://github.com/ShindouAris/morphe-patches/commit/218047adbe42cf5abda64af9efde0e6d4afd6c21))
+
+### 🐛 Bug Fixes
+
+* **waze:** bring back the Vietnam guard ([7f9f664](https://github.com/ShindouAris/morphe-patches/commit/7f9f664e6e7f5bd8df95a18528859a4d1ef9978e))
+* **waze:** microG-RE answers Google ID sign-in under its own type name ([ab62778](https://github.com/ShindouAris/morphe-patches/commit/ab627784d8f2d728bd34a41e2501977b38a18740))
+* **waze:** set the map editor's colours too ([3b57fa4](https://github.com/ShindouAris/morphe-patches/commit/3b57fa43398f74209fa326d311ef37a4339373e7))
+* **waze:** write the map colours into Waze's lua skins instead of shipping copies ([a6b6fac](https://github.com/ShindouAris/morphe-patches/commit/a6b6facb4b7819d2105a1012809fcf684052a913))
+
+## [1.3.0-dev.2](https://github.com/ShindouAris/morphe-patches/compare/v1.3.0-dev.1...v1.3.0-dev.2) (2026-11-27)
+
+### 🐛 Bug Fixes
+
+* maps finds the Waze Mod tester build and says when its Data API is missing ([4fbfa9e](https://github.com/ShindouAris/morphe-patches/commit/4fbfa9ec3901c82521c5bd91d4acbf31b1d5f25c))
+
+## [1.3.0-dev.1](https://github.com/ShindouAris/morphe-patches/compare/v1.2.0...v1.3.0-dev.1) (2026-11-27)
 
 ### ✨ New Features
 

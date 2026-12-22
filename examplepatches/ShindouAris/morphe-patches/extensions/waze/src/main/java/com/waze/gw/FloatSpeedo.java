@@ -19,6 +19,8 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.lang.reflect.Method;
+
 /**
  * A draggable, HUD-styled floating SPEED-LIMIT sign for the main map screen.
  * Waze's native speedometer stays visible (this only adds a big speed-limit sign).
@@ -30,7 +32,10 @@ public class FloatSpeedo extends LinearLayout {
     private static volatile java.lang.ref.WeakReference<FloatSpeedo> activeView =
             new java.lang.ref.WeakReference<FloatSpeedo>(null);
 
+    private static final Method MAP_IS_DAY = findMapDayGetter();
+    private boolean nightMap;
     private final TextView limit;
+    private final GradientDrawable limitFace;
     private final LinearLayout speedoRow;
     private final TextView followingDistance;
     private GapGaugeView gapGauge;   // xADAS measured gap; null in the Settings preview
@@ -75,7 +80,9 @@ public class FloatSpeedo extends LinearLayout {
         limit = mkText(38, Color.BLACK, true);
         extraBold(limit);
         ModTypeface.applySpeed(limit);
-        limit.setBackground(oval(0xFFFFFFFF, dp(10), 0xFFE2231A));
+        int rim = dp(2);
+        limitFace = oval(Color.WHITE, dp(10) - rim, 0xFFE2231A);
+        limit.setBackground(roundLimitBackground(rim));
         limitStack.addView(limit, new FrameLayout.LayoutParams(dia, dia));
 
         // Blue minimum-speed sign overlapping the lower-right of the normal maximum-speed sign.
@@ -138,10 +145,36 @@ public class FloatSpeedo extends LinearLayout {
         }
     }
 
+    // Waze 5.27's getter negates the same night-mode flow that selects the day/night map skin.
+    private static Method findMapDayGetter() {
+        try {
+            return Class.forName("com.waze.nightmode.x").getMethod("e");
+        } catch (ReflectiveOperationException | LinkageError ignored) {
+            return null;
+        }
+    }
+
+    private boolean updateMapTheme() {
+        if (MAP_IS_DAY == null) return false;
+        boolean night;
+        try {
+            night = Boolean.FALSE.equals(MAP_IS_DAY.invoke(null));
+        } catch (ReflectiveOperationException | LinkageError ignored) {
+            return false;
+        }
+        if (nightMap == night) return false;
+        nightMap = night;
+        // Update the original drawable even while LimitSign has it saved behind a square sign.
+        limitFace.setColor(night ? Color.BLACK : Color.WHITE);
+        limit.setTextColor(night ? Color.WHITE : Color.BLACK);
+        return true;
+    }
+
     /** Feed deterministic sample values into the real widget used on the map. */
     void configurePreview(int style, int sizePercent, boolean boldSpeedSigns) {
         if (!previewMode) return;
         style = clampLayoutStyle(style);
+        updateMapTheme();
         applyLayoutStyle(style, true, false);
 
         int lim = 90;
@@ -150,7 +183,7 @@ public class FloatSpeedo extends LinearLayout {
         fitStableSpeed(limit, lim, 50f, 42f);
         applySpeedWeight(limit, boldSpeedSigns, 0.055f);
         limit.setText(String.valueOf(lim));
-        LimitSign.apply(limit);
+        LimitSign.apply(limit, nightMap);
         fitStableSpeed(minimumLimit, min, 26f, 21f);
         applySpeedWeight(minimumLimit, false, 0f);   // JetBrains Mono Bold needs no extra outline
         minimumLimit.setText(String.valueOf(min));
@@ -161,7 +194,7 @@ public class FloatSpeedo extends LinearLayout {
                 style == 1 ? 32f : (style == 3 ? 33f : 24f));
         currentSpeed.setText(String.valueOf(speed));
         currentSpeed.setTextColor(currentSpeedColor(style));
-        currentUnit.setTextColor(0xFFD8DADF);
+        currentUnit.setTextColor(nightMap ? Color.WHITE : 0xFFD8DADF);
         currentUnit.setText(Units.speedUnit("Km/h"));
         if (style == 3) {
             lastStyle3RingColor = 0;
@@ -202,12 +235,13 @@ public class FloatSpeedo extends LinearLayout {
                 applySpeedWeight(limit, boldSpeedSigns,
                         lim >= 100 ? 0.035f : 0.055f);
                 limit.setText(lim >= 10 ? String.valueOf(lim) : "--");
-                LimitSign.apply(limit);
+                boolean themeChanged = updateMapTheme();
+                LimitSign.apply(limit, nightMap);
 
                 int min = Gateway.minimumSpeedLimit;
                 boolean showMinimum = min >= 10 && min <= 160;
                 boolean showAverageZone = Gateway.avgZone;
-                if (layoutStyle != lastLayoutStyle
+                if (themeChanged || layoutStyle != lastLayoutStyle
                         || showMinimum != minimumShown
                         || showAverageZone != averageZoneShown) {
                     lastLayoutStyle = layoutStyle;
@@ -231,7 +265,7 @@ public class FloatSpeedo extends LinearLayout {
                 currentSpeed.setTextColor(overspeed
                         ? 0xFFFF3B30 : currentSpeedColor(layoutStyle));
                 currentUnit.setTextColor(overspeed && layoutStyle == 3
-                        ? 0xFFFF6259 : 0xFFD8DADF);
+                        ? 0xFFFF6259 : (nightMap ? Color.WHITE : 0xFFD8DADF));
                 currentUnit.setText(Units.speedUnit("Km/h"));
                 if (layoutStyle == 3) applyStyle3Dial(overspeed);
 
@@ -316,7 +350,7 @@ public class FloatSpeedo extends LinearLayout {
             // occupy its own centered row so neither sign masks the other.
             stackWidth = 108;
             stackHeight = showMinimum ? 266 : 200;
-            limitStack.setBackground(roundRect(0xE61B1F29, 54));
+            limitStack.setBackground(roundRect(nightMap ? Color.BLACK : 0xE61B1F29, 54));
             setFrame(limit, 96, 96, 6, 6);
             setFrame(minimumLimit, 58, 58, 25, 108);
             setFrame(currentBadge, 96, 76, 6, showMinimum ? 178 : 118);
@@ -334,7 +368,7 @@ public class FloatSpeedo extends LinearLayout {
             setFrame(currentBadge, 58, 58, 75, 0);
             setFrame(currentSpeed, 58, 58, 0, 0);
             setFrame(currentUnit, 1, 1, 0, 0);
-            GradientDrawable badge = oval(0xFFE1E5E9, 0, 0xFFE1E5E9);
+            GradientDrawable badge = oval(nightMap ? Color.BLACK : 0xFFE1E5E9, 0, 0xFFE1E5E9);
             badge.setStroke(dp(2), 0xFF168DE2, dp(5), dp(3));
             currentBadge.setBackground(badge);
             setStableTextSize(currentSpeed, 30f);
@@ -401,7 +435,7 @@ public class FloatSpeedo extends LinearLayout {
     }
 
     private int currentSpeedColor(int style) {
-        return style == 1 || style == 3 ? 0xFFFFFFFF : 0xFF17191D;
+        return nightMap || style == 1 || style == 3 ? Color.WHITE : 0xFF17191D;
     }
 
     /** Dark VML-inspired dial with a neon state ring; red means the limit is exceeded. */
@@ -412,7 +446,7 @@ public class FloatSpeedo extends LinearLayout {
 
         GradientDrawable glow = oval(overspeed ? 0x55FF3B30 : 0x559B5CFF,
                 0, overspeed ? 0x55FF3B30 : 0x559B5CFF);
-        GradientDrawable core = oval(0xFF121218, dp(4), ring);
+        GradientDrawable core = oval(nightMap ? Color.BLACK : 0xFF121218, dp(4), ring);
         android.graphics.drawable.LayerDrawable dial =
                 new android.graphics.drawable.LayerDrawable(
                         new android.graphics.drawable.Drawable[]{glow, core});
@@ -670,6 +704,14 @@ public class FloatSpeedo extends LinearLayout {
                 : android.graphics.Paint.Style.FILL);
         text.getPaint().setStrokeWidth(bold ? text.getTextSize() * strokeRatio : 0f);
         text.invalidate();
+    }
+
+    private android.graphics.drawable.LayerDrawable roundLimitBackground(int rim) {
+        GradientDrawable plate = oval(Color.WHITE, 0, Color.WHITE);
+        android.graphics.drawable.LayerDrawable sign = new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[]{plate, limitFace});
+        sign.setLayerInset(1, rim, rim, rim, rim);
+        return sign;
     }
 
     private GradientDrawable oval(int fill, int strokeW, int strokeColor) {

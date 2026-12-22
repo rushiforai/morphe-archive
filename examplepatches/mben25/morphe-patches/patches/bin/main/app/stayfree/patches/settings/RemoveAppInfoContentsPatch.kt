@@ -1,5 +1,6 @@
 package app.stayfree.patches.settings
 
+import app.stayfree.patches.shared.resource.restoreServiceFilesPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.stayfree.patches.shared.Constants.COMPATIBILITY_STAYFREE
@@ -14,6 +15,7 @@ val removeAppInfoContentsPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_STAYFREE)
+    dependsOn(restoreServiceFilesPatch)
 
     extendWith("extensions/extension.mpe")
 
@@ -26,7 +28,9 @@ val removeAppInfoContentsPatch = bytecodePatch(
         // `ee9.g`, built only on the App Info screen) are the only routes into either screen.
         val method = SettingsMoreSectionFingerprint.method
         val rowCall = method.indexOfSettingsRowCall(method.indexOfStringResource("app_info_title"))
-        val onClick = method.rangeArgumentRegister(rowCall, 14)
+        // onClick sits right before the Composer. A fixed index broke in 20.18.2 when the row
+        // lost a parameter: index 14 became the Composer and the null crashed Settings.
+        val onClick = method.rangeArgumentRegister(rowCall, method.composerArgument(rowCall) - 1)
         method.addInstruction(rowCall, "${if (onClick < 16) "const/4" else "const/16"} v$onClick, 0x0")
 
         // The search tree has App Info as a node whose children are the screen's rows; dropping

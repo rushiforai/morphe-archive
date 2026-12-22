@@ -6,7 +6,7 @@ group = "app.madushas.morphe-patches"
 patches {
     about {
         name = "Madusha's Morphe Patches"
-        description = "Multi-app Morphe patches: telemetry removal, security-check bypasses, ad removal, premium unlock, settings screens and power-user features for Pdb, MyDialog, Strava, Runna, Hutch, Nike Run Club, Glassdoor, Jooble, Pluralsight, Skillshare, Shima+, Material Capsule, We Love Deals and other supported apps."
+        description = "Multi-app Morphe patch bundle: telemetry and ad removal, security-check bypasses, settings screens and power-user features for a growing set of Android apps, including Pdb, MyDialog, Strava, Runna, DeepSeek, Grok, Kimi, MiniMax, Microsoft Copilot, VPN by Google, Bing and more."
         source = "https://github.com/madushas/morphe-patches-custom"
         author = "madushas"
         contact = "https://github.com/madushas"

@@ -1159,7 +1159,6 @@ Sound position	Sesteki konum
 Show the progress bar thumbnail	İlerleme çubuğu küçük resmini göster
 Show the search entry inside TikTok's LIVE drawer, where available. This doesn't add a search box to video comments.	TikTok'un CANLI çekmecesindeki arama girişini, mümkün olan yerlerde göster. Bu, video yorumlarına bir arama kutusu eklemez.
 Show the whole Activity and New followers lists instead of stopping at a View all button.	Tümünü gör düğmesinde durmak yerine Etkinlik ve Yeni takipçiler listelerinin tamamını göster.
-Show the whole video instead of cropping it to the window. Nothing changes on a tall phone, where it already fits. On a folding phone opened up, a squarer screen or a split view the sides or the ends stop being cut off. Photo slideshows get the same treatment on a squarer screen.	Videoyu pencereye sığsın diye kırpmak yerine tamamını göster. Videonun zaten sığdığı uzun telefonlarda hiçbir şey değişmez. Açılmış katlanabilir bir telefonda, kareye yakın bir ekranda veya bölünmüş görünümde kenarlar ya da uçlar artık kesilmez. Fotoğraf slayt gösterileri daha kareye yakın bir ekranda aynı şekilde işlenir.
 Show what is left of the budget	Bütçeden kalanı göster
 Show when the camera or microphone is in use	Kamera veya mikrofon kullanılırken göster
 Show where a video was posted	Videonun nerede paylaşıldığını göster
@@ -2376,12 +2375,10 @@ How tall the main feed's floating pill is inside the bar. Compact leaves more of
 Pill corners	Kapsül köşeleri
 Rounder	Daha yuvarlak
 Fully round	Tam yuvarlak
-How round the main feed's floating pill and its glass lens are. Fully round gives them half circle ends.	Ana akıştaki yüzen kapsülün ve cam merceğinin ne kadar yuvarlak olduğu. Tam yuvarlak, onlara yarım daire uçlar verir.
 Glass opacity	Cam opaklığı
 Most see-through	En şeffaf
 More see-through	Daha şeffaf
 Frosted	Buzlu
-Choose how much shows through glass sheets and the bottom bar.	Cam panellerin ve alt çubuğun şeffaflığını seç.
 On the main feed, a raised bubble of glass sits behind the tab you're on and slides to the next tab you pick. Works on any bottom bar, with or without Liquid glass look.	Ana akışta, bulunduğun sekmenin arkasında kabarık bir cam kabarcığı durur ve seçtiğin sonraki sekmeye kayar. Sıvı cam görünümü açık olsun ya da olmasın, her alt çubukta çalışır.
 Slide across the tabs	Sekmeler boyunca kaydır
 On the main feed, slide a finger along the tabs and the lens follows it. Let go and that tab opens. Taps and long presses work as before. Needs Glass lens on the current tab.	Ana akışta parmağını sekmeler boyunca kaydır, mercek onu takip eder. Bırakınca o sekme açılır. Dokunmalar ve uzun basmalar eskisi gibi çalışır. Geçerli sekmede cam mercek açık olmalıdır.
@@ -4296,7 +4293,6 @@ Open TikTok's share panel instead of the usual menu. Turn this off to use Block 
 Hide LIVE battles	LIVE mücadelelerini gizle
 Skip LIVEs with a battle in progress. Other co-hosted LIVEs stay in the feed.	Devam eden bir mücadele içeren LIVE yayınlarını atla. Diğer ortak yayınlar akışta kalır.
 Fade out the eye	Göz simgesini soldur
-When the controls are invisible, the eye fades away after two seconds. Tap the same spot to bring everything back.	Kontroller gizlendiğinde göz simgesi iki saniye sonra kaybolur. Her şeyi geri getirmek için aynı yere dokun.
 Same as feed	Akıştaki gibi
 Double tap on profile videos	Profil videolarına çift dokunma
 When to use double tap	Çift dokunma ne zaman çalışsın
@@ -4477,3 +4473,131 @@ Hide Streak Pet	Seri hayvanını gizle
 Hide the pet and its shortcuts on this device when you open a chat.	Sohbet açtığında bu cihazda hayvanı ve kısayollarını gizle.
 Grayscale videos	Siyah beyaz videolar
 Plays feed and search videos in black and white. The controls keep their colors. This can use more battery.	Akıştaki ve arama sonuçlarındaki videoları siyah beyaz oynatır. Kontroller renkli kalır. Daha fazla pil tüketebilir.
+Compact settings rows	Kompakt ayar satırları
+Leave less space above and below each setting. The text stays the same size.	Her ayarın üstündeki ve altındaki boşluğu azaltır. Yazı boyutu değişmez.
+Material icons for categories	Kategoriler için Material simgeleri
+Use Material icons on the settings home page and in the category bar.	Ayarlar ana sayfasında ve kategori çubuğunda Material simgelerini kullanır.
+Button gradient	Düğme renk geçişi
+Choose a second color for TikTok's primary buttons. The gradient starts with your accent color.	TikTok'un ana düğmeleri için ikinci bir renk seçin. Geçiş vurgu renginizle başlar.
+Comment sheet opacity	Yorum panelinin opaklığı
+Lower this to see the full-size video behind comments. At 100 the sheet keeps its usual look.	Videoyu yorumların arkasında tam boyutta görmek için bu değeri düşürün. Değer 100 olduğunda panel her zamanki gibi görünür.
+Pinch to zoom in LIVEs	LIVE yayınlarında iki parmakla yakınlaştır
+Reopen a portrait LIVE. Spread two fingers to zoom in and hide chat. Lift a finger to go back.	Dikey bir LIVE yayınını yeniden aç. Yakınlaştırmak ve sohbeti gizlemek için iki parmağını birbirinden uzaklaştır. Geri dönmek için bir parmağını kaldır.
+Timed LIVE recording	Zaman ayarlı CANLI Yayın kaydı
+Interrupted	Kesintiye uğradı
+Start failed	Kayıt başlatılamadı
+Canceled	İptal edildi
+Scheduled	Planlandı
+Recording	Kayıt sürüyor
+Missed	Kaçırıldı
+Saved part of the LIVE	CANLI Yayının bir kısmı kaydedildi
+Nothing saved	Hiçbir şey kaydedilmedi
+Allow notifications to see the Stop button.	Durdur düğmesini görmek için bildirimlere izin ver.
+Open a LIVE while signed in to schedule a recording.	Kayıt planlamak için hesabına giriş yapıp bir CANLI Yayın aç.
+The LIVE changed. Open the recorder again.	CANLI Yayın değişti. Kayıt ekranını yeniden aç.
+Start in	Başlamasına kalan süre
+Record for	Kayıt süresi
+Now	Şimdi
+%d min	%d dk.
+Record @%s	@%s yayınını kaydet
+Only this stream will be saved, even if you leave. Use the notification to stop it.	Yayından ayrılsan bile yalnızca bu yayın kaydedilir. Kaydı bildirimden durdurabilirsin.
+Schedule	Planla
+Couldn't schedule this LIVE. You can record up to two different streams.	Bu CANLI Yayının kaydı planlanamadı. En fazla iki farklı yayını kaydedebilirsin.
+Story Highlights	Öne çıkan hikâyeler
+Show the Highlights row on your profile when TikTok offers it. TikTok decides which stories you can add and whether it saves your changes.	TikTok bu özelliği sunduğunda profilinde öne çıkan hikâyeler satırını göster. Hangi hikâyeleri ekleyebileceğine ve değişikliklerinin kaydedilip kaydedilmeyeceğine TikTok karar verir.
+LIVE %1$d scheduled	%1$d. CANLI Yayın planlandı
+Gallery video preview	Galerideki videoları önizle
+Show a Preview video button on the camera and LIVE preview screens. The video plays only on your device. It won't be recorded or broadcast.	Kamera ekranında ve canlı yayın önizleme ekranında Videoyu önizle düğmesini göster. Video yalnızca cihazında oynatılır. Kaydedilmez ve canlı yayına aktarılmaz.
+Preview video	Videoyu önizle
+Local preview	Cihazda önizleme
+Close preview	Önizlemeyi kapat
+Couldn't open your videos. Try again.	Videoların açılamadı. Tekrar dene.
+Couldn't play this video. Try another one.	Bu video oynatılamadı. Başka bir video dene.
+Settings and privacy / Content preferences	İçerik tercihleri
+Settings and privacy / LIVE	CANLI Yayın
+Settings and privacy / Family Pairing	Aile Eşlemesi modu
+Settings and privacy / Sign up	Kaydolun
+Settings and privacy / Inbox & Messaging	Gelen Kutusu ve Mesajlaşma
+Settings and privacy / Playback	Oynatma
+Settings and privacy / Display	Göster
+Settings and privacy / Free up space	Yer açın
+Settings and privacy / Data Saver	Veri Koruyucusu
+Settings and privacy / Help Center	Yardım Merkezi
+Settings and privacy / Privacy Center	Gizlilik Merkezi
+Settings and privacy / Terms and Policies	Hükümler ve Politikalar
+Settings and privacy / Policy updates	Politika güncellemeleri
+Settings and privacy / Manage posts	Gönderileri yönetin
+Settings and privacy / Time and well-being	Zaman ve esenlik
+Settings and privacy / Security & permissions	Güvenlik ve izinler
+Settings and privacy / Share profile	Profili Paylaş
+Settings and privacy / Private account	Özel Hesap
+Close Friends	Yakın Arkadaşlar
+Settings and privacy / Blocked accounts	Engellenmiş hesaplar
+Settings and privacy / Comments	Yorumlar
+Settings and privacy / Reuse of content	İçeriği yeniden kullanma
+Settings and privacy / Display profile when sharing links	Bağlantı paylaşılırken profili görüntüle
+Settings and privacy / Downloads	İndirmeler
+Settings and privacy / Following list	Takipte listesi
+Settings and privacy / Liked videos	Beğenilen videolar
+Settings and privacy / Viewers	İzleyiciler
+Settings and privacy / Music	Müzik
+Settings and privacy / Activity center	Etkinlik merkezi
+Settings and privacy / Ads	Reklamlar
+Settings and privacy / Accessibility	Erişilebilirlik
+Settings and privacy / Contacts and location	Kişiler ve konum
+Settings and privacy / Offline videos	Çevrimdışı videolar
+Settings and privacy / Safety Center	Güvenlik Merkezi
+Settings and privacy / Switch account	Hesap değiştir
+Settings and privacy / Log out	Oturumu kapat
+Choose how much shows through glass sheets and the bottom bar. LIVE panels stay as they are.	Cam panellerin ve alt çubuğun saydamlığını seç. CANLI panelleri değişmez.
+Round the corners of glass sheets, the floating bar and its lens. LIVE panels stay as they are.	Cam panellerin, yüzen çubuğun ve merceğinin köşelerini yuvarla. CANLI panelleri değişmez.
+On the main feed, the eye fades after two seconds. Tap the same spot to bring the controls back.	Ana akışta göz simgesi iki saniye sonra kaybolur. Kontrolleri geri getirmek için aynı yere dokun.
+Hide the story count on Following	Takip Edilenler'de hikaye sayısını gizle
+Hide just the story count at the top of the Following feed. The circles stay visible.	Takip Edilenler akışının üstünde yalnızca hikaye sayısını gizle. Daireler görünür kalır.
+Show captions on silent or vibrate	Sessiz veya titreşim modunda altyazıları göster
+Show available captions when your phone is on silent or vibrate, even in Clear display.	Telefon sessiz veya titreşim modundayken varsa altyazıları Temiz ekranda bile göster.
+Show captions at low volume	Ses kısıkken altyazıları göster
+Show available captions at or below your chosen media volume, even in Clear display.	Medya sesi seçtiğin düzeyde veya daha düşükken varsa altyazıları Temiz ekranda bile göster.
+Caption volume threshold	Altyazılar için ses eşiği
+Use 0 for mute only. This won't change your volume.	Yalnızca ses kapalıyken göstermek için 0'ı seç. Ses düzeyi değişmez.
+Remove Activity and system notifications	Etkinlik ve sistem bildirimlerini sil
+Deleting Activity and system notifications in %1$d	Etkinlik ve sistem bildirimleri %1$d saniye içinde silinecek
+Open Inbox first to load System notifications	Sistem bildirimlerini yüklemek için önce Gelen Kutusu'nu aç
+A notification list is unavailable. Removed %1$d.	Liste açılamadı. %1$d silindi.
+Delete notifications from both lists in this account. This also removes them on your other devices.	Bu hesaptaki iki listeden de bildirimleri sil. Bu bildirimler diğer cihazlarından da silinir.
+Hide my profile photo on this phone	Profil fotoğrafımı bu telefonda gizle
+Show a placeholder for your picture here. Other people still see your photo.	Burada fotoğrafının yerine varsayılan bir simge göster. Başkaları fotoğrafını görmeye devam eder.
+Clear profile views on this phone	Bu telefonda profil görüntüleme geçmişini temizle
+Hide past visits for this account. New visits still appear.	Bu hesaba yapılan önceki profil ziyaretlerini gizle. Yeni ziyaretler görünmeye devam eder.
+Restore profile views	Profil görüntüleme geçmişini geri yükle
+Show past visits that TikTok still has for this account.	TikTok'un bu hesap için hâlâ sakladığı önceki ziyaretleri göster.
+Reopen Profile views to see the change	Değişikliği görmek için Profil görüntülemeleri bölümünü yeniden aç
+Sign in to change profile views	Profil görüntüleme geçmişini değiştirmek için giriş yap
+Hide the progress bar	İlerleme çubuğunu gizle
+Hide the line on videos, even in Clear display. You can still drag to seek. This overrides Keep the progress bar.	Videolardaki çizgiyi Temiz ekranda bile gizler. Parmağını sürükleyerek videoyu hâlâ ileri veya geri sarabilirsin. Bu ayar “İlerleme çubuğunu koru” ayarından önceliklidir.
+Hide the status bar in Clear display	Temiz ekranda durum çubuğunu gizle
+Hide the clock and status icons until you leave Clear display.	Temiz ekrandan çıkana kadar saati ve durum simgelerini gizler.
+Full screen	Tam ekran
+Couldn't open full screen. Try again.	Tam ekran açılamadı. Tekrar dene.
+Move Full screen to the hold menu	Tam ekranı basılı tutma menüsüne taşı
+Hide the floating button. Press and hold a video to open it in landscape, even if it's vertical or square.	Yüzen düğmeyi gizler. Videoyu yatay modda açmak için üzerine basılı tut. Bu, dikey ve kare videolarda da çalışır.
+For You tab name	“Senin İçin” sekmesinin adı
+Following tab name	“Takip Edilenler” sekmesinin adı
+Leave this blank to keep TikTok's name.	TikTok'taki adı korumak için bu alanı boş bırakın.
+Hide the line under the selected feed tab	Seçili akış sekmesinin altındaki çizgiyi gizle
+The tab names stay visible.	Sekme adları görünmeye devam eder.
+Right column colors	Sağ sütun renkleri
+Native	TikTok'un kendi renkleri
+Black icons	Siyah simgeler
+Black icons and counts	Siyah simgeler ve sayılar
+Black LIVE button	Siyah LIVE düğmesi
+Use black for the LIVE icon above the feed.	Akışın üstündeki LIVE simgesini siyah göster.
+Black feed tab names	Siyah akış sekmesi adları
+Show For You and Following in black.	Sizin İçin ve Takip Edilenler sekmelerini siyah göster.
+TikTok can crop the sides even on a tall phone. Turn this on to see the whole video. It also fits photo slideshows on squarer screens.	TikTok, uzun ekranlı telefonlarda bile videonun kenarlarını kırpabilir. Videonun tamamını görmek için bu seçeneği açın. Kareye yakın ekranlarda fotoğraf slayt gösterilerini de ekrana sığdırır.
+Fade the top tabs	Üst sekmeleri soluklaştır
+Draws the top tabs over the video at this level, and they still take taps. At 100 they follow Fade the video controls.	Üst sekmeleri videonun üzerinde bu düzeyde gösterir, onlara yine dokunulabilir. 100 olunca Video kontrollerini soluklaştır ayarını izler.
+Fade the bottom bar	Alt çubuğu soluklaştır
+Draws the bottom tab bar over the video at this level, and it still takes taps. At 100 it follows Fade the video controls.	Alt sekme çubuğunu videonun üzerinde bu düzeyde gösterir, ona yine dokunulabilir. 100 olunca Video kontrollerini soluklaştır ayarını izler.
+Hide the Auto scroll icon on videos	Videolardaki Otomatik kaydırma simgesini gizle
+Hides TikTok's floating Auto scroll icon on videos while leaving Auto scroll in the hold menu alone.	TikTok'un videolardaki yüzen Otomatik kaydırma simgesini gizler, basılı tutma menüsündeki seçeneği bırakır.

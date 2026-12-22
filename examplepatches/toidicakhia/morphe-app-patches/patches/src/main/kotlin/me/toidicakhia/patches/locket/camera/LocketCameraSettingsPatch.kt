@@ -20,9 +20,10 @@
 
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -34,7 +35,7 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val CAMERA_SETTINGS =
     "Lme/toidicakhia/extension/locket/camera/LocketCameraSettings;"
 
-internal val locketCameraSettingsPatch = bytecodePatch(
+internal val locketCameraSettingsPatch = patch(
     description = "Adjusts the resolved camera settings for the Locket Extra switches.",
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

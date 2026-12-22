@@ -1,11 +1,12 @@
 package me.toidicakhia.patches.calc991
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.Constants.CALC991_APKS_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.CALC991_COMPATIBILITY
 
 @Suppress("unused")
-val disableAppLovinCrashReporterPatch = bytecodePatch(name = "Disable AppLovin crash reporter",
+val disableAppLovinCrashReporterPatch = patch(name = "Disable AppLovin crash reporter",
     description = "Prevents the AppLovin native crash reporter library and its signal handlers from being installed.",
     default = true) {
     compatibleWith(CALC991_COMPATIBILITY, CALC991_APKS_COMPATIBILITY)

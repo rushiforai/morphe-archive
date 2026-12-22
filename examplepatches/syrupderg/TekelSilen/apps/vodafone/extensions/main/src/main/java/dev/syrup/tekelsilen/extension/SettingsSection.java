@@ -1,7 +1,6 @@
 package dev.syrup.tekelsilen.extension;
 
 import android.content.Context;
-import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
@@ -15,11 +14,14 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import app.reseam.runtime.Export;
+import app.reseam.runtime.Reseam;
 
 /** Our own section in the account menu, which opens the settings. It is added to the layout of the menu. */
 @SuppressWarnings("unused")
 @Export
 public final class SettingsSection extends LinearLayout {
+    private static final String BUNDLE = "tekel-silen";
+
     public SettingsSection(Context context, AttributeSet attributes) {
         super(context, attributes);
         setOrientation(VERTICAL);
@@ -51,8 +53,7 @@ public final class SettingsSection extends LinearLayout {
         ((TextView) row.findViewById(id("descriptionTV", "id"))).setText(
                 turkish ? "Reklam, görünüm ve bildirim ayarları" : "Ads, appearance and notifications");
         row.findViewById(id("divider", "id")).setVisibility(GONE);
-        row.setOnClickListener(view -> context.startActivity(
-                new Intent(context, SettingsActivity.class).putExtra(SettingsActivity.TURKISH, turkish)));
+        row.setOnClickListener(view -> Reseam.openSettings(BUNDLE));
         card.addView(row);
     }
 

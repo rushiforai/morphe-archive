@@ -481,8 +481,8 @@ public final class CaptchaGate {
     }
 
     /**
-     * The request's own name for its check. On PineDrama 48.2.4 the oecverify request is
-     * {@code LX/0OZb;} and {@code LJIIJ()} is the String its event logger files under "mode",
+     * The request's own name for its check. On PineDrama 48.3.3 the oecverify request is
+     * {@code LX/0adz;} and {@code LJIIJ()} is the String its event logger files under "mode",
      * the same member TikTok's copy of the SDK has.
      */
     private static String verificationScene(Object verifyRequest) {

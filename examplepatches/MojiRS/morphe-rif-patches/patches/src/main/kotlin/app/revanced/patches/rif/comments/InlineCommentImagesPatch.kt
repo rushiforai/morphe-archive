@@ -86,7 +86,8 @@ val inlineImagesSettingsResourcePatch = resourcePatch(
             // Size settings: enabled while images or videos is on (RevancedSettingsFragment
             // greys them live; a preference has only one dependency key).
             category.appendChild(doc.checkBoxPreference("INLINE_IMAGES_SCALE", "Scale inline media to fit"))
-            for ((side, ofWhat) in listOf("WIDTH" to "width", "HEIGHT" to "height")) {
+            // Height goes to 300%: with no fixed height cap, an image can be several screens tall (I-72).
+            for ((side, ofWhat, maxPct) in listOf(Triple("WIDTH", "width", 100), Triple("HEIGHT", "height", 300))) {
                 category.appendChild(
                     doc.checkBoxPreference(
                         "INLINE_IMAGES_LIMIT_$side",
@@ -99,7 +100,7 @@ val inlineImagesSettingsResourcePatch = resourcePatch(
                         "INLINE_IMAGES_MAX_$side",
                         "Max $ofWhat (% of screen)",
                         min = 10,
-                        max = 100,
+                        max = maxPct,
                         increment = 5,
                         default = 100,
                         dependency = "INLINE_IMAGES_LIMIT_$side",

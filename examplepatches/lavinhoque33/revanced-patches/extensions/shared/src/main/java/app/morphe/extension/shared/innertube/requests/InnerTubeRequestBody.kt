@@ -9,6 +9,7 @@
  * - inotia00 (https://github.com/inotia00)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04.
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -382,7 +383,41 @@ object InnerTubeRequestBody {
         return innerTubeBody.toString().toByteArray(StandardCharsets.UTF_8)
     }
 
+    /**
+     * Body of the first page of a playlist. Each page has the continuation of the next page.
+     */
     @JvmStatic
+    fun browsePlaylistRequestBody(
+        playlistId: String,
+    ): ByteArray {
+        val innerTubeBody = playlistInnerTubeBody()
+
+        try {
+            innerTubeBody.put("browseId", "VL$playlistId")
+        } catch (e: JSONException) {
+            Logger.printException({ "Failed to create browse/playlist innerTubeBody" }, e)
+        }
+
+        return innerTubeBody.toString().toByteArray(StandardCharsets.UTF_8)
+    }
+
+    @JvmStatic
+    fun browseContinuationRequestBody(
+        continuation: String,
+    ): ByteArray {
+        val innerTubeBody = playlistInnerTubeBody()
+
+        try {
+            innerTubeBody.put("continuation", continuation)
+        } catch (e: JSONException) {
+            Logger.printException({ "Failed to create browse/continuation innerTubeBody" }, e)
+        }
+
+        return innerTubeBody.toString().toByteArray(StandardCharsets.UTF_8)
+    }
+
+    @JvmStatic
+    @JvmOverloads
     fun getPlaylistResponseConnectionFromRoute(
         route: CompiledRoute,
         requestHeader: Map<String, String>? = null,

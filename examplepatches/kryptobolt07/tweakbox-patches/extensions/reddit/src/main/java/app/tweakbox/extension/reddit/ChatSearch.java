@@ -34,7 +34,7 @@ public final class ChatSearch {
     private static final HomeBindings HOME_BINDINGS = new HomeBindings();
     static final HomeSessionState HOME_STATE = new HomeSessionState();
     private static ChatSearchMode navigatingGlobal;
-    private static ChatJump jump;
+    private static volatile ChatJump jump;
     /** The header button of the chat on screen. */
     private static WeakReference<View> conversation = new WeakReference<>(null);
 
@@ -64,13 +64,23 @@ public final class ChatSearch {
         return jump = new ChatJump(roomId, eventId, newer);
     }
 
+    /** The SDK can construct its anchor after the header already observed a full timeline. */
+    public static boolean centerAnchor(String event) {
+        ChatJump open = jump;
+        return open != null && open.centers(event, System.currentTimeMillis())
+                && (ExtraFeatures.search() || ExtraFeatures.chatUnread());
+    }
+
     static void notifyConversationReady(Snapshot snapshot, View targetView) {
         ChatJump open = jump;
         ChatReadActions.bind(snapshot, targetView, navigatingGlobal != null);
         ChatReadActions.ready(snapshot);
         if (open != null && open.room.equals(snapshot.roomId)) {
-            if (open.offer(snapshot.messages)) targetView.post(() -> { if (jump == open) scrollTo(snapshot, open.event); });
-            if (open.over()) jump = null;
+            if (open.offer(snapshot.messages)) targetView.post(() -> {
+                if (jump == open && targetView.isAttachedToWindow() && centerAnchor(open.event)) {
+                    scrollTo(snapshot, open.event);
+                }
+            });
         }
         ChatSearchMode pending = navigatingGlobal;
         if (pending != null) {
@@ -89,7 +99,20 @@ public final class ChatSearch {
 
     /** Called from the conversation header composable with its view state and composer. */
     public static void render(Object viewState, Object composer) {
-        if (!ExtraFeatures.search()) return;
+        if (!ExtraFeatures.search()) {
+            if (ChatReadActions.anyEnabled()) {
+                try {
+                    Snapshot snapshot = readSnapshot(viewState);
+                    if (snapshot != null && snapshot.ready) {
+                        ChatReadActions.bind(snapshot, null, false);
+                        ChatReadActions.ready(snapshot);
+                    }
+                } catch (RuntimeException exception) {
+                    logFailure("Could not bind chat read actions", exception);
+                }
+            }
+            return;
+        }
         try {
             Snapshot snapshot = readSnapshot(viewState);
             renderAndroidView(CREATE_ROOM_BUTTON, new BindRoomButton(snapshot), composer);
@@ -135,6 +158,11 @@ public final class ChatSearch {
         try {
             if (viewState != null && viewModel != null && screen != null) {
                 HOME_BINDINGS.put(viewState, viewModel, screen);
+            }
+            if (!ExtraFeatures.search() && ChatReadActions.anyEnabled()) {
+                Object s = readHomeSession(viewModel);
+                ChatReadActions.account(s, AppContext.get());
+                ChatReadActions.leaveRoom();
             }
         } catch (RuntimeException exception) {
             logFailure("Could not bind Chats home search", exception);
@@ -193,7 +221,7 @@ public final class ChatSearch {
     private static Object chatModel(Object screen) { throw new IllegalStateException(); }
     private static Object homeSession(Object viewModel) { throw new IllegalStateException(); }
 
-    private static void renderAndroidView(Function1<Context, View> factory,
+    static void renderAndroidView(Function1<Context, View> factory,
                                           Function1<View, Void> update, Object composer) {
         throw new IllegalStateException();
     }

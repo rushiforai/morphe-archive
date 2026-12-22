@@ -4,7 +4,7 @@
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  *
- * Modified by lavinhoque33, 2026-12-02.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches.lyrics;
@@ -142,6 +142,10 @@ public final class LyricsTranslator {
             return;
         }
 
+        // A translation of the lyrics of a downloaded song is saved with them.
+        final String videoId = DownloadLyricsSync.isEnabled()
+                ? LyricsManager.getInstance().getActiveVideoId() : null;
+
         executor.execute(() -> {
             try {
                 // A later provider may still have a translation, so keep asking.
@@ -158,6 +162,10 @@ public final class LyricsTranslator {
                             continue;
                         }
                         if (result != null) {
+                            // An embedded translation is part of the lyrics and is saved with them already.
+                            if (!AiProviders.EMBEDDED.equals(provider)) {
+                                DownloadLyricsSync.keepTranslation(videoId, language, lines, result.lines());
+                            }
                             Utils.runOnMainThread(() -> callback.onTranslated(
                                     result.lines(), result.fromGoogle(), result.fromAI(),
                                     result.model(), false));
@@ -176,6 +184,19 @@ public final class LyricsTranslator {
                         () -> callback.onTranslated(null, false, false, null, false));
             }
         });
+    }
+
+    /**
+     * Translates the lines with one provider on the calling thread, for a song that is being downloaded. The
+     * cache answers first and keeps the answer, as it does for the track that plays.
+     *
+     * @return The translation, or null when the provider gave none or the lines are in the language already.
+     */
+    @Nullable
+    static List<String> translateForDownload(String provider, TrackInfo track, String source, String language,
+                                             List<String> lines) {
+        ProviderTranslation result = translateWithProvider(provider, track, source, language, lines);
+        return result == null || result == UNCHANGED ? null : result.lines();
     }
 
     @Nullable

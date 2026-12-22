@@ -333,8 +333,10 @@ public final class SharePreviewProvider extends ContentProvider {
         if (!ClipDescription.compareMimeTypes(FRAME_TYPE, filter)) throw new FileNotFoundException("No " + filter + " for " + uri);
         byte[] frame = frame(file, opts);
         // Written whole, opened, then unlinked: the open descriptor keeps it readable, and nothing
-        // is left in the cache once the reader closes it.
-        File frames = new File(getContext().getCacheDir(), "hushpinterest-share-frames");
+        // is left in the cache once the reader closes it. A frame a delete missed goes at a later
+        // request, which is on a binder thread like this one.
+        File frames = new File(getContext().getCacheDir(), FRAMES);
+        StaleCacheFiles.sweep(frames, System.currentTimeMillis(), name -> false);
         File written = null;
         try {
             // Two first previews at once may both try to make it; either one making it is enough.
@@ -347,27 +349,50 @@ public final class SharePreviewProvider extends ContentProvider {
         } catch (IOException failed) {
             throw new FileNotFoundException("Couldn't hand over a frame of " + uri + ": " + failed.getMessage());
         } finally {
-            if (written != null && !written.delete()) written.deleteOnExit();
+            //noinspection ResultOfMethodCallIgnored
+            if (written != null) written.delete();
         }
+    }
+
+    /** The cache folder a frame waits in between being written and being opened. */
+    static final String FRAMES = "hushpinterest-share-frames";
+    /** The longest side of the frame made, however large a size is asked for: a bigger one only costs memory. */
+    static final int MAX_FRAME = 2048;
+
+    /**
+     * The size a frame is made at for [wanted], the size the asker named: {@link #FRAME} for a side
+     * it left out or gave as 0 or less, and both sides scaled down together when the longer is past
+     * {@link #MAX_FRAME}, so the frame keeps the shape asked for.
+     */
+    static Size frameSize(Point wanted) {
+        int width = wanted != null && wanted.x > 0 ? wanted.x : FRAME;
+        int height = wanted != null && wanted.y > 0 ? wanted.y : FRAME;
+        int longest = Math.max(width, height);
+        if (longest > MAX_FRAME) {
+            width = Math.max(1, (int) ((long) width * MAX_FRAME / longest));
+            height = Math.max(1, (int) ((long) height * MAX_FRAME / longest));
+        }
+        return new Size(width, height);
     }
 
     @SuppressWarnings("deprecation")
     private byte[] frame(Uri file, Bundle opts) throws FileNotFoundException {
         Point wanted = opts == null ? null : opts.getParcelable(ContentResolver.EXTRA_SIZE);
-        int width = wanted != null && wanted.x > 0 ? wanted.x : FRAME;
-        int height = wanted != null && wanted.y > 0 ? wanted.y : FRAME;
         Bitmap picture;
         long caller = Binder.clearCallingIdentity();
         try {
-            picture = getContext().getContentResolver().loadThumbnail(file, new Size(width, height), null);
+            picture = getContext().getContentResolver().loadThumbnail(file, frameSize(wanted), null);
         } catch (IOException | RuntimeException none) {
             throw new FileNotFoundException("No frame for " + file + ": " + none.getMessage());
         } finally {
             Binder.restoreCallingIdentity(caller);
         }
         ByteArrayOutputStream jpeg = new ByteArrayOutputStream();
-        picture.compress(Bitmap.CompressFormat.JPEG, 90, jpeg);
-        picture.recycle();
+        try {
+            picture.compress(Bitmap.CompressFormat.JPEG, 90, jpeg);
+        } finally {
+            picture.recycle();
+        }
         return jpeg.toByteArray();
     }
 

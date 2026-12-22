@@ -330,7 +330,7 @@ final class Extras {
         }
         if (read < 0 || ((TwoRegisterInstruction) code.get(read)).getRegisterA() > 15 || words > 15 || mediaTargets(method).contains(read + 1)) return false;
         for (int i = 0; i < read; i++)
-            if (code.get(i).getOpcode().setsRegister() && code.get(i) instanceof OneRegisterInstruction one && one.getRegisterA() == words) return false;
+            if (writes(code.get(i), words)) return false;
         return true;
     }
 

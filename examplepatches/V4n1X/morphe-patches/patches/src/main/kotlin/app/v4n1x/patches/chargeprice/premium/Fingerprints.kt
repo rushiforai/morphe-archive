@@ -41,6 +41,31 @@ internal object PremiumProductsFingerprint : Fingerprint(
 )
 
 /**
+ * Matches `ke7.u(List)` in Chargeprice 4.5.1/4.5.2, the obfuscated persistence setter that
+ * serialises the product list into `UserPreferencesKeys.SettingsProducts`. Server settings sync
+ * calls it with the products returned by the backend, which can overwrite a locally injected
+ * premium product.
+ */
+internal object PremiumProductsSetterFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("Ljava/util/List;"),
+    custom = { method, _ ->
+        val references = referencesInstruction(method)
+        references.any { reference ->
+            when (reference) {
+                is MethodReference -> reference.definingClass == USER_PREFERENCES_KEYS
+                is FieldReference -> reference.definingClass == USER_PREFERENCES_KEYS
+                else -> false
+            }
+        } && references.any { reference ->
+            reference is MethodReference &&
+                reference.definingClass == "Lfr/chargeprice/core/internal/model/local/user/UserSettings${'$'}Product;" &&
+                reference.name == "getValue"
+        }
+    },
+)
+
+/**
  * Matches `ke7.n(): Boolean` in Chargeprice 4.5.1, which reads
  * `PremiumPreferencesKeys.IsPremium` through `SharedPreferences.getBoolean(String, boolean)`.
  */

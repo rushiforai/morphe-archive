@@ -1,6 +1,6 @@
-# Fifix Patches (`v0.1.24`)
+# Fifix Patches (`v0.1.25`)
 
-Total patches: **213** — target app: `com.discord` (Discord Android `355.10`).
+Total patches: **214** — target app: `com.discord` (Discord Android `355.10`).
 
 > Risk legend: **Safe** (local UI/QoL/privacy), **Client-Only** (visible only on your device or local unlock), **Account Risk** (spoofs client state or touches sensitive API actions; pre-ticked in Morphe, and gated by an in-app confirmation).
 
@@ -178,6 +178,7 @@ Total patches: **213** — target app: `com.discord` (Discord Android `355.10`).
 | `Server member & online count` | Safe | On | Displays live online and total member counts in server menus and headers using GuildMemberCountStore. |
 | `Share media as file` | Client-Only | On | Client-only: Share in the full-screen viewer sends the picture or video itself, not its link. Turns on Discord's own file sharing, which Discord is still testing. Only on this phone. |
 | `Share message as quote` | Safe | On | Adds a Share as quote action to message hold menus to send a formatted quote to any Android app via the system share sheet. |
+| `Sharp emoji corners` | Client-Only | On | Client-only: Custom and animated (Nitro) emojis in chat are drawn with sharp corners instead of rounded ones. Only how this phone draws them; the emoji images themselves never change. Thanks to @itserenx for the suggestion (#23). |
 | `Shorten repeated characters` | Safe | On | Turns soooooo into sooo and !!!!!! into !!! before sending. Code and links are left alone. |
 | `Show device indicators` | Safe | On | Desktop, mobile, web, console or VR icons next to names, colored by status. |
 | `Show file sizes when attaching` | Safe | On | Photos and videos in the picker show their size. |

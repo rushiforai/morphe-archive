@@ -10,14 +10,13 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.*;
 import java.util.*;
 
-/** Border-only decoration of the exact stock cart pill. Never redraw its content. */
+/** Visual replacement on the exact cart pill. Native gestures and semantics remain attached. */
 public final class CartPillGlow {
     private static final String PREFIX="com.blinkit.commons.ui.ui.snippets.cartStrip.";
     private static final WeakHashMap<View,Legacy> legacy=new WeakHashMap<>();
-    private static final long PULSE_MS=520;
-    private static final float HALO_DP=18f;
-    private static final long FLOW_MS=6400L;
-    private static final int FLOW_FRAMES=16;
+    private static final long PULSE_MS=1800;
+    private static final float HALO_DP=48f;
+    private static final long seed=new Random().nextLong();
     private static final long FRAME_DELAY_MS=24L;
     private static WeakReference<android.app.Activity> foreground=new WeakReference<>(null);
     static void resumed(android.app.Activity a){
@@ -31,13 +30,9 @@ public final class CartPillGlow {
         for(Legacy l:new ArrayList<>(legacy.values()))if(l!=null)l.bloom.stopFrames();
     }
     private static boolean flowEnabled(){return foreground.get()!=null&&LiveCartValue.glowEnabled()&&ValueAnimator.areAnimatorsEnabled();}
-    private static final android.util.LruCache<String,Bitmap> BLOOMS=new android.util.LruCache<String,Bitmap>(4*1024*1024){
-        @Override protected int sizeOf(String key,Bitmap value){return value.getAllocationByteCount();}
-    };
-    private static final Paint BLOOM_PAINT=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private static WeakReference<android.content.Context> appContext=new WeakReference<>(null);
-    private static final int[] LIGHT_HALO={0xff00c68c,0xff39c959,0xffc7cf24};
-    private static final int[] DARK_HALO={0xff62ffcf,0xffa0fa8b,0xffffe563};
+    private static final int[] LIGHT_HALO={0xff00c696,0xff00b531,0xfff0a700};
+    private static final int[] DARK_HALO={0xff19ffcf,0xff3eff43,0xffffdd26};
     static void install(android.content.Context c){appContext=new WeakReference<>(c.getApplicationContext());}
     private static boolean dark(){android.content.Context c=appContext.get();return c==null||SettingsStyle.dark(c);}
     // Original cart_strip_v3.xml and cart_strip_3d.xml share this exact inner container.
@@ -58,101 +53,243 @@ public final class CartPillGlow {
             try{stateSet.invoke(frameState,changedAt);}catch(ReflectiveOperationException|RuntimeException ignored){}
     }
     private static boolean animating(long now){return changedAt>0&&now>=changedAt&&now-changedAt<PULSE_MS&&flowEnabled();}
-    private static float pulse(long now){return animating(now)?(float)Math.sin(Math.PI*(now-changedAt)/PULSE_MS):0f;}
+    private static float pulse(long now){return animating(now)?Math.min(1f,(float)(1.5*(1-Math.exp(-.015*(now-changedAt)))*Math.exp(-.0013*(now-changedAt)))):0f;}
     private static boolean dimensions(float w,float h,float d){
         return d>0&&Float.isFinite(w)&&Float.isFinite(h)&&h>=24*d&&h<=104*d&&w>=h*1.65f;
     }
-    /** Actual continuous exterior light, not stacked outlines. Generate a
-     * transparent bitmap at density-independent resolution, with Gaussian
-     * alpha based on signed distance from the exact capsule. Cache it and
-     * use ordinary GPU bitmap drawing, independent of mask-filter support. */
-    // Arc-length coordinate around the capsule, clockwise from top-left.
-    // Unlike a diagonal gradient, the moving highlight travels along both
-    // long edges and rounded ends at a nearly constant apparent speed.
-    private static double perimeter(float x,float y,float w,float h){
-        double r=h/2.0,straight=w-h,length=2*straight+2*Math.PI*r,s;
-        if(x>w-r){s=straight+r*(Math.atan2(y-r,x-(w-r))+Math.PI/2);}
-        else if(x<r){double a=Math.atan2(y-r,x-r);if(a<0)a+=2*Math.PI;s=2*straight+Math.PI*r+r*(a-Math.PI/2);}
-        else if(y<r){s=x-r;}else{s=straight+Math.PI*r+w-r-x;}
-        return s/length;
+    // Main-thread renderer shared by Compose, native strips and local tab pills.
+    // Shader coordinates use the measured pill, never a fixed screenshot size.
+    // A bounded, reusable alpha texture in normalized pill coordinates.
+    private static final int W=384,H=160,N=512;
+    private static final Paint rim=new Paint(Paint.FILTER_BITMAP_FLAG|Paint.DITHER_FLAG);
+    private static final RectF dest=new RectF();
+    private static final int[] pixels=new int[W*H],phase=new int[W*H],rgb=new int[2*N];
+    private static final float[] distance=new float[W*H],power=new float[2*N],spread=new float[2*N],fall=new float[1025];
+    private static Bitmap texture;
+    private static float lastRatio;
+    private static final float[] hues=new float[8],levels=new float[8],widths=new float[8];
+    private static float blend(float[] values,int index){
+        float u=index*(8f/N);
+        int a=(int)u;
+        u-=a;
+        u=u*u*(3-2*u);
+        return values[a]+(values[(a+1)&7]-values[a])*u;
     }
-    private static double wrap(double x){return x-Math.floor(x);}
-    private static double wave(double x,int power){return Math.pow(.5+.5*Math.cos(2*Math.PI*x),power);}
-    private static double flowWeight(double s,double phase){
-        // Unequal lobes, with deliberately different width and intensity.
-        return Math.min(1.0,wave(s-phase,5)+.38*wave(s-phase-.43,9));
-    }
-    private static Bitmap bloomBitmap(int w,int h,boolean dark,int frame){
-        String key=w+"x"+h+":"+dark+":"+frame;
-        Bitmap cached=BLOOMS.get(key);if(cached!=null)return cached;
-        int pad=(int)HALO_DP,bw=w+2*pad,bh=h+2*pad;
-        if(w<1||h<1||bw>1024||bh>256)return null;
-        int[] pixels=new int[bw*bh],colors=dark?DARK_HALO:LIGHT_HALO;
-        float radius=h/2f,left=radius,right=w-radius;
-        double phase=frame/(double)FLOW_FRAMES;
-        for(int y=0;y<bh;y++)for(int x=0;x<bw;x++){
-            float px=x+.5f-pad,py=y+.5f-pad;
-            double dx=px-Math.max(left,Math.min(right,px)),dy=py-radius;
-            double dist=Math.hypot(dx,dy)-radius;
-            // A sub-dp feather overlaps only the antialiased edge. No dark
-            // gap between the stock capsule and the exterior light.
-            if(dist<=-1.0||dist>=pad)continue;
-            double falloff=Math.exp(-.5*dist*dist/49.0);
-            double taper=Math.min(1.0,(pad-dist)/4.0);
-            double s=perimeter(px,py,w,h);
-            double weight=frame<0?1.0:flowWeight(s,phase);
-            // Fade reaches full intensity AT the edge, not 1.6dp outside.
-            // No stroke is drawn; only the Gaussian light texture.
-            double edge=Math.min(1.0,dist+1.0);edge=edge*edge*(3-2*edge);
-            int alpha=(int)Math.round((dark?192:163)*falloff*taper*weight*edge);
-            float u=Math.max(0f,Math.min(1f,(px/w*.78f+py/h*.22f)));
-            // The stable ambient texture uses the original palette. Moving
-            // lobes carry a seamless mint/green/gold gradient around the rim.
-            double colorPos=frame<0?u*2:wrap(s-phase+.22)*3;
-            int i=Math.min(2,(int)colorPos);float q=(float)(colorPos-i);
-            int a=colors[i],b=colors[(i+1)%3];
-            int red=Math.round(Color.red(a)+(Color.red(b)-Color.red(a))*q);
-            int green=Math.round(Color.green(a)+(Color.green(b)-Color.green(a))*q);
-            int blue=Math.round(Color.blue(a)+(Color.blue(b)-Color.blue(a))*q);
-            pixels[y*bw+x]=Color.argb(alpha,red,green,blue);
+    private static void geometry(float ratio){
+        if(texture==null){
+            texture=Bitmap.createBitmap(W,H,Bitmap.Config.ARGB_8888);
+            for(int i=0;i<fall.length;i++){
+                double z=i/320.;
+                fall[i]=(float)(.75*Math.exp(-z*z)+.25*Math.exp(-4.8*z*z));
+            }
         }
-        Bitmap bitmap=Bitmap.createBitmap(pixels,bw,bh,Bitmap.Config.ARGB_8888);
-        BLOOMS.put(key,bitmap);return bitmap;
+        if(lastRatio==ratio)return;
+        lastRatio=ratio;
+        for(int j=0,k=0;j<H;j++)for(int i=0;i<W;i++,k++){
+            double x=((i+.5)/W-.5)*(ratio+1.5),y=((j+.5)/H-.5)*2.5;
+            distance[k]=(float)(Math.hypot(Math.max(0,Math.abs(x)-(ratio-1)*.5),y)-.5);
+            // Arc length along the nearest straight or curved section.
+            double half=(ratio-1)*.5;
+            double along=x>half?2*half+.5*(Math.PI*.5+Math.atan2(y,x-half)):
+                x< -half?4*half+Math.PI*.5+.5*(Math.PI*.5+Math.atan2(-y,-x-half)):
+                y<0?x+half:3*half+Math.PI*.5-x;
+            phase[k]=(int)Math.round(along*N/(4*half+Math.PI))&(N-1);
+        }
     }
-    private static void outer(Canvas c,float w,float h,float d,float pulse,float opacity,boolean dark){
-        if(!dimensions(w,h,d)||opacity<=0f)return;
-        int bw=Math.round(w/d),bh=Math.round(h/d);
-        Bitmap bitmap=bloomBitmap(bw,bh,dark,-1);
-        if(bitmap==null)return;
+    // Color.rgb includes opaque alpha. Replace it with the glow's falloff.
+    private static int glowPixel(int color,int alpha){
+        return (alpha<<24)|(color&0x00ffffff);
+    }
+    private static int tone(int[] palette,float value){
+        float t=Math.max(0,Math.min(2,value*2));
+        int i=t<1?0:1;
+        t-=i;t=t*t*(3-2*t);
+        int a=palette[i],b=palette[i+1];
+        return Color.rgb((int)(Color.red(a)*(1-t)+Color.red(b)*t),
+            (int)(Color.green(a)*(1-t)+Color.green(b)*t),(int)(Color.blue(a)*(1-t)+Color.blue(b)*t));
+    }
+    private static float sample(long key){
+        long x=(key^seed)*0x9e3779b97f4a7c15L;
+        x=(x^(x>>>30))*0xbf58476d1ce4e5b9L;
+        x=(x^(x>>>27))*0x94d049bb133111ebL;
+        return ((x^(x>>>31))>>>40)/16777216f;
+    }
+    private static float drift(long time,int channel,int period){
+        long key=time/period+channel*1000000007L;
+        float u=(time%period)/(float)period;
+        u=u*u*(3-2*u);
+        return sample(key)*(1-u)+sample(key+1)*u;
+    }
+    private static final Paint facePaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final Typeface bold=Typeface.create("sans-serif-medium",Typeface.BOLD);
+    private static final Path thumbClip=new Path();
+    private static final android.widget.ImageView[] thumbs=new android.widget.ImageView[4];
+    private static List<String> boundImages=Collections.emptyList();
+    private static String previousLabel="";
+    private static long lastValidAt;
+    private static void bindPictures(List<String> images){
+        if(boundImages.equals(images))return;
+        List<String> prior=boundImages;
+        android.widget.ImageView[] cached=thumbs.clone();
+        boundImages=images;
+        android.content.Context context=appContext.get();
+        Arrays.fill(thumbs,null);
+        if(context==null||images.isEmpty())return;
+        try{
+            Object manager=Class.forName("com.bumptech.glide.c").getMethod("d",android.content.Context.class).invoke(null,context);
+            for(int i=0;i<Math.min(4,images.size());i++){
+                int index=prior.indexOf(images.get(i));
+                if(index>=0&&index<cached.length&&cached[index]!=null&&cached[index].getDrawable()!=null){
+                    thumbs[i]=cached[index];continue;
+                }
+                android.widget.ImageView image=new android.widget.ImageView(context);
+                image.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+                image.layout(0,0,112,112);
+                Object request=manager.getClass().getMethod("o",String.class).invoke(manager,images.get(i));
+                request.getClass().getMethod("I",android.widget.ImageView.class).invoke(request,image);
+                thumbs[i]=image;
+            }
+        }catch(ReflectiveOperationException|RuntimeException|LinkageError ignored){}
+    }
+    private static final android.widget.ImageView[] oldThumbs=new android.widget.ImageView[4];
+    private static long lastQuantity,removedAt;
+    private static String outgoingLabel="";
+    private static float pictures(Canvas c,float w,float h,android.widget.ImageView[] group){
+            int n=0;
+            for(android.widget.ImageView t:group)if(t!=null&&t.getDrawable()!=null)n++;
+            int cols=n==4?2:n,rows=n==4?2:1;
+            float left=h*(rows==2?.27f:.17f),gap=.035f*h;
+            float side=Math.min(h*(n==4?.34f:n==3?.39f:n==2?.48f:.62f),w*.31f/Math.max(1,cols)-gap);
+            float offset=side+gap;
+            int slot=0;
+            for(android.widget.ImageView img:group){
+                if(img==null||img.getDrawable()==null)continue;
+                int i=slot++;
+                int layer=c.save();
+                try{
+                    c.translate(left+(i%cols)*offset,(h-side-(rows-1)*offset)/2+(i/cols)*offset);
+                    thumbClip.rewind();thumbClip.addRoundRect(0,0,side,side,side*.22f,side*.22f,Path.Direction.CW);
+                    c.clipPath(thumbClip);c.drawColor(Color.WHITE);c.scale(side/112f,side/112f);img.draw(c);
+                }finally{c.restoreToCount(layer);}
+            }
+            return n>0?left+side+(cols-1)*offset+.13f*h:.29f*h;
+    }
+    private static void face(Canvas c,float w,float h,float opacity,boolean night){
+        String label=LiveCartValue.localLabel();
         long now=SystemClock.uptimeMillis();
-        double phase=flowEnabled()?(now%FLOW_MS)/(double)FLOW_MS:.18;
-        double framePosition=phase*FLOW_FRAMES;
-        int first=(int)framePosition,next=(first+1)%FLOW_FRAMES;
-        float fraction=(float)(framePosition-first);
-        Bitmap movingA=bloomBitmap(bw,bh,dark,first),movingB=bloomBitmap(bw,bh,dark,next);
-        float breathing=(float)(.94+.06*Math.sin(2*Math.PI*phase));
-        float reach=HALO_DP*d;
+        if(label!=null){
+            long quantity=LiveCartValue.localQuantity();
+            if(quantity!=lastQuantity){
+                if(quantity>0&&quantity<lastQuantity&&now-lastValidAt<750&&flowEnabled()){
+                    removedAt=now;
+                    outgoingLabel=previousLabel;
+                    System.arraycopy(thumbs,0,oldThumbs,0,thumbs.length);
+                }else{removedAt=0;Arrays.fill(oldThumbs,null);}
+                lastQuantity=quantity;
+            }
+            previousLabel=label;
+            lastValidAt=now;
+            if(!boundImages.equals(LiveCartValue.localImages())) bindPictures(LiveCartValue.localImages());
+        }else if(now-lastValidAt>750){
+            previousLabel="";lastQuantity=0;
+            bindPictures(Collections.emptyList());
+        }
+        Paint ink=facePaint;
         int save=c.save();
         try{
-            c.clipRect(-reach,-reach,w+reach,h+reach);
-            Path interior=new Path();
-            float feather=.65f*d;
-            interior.addRoundRect(new RectF(feather,feather,w-feather,h-feather),h/2-feather,h/2-feather,Path.Direction.CW);
-            c.clipOutPath(interior);
-            RectF area=new RectF(-reach,-reach,w+reach,h+reach);
-            // A faint steady base plus cross-faded moving light textures.
-            // No per-frame bitmap allocation once the size/theme cache warms.
-            float boost=opacity*(1f+.15f*pulse);
-            BLOOM_PAINT.setAlpha(Math.min(255,Math.round(70*boost)));
-            c.drawBitmap(bitmap,null,area,BLOOM_PAINT);
-            if(movingA!=null&&movingB!=null){
-                float strength=220*boost*breathing;
-                BLOOM_PAINT.setAlpha(Math.min(255,Math.round(strength*(1-fraction))));
-                c.drawBitmap(movingA,null,area,BLOOM_PAINT);
-                BLOOM_PAINT.setAlpha(Math.min(255,Math.round(strength*fraction)));
-                c.drawBitmap(movingB,null,area,BLOOM_PAINT);
+            if(opacity<.999f)c.saveLayerAlpha(0,0,w,h,Math.round(255*opacity));
+            float r=h/2;
+            ink.setStyle(Paint.Style.FILL);ink.setColor(night?0xff08110c:0xff008700);
+            c.drawRoundRect(0,0,w,h,r,r,ink);
+            float progress=removedAt==0?1f:Math.min(1f,(now-removedAt)/340f);
+            if(!flowEnabled())progress=1f;
+            progress=progress*progress*(3-2*progress);
+            float start;
+            if(progress<1f){
+                int outgoing=c.saveLayerAlpha(0,0,w,h,Math.round(255*(1-progress)));
+                float from;
+                try{
+                    c.translate(0,-.14f*h*progress);
+                    from=pictures(c,w,h,oldThumbs);
+                }finally{c.restoreToCount(outgoing);}
+                int incoming=c.saveLayerAlpha(0,0,w,h,Math.round(255*progress));
+                float to;
+                try{
+                    c.translate(0,.14f*h*(1-progress));
+                    to=pictures(c,w,h,thumbs);
+                }finally{c.restoreToCount(incoming);}
+                start=from+(to-from)*progress;
+            }else{
+                if(removedAt!=0){removedAt=0;Arrays.fill(oldThumbs,null);}
+                start=pictures(c,w,h,thumbs);
             }
+            float space=Math.max(1,w-start-.61f*h);
+            ink.setColor(Color.WHITE);
+            ink.setTypeface(bold);
+            ink.setTextSize(.30f*h);
+            ink.setTextSize(ink.getTextSize()*Math.min(1f,space/ink.measureText("View cart")));
+            c.drawText("View cart",start,previousLabel.isEmpty()?r-(ink.ascent()+ink.descent())*.5f:.465f*h,ink);
+            ink.setTypeface(Typeface.DEFAULT);
+            ink.setTextSize(.215f*h);
+            ink.setTextSize(ink.getTextSize()*Math.min(1f,space/Math.max(1,ink.measureText(previousLabel))));
+            if(progress<1f){
+                int clip=c.save();
+                try{
+                    c.clipRect(start,.505f*h,start+space,.87f*h);
+                    ink.setAlpha(Math.round(255*(1-progress)));
+                    c.drawText(outgoingLabel,start,(.755f-.24f*progress)*h,ink);
+                    ink.setAlpha(Math.round(255*progress));
+                    c.drawText(previousLabel,start,(.755f+.24f*(1-progress))*h,ink);
+                }finally{ink.setAlpha(255);c.restoreToCount(clip);}
+            }else c.drawText(previousLabel,start,.755f*h,ink);
+            float arrow=w-.36f*h;
+            ink.setStrokeWidth(h*.024f);ink.setStrokeCap(Paint.Cap.ROUND);
+            c.drawLine(arrow,r-.052f*h,arrow+.045f*h,r,ink);
+            c.drawLine(arrow,r+.052f*h,arrow+.045f*h,r,ink);
         }finally{c.restoreToCount(save);}
+    }
+    private static void outer(Canvas c,float w,float h,float d,float pulse,float opacity,boolean dark){
+        if(!dimensions(w,h,d)||opacity<=0)return;
+        face(c,w,h,opacity,dark);
+        border(c,w,h,d,pulse,opacity,dark);
+    }
+    private static void border(Canvas c,float w,float h,float d,float pulse,float opacity,boolean dark){
+        if(w<=0||h<=0)return;
+        float ratio=Math.max(1,w/h);
+        geometry(ratio);
+        long time=flowEnabled()?SystemClock.uptimeMillis():0L;
+        int[] palette=dark?DARK_HALO:LIGHT_HALO;
+        // Each region evolves locally. No common rotation or synchronized reset.
+        for(int j=0;j<8;j++){
+            float hue=.76f*drift(time,j,2057+167*j)+.24f*drift(time,32+j,4171-163*j);
+            hues[j]=Math.max(0,Math.min(1,.5f+1.55f*(hue-.5f)));
+            levels[j]=drift(time,8+j,1433+157*j);
+            widths[j]=drift(time,16+j,2707-113*j);
+        }
+        for(int i=0;i<N;i++){
+            float level=blend(levels,i),width=blend(widths,i);
+            rgb[i]=rgb[i+N]=tone(palette,blend(hues,i));
+            spread[i]=320*64/(12+12*width+5*pulse);
+            spread[N+i]=320*64/(6+2.5f*level);
+            // Identical colour and opacity at distance zero on both sides.
+            power[i]=power[N+i]=255*Math.min(.97f,(.56f+.38f*level+.14f*pulse)*(dark?1:.90f));
+        }
+        for(int k=0;k<pixels.length;k++){
+            float x=distance[k];
+            int i=phase[k]+(x<0?N:0);
+            int f=Math.min(1024,(int)(Math.abs(x)*spread[i]));
+            float fade=power[i]*fall[f];
+            if(x>.5f){
+                float u=Math.min(1,(x-.5f)*4.5f);
+                fade*=1-u*u*(3-2*u);
+            }
+            pixels[k]=glowPixel(rgb[i],(int)fade);
+        }
+        texture.setPixels(pixels,0,W,0,0,W,H);
+        float pad=.75f*h;
+        dest.set(-pad,-pad,w+pad,h+pad);
+        rim.setAlpha(Math.round(255*opacity));
+        c.drawBitmap(texture,null,dest,rim);
     }
     private static void prepareCompose()throws ReflectiveOperationException{
         if(outerCallback!=null)return;
@@ -173,20 +310,30 @@ public final class CartPillGlow {
             switch(method.getName()){
                 case "invoke":
                     Object draw=args[0];
-                    drawContent.invoke(draw);
+                    boolean painted=false;
                     try{
                         if(!LiveCartValue.glowEnabled()||InsightsNavigation.coveringStockCart())return unit;
                         stateGet.invoke(frameState);
                         long packed=((Number)scopeSize.invoke(draw)).longValue();
                         float w=Float.intBitsToFloat((int)(packed>>>32)),h=Float.intBitsToFloat((int)packed);
                         float d=((Number)density.invoke(draw)).floatValue();
-                        if(!dimensions(w,h,d))return unit;
+                        if(!(w>0&&h>0&&d>0)||h>104*d)return unit;
+                        
                         Canvas c=(Canvas)nativeCanvas.invoke(null,canvasGetter.invoke(drawContext.invoke(draw)));
-                        long now=SystemClock.uptimeMillis();lastComposeDraw=now;
-                        outer(c,w,h,d,pulse(now),1f,dark());
+                        long now=SystemClock.uptimeMillis();lastComposeDraw=now;LiveCartValue.composePillDrawn();
+                        if(dimensions(w,h,d))outer(c,w,h,d,pulse(now),1f,dark());
+                        else {
+                            float fullH=Math.max(h,42*d),fullW=Math.max(w,fullH*3.3f);
+                            int save=c.save();
+                            try{
+                                c.scale(w/fullW,h/fullH);
+                                outer(c,fullW,fullH,d,pulse(now),1f,dark());
+                            }finally{c.restoreToCount(save);}
+                        }
+                        painted=true;
                         composeReport("External halo drawn");
                         if(flowEnabled())requestFrame();
-                    }catch(ReflectiveOperationException|RuntimeException|LinkageError e){composeReport("Outer draw failed: "+e.getClass().getSimpleName());}
+                    }catch(ReflectiveOperationException|RuntimeException|LinkageError e){composeReport("Outer draw failed: "+e.getClass().getSimpleName());}finally{if(!painted)drawContent.invoke(draw);}
                     return unit;
                 case "hashCode":return System.identityHashCode(proxy);
                 case "equals":return args!=null&&args.length==1&&proxy==args[0];
@@ -205,7 +352,7 @@ public final class CartPillGlow {
         android.view.Choreographer.getInstance().postFrameCallbackDelayed(t->{
             framePending=false;
             long now=SystemClock.uptimeMillis();
-            if(now-lastComposeDraw>90||!flowEnabled())return;
+            if(now-lastComposeDraw>1000||!flowEnabled())return;
             try{stateSet.invoke(frameState,now);}catch(ReflectiveOperationException|RuntimeException|LinkageError ignored){}
         },FRAME_DELAY_MS);
     }
@@ -253,7 +400,7 @@ public final class CartPillGlow {
         void attach(View v){if(tree!=null&&tree.isAlive())return;tree=v.getViewTreeObserver();tree.addOnPreDrawListener(this);}
         boolean visible(){
             View v=pill.get(),l=label.get();
-            if(v==null||l==null||!LiveCartValue.glowEnabled()||InsightsNavigation.coveringStockCart()||!v.isAttachedToWindow()||!l.isShown()||!v.isShown()||v.getWindowVisibility()!=View.VISIBLE||!v.getGlobalVisibleRect(visibleRect))return false;
+            if(v==null||!LiveCartValue.glowEnabled()||InsightsNavigation.coveringStockCart()||!v.isAttachedToWindow()||!v.isShown()||v.getWindowVisibility()!=View.VISIBLE||!v.getGlobalVisibleRect(visibleRect))return false;
             if(!dimensions(v.getWidth(),v.getHeight(),v.getResources().getDisplayMetrics().density))return false;
             for(View a=v;a!=null;a=a.getParent() instanceof View?(View)a.getParent():null)if(a.getAlpha()<.03f)return false;
             try{Object text=l.getClass().getMethod("getText").invoke(l);return text instanceof CharSequence&&CartValuePolicy.count(text.toString())>0;}
@@ -307,10 +454,27 @@ public final class CartPillGlow {
                 bloom.setBounds(x-pad,y-pad,x+v.getWidth()+pad,y+v.getHeight()+pad);
             if(animating(SystemClock.uptimeMillis()))bloom.invalidateSelf();
         }
+        final Drawable skin=new Drawable(){
+            @Override public void draw(Canvas c){
+                View v=pill.get();
+                if(v!=null&&LiveCartValue.glowEnabled()&&v.getHeight()>0&&v.getWidth()>0)
+                    face(c,v.getWidth(),v.getHeight(),1f,SettingsStyle.dark(v.getContext()));
+            }
+            @Override public void setAlpha(int a){}
+            @Override public void setColorFilter(ColorFilter f){}
+            @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+        };
+        boolean mounted;
         void update(){
             View v=pill.get();if(v==null){removeBloom();return;}
             try{
                 boolean show=visible();
+                boolean want=LiveCartValue.glowEnabled()&&v.isAttachedToWindow();
+                if(want!=mounted){
+                    if(want)v.getOverlay().add(skin);else v.getOverlay().remove(skin);
+                    mounted=want;
+                }
+                if(mounted)skin.setBounds(0,0,v.getWidth(),v.getHeight());
                 if(!show){if(haloHost.get()!=null){removeBloom();legacyReport("Pill hidden");}}
                 else updateBloom(v);
             }catch(RuntimeException ignored){}
@@ -319,15 +483,16 @@ public final class CartPillGlow {
         @Override public void onViewAttachedToWindow(View v){attach(v);update();}
         @Override public void onViewDetachedFromWindow(View v){
             if(tree!=null&&tree.isAlive())tree.removeOnPreDrawListener(this);
-            tree=null;removeBloom();
+            tree=null;removeBloom();v.getOverlay().remove(skin);mounted=false;
         }
     }
     private static final class OuterHalo extends Drawable{
         final Legacy watch;
         private final Runnable tick=()->{
-            if(flowEnabled()&&watchVisible())invalidateSelf();
+            if(flowEnabled()&&watchVisible()){invalidateSelf();refreshSkin();}
         };
         OuterHalo(Legacy watch){this.watch=watch;}
+        private void refreshSkin(){watch.skin.invalidateSelf();}
         private boolean watchVisible(){View h=watch.haloHost.get();return h!=null&&h.isAttachedToWindow()&&watch.visible();}
         void stopFrames(){unscheduleSelf(tick);}
         @Override public void draw(Canvas c){
@@ -343,7 +508,7 @@ public final class CartPillGlow {
             float d=v.getResources().getDisplayMetrics().density;
             long now=SystemClock.uptimeMillis();
             int save=c.save();
-            try{c.translate(x,y);outer(c,v.getWidth(),v.getHeight(),d,pulse(now),alpha,SettingsStyle.dark(v.getContext()));}
+            try{c.translate(x,y);border(c,v.getWidth(),v.getHeight(),d,pulse(now),alpha,SettingsStyle.dark(v.getContext()));}
             finally{c.restoreToCount(save);}
             legacyReport("Outer halo drawn");
             stopFrames();

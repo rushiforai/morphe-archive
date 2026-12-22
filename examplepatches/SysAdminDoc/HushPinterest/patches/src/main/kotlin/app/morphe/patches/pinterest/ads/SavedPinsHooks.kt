@@ -7,10 +7,11 @@
 package app.morphe.patches.pinterest.ads
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.freeLocalsAt
@@ -49,7 +50,7 @@ internal class HomeFields(val request: Method, val after: Int, val register: Int
  * fields flag. It sat in com/pinterest/feature/home/model up to 14.45.0 (`o.d`); 14.46.0 flattened
  * it into the root package (`j5m.b`), so the two strings are the anchor, not the package.
  */
-private fun BytecodePatchContext.homeRequests(): List<Method> =
+private fun homeRequests(): List<Method> =
     methodsWithString(HOME_POST_TEST).filter { COMPRESSED_FIELDS in it.strings() }
 
 /**
@@ -57,7 +58,7 @@ private fun BytecodePatchContext.homeRequests(): List<Method> =
  * out, once, before it picks how to send it. Null when the build has no such request. Throws when it
  * has one this can't read.
  */
-internal fun BytecodePatchContext.homeFieldsOrNull(): HomeFields? {
+internal fun homeFieldsOrNull(): HomeFields? {
     val requests = homeRequests()
     if (requests.isEmpty()) return null
     val request = requests.one("Home's request")
@@ -74,7 +75,7 @@ internal fun BytecodePatchContext.homeFieldsOrNull(): HomeFields? {
 }
 
 /** Both Filter feed and Download pins want this, and it goes in once either way. */
-internal fun BytecodePatchContext.installHomeFields(fields: HomeFields) = with(fields) {
+internal fun installHomeFields(fields: HomeFields) = with(fields) {
     val method = mutable(request)
     if (method.calls().any { it.definingClass == SAVED_PINS && it.name == "homeFields" }) return@with
     method.addInstructions(after, """
@@ -87,7 +88,7 @@ internal fun BytecodePatchContext.installHomeFields(fields: HomeFields) = with(f
 internal class HomePage(val callback: Method, val after: Int, val register: Int, val items: Method)
 
 /** Null when the build has no such callback. Throws when it has one this can't read. */
-internal fun BytecodePatchContext.homePageOrNull(): HomePage? {
+internal fun homePageOrNull(): HomePage? {
     // A logging callback casts the page too, then drops it. The one that matters is handed the page
     // as its one argument and hands it back. 14.46.0's merged dxg.invoke() also casts a page and
     // passes it to Home's request, but reads it from its own field and answers Unit.
@@ -128,7 +129,7 @@ internal fun BytecodePatchContext.homePageOrNull(): HomePage? {
     return HomePage(callback, cast.index + 1, (cast.value as OneRegisterInstruction).registerA, items)
 }
 
-internal fun BytecodePatchContext.installHomePage(page: HomePage) = with(page) {
+internal fun installHomePage(page: HomePage) = with(page) {
     writeStub(SAVED_PINS, "pageItems", 2, """
         check-cast p0, $DYNAMIC_FEED
         invoke-virtual { p0 }, $items
@@ -166,7 +167,7 @@ internal class SavedElsewhere(
  * search set that takes each page as (List, boolean) and hands it on to its parent; More to explore's
  * list asks RelatedModulesModelFilter about each item. Throws when a part is there but can't be read.
  */
-internal fun BytecodePatchContext.savedElsewhere(): SavedElsewhere {
+internal fun savedElsewhere(): SavedElsewhere {
     val none = SavedElsewhere(emptyList(), emptyList(), emptyList(), null)
     val sets = classDefByStrings(SEARCH_FIELD_SET).filter { owner ->
         owner.fields.any { AccessFlags.STATIC.isSet(it.accessFlags) && it.name == SEARCH_FIELD_SET && it.type == owner.type }
@@ -239,7 +240,7 @@ private fun takesPage(method: Method) = method.implementation != null && !Access
  * list takes it, and lets the extension drop a saved pin before More to explore's filter judges it.
  * A half that wasn't found goes in not at all. Goes in once.
  */
-internal fun BytecodePatchContext.installSavedElsewhere(found: SavedElsewhere, what: String) = with(found) {
+internal fun installSavedElsewhere(found: SavedElsewhere, what: String) = with(found) {
     val reads = (if (search) searchFields else emptyList()) + (if (related) relatedFields else emptyList())
     reads.groupBy { it.method }.forEach { (method, sites) ->
         val target = mutable(method)
@@ -265,7 +266,7 @@ internal fun BytecodePatchContext.installSavedElsewhere(found: SavedElsewhere, w
         val target = mutable(filter)
         if (target.calls().any { it.definingClass == SAVED_PINS }) return@with
         val answer = filter.freeLocalsAt(what, 0, 1).single()
-        target.addInstructionsWithLabels(0, """
+        target.addInstructions(0, """
             invoke-static/range { p1 .. p1 }, $SAVED_PINS->dropRelated(Ljava/lang/Object;)Z
             move-result v$answer
             if-eqz v$answer, :hush_keep_related

@@ -70,6 +70,13 @@ public final class StreamAdBlocker {
     /** Media playlist url without query, to the stream it belongs to. */
     private static final Map<String, StreamInfo> STREAMS_BY_PLAYLIST = new ConcurrentHashMap<>();
 
+    /** Media playlist url without query, to the VOD id. */
+    private static final Map<String, String> VOD_PLAYLISTS = new ConcurrentHashMap<>();
+    /** VOD media playlists already logged, so each is logged once. */
+    private static final Map<String, Boolean> LOGGED_VOD_PLAYLISTS = new ConcurrentHashMap<>();
+    /** Log line limit of logcat is about 4000 characters. */
+    private static final int LOG_CHUNK = 3000;
+
     private StreamAdBlocker() {
     }
 
@@ -78,7 +85,11 @@ public final class StreamAdBlocker {
         /** usher.ttvnw.net/api/channel/hls/CHANNEL.m3u8 */
         MASTER,
         /** Playlist of one quality, from a master playlist that was seen before. */
-        MEDIA
+        MEDIA,
+        /** usher.ttvnw.net/vod/VIDEO_ID.m3u8 */
+        VOD_MASTER,
+        /** Playlist of one quality of a VOD. */
+        VOD_MEDIA
     }
 
     private static final class StreamInfo {
@@ -128,6 +139,12 @@ public final class StreamAdBlocker {
         }
         if (STREAMS_BY_PLAYLIST.containsKey(withoutQuery)) {
             return PlaylistType.MEDIA;
+        }
+        if (withoutQuery.contains("usher.ttvnw.net/vod/")) {
+            return PlaylistType.VOD_MASTER;
+        }
+        if (VOD_PLAYLISTS.containsKey(withoutQuery)) {
+            return PlaylistType.VOD_MEDIA;
         }
         return PlaylistType.NONE;
     }
@@ -208,6 +225,89 @@ public final class StreamAdBlocker {
         setBlockingAds(info, true);
         return HlsPlaylists.stripAdSegments(original);
     }
+
+    // region VOD (diagnostics only for now)
+
+    /**
+     * VOD master playlist. Returned unchanged. Logged so VOD ads can be analyzed.
+     */
+    public static String onVodMasterPlaylist(String url, String master) {
+        try {
+            String id = channelFromUrl(url);
+            List<HlsPlaylists.Variant> variants = HlsPlaylists.parseVariants(master);
+            for (HlsPlaylists.Variant variant : variants) {
+                VOD_PLAYLISTS.put(stripQuery(variant.url), id == null ? "" : id);
+            }
+            Log.i(TAG, "VOD " + id + " with " + variants.size() + " qualities, ads marker: "
+                    + HlsPlaylists.hasAds(master));
+            logLong("VOD master " + id, master);
+        } catch (Throwable ex) {
+            Log.e(TAG, "onVodMasterPlaylist failure", ex);
+        }
+        return master;
+    }
+
+    /**
+     * VOD media playlist. Returned unchanged. The start and all ad related lines are logged once.
+     */
+    public static String onVodMediaPlaylist(String url, String playlist) {
+        try {
+            String key = stripQuery(url);
+            if (LOGGED_VOD_PLAYLISTS.put(key, Boolean.TRUE) != null) return playlist;
+
+            String id = VOD_PLAYLISTS.get(key);
+            String[] lines = playlist.split("\n");
+            StringBuilder head = new StringBuilder();
+            for (int i = 0; i < Math.min(40, lines.length); i++) head.append(lines[i]).append('\n');
+
+            StringBuilder interesting = new StringBuilder();
+            for (int i = 0; i < lines.length; i++) {
+                String line = lines[i];
+                if (line.contains(HlsPlaylists.AD_SIGNIFIER)
+                        || line.startsWith("#EXT-X-DATERANGE")
+                        || line.startsWith("#EXT-X-DISCONTINUITY")
+                        || line.startsWith("#EXT-X-CUE")
+                        || line.toLowerCase().contains("ad")
+                        && line.startsWith("#") && !line.startsWith("#EXTINF")) {
+                    interesting.append(i).append(": ").append(line).append('\n');
+                    if (i + 1 < lines.length) interesting.append(i + 1).append(": ").append(lines[i + 1]).append('\n');
+                }
+            }
+            Log.i(TAG, "VOD " + id + " media playlist: " + lines.length + " lines, ads marker: "
+                    + HlsPlaylists.hasAds(playlist) + ", url host: " + hostOf(url));
+            logLong("VOD media head " + id, head.toString());
+            logLong("VOD media ad lines " + id, interesting.length() == 0 ? "(none)" : interesting.toString());
+        } catch (Throwable ex) {
+            Log.e(TAG, "onVodMediaPlaylist failure", ex);
+        }
+        return playlist;
+    }
+
+    public static void logVodStatus(String url, int status) {
+        Log.i(TAG, "VOD playlist status " + status + " " + hostOf(url));
+    }
+
+    private static String hostOf(String url) {
+        try {
+            return new URI(url).getHost();
+        } catch (Exception ex) {
+            return "?";
+        }
+    }
+
+    private static void logLong(String title, String text) {
+        if (text == null) text = "null";
+        // Remove tokens from the log.
+        text = text.replaceAll("(token|sig|nauth|nauthsig)=[^&\\s\"]+", "$1=REMOVED");
+        int parts = (text.length() + LOG_CHUNK - 1) / LOG_CHUNK;
+        for (int i = 0; i < Math.max(parts, 1); i++) {
+            int start = i * LOG_CHUNK;
+            int end = Math.min(text.length(), start + LOG_CHUNK);
+            Log.i(TAG, title + " [" + (i + 1) + "/" + Math.max(parts, 1) + "]\n" + text.substring(start, end));
+        }
+    }
+
+    // endregion
 
     private static void setBlockingAds(StreamInfo info, boolean blocking) {
         if (info.blockingAds != blocking) {

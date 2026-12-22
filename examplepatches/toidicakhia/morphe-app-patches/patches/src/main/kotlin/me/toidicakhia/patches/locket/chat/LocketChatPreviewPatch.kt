@@ -1,8 +1,9 @@
 package me.toidicakhia.patches.locket.chat
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
@@ -15,7 +16,7 @@ private const val CHAT_PREVIEW =
     "Lme/toidicakhia/extension/locket/chat/LocketChatPreview;"
 
 @Suppress("unused")
-val locketChatPreviewPatch = bytecodePatch(
+val locketChatPreviewPatch = patch(
     name = "Chat long-press preview",
     description = "Hold on a conversation in the Chat list to preview messages in a popup without opening the chat or marking it as seen.",
     default = true,

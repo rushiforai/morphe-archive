@@ -12,8 +12,9 @@ import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 
 /**
- * Adds the extension's interceptor to the app's image client, after the app's own: the client's `build()` becomes
- * `ImageServer.build(builder)`, which adds it and builds.
+ * Adds the extension's interceptors to the app's image client, after the app's own: the client's `build()` becomes
+ * `ImageServer.build(builder)`, which adds those of the fixes that are on, then the one that fails every other image
+ * server link, and builds.
  */
 internal val imageClientHookPatch =
     patch {

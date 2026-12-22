@@ -11,11 +11,14 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.patches.tumblr.lookup.appClassesWithString
 import app.morphe.patches.tumblr.lookup.fieldRef
 import app.morphe.patches.tumblr.lookup.hasShape
 import app.morphe.patches.tumblr.lookup.instructionList
 import app.morphe.patches.tumblr.lookup.isStatic
 import app.morphe.patches.tumblr.lookup.methodRef
+import app.morphe.patches.tumblr.lookup.moshiGetter
+import app.morphe.patches.tumblr.lookup.moshiReader
 import app.morphe.patches.tumblr.lookup.mutableOf
 import app.morphe.patches.tumblr.lookup.only
 import app.morphe.patches.tumblr.lookup.requireExtensionHook
@@ -128,7 +131,7 @@ internal fun BytecodePatchContext.resolveMatureReveal(): MatureRevealPlan {
         && (defaults[227] as RegisterRangeInstruction).startRegister == 4,
         "a missing can_modify_safe_mode value no longer defaults to restricted")
 
-    val ageParser = matureMethod(MATURE_AGE.removeSuffix(";") + "JsonAdapter;", "fromJson", listOf("Lskb;"), OBJECT)
+    val ageParser = moshiReader(PATCH, MATURE_AGE.removeSuffix(";") + "JsonAdapter;")
     val parsed = ageParser.instructionList()
     val nativeBlock = matureJsonGetter(MATURE_AGE, "block_app", "Z")
     requireShape(PATCH, nativeBlock == "$MATURE_AGE->getBlockApp()Z" && parsed.size == 97
@@ -144,7 +147,7 @@ internal fun BytecodePatchContext.resolveMatureReveal(): MatureRevealPlan {
             parsed[index].opcode == Opcode.RETURN_OBJECT && (parsed[index] as OneRegisterInstruction).registerA == register
         }, "the age_verification JSON presence mask or successful constructor paths changed")
 
-    val permissionParser = matureMethod(MATURE_PERMISSION.removeSuffix(";") + "JsonAdapter;", "fromJson", listOf("Lskb;"), OBJECT)
+    val permissionParser = moshiReader(PATCH, MATURE_PERMISSION.removeSuffix(";") + "JsonAdapter;")
     val permissionBody = permissionParser.instructionList()
     requireShape(PATCH, permissionBody.size == 110 && permissionParser.implementation!!.registerCount == 15
         && permissionParser.implementation!!.tryBlocks.isEmpty()
@@ -174,14 +177,21 @@ internal fun BytecodePatchContext.resolveMatureReveal(): MatureRevealPlan {
     requireShape(PATCH, service != null && AccessFlags.INTERFACE.isSet(service.accessFlags)
         && AccessFlags.ABSTRACT.isSet(get.accessFlags) && get.annotations.any { it.type == "Lretrofit2/http/GET;" },
         "the native permission read is no longer an annotated GET")
+    // Kotlin's EmptyCoroutineContext, by the name its toString answers: R8 renames the class and its one instance.
+    val emptyContext = appClassesWithString("EmptyCoroutineContext").filter { owner ->
+        COROUTINE_CONTEXT in owner.interfaces && owner.methods.any {
+            it.name == "toString" && it.hasShape(emptyList(), "Ljava/lang/String;") &&
+                it.instructionList().firstOrNull()?.stringRef() == "EmptyCoroutineContext"
+        }
+    }.only(PATCH, "Kotlin's EmptyCoroutineContext")
+    val emptyInstance = emptyContext.fields.filter {
+        it.type == emptyContext.type && AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags) &&
+            AccessFlags.FINAL.isSet(it.accessFlags)
+    }.only(PATCH, "EmptyCoroutineContext's instance")
     val continuation = classDefByOrNull(COROUTINE)
     requireShape(PATCH, continuation != null && AccessFlags.INTERFACE.isSet(continuation.accessFlags)
         && continuation.methods.any { it.name == "getContext" && it.hasShape(emptyList(), COROUTINE_CONTEXT) }
         && continuation.methods.any { it.name == "resumeWith" && it.hasShape(listOf(OBJECT), "V") }
-        && COROUTINE_CONTEXT in classDefByOrNull("Lse8;")?.interfaces.orEmpty()
-        && matureMethod("Lse8;", "toString", emptyList(), "Ljava/lang/String;").instructionList().first().stringRef() == "EmptyCoroutineContext"
-        && classDefByOrNull("Lse8;")?.fields?.any { it.name == "a" && it.type == "Lse8;" && AccessFlags.PUBLIC.isSet(it.accessFlags)
-            && AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.FINAL.isSet(it.accessFlags) } == true
         && classDefByOrNull("Llfb;")?.superclass == "Lnfb;"
         && matureMethod("Lnfb;", "g", emptyList(), OBJECT).instructionList().first().fieldRef()?.toString() == "Ljg6;->COROUTINE_SUSPENDED:Ljg6;",
         "the native continuation context or suspension marker changed")
@@ -215,7 +225,7 @@ internal fun BytecodePatchContext.resolveMatureReveal(): MatureRevealPlan {
     matureMethod(MATURE_API_RESPONSE, "getMetaData", emptyList(), MATURE_METADATA)
     matureMethod(MATURE_METADATA, "getStatus", emptyList(), "I")
     val context = matureNewMethod(MATURE_CONTINUATION, "getContext", COROUTINE_CONTEXT,
-        "sget-object v0, Lse8;->a:Lse8;\nreturn-object v0")
+        "sget-object v0, ${emptyContext.type}->${emptyInstance.name}:${emptyContext.type}\nreturn-object v0")
     return MatureRevealPlan(mutableOf(cover), mutableOf(ageParser), mutableOf(permissionParser), mutableOf(repository), bridges, mutableOf(fetch), context)
 }
 
@@ -270,16 +280,8 @@ private fun BytecodePatchContext.matureMethod(type: String, name: String, parame
         && AccessFlags.PUBLIC.isSet(it.accessFlags) }.orEmpty().only(PATCH, "$type->$name native ABI")
 
 private fun BytecodePatchContext.matureJsonGetter(type: String, key: String, result: String): String {
-    val writer = classDefByOrNull(type.removeSuffix(";") + "JsonAdapter;")?.methods?.filter {
-        it.name == "toJson" && it.parameterTypes.size == 2 && it.returnType == "V"
-    }.orEmpty().only(PATCH, "$type JSON writer").instructionList()
-    val index = writer.indexOfFirst { it.stringRef() == key }
-    requireShape(PATCH, index >= 0, "$type JSON key $key is missing")
-    val getter = writer.drop(index + 1).takeWhile { it.stringRef() == null }.firstNotNullOfOrNull {
-        it.methodRef()?.takeIf { call -> it.opcode == Opcode.INVOKE_VIRTUAL && call.definingClass == type }
-    }
-    requireShape(PATCH, getter != null && getter.hasShape(emptyList(), result), "$type JSON key $key has no exact raw getter")
-    val declared = matureMethod(type, getter!!.name, emptyList(), result)
+    val getter = moshiGetter(PATCH, type, key, result)
+    val declared = matureMethod(type, getter.name, emptyList(), result)
     requireShape(PATCH, !declared.isStatic(), "$type JSON key $key is no longer an instance getter")
     return getter.toString()
 }

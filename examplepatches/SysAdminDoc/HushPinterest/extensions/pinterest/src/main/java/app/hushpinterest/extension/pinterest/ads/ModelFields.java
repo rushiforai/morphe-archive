@@ -23,7 +23,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>Pinterest's models are renamed in every build, but each field keeps the JSON name Gson reads
  * it under, in an annotation that stays in the app at run time. The annotation's own class is
- * renamed too, so it's recognized by its shape: one {@code String value()}. Each model class is read
+ * renamed too, so it's recognized by its shape: Gson's {@code String value()} beside
+ * {@code String[] alternate()}. Each model class is read
  * once and kept, so a feed page costs one map lookup per item.
  */
 public final class ModelFields {
@@ -62,6 +63,9 @@ public final class ModelFields {
             try {
                 Method value = kind.getDeclaredMethod("value");
                 if (value.getReturnType() != String.class) continue;
+                // SerializedName's second element. An annotation with a lone String value() (an
+                // injection qualifier's @Named, say) isn't a JSON name and never shadows the real one.
+                if (kind.getDeclaredMethod("alternate").getReturnType() != String[].class) continue;
                 Object name = value.invoke(annotation);
                 if (name instanceof String && !((String) name).isEmpty()) return (String) name;
             } catch (ReflectiveOperationException | RuntimeException notGson) {

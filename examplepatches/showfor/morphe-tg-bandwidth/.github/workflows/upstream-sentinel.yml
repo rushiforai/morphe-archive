@@ -15,10 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
@@ -27,18 +27,35 @@ jobs:
         run: ./gradlew :patches:buildAndroid --no-daemon
 
       - name: Download latest morphe-desktop & official Telegram APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           mkdir -p /tmp/sentinel
-          MORPHE_URL=$(curl -sL https://api.github.com/repos/MorpheApp/morphe-desktop/releases/latest \
-            | python3 -c "import sys,json; a=json.load(sys.stdin)['assets']; print([x['browser_download_url'] for x in a if x['name'].endswith('-all.jar')][0])")
-          curl -fL -o /tmp/sentinel/morphe-desktop.jar "$MORPHE_URL"
-          curl -fL -o /tmp/sentinel/telegram-latest.apk "https://telegram.org/dl/android/apk"
+          gh release download \
+            --repo MorpheApp/morphe-desktop \
+            --pattern '*-all.jar' \
+            --output /tmp/sentinel/morphe-desktop.jar
+          curl -fsSL -o /tmp/sentinel/telegram-latest.apk "https://telegram.org/dl/android/apk"
 
       - name: Dry-run patch with --validate
         id: dryrun
         continue-on-error: true
         run: |
-          MPP=$(ls patches/build/libs/patches-*.mpp | grep -v -E '-(sources|javadoc)\.mpp$' | head -n 1)
+          set -euo pipefail
+          shopt -s nullglob
+          MPP=""
+          for f in patches/build/libs/patches-*.mpp; do
+            case "$f" in
+              *-sources.mpp|*-javadoc.mpp) continue ;;
+              *) MPP="$f"; break ;;
+            esac
+          done
+          if [ -z "$MPP" ]; then
+            echo "::error::No .mpp bundle found in patches/build/libs"
+            exit 1
+          fi
+          echo "Using patch bundle: $MPP"
           java -jar /tmp/sentinel/morphe-desktop.jar patch \
             -p "$MPP" \
             -f \
@@ -63,3 +80,9 @@ jobs:
               title: '[Sentinel] Patch compatibility check failed on latest Telegram APK',
               body: `Automated compatibility sentinel failed against the latest official Telegram APK.\n\n\`\`\`\n${log}\n\`\`\`\n\nWorkflow run: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`
             });
+
+      - name: Fail job on compatibility error
+        if: steps.dryrun.outcome == 'failure'
+        run: |
+          echo "::error::Upstream Telegram compatibility check failed. See the created GitHub issue and patch log above."
+          exit 1

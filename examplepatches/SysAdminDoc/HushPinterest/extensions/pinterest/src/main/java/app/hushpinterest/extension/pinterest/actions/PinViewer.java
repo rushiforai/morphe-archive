@@ -54,6 +54,7 @@ import app.hushpinterest.extension.pinterest.settings.FamilyNames;
 import app.hushpinterest.extension.pinterest.settings.PatchFamily;
 import app.hushpinterest.extension.pinterest.settings.Settings;
 import app.hushpinterest.extension.pinterest.ui.ArrowMark;
+import app.hushpinterest.extension.pinterest.ui.PinPageArrows;
 import app.hushpinterest.extension.pinterest.ui.VolumeKeys;
 import app.hushpinterest.extension.shared.L10n;
 import app.hushpinterest.extension.shared.Utils;
@@ -66,9 +67,9 @@ import app.hushpinterest.extension.shared.diagnostics.HookStatus;
  * fetched the way Copy image fetches it, into its own cache folder, decoded no larger than
  * {@link #MAX_SIDE} on a side, and its file is deleted as soon as it's decoded, so nothing of it
  * stays on the disk. Pinch or double-tap to zoom. Swiping sideways moves to the pin before or after
- * it in the grid it was opened from, and swiping up or down closes it, as do Back and the X.
- * Open pin opens the pin's own page. A picture that lands after the screen closed, or after it
- * moved on, is dropped quietly.
+ * it in the grid it was opened from, or on the pin page it was opened over, and swiping up or down
+ * closes it, as do Back and the X. Open pin opens the pin's own page. A picture that lands after the
+ * screen closed, or after it moved on, is dropped quietly.
  */
 final class PinViewer {
     private PinViewer() {}
@@ -123,7 +124,7 @@ final class PinViewer {
      * in a toast.
      */
     static boolean open(@Nullable Object pin, @Nullable Context context) {
-        return openScreen(pin, context, null);
+        return openScreen(pin, context, null, null);
     }
 
     /**
@@ -131,10 +132,19 @@ final class PinViewer {
      * zoomed, at its size and place. There's no grid to move through there, and no pin to open.
      */
     static boolean pinched(@Nullable Object pin, @Nullable Start start) {
-        return openScreen(pin, null, start == null ? new Start(null, null) : start);
+        return openScreen(pin, null, start == null ? new Start(null, null) : start, null);
     }
 
-    private static boolean openScreen(@Nullable Object pin, @Nullable Context context, @Nullable Start start) {
+    /**
+     * Opens the screen from the full screen button on the pin's own page: it starts on [preview], a
+     * copy of what the page shows, and a swipe moves through [pins], the pins of that page.
+     */
+    static boolean fromPage(@Nullable Object pin, @Nullable Context context, @Nullable Bitmap preview, Pins pins) {
+        return openScreen(pin, context, new Start(preview, null), pins);
+    }
+
+    private static boolean openScreen(@Nullable Object pin, @Nullable Context context, @Nullable Start start,
+                                      @Nullable Pins pins) {
         try {
             PinMedia.Resolution media = PinMedia.resolve(pin);
             if (!offered(media)) return false;
@@ -147,7 +157,7 @@ final class PinViewer {
             boolean fromGrid = start == null;
             Feed feed = fromGrid ? Feed.around(pin) : null;
             Bitmap preview = fromGrid ? (feed == null ? null : feed.preview(pin)) : start.preview;
-            Screen screen = new Screen(activity, feed, fromGrid);
+            Screen screen = new Screen(activity, fromGrid ? feed : pins, fromGrid);
             screen.show();
             if (!screen.begin(pin, media, preview, fromGrid ? null : start.at)) {
                 screen.dismiss();
@@ -194,7 +204,8 @@ final class PinViewer {
             HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "decode viewed picture", failure);
             return new Loaded(null, Result.NOT_IMAGE);
         } finally {
-            if (file.exists() && !file.delete()) file.deleteOnExit();
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
         }
     }
 
@@ -260,12 +271,33 @@ final class PinViewer {
         }
     }
 
+    /** Where the screen gets the pins a swipe moves to. Main thread only. */
+    interface Pins {
+        /**
+         * Looks for the pin with a picture after the one with [id], or before it for a negative
+         * [step], and hands it to [found], now or later. Null means there's none that way.
+         */
+        void next(String id, int step, Found found);
+
+        /** A copy of what's on the screen under the viewer for [pin], or null with nothing to copy. */
+        @Nullable
+        Bitmap preview(@Nullable Object pin);
+
+        /** The screen closed, so a pin still being looked for isn't wanted. */
+        void left();
+    }
+
+    /** Takes the pin {@link Pins#next} came to. */
+    interface Found {
+        void found(@Nullable Object pin);
+    }
+
     /**
      * The pins of the grid the viewer opened from, in the grid's order, read off the cells it shows.
      * Nothing is fetched for it. When a swipe runs past the last pin read, the grid under the
      * viewer scrolls on and is read again, so the pins Pinterest loads next come along too.
      */
-    static final class Feed {
+    static final class Feed implements Pins {
         private final WeakReference<ViewGroup> grid;
         private final List<String> ids = new ArrayList<>();
         private final List<Object> pins = new ArrayList<>();
@@ -348,6 +380,15 @@ final class PinViewer {
             }
         }
 
+        @Override
+        public void next(String id, int step, Found found) {
+            found.found(next(id, step));
+        }
+
+        /** Nothing is ever looked for past the call that asked. */
+        @Override
+        public void left() {}
+
         /**
          * The next pin with a picture after the one with [id], or before it for a negative [step].
          * Videos are passed over. Null at the end of the grid.
@@ -378,8 +419,9 @@ final class PinViewer {
          * A copy of the picture [pin]'s cell shows now, without the title and three-dot button the
          * cell paints under it, or null when its cell is gone or shows another pin.
          */
+        @Override
         @Nullable
-        Bitmap preview(@Nullable Object pin) {
+        public Bitmap preview(@Nullable Object pin) {
             String id = PinMedia.id(pin);
             WeakReference<View> held = id == null ? null : cells.get(id);
             View cell = held == null ? null : held.get();
@@ -396,12 +438,12 @@ final class PinViewer {
         final ZoomView picture;
         final ProgressBar spinner;
         final View close;
-        /** Null on a pin's own page, which a pinch opened from. */
+        /** Null over a pin's own page. */
         @Nullable final TextView openPin;
-        /** Null with their switch off, or with no grid to move through. */
+        /** Null with their switch off, or with no pins to move through. */
         @Nullable final View previous;
         @Nullable final View next;
-        @Nullable private final Feed feed;
+        @Nullable private final Pins pins;
         @Nullable private Object pin;
         @Nullable private PinMedia.Resolution media;
         /** Where the full picture goes when it lands with nothing on the screen yet. */
@@ -414,10 +456,14 @@ final class PinViewer {
         private boolean moved;
         /** The volume button whose press moved the screen, so its release goes nowhere; 0 for none. */
         private int heldKey;
+        /** A swipe asked for a pin that hasn't come yet, so another swipe waits its turn. */
+        private boolean asking;
+        /** The spinner turns for that ask alone, so its answer stops it. */
+        private boolean spinning;
 
-        Screen(Activity activity, @Nullable Feed feed, boolean offerPin) {
+        Screen(Activity activity, @Nullable Pins pins, boolean offerPin) {
             super(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
-            this.feed = feed;
+            this.pins = pins;
             float density = activity.getResources().getDisplayMetrics().density;
             FrameLayout root = new FrameLayout(activity);
             root.setBackgroundColor(Color.BLACK);
@@ -466,12 +512,18 @@ final class PinViewer {
                 openPin = null;
             }
 
-            if (feed != null && arrows()) {
-                previous = new ArrowMark(activity, density, false);
+            if (pins != null && arrows()) {
+                // `Plain arrows` draws these the way it draws a pin page's (#67).
+                boolean plain = PinPageArrows.plain();
+                ArrowMark before = new ArrowMark(activity, density, false);
+                before.setPlain(plain);
+                previous = before;
                 previous.setContentDescription(L10n.t("Previous pin"));
                 previous.setOnClickListener(clicked -> step(-1));
                 root.addView(previous, edge(side, margin, Gravity.START));
-                next = new ArrowMark(activity, density, true);
+                ArrowMark after = new ArrowMark(activity, density, true);
+                after.setPlain(plain);
+                next = after;
                 next.setContentDescription(L10n.t("Next pin"));
                 next.setOnClickListener(clicked -> step(1));
                 root.addView(next, edge(side, margin, Gravity.END));
@@ -608,7 +660,7 @@ final class PinViewer {
         }
 
         /**
-         * With `Volume buttons change pins` on and a grid to move through, volume down shows the next
+         * With `Volume buttons change pins` on and pins to move through, volume down shows the next
          * pin and volume up the one before, and the volume stays as it was.
          */
         @Override
@@ -617,7 +669,7 @@ final class PinViewer {
             if (direction == 0) return super.onKeyDown(keyCode, event);
             if (event != null && event.getRepeatCount() > 0) return keyCode == heldKey || super.onKeyDown(keyCode, event);
             if (keyCode == heldKey) heldKey = 0;
-            if (feed == null || !VolumeKeys.on()) return super.onKeyDown(keyCode, event);
+            if (pins == null || !VolumeKeys.on()) return super.onKeyDown(keyCode, event);
             heldKey = keyCode;
             step(direction);
             HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "volume button moved the viewer");
@@ -633,19 +685,47 @@ final class PinViewer {
             return super.onKeyUp(keyCode, event);
         }
 
-        /** Moves to the pin after the shown one in the grid, or before it for a negative [direction]. */
+        /**
+         * Moves to the pin after the shown one, or before it for a negative [direction]. A pin the
+         * page under the screen still has to load turns the spinner meanwhile.
+         */
         @Override
         public void step(int direction) {
+            if (asking) return;
             try {
                 String id = PinMedia.id(pin);
-                Object to = feed == null || id == null ? null : feed.next(id, direction);
+                if (pins == null || id == null) {
+                    moveTo(null);
+                    return;
+                }
+                asking = true;
+                pins.next(id, direction, to -> {
+                    asking = false;
+                    if (!isShowing()) return;
+                    if (spinning) spinner.setVisibility(View.GONE);
+                    spinning = false;
+                    moveTo(to);
+                });
+                if (asking && spinner.getVisibility() != View.VISIBLE) {
+                    spinning = true;
+                    spinner.setVisibility(View.VISIBLE);
+                }
+            } catch (Throwable failure) {
+                asking = false;
+                HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "move the viewer", failure);
+            }
+        }
+
+        /** Shows [to], or stays on the shown pin when there's none that way. */
+        private void moveTo(@Nullable Object to) {
+            try {
                 PinMedia.Resolution resolved = PinMedia.resolve(to);
-                if (to == null || !offered(resolved)) {
-                    HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "viewer at the end of its grid");
+                if (pins == null || to == null || !offered(resolved)) {
+                    HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "viewer at the end of its pins");
                     return;
                 }
                 moved = true;
-                Bitmap preview = feed.preview(to);
+                Bitmap preview = pins.preview(to);
                 if (preview == null) {
                     picture.clearPicture();
                     spinner.setVisibility(View.VISIBLE);
@@ -654,6 +734,17 @@ final class PinViewer {
                 HookStatus.counted(FamilyNames.LONG_PRESS_DOWNLOAD, "viewer moved to another pin");
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "move the viewer", failure);
+            }
+        }
+
+        /** However the screen closes, the pins it moved through hear of it. */
+        @Override
+        protected void onStop() {
+            super.onStop();
+            try {
+                if (pins != null) pins.left();
+            } catch (Throwable failure) {
+                HookStatus.threw(FamilyNames.LONG_PRESS_DOWNLOAD, "leave the viewer", failure);
             }
         }
 

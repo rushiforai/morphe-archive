@@ -1,11 +1,12 @@
 package me.toidicakhia.patches.locket.privacy
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.string
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
@@ -27,7 +28,7 @@ private const val SPOOFS = "Lme/toidicakhia/extension/locket/spoof/LocketSpoofs;
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 @Suppress("unused")
-val locketTimeSpoofPatch = bytecodePatch(
+val locketTimeSpoofPatch = patch(
     name = "Spoof time",
     description = "Freezes the app-level clock (time overlay, weather timestamps, caches) " +
         "at a custom date/time set in Locket Extra. Display/data only; the device clock " +

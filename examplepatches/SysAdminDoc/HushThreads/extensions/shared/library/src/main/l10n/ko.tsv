@@ -484,3 +484,6 @@ Swiping from your feed into Search	피드에서 검색으로 스와이프
 # context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
 Copy text, post times and post buttons	텍스트 복사, 게시 시간과 게시물 버튼
 Copy text and the buttons on posts	텍스트 복사와 게시물 버튼
+Hide live chats	라이브 채팅 숨기기
+Live Chats cards come out of your feed before Threads shows them, leaving ordinary posts untouched.	Threads가 표시하기 전에 피드에서 라이브 채팅 카드를 제거하며 일반 게시물은 그대로 둡니다.
+Live Chats cards in your feed	피드의 라이브 채팅 카드

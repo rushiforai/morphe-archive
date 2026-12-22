@@ -11,9 +11,14 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.pinterest.ui.EXPERIMENT_ACTIVATED
+import app.morphe.patches.pinterest.ui.EXPERIMENT_HOOK
+import app.morphe.patches.pinterest.ui.SEE_MORE_EXPERIMENT
+import app.morphe.patches.pinterest.ui.experimentGroupLookup
 import app.morphe.patches.pinterest.ui.mutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -52,20 +57,27 @@ class LongPressDownloadFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val classes = read(build)
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
-            val found = context.longPressMenu()
-            val compose = context.longPressCompose(found)
-            val ids = context.menuButtonIds()
+            val found = context.asCurrent { longPressMenu() }
+            val compose = context.asCurrent { longPressCompose(found) }
+            val ids = context.asCurrent { menuButtonIds() }
             assertNotNull("${build.name} button ids", ids)
-            val stays = context.longPressStays()
+            val stays = context.asCurrent { longPressStays() }
             assertNotNull("${build.name} the menu's touch handling for Keep the long-press menu open", stays)
             val stockTouch = stays!!.touch.implementation!!
             val stockLandings = landings(stockTouch.instructions.toList())
             val original = found.show.implementation!!
+            val lookup = context.asCurrent { experimentGroupLookup() }
             longPressDownloadPatch.execute(context)
             assertFlag(context, "longPressDownload", 1)
             assertFlag(context, "longPressMenu", 1)
             assertFlag(context, "longPressChoices", 1)
             assertFlag(context, "longPressStays", 1)
+            // #69: both experiments are still Pinterest's own reads, and the group lookup asks the extension first.
+            assertFlag(context, "longPressSeeMore", 1)
+            assertFlag(context, "longPressList", 1)
+            val asked = context.asCurrent { mutable(lookup) }.implementation!!.instructions.toList()
+            assertEquals("${build.name} the lookup asks first", EXPERIMENT_HOOK, (asked[0] as ReferenceInstruction).reference.toString())
+            assertEquals("${build.name} one ask", 1, asked.count { (it as? ReferenceInstruction)?.reference?.toString() == EXPERIMENT_HOOK })
 
             val show = context.mutableClassDefBy(CONTEXT_MENU).methods.single { it.signature() == found.show.signature() }
             val body = show.implementation!!.instructions.toList()
@@ -87,7 +99,7 @@ class LongPressDownloadFixtureTest {
             // Keep the long-press menu open (#48): right after the listener's one cast to the menu, the
             // menu and the MotionEvent parameter go to the extension through a free local. A 1 returns
             // true, the touch handled, and a 0 jumps to the listener's own next instruction.
-            val touch = context.mutable(stays.touch)
+            val touch = context.asCurrent { mutable(stays.touch) }
             val touched = touch.implementation!!.instructions.toList()
             val at = stays.castAt
             assertEquals(build.name, Opcode.CHECK_CAST, touched[at].opcode)
@@ -167,6 +179,9 @@ class LongPressDownloadFixtureTest {
             assertTrue(build.name, view.any { it.startsWith("${found.factory.definingClass}->${found.factory.name}(") })
             assertTrue(build.name, view.any { it.startsWith("${found.styler.definingClass}->${found.styler.name}(") })
             assertTrue(build.name, view.none { it.startsWith("${found.strings}->") })
+            // Copy (#72) likewise, with the clipboard icon.
+            assertFlag(context, "longPressCopy", 1)
+            assertEquals(build.name, view.map { it.replace("->MAXIMIZE:", "->COPY_TO_CLIPBOARD:") }, stub("copyItem"))
             assertEquals(build.name, listOf(CONTEXT_MENU, stays.choose.signature()), stub("menuChoice"))
             assertEquals(build.name, listOf(CONTEXT_MENU, stays.close.signature()), stub("closeMenu"))
             // The button's id field and the three ids it's compared with, pinned by hand on 14.44.0
@@ -202,7 +217,7 @@ class LongPressDownloadFixtureTest {
                 references(kinds))
             println("${build.name}: button ids ${ids.owner}, id field $idField")
             // Every member a stub names is declared where it says, so none of them fails to link at run time.
-            for (name in LONG_PRESS_STUBS + COMPOSE_STUBS + VIEW_STUBS + STAYS_STUBS) {
+            for (name in LONG_PRESS_STUBS + COMPOSE_STUBS + VIEW_STUBS + COPY_STUBS + STAYS_STUBS) {
                 for (target in extension.methods.single { it.name == name }.implementation!!.instructions.mapNotNull {
                     (it as? ReferenceInstruction)?.reference
                 }) {
@@ -258,13 +273,13 @@ class LongPressDownloadFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val classes = read(build)
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
-            val menu = context.longPressMenu()
-            val found = context.longPressCompose(menu)
+            val menu = context.asCurrent { longPressMenu() }
+            val found = context.asCurrent { longPressCompose(menu) }
             val listBefore = found.dispatcher.implementation!!.instructions.toList()
             val effectBefore = found.effect.implementation!!.instructions.toList()
             longPressDownloadPatch.execute(context)
 
-            val list = context.mutable(found.dispatcher).implementation!!.instructions.toList()
+            val list = context.asCurrent { mutable(found.dispatcher) }.implementation!!.instructions.toList()
             // A list kept past v15 goes to the hook as a range, after a copy of the event lands next to it.
             val hookAt = found.listAt + if (found.pair == null) 0 else 1
             if (found.pair != null) {
@@ -279,7 +294,7 @@ class LongPressDownloadFixtureTest {
             assertEquals("${build.name} the rest of the dispatcher", render(listBefore),
                 render(list.filterIndexed { at, _ -> at !in found.listAt..hookAt + 1 }))
 
-            val effect = context.mutable(found.effect).implementation!!.instructions.toList()
+            val effect = context.asCurrent { mutable(found.effect) }.implementation!!.instructions.toList()
             assertEquals("${build.name} tap reads the pin", "${found.pinRead}", (effect[found.clickAt] as ReferenceInstruction).reference.toString())
             assertEquals("${build.name} the pin's type", menu.pin, found.pinRead.type)
             assertEquals("${build.name} tap hook", COMPOSE_CLICK_HOOK, (effect[found.clickAt + 1] as ReferenceInstruction).reference.toString())
@@ -305,6 +320,7 @@ class LongPressDownloadFixtureTest {
             assertTrue(build.name, "${menu.icon}->DOWNLOAD:${menu.icon}" in stub("composeIconAndLabel"))
             assertTrue(build.name, "${menu.strings}->download:I" in stub("composeIconAndLabel"))
             assertTrue(build.name, "${menu.icon}->MAXIMIZE:${menu.icon}" in stub("composeViewIconAndLabel"))
+            assertTrue(build.name, "${menu.icon}->COPY_TO_CLIPBOARD:${menu.icon}" in stub("composeCopyIconAndLabel"))
             val kinds = found.kinds.type
             assertEquals(build.name, listOf(kinds, "$kinds->REPIN:$kinds", "$kinds->SEND:$kinds", "$kinds->VISUAL_SEARCH:$kinds"), stub("composeKind"))
             println("${build.name}: newer menu ${found.face.type} ${found.kinds.type} list ${found.dispatcher.definingClass}->${found.dispatcher.name}@${found.listAt} " +
@@ -347,7 +363,7 @@ class LongPressDownloadFixtureTest {
                 owner.fields.filterNot { it.name == SAVE_ID }, owner.methods)
         }
         val context = PatchContexts.of(ExtensionDex.classes() + classes)
-        assertNull(context.menuButtonIds())
+        assertNull(context.asCurrent { menuButtonIds() })
         fun kinds() = render(context.mutableClassDefBy(LONG_PRESS).methods.single { it.name == "buttonKind" }.implementation!!.instructions.toList())
         val before = kinds()
         longPressDownloadPatch.execute(context)
@@ -356,25 +372,32 @@ class LongPressDownloadFixtureTest {
         assertEquals(before, kinds())
     }
 
+    /** View's button needs MAXIMIZE and Copy's COPY_TO_CLIPBOARD. Each goes in or stays out by its own icon. */
     @Test
-    fun `an icon set without MAXIMIZE leaves View out and still adds Download`() {
+    fun `an icon set without one button's icon leaves that button out and still adds the rest`() {
+        withoutIcon("MAXIMIZE", VIEW_STUBS, "longPressView", "longPressCopy")
+        withoutIcon("COPY_TO_CLIPBOARD", COPY_STUBS, "longPressCopy", "longPressView")
+    }
+
+    private fun withoutIcon(name: String, stubs: List<String>, out: String, stays: String) {
         val original = read(Fixtures.declaredBuilds().first())
-        val icon = PatchContexts.of(ExtensionDex.classes() + original).longPressMenu().icon
+        val icon = PatchContexts.of(ExtensionDex.classes() + original).asCurrent { longPressMenu() }.icon
         val classes = original.map { owner ->
             if (owner.type != icon) owner
             else ImmutableClassDef(owner.type, owner.accessFlags, owner.superclass, owner.interfaces, owner.sourceFile, owner.annotations,
-                owner.fields.filterNot { it.name == "MAXIMIZE" }, owner.methods)
+                owner.fields.filterNot { it.name == name }, owner.methods)
         }
         val context = PatchContexts.of(ExtensionDex.classes() + classes)
-        fun view() = VIEW_STUBS.map { name ->
-            render(context.mutableClassDefBy(LONG_PRESS).methods.single { it.name == name }.implementation!!.instructions.toList())
+        fun written() = stubs.map { stub ->
+            render(context.mutableClassDefBy(LONG_PRESS).methods.single { it.name == stub }.implementation!!.instructions.toList())
         }
-        val before = view()
+        val before = written()
         longPressDownloadPatch.execute(context)
         assertFlag(context, "longPressMenu", 1)
         assertFlag(context, "longPressDownload", 1)
-        assertFlag(context, "longPressView", 0)
-        assertEquals(before, view())
+        assertFlag(context, out, 0)
+        assertFlag(context, stays, 1)
+        assertEquals(before, written())
     }
 
     /**
@@ -385,7 +408,7 @@ class LongPressDownloadFixtureTest {
     @Test
     fun `a menu without its touch shape leaves Keep open out and still adds Download`() {
         val original = read(Fixtures.declaredBuilds().first())
-        val stock = PatchContexts.of(ExtensionDex.classes() + original).longPressStays()!!
+        val stock = PatchContexts.of(ExtensionDex.classes() + original).asCurrent { longPressStays() }!!
         val shapes = listOf<(ClassDef) -> ClassDef>(
             { owner -> owner.withMethods(owner.methods.filterNot { it.name == "onInterceptTouchEvent" }) },
             { owner -> owner.withMethods(owner.methods + owner.methods.single { it.signature() == stock.close.signature() }.copy("hushSecondClose")) },
@@ -393,15 +416,43 @@ class LongPressDownloadFixtureTest {
         for (shape in shapes) {
             val classes = original.map { owner -> if (owner.type == CONTEXT_MENU) shape(owner) else owner }
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
-            assertNull(context.longPressStays())
+            assertNull(context.asCurrent { longPressStays() })
             fun kept() = (STAYS_STUBS.map { name -> context.mutableClassDefBy(LONG_PRESS).methods.single { it.name == name } } +
-                context.mutable(stock.touch)).map { render(it.implementation!!.instructions.toList()) }
+                context.asCurrent { mutable(stock.touch) }).map { render(it.implementation!!.instructions.toList()) }
             val before = kept()
             longPressDownloadPatch.execute(context)
             assertFlag(context, "longPressMenu", 1)
             assertFlag(context, "longPressDownload", 1)
             assertFlag(context, "longPressStays", 0)
             assertEquals(before, kept())
+        }
+    }
+
+    /**
+     * #69: Hide See more and See less and the list menu answer Pinterest's experiments in its one group
+     * lookup. A build where that lookup changed keeps both switches out, and the rest still goes in.
+     */
+    @Test
+    fun `a build without the experiment lookup leaves the two experiment switches out and still adds Download`() {
+        val original = read(Fixtures.declaredBuilds().first())
+        val classes = original.map { owner -> owner.withMethods(owner.methods.filterNot { EXPERIMENT_ACTIVATED in it.strings() }) }
+        val context = PatchContexts.of(ExtensionDex.classes() + classes)
+        longPressDownloadPatch.execute(context)
+        assertFlag(context, "longPressMenu", 1)
+        assertFlag(context, "longPressDownload", 1)
+        assertFlag(context, "longPressChoices", 1)
+        assertFlag(context, "longPressSeeMore", 0)
+        assertFlag(context, "longPressList", 0)
+    }
+
+    @Test
+    fun `a missing experiment switch status stub refuses before any edit`() {
+        for (name in listOf("longPressSeeMore", "longPressList")) {
+            refuses(extension = { classes ->
+                classes.map { owner ->
+                    if (owner.type != SETTINGS_STATUS) owner else owner.withMethods(owner.methods.filterNot { it.name == name })
+                }
+            }) { it }
         }
     }
 
@@ -420,15 +471,17 @@ class LongPressDownloadFixtureTest {
     }
 
     @Test
-    fun `a missing View stub or status stub refuses before any edit`() {
-        refuses(message = "missing extension stub viewItem", extension = { classes ->
-            classes.map { owner -> if (owner.type != LONG_PRESS) owner else owner.withMethods(owner.methods.filterNot { it.name == "viewItem" }) }
-        }) { it }
-        refuses(extension = { classes ->
-            classes.map { owner ->
-                if (owner.type != SETTINGS_STATUS) owner else owner.withMethods(owner.methods.filterNot { it.name == "longPressView" })
-            }
-        }) { it }
+    fun `a missing View or Copy stub or status stub refuses before any edit`() {
+        for ((stub, status) in listOf("viewItem" to "longPressView", "copyItem" to "longPressCopy")) {
+            refuses(message = "missing extension stub $stub", extension = { classes ->
+                classes.map { owner -> if (owner.type != LONG_PRESS) owner else owner.withMethods(owner.methods.filterNot { it.name == stub }) }
+            }) { it }
+            refuses(extension = { classes ->
+                classes.map { owner ->
+                    if (owner.type != SETTINGS_STATUS) owner else owner.withMethods(owner.methods.filterNot { it.name == status })
+                }
+            }) { it }
+        }
     }
 
     @Test
@@ -511,11 +564,11 @@ class LongPressDownloadFixtureTest {
         assertEquals(before, snapshot(context, watched))
     }
 
-    private fun snapshot(context: BytecodePatchContext, types: List<String>): Map<String, List<String>> = types.associateWith { type ->
+    private fun snapshot(context: TestPatchContext, types: List<String>): Map<String, List<String>> = types.associateWith { type ->
         context.mutableClassDefBy(type).methods.map { "${it.signature()} ${render(it.implementation?.instructions?.toList().orEmpty())}" }.sorted()
     }
 
-    private fun assertFlag(context: BytecodePatchContext, name: String, expected: Int) {
+    private fun assertFlag(context: TestPatchContext, name: String, expected: Int) {
         val instructions = context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.implementation!!.instructions.toList()
         assertEquals(Opcode.CONST_4, instructions[0].opcode)
         assertEquals(name, expected, (instructions[0] as NarrowLiteralInstruction).narrowLiteral)
@@ -529,7 +582,7 @@ class LongPressDownloadFixtureTest {
             FixtureDex.forEach(build) { dex ->
                 for (owner in dex.classes) {
                     if (owner.type == CONTEXT_MENU || owner.type == PIN_MENU || owner.type == CONTEXT_MENU_ITEM ||
-                        owner.isStrings() || owner.methods.any { it.isCandidate() || it.isComposeCandidate() }) {
+                        owner.isStrings() || owner.methods.any { it.isCandidate() || it.isComposeCandidate() || it.isExperimentCandidate() }) {
                         wanted[owner.type] = ImmutableClassDef.of(owner)
                     }
                 }
@@ -579,6 +632,9 @@ class LongPressDownloadFixtureTest {
         /** The newer menu's option types, its dispatcher and the effect that reads which option was tapped. */
         private fun Method.isComposeCandidate() = name == "iconAndLabel" || LONG_PRESS_V2_FLAG in strings() ||
             name == "invokeSuspend" && implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? FieldReference)?.name == "REPIN" } == true
+
+        /** Pinterest's experiment group lookup and every reader of the See more and See less experiment (#69). */
+        private fun Method.isExperimentCandidate() = strings().let { EXPERIMENT_ACTIVATED in it || SEE_MORE_EXPERIMENT in it }
 
         private fun ClassDef.isStrings(): Boolean {
             val names = staticFields.filter { it.type == "I" }.map { it.name }

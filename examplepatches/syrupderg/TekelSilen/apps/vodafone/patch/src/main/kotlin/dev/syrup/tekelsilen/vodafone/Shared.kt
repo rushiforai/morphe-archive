@@ -1,13 +1,15 @@
 package dev.syrup.tekelsilen.vodafone
 
 import app.reseam.patch.*
-import dev.syrup.tekelsilen.extension.bindings.Settings
+import app.reseam.patch.settings.ToggleSetting
+import app.reseam.patch.settings.gate
+import app.reseam.patch.settings.whenEnabled
 
-internal val VODAFONE = "com.vodafone.selfservis"("21.3.1")
+internal const val VODAFONE = "com.vodafone.selfservis"
 
-internal const val VIEW = "android.view.View"
 internal const val LIST = "java.util.List"
-internal const val GONE = 8
+internal const val FUNCTION = "kotlin.jvm.functions.Function0"
+private const val GONE = 8
 
 private const val TEALIUM_MODEL = "com.vodafone.selfservis.core.analytics.tealium.model"
 
@@ -23,32 +25,38 @@ internal const val POSTPAID_BILL =
 internal const val SUPER_APP_CATEGORIES =
     "com.vodafone.selfservis.core.ui.dashboard.superAppHomeCategory.SuperAppHomeCategory"
 
+internal const val NOTIFY_COUNT = "com.vodafone.selfservis.core.model.data.api.NotifyCount"
+
+/** A field as smali writes it, for patch-time logs. */
+internal val FieldTarget.descriptor get() = "$owner->$name:$type"
+
 /** The only method with this name in a class whose name is not obfuscated. */
 internal fun methodOf(className: String, name: String): MethodTarget = klass(className).method(name)
 
-/** Adds a switch to the settings page. */
-internal fun offerSwitch(switch: String) = Settings.offerAll.target.before { Settings.offer(string(switch)) }
+/** Makes nullable getters report that the server sent nothing, while the setting is on. */
+internal fun PatchRuntime.returnNull(className: String, vararg getters: String, setting: ToggleSetting) =
+    gate(setting) {
+        getters.forEach { getter ->
+            val target = methodOf(className, getter)
+            target.alwaysReturnNull()
+            log.info("${setting.key}: ${target.descriptor} returns null.")
+        }
+    }
 
-/** Adds code that only runs in the app while the switch is on. */
-internal fun CodeScope.whenOn(switch: String, block: CodeScope.() -> Unit) =
-    whenTrue(Settings.isOn(string(switch)), block)
-
-/** Makes a void method do nothing while the switch is on. */
-internal fun MethodTarget.disable(switch: String) = before { whenOn(switch) { returnVoid() } }
-
-/** Makes nullable getters report that the server sent nothing, while the switch is on. */
-internal fun returnNull(className: String, vararg getters: String, switch: String) =
-    getters.forEach { getter -> methodOf(className, getter).before { whenOn(switch) { returnNull() } } }
-
-/** Overrides View.setVisibility so a view stays gone no matter what the app asks for, while the switch is on. */
-internal fun keepGone(viewClass: String, switch: String) {
+/**
+ * Overrides View.setVisibility so a view stays gone no matter what the app asks for, while the setting is on.
+ * This has to be an added method, because only it can call the superclass.
+ */
+internal fun PatchRuntime.keepGone(viewClass: String, setting: ToggleSetting) {
     val view = klass(viewClass)
     check(view.classDef.method("setVisibility", "(I)V") == null) { "$viewClass already has a method setVisibility" }
     view.addMethod("setVisibility", "(I)V") {
-        whenOn(switch) { param(0).assign(int(GONE)) }
+        whenEnabled(setting) { param(0).assign(int(GONE)) }
         thisObject.callSuper(view.classDef.superclass!!, "setVisibility", "(I)V", param(0))
         returnVoid()
     }
+    log.info("${setting.key}: ${view.descriptor} stays gone.")
 }
 
-internal fun ValueRef.hide(scope: CodeScope) = callVirtual(VIEW, "setVisibility", "(I)V", scope.int(GONE))
+/** The name of an extension class as XML files write it. */
+internal fun app.reseam.patch.ExtClass.xmlName() = descriptor.removeSurrounding("L", ";").replace('/', '.')

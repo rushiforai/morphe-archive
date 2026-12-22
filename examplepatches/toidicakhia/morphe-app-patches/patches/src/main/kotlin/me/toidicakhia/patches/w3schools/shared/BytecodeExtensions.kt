@@ -1,6 +1,8 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/shared/BytecodeExtensions.kt
 package me.toidicakhia.patches.w3schools.shared
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
 
 internal fun Int.toSmaliHex(): String = if (this >= 0) {

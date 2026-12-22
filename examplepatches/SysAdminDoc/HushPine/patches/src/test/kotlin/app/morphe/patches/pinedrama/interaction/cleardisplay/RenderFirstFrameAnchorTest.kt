@@ -24,7 +24,7 @@ import org.junit.Test
 class RenderFirstFrameAnchorTest {
     private val controller = "Lcom/ss/android/ugc/aweme/feed/controller/PlayerController;"
     private val event = "LX/0pbs;"
-    private val other = "LX/09Ju;"
+    private val other = "LX/0C6i;"
 
     @Test
     fun `the outlined body is the static taking the controller and the event its handler declares`() {

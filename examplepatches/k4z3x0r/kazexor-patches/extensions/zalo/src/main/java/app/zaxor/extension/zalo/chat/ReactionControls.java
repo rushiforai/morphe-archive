@@ -102,7 +102,7 @@ public final class ReactionControls {
     public static boolean isCustomEmojiEnabled(Context context) {
         return isCustomEmojiButtonActive(
             isReactionBarHidden(context),
-            ZaxorPrefs.bool(context, ZaxorPrefs.CUSTOM_EMOJI_REACTION, true)
+            ZaxorPrefs.bool(context, ZaxorPrefs.CUSTOM_EMOJI_REACTION, false)
         );
     }
 

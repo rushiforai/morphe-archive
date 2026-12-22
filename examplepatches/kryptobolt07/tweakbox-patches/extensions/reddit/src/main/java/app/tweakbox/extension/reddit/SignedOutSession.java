@@ -97,6 +97,8 @@ public final class SignedOutSession {
             if (profile != null) return profile;
             String community = SignedOutCommunity.route(operation);
             if (community != null) return community;
+            String search = SignedOutSearch.route(operation);
+            if (search != null) return search;
             String route = SCOPE.classify(operation, now());
             return route != null && isEnabled() ? route : null;
         } catch (RuntimeException | LinkageError failure) {

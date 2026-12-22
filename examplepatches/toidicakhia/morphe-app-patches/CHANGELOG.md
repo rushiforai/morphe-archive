@@ -1,3 +1,43 @@
+## [1.16.1](https://github.com/toidicakhia/morphe-app-patches/compare/v1.16.0...v1.16.1) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* **ci:** retry dev bundle metadata publish instead of rebasing ([#247](https://github.com/toidicakhia/morphe-app-patches/issues/247)) ([91479da](https://github.com/toidicakhia/morphe-app-patches/commit/91479dab60991dec30ad308f6a888cb187e18ff5))
+* **locket:** ship Extra string tables in the patched APK ([74b2be9](https://github.com/toidicakhia/morphe-app-patches/commit/74b2be99f6e9def8d0db97f54cff4c647bb0d05b))
+* **tdtu:** parse SoTaySinhVien V2 payload and allow public handbook fetch ([7d69793](https://github.com/toidicakhia/morphe-app-patches/commit/7d697933816c6bb5ce32237df4158c0f3fff5f85))
+
+### ✨ New Features
+
+* **azota:** support Azota Student 9.7.3 (125) ([#234](https://github.com/toidicakhia/morphe-app-patches/issues/234)) ([2620403](https://github.com/toidicakhia/morphe-app-patches/commit/262040379209f840051398db62b2dab0c340948d))
+* **gnav:** add De-Googled Maps support ([#249](https://github.com/toidicakhia/morphe-app-patches/issues/249)) ([d28f3dd](https://github.com/toidicakhia/morphe-app-patches/commit/d28f3dded94c5c20fe3d3c413316ac6fd9700742)), closes [#240](https://github.com/toidicakhia/morphe-app-patches/issues/240)
+* **gnav:** add G Navigation 3.0 (2173) support ([#235](https://github.com/toidicakhia/morphe-app-patches/issues/235)) ([2035a17](https://github.com/toidicakhia/morphe-app-patches/commit/2035a170f89ca6822ca781e4bb05a5a04f5d32c1))
+* **locket:** add host app language switching ([#248](https://github.com/toidicakhia/morphe-app-patches/issues/248)) ([4fbc45a](https://github.com/toidicakhia/morphe-app-patches/commit/4fbc45a918905db6ef607bd4dc32fe07a9e7f552))
+* **locket:** add Vietnamese localization to Locket Extra settings ([#243](https://github.com/toidicakhia/morphe-app-patches/issues/243)) ([5b76541](https://github.com/toidicakhia/morphe-app-patches/commit/5b76541eeca70094ba4bee38ecd12347780568a2))
+* **shopee:** add usage warning for Shopee patches ([#244](https://github.com/toidicakhia/morphe-app-patches/issues/244)) ([93e2f6b](https://github.com/toidicakhia/morphe-app-patches/commit/93e2f6b8263734f04e03ced761a179e32eadc843))
+* **shopee:** support 3.88.15 (38815) ([#245](https://github.com/toidicakhia/morphe-app-patches/issues/245)) ([9a8a191](https://github.com/toidicakhia/morphe-app-patches/commit/9a8a191474f62de6876f1111ed36e3c912a32393))
+* **tdtu:** rebuild Student Handbook reader with old-UI parity and TOC jump ([649a77b](https://github.com/toidicakhia/morphe-app-patches/commit/649a77bf717f522c5067c86d03fc3aacec78dedb))
+* **tdtu:** upgrade notices category filter and editorial news standout ([b1259f1](https://github.com/toidicakhia/morphe-app-patches/commit/b1259f1f405be368efc39bb19aacfcf847b7e707))
+* **warp:** add 12 optional 1.1.1.1 patches ([#242](https://github.com/toidicakhia/morphe-app-patches/issues/242)) ([a094255](https://github.com/toidicakhia/morphe-app-patches/commit/a0942556ef0eb7a26714dcd3a08a4f14f8629b7c))
+
+## [1.16.0](https://github.com/toidicakhia/morphe-app-patches/compare/v1.15.9...v1.16.0) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **locket:** fit compact camera activity-result hook in one local register ([#224](https://github.com/toidicakhia/morphe-app-patches/issues/224)) ([eff77d1](https://github.com/toidicakhia/morphe-app-patches/commit/eff77d138ca45741cc026bfe58ce81b5eae825f2))
+* **test:** drop generic Patch type arguments after morphe-patcher 2.8.2 ([3e99e16](https://github.com/toidicakhia/morphe-app-patches/commit/3e99e16cc3eda7f60da5cb14d3b2c16bb3bf3b57))
+
+### ✨ New Features
+
+* **claude:** support 1.261218.19 (26121819) ([#220](https://github.com/toidicakhia/morphe-app-patches/issues/220)) ([3bab5ef](https://github.com/toidicakhia/morphe-app-patches/commit/3bab5efef92498cd9fe5dafac9cc5c73571d953d))
+* **ezviz:** expand ad blocking and add 8 new patches ([#230](https://github.com/toidicakhia/morphe-app-patches/issues/230)) ([6693b59](https://github.com/toidicakhia/morphe-app-patches/commit/6693b59b4672a274f2382e3e8a3b8477bc598dd6))
+* **httpmock:** add Extra panel and feature unlock patches ([#232](https://github.com/toidicakhia/morphe-app-patches/issues/232)) ([4221a76](https://github.com/toidicakhia/morphe-app-patches/commit/4221a761d539476ce24c898558e07cf649d11359))
+* **locket:** record microphone audio in videos ([#221](https://github.com/toidicakhia/morphe-app-patches/issues/221)) ([76d2e49](https://github.com/toidicakhia/morphe-app-patches/commit/76d2e49511c80f791b203c95a15bfb59326caa0c))
+* **locket:** show Gold badge on own profile and history ([#226](https://github.com/toidicakhia/morphe-app-patches/issues/226)) ([6cc05d5](https://github.com/toidicakhia/morphe-app-patches/commit/6cc05d54b6bfa8bca9d426712751b982508343ce))
+* **locket:** show spoofed streak on widget, profile/journal, and streak ring ([#228](https://github.com/toidicakhia/morphe-app-patches/issues/228)) ([7933614](https://github.com/toidicakhia/morphe-app-patches/commit/79336143b1ecb1f4d68f9c5532e2fe6c08c3e2b2))
+* **tdtu:** add agenda day-swipe and liquid sliding tab bar pill ([#231](https://github.com/toidicakhia/morphe-app-patches/issues/231)) ([c395b1f](https://github.com/toidicakhia/morphe-app-patches/commit/c395b1f15dc47aa1b882cf97c679d6b1aec8f593))
+* **tdtu:** add TDTU Student 2.0.21 patch suite and Material 3 Expressive UI ([#227](https://github.com/toidicakhia/morphe-app-patches/issues/227)) ([28cd104](https://github.com/toidicakhia/morphe-app-patches/commit/28cd1047948d83d0012d715ee661ae8eaecea608))
+* **wifikey:** add privacy, UX and hardening patches ([#229](https://github.com/toidicakhia/morphe-app-patches/issues/229)) ([cfbca0a](https://github.com/toidicakhia/morphe-app-patches/commit/cfbca0a8cb76f5b13476a40b83af7bf6f2820091))
+
 ## [1.15.9](https://github.com/toidicakhia/morphe-app-patches/compare/v1.15.8...v1.15.9) (2026-12-21)
 
 ### 🐛 Bug Fixes

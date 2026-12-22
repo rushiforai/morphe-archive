@@ -72,7 +72,7 @@ class ChangePackageNameFixtureTest {
             }
             assertTrue("${build.name} spells none of them out", literals > 0)
             val context = PatchContexts.of(ExtensionDex.classes() + classes(build))
-            assertEquals(build.name, literals, context.routeOwnAuthorities("test", PINTEREST_PACKAGE, AUTHORITIES))
+            assertEquals(build.name, literals, context.asCurrent { routeOwnAuthorities("test", PINTEREST_PACKAGE, AUTHORITIES) })
             // Each literal is followed by one call now.
             val calls = classes(build).sumOf { type ->
                 context.mutableClassDefBy(type.type).methods.sumOf { method ->
@@ -111,7 +111,7 @@ class ChangePackageNameFixtureTest {
             }
             val support = FixtureDex.classes(build, ancestry(build, senders.toSet()) - sdk.map { it.type }.toSet()).values
             val context = PatchContexts.of(ExtensionDex.classes() + sdk + support)
-            assertEquals(build.name, reports, context.reportPinterestToRecaptcha())
+            assertEquals(build.name, reports, context.asCurrent { reportPinterestToRecaptcha() })
             for ((method, at, report) in stock) {
                 val register = (method.implementation!!.instructions.toList()[at] as FiveRegisterInstruction).registerC
                 val now = context.mutableClassDefBy(method.definingClass).methods.single { MethodUtil.methodSignaturesMatch(it, method) }
@@ -137,7 +137,7 @@ class ChangePackageNameFixtureTest {
             val types = sdkTypes(build)
             val lookups = recaptcha(build).filter { type -> type.methods.none { method -> packageReads(method).any { reportsIt(types, method, it) } } }
             assertTrue("${build.name}: reCAPTCHA looks the app up nowhere", lookups.isNotEmpty())
-            assertEquals(build.name, 0, PatchContexts.of(ExtensionDex.classes() + lookups).reportPinterestToRecaptcha())
+            assertEquals(build.name, 0, PatchContexts.of(ExtensionDex.classes() + lookups).asCurrent { reportPinterestToRecaptcha() })
         }
     }
 

@@ -6,6 +6,7 @@
  */
 package app.czyeru.extension.tiktok.playback;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.PendingIntent;
 import android.app.PictureInPictureParams;
@@ -1321,6 +1322,8 @@ public final class PictureInPicture {
         return new RemoteAction(Icon.createWithResource("android", icon), label, label, pending);
     }
 
+    // Below 33 the flag argument does not exist; 33+ passes RECEIVER_NOT_EXPORTED and onReceive checks TOKEN.
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     private static void listen(Activity activity) {
         if (toggle != null) return;
         toggle = new BroadcastReceiver() {

@@ -1,8 +1,8 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/ui/CleanTopBarPatch.kt
 package me.toidicakhia.patches.w3schools.misc.ui
 
-import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
@@ -83,7 +83,7 @@ internal fun cleanTopBarRules(hideXp: Boolean = false,
 }
 
 @Suppress("unused")
-val cleanTopBarPatch = rawResourcePatch(
+val cleanTopBarPatch = patch(
     name = PATCH_NAME,
     description = "Hides selected stat pills (XP, Streak, and/or Energy) from the top bar and tablet sidebar while keeping remaining pills clickable. Off by default; enable and choose pills in Settings -> W3Schools patches.",
     default = true,

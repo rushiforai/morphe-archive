@@ -21,13 +21,19 @@ public final class PersonalSearch {
     static final int MAX_LOCAL_BATCHES = 20;
     private static volatile PersonalSearch current;
     private final String owner, shell;
+    /** Reddit's link from this profile to all of Reddit, or null when its reply had none. */
+    private String scopeLink;
+    private final PersonalFilters filters = new PersonalFilters();
 
     private PersonalSearch(String owner, JSONObject shell) {
         this.owner = owner;
         this.shell = shell.toString();
     }
 
-    static void reset() { current = null; }
+    static void reset() {
+        current = null;
+        SearchFilters.clear();
+    }
 
     static String listKey(String pane) {
         if (SAVED.equals(pane)) return PersonalLists.SAVED;
@@ -40,13 +46,14 @@ public final class PersonalSearch {
 
     private static void configure(JSONObject nav, String owner) throws JSONException {
         for (String key : PersonalListOptions.order(owner)) {
-            if (!PersonalListOptions.enabled(owner, key)) continue;
+            if (!PersonalListOptions.active(owner, key)) continue;
             String pane = paneForList(key);
             String labelKey = labelForList(key);
             if (pane != null && labelKey != null) append(nav, pane, RecoveryInterceptor.label(labelKey));
         }
         if (PersonalListOptions.custom(owner, true))
-            ProfileTabOrder.search(nav, PersonalListOptions.tabs(owner, true));
+            ProfileTabOrder.search(nav, PersonalListOptions.tabs(owner, true),
+                    PersonalListOptions.hiddenTabs(owner, true));
     }
 
     static String paneForList(String key) {
@@ -68,17 +75,17 @@ public final class PersonalSearch {
     }
 
     static boolean enabled() {
-        return PersonalListOptions.enabled(PersonalLists.SAVED)
-                || PersonalListOptions.enabled(PersonalLists.HISTORY)
-                || PersonalListOptions.enabled(PersonalLists.HIDDEN)
-                || PersonalListOptions.enabled(PersonalLists.UPVOTED)
-                || PersonalListOptions.enabled(PersonalLists.DOWNVOTED);
+        return PersonalListOptions.active(PersonalLists.SAVED)
+                || PersonalListOptions.active(PersonalLists.HISTORY)
+                || PersonalListOptions.active(PersonalLists.HIDDEN)
+                || PersonalListOptions.active(PersonalLists.UPVOTED)
+                || PersonalListOptions.active(PersonalLists.DOWNVOTED);
     }
 
     /** Force-refresh Reddit's in-memory search response cache for private local list panes and cursors. */
     public static boolean bypassCache(String cacheKey) {
         try {
-            return cacheKey != null && enabled() && isPrivateCacheKey(cacheKey);
+            return cacheKey != null && (SignedOutSettings.searchChanged() || enabled() && isPrivateCacheKey(cacheKey));
         } catch (RuntimeException failed) {
             Log.w("TweakboxRecover", "Search cache bypass skipped (" + failed.getClass().getSimpleName() + ")");
             return false;
@@ -137,7 +144,7 @@ public final class PersonalSearch {
         String key = listKey(pane);
         String owner = PersonalLists.owner();
         return key != null && author != null && owner != null
-                && PersonalListOptions.enabled(owner, key)
+                && PersonalListOptions.active(owner, key)
                 && SignedOutEntry.ownsProfile(author, owner);
     }
 
@@ -145,6 +152,7 @@ public final class PersonalSearch {
                                             NativeSearchReplay.RequestSpec spec) throws Exception {
         if (spec.payload == null) return null;
         JSONObject copy = new JSONObject(spec.payload.toString());
+        PersonalFilters.strip(copy);
         JSONObject vars = copy.getJSONObject("variables");
         JSONArray oldOptions = vars.optJSONArray("options");
         JSONArray newOptions = new JSONArray();
@@ -179,13 +187,57 @@ public final class PersonalSearch {
         if (nav == null) return false;
         final boolean own = SignedOutEntry.ownsProfile(spec.author, owner);
         if (!own || !enabled()) return PersonalListOptions.custom(owner, own)
-                && ProfileTabOrder.search(nav, PersonalListOptions.tabs(owner, own));
+                && ProfileTabOrder.search(nav, PersonalListOptions.tabs(owner, own),
+                        PersonalListOptions.hiddenTabs(owner, own));
         JSONObject shell = new JSONObject().put("top", top).put("telemetry", layout.getJSONObject("telemetry"))
                 .put("appliedState", layout.getJSONObject("appliedState"));
         PersonalSearch clean = new PersonalSearch(owner, shell);
+        PersonalSearch before = current;
+        clean.scopeLink = scopeLink(layout);
+        if (clean.scopeLink == null && before != null && before.owner.equals(owner)) clean.scopeLink = before.scopeLink;
         configure(nav, owner);
         current = clean;
         return true;
+    }
+
+    static String scopeLink(JSONObject layout) {
+        JSONObject main = layout.optJSONObject("main");
+        JSONArray edges = main == null ? null : main.optJSONArray("edges");
+        for (int i = 0; edges != null && i < edges.length(); i++) {
+            JSONObject edge = edges.optJSONObject(i);
+            JSONObject node = edge == null ? null : edge.optJSONObject("node");
+            if (node != null && "SearchScopeSwitcher".equals(node.optString("__typename"))) return edge.toString();
+        }
+        return null;
+    }
+
+    /** Reddit's link to all of Reddit for the words on screen, or null when there is nothing to search for. */
+    static JSONObject scopeLink(String saved, String query) throws JSONException {
+        if (saved == null || query == null || query.trim().isEmpty()) return null;
+        JSONObject edge = new JSONObject(saved);
+        JSONObject behaviors = edge.getJSONObject("node").optJSONObject("behaviors");
+        JSONObject wider = behaviors == null ? null : behaviors.optJSONObject("suggestedScope");
+        if (wider == null) return null;
+        wider.put("query", query);
+        return edge;
+    }
+
+    /** Takes our list tab and its cursor out of a search that is not of the own profile. True when it had one. */
+    static boolean leave(JSONObject payload) throws JSONException {
+        JSONObject vars = payload == null ? null : payload.optJSONObject("variables");
+        JSONArray options = vars == null ? null : vars.optJSONArray("options");
+        boolean changed = false;
+        for (int i = options == null ? -1 : options.length() - 1; i >= 0; i--) {
+            JSONObject option = options.optJSONObject(i);
+            if (option == null || option.isNull("value")) continue;
+            String key = option.optString("key"), value = option.optString("value");
+            if ("pane".equalsIgnoreCase(key) && listKey(value.trim()) != null
+                    || "after".equalsIgnoreCase(key) && value.startsWith(AFTER)) {
+                options.remove(i);
+                changed = true;
+            }
+        }
+        return changed;
     }
 
     static void append(JSONObject nav, String pane, String title) throws JSONException {
@@ -373,11 +425,18 @@ public final class PersonalSearch {
         String key = listKey(pane);
         if (key == null) throw new IOException("Unknown list");
         String activeOwner = PersonalLists.owner();
-        if (!eligible(spec) || activeOwner == null || !PersonalListOptions.enabled(activeOwner, key))
+        if (!eligible(spec) || activeOwner == null || !PersonalListOptions.active(activeOwner, key))
             throw new IOException("Inactive list");
         if (session == null || !session.owner.equals(activeOwner)) {
             session = bootstrap(chain, request, spec);
             if (session == null || !session.owner.equals(activeOwner)) throw new IOException("Inactive list");
+        }
+        // An empty search has no link. Ask once more when words follow it, unless that would drop chosen filters.
+        if (session.scopeLink == null && cursor.offset == 0 && !spec.rawQuery.trim().isEmpty()
+                && !session.filters.read(pane, filtersOf(spec)).active()) {
+            PersonalSearch linked = bootstrap(chain, request, spec);
+            if (linked != null && linked.owner.equals(activeOwner)) session = linked;
+            if (session.scopeLink == null) session.scopeLink = "";
         }
         String term = spec.rawQuery.trim().toLowerCase(Locale.getDefault());
         String[] words = term.isEmpty() ? new String[0] : term.split("\\s+");
@@ -404,10 +463,19 @@ public final class PersonalSearch {
         boolean feed = PersonalLists.isFeedList(key);
         SavedPages savedSource = saved ? SavedPages.current() : null;
         PersonalListPages feedSource = feed ? PersonalListPages.current(key) : null;
-        boolean hasUpstream = saved || feed;
+
         final String ownerFinal = session.owner;
-        if (!hasUpstream && cursor.offset == 0) PersonalCards.recent(chain, request, ownerFinal);
-        boolean fresh = saved ? savedSource.fresh() : feed && feedSource.fresh();
+        boolean enabled = ExtraFeatures.read(ExtraFeatures.FEED_FILTERS);
+        JSONArray filters = enabled ? filtersOf(spec) : null;
+        boolean indexed = PersonalListOptions.indexed(ownerFinal, key);
+        boolean includeSource = enabled && !feed && indexed && PersonalListOptions.enabled(ownerFinal, PersonalLists.ARCHIVED);
+        PersonalFilters.Selection selected = session.filters.read(pane, filters);
+        PersonalFilters.Selection filter = includeSource || selected.source.isEmpty() ? selected : selected.change(4, "");
+        boolean hasUpstream = (saved || feed) && !filter.archiveOnly();
+        if (!saved && !feed && !filter.archiveOnly() && cursor.offset == 0) PersonalCards.recent(chain, request, ownerFinal);
+        PersonalFilters.Choices names = enabled && cursor.offset == 0 ? new PersonalFilters.Choices() : null;
+        if (names != null) names.includeSource = includeSource;
+        boolean fresh = saved ? savedSource.fresh(filter) : feed && feedSource.fresh();
         boolean adult = PersonalLists.HISTORY.equals(key)
                 ? PersonalListOptions.enabled(activeOwner, PersonalLists.ADULT) && NsfwPolicy.allowed()
                 : !NsfwPolicy.hidden();
@@ -415,7 +483,10 @@ public final class PersonalSearch {
                 new ScanSource() {
                     @Override
                     public List<ListRecord> read(int offset, int limit) throws Exception {
-                        return PersonalLists.read(() -> PersonalLists.matches(activeOwner, key, words, offset, limit));
+                        if (indexed) {
+                            return PersonalLists.read(() -> PersonalLists.matches(activeOwner, key, words, offset, limit, filter, names));
+                        }
+                        return PersonalSessionStore.matches(activeOwner, key, words, offset, limit, adult, filter, names);
                     }
 
                     @Override
@@ -430,7 +501,7 @@ public final class PersonalSearch {
 
                     @Override
                     public boolean advance() throws Exception {
-                        return saved ? savedSource.advance(chain, request, ownerFinal)
+                        return saved ? savedSource.advance(chain, request, ownerFinal, filter)
                                 : feedSource.advance(chain, request, ownerFinal);
                     }
 
@@ -444,16 +515,26 @@ public final class PersonalSearch {
         boolean stale = saved ? savedSource != SavedPages.current()
                 : feed && feedSource != PersonalListPages.current(key);
         if (revision != PersonalLists.historyRevision() || stale || !eligible(spec)
-                || !PersonalListOptions.enabled(ownerFinal, key))
+                || indexed != PersonalListOptions.indexed(ownerFinal, key) || !PersonalListOptions.active(ownerFinal, key))
             throw new IOException("List changed");
+        if (filter.active()) layout.getJSONObject("appliedState").put("filters", filters);
+        if (names != null) top.put("filterBar", session.filters.bar(top.getJSONObject("navigation"), filter, names));
         JSONObject main = layout.getJSONObject("main");
         JSONArray edges = main.getJSONArray("edges");
+        JSONObject link = cursor.offset == 0 && !"".equals(session.scopeLink)
+                ? scopeLink(session.scopeLink, spec.rawQuery) : null;
+        if (link != null) edges.put(link);
         if (result.children.length() > 0) edges.put(SearchRows.list(result.children, telemetry));
         else if (result.emitEmpty) edges.put(SearchRows.empty(telemetry));
         main.getJSONObject("pageInfo").put("hasPreviousPage", result.hasPreviousPage)
                 .put("hasNextPage", result.hasNextPage)
                 .put("endCursor", result.hasNextPage ? result.endCursor : JSONObject.NULL);
         return reply;
+    }
+
+    private static JSONArray filtersOf(NativeSearchReplay.RequestSpec spec) {
+        JSONObject vars = spec.payload == null ? null : spec.payload.optJSONObject("variables");
+        return vars == null ? null : vars.optJSONArray("filters");
     }
 
     static JSONObject child(ListRecord row, JSONObject telemetry, boolean saved) throws JSONException {

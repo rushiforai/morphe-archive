@@ -20,11 +20,12 @@
 
 package me.toidicakhia.patches.locket.fixes
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.locket.LocketCategories
@@ -38,7 +39,7 @@ import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 
 @Suppress("unused")
-val locketHistoryReactionPatch = bytecodePatch(
+val locketHistoryReactionPatch = patch(
     name = "Fix reactions in History",
     description = "Adds the from_memory flag to reactions sent from History so they " + "register for the recipient.",
     default = true,

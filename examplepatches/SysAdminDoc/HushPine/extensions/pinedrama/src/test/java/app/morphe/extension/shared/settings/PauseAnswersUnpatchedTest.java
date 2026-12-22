@@ -62,6 +62,8 @@ public class PauseAnswersUnpatchedTest {
             "hushfeed_paused", "hushfeed_safe_mode",
             // A timed diagnostic capture logs while paused, like the switch it stands beside.
             "hushfeed_debug_capture",
+            // Pausing HushPine is no way past App lock.
+            "app_lock", "app_lock_timeout",
             "launcher_shortcuts_removed", "feed_navigation_observed_tabs",
             "bottom_navigation_observed_tabs", "down_path", "download_paths_migrated",
             "remembered_speed_v2", "session_budget_state", "block_author_button_position",
@@ -72,6 +74,8 @@ public class PauseAnswersUnpatchedTest {
             "comment_translate_button_turned_on",
             // The profile shortcuts PineDrama has sent, recorded for the checklist like share actions.
             "profile_shortcut_catalog",
+            // The popup labels PineDrama has tried to show, recorded for the checklist the same way.
+            "popup_label_catalog",
             // The budget's day is worked out from this hour, paused or not.
             "session_budget_reset_hour",
             // The day the streak's message last went, so a pause can't send a second one.

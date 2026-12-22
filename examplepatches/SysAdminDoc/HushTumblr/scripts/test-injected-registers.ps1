@@ -100,6 +100,43 @@ function Invoke-DexDiff {
     [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = $output; Report = $report }
 }
 
+function Invoke-DexDiffBatch {
+    param([string]$BatchName, [object[]]$Cases)
+    $manifestPath = Join-Path $caseRoot "$BatchName-manifest.tsv"
+    $lines = New-Object System.Collections.Generic.List[string]
+    $meta = @{}
+    foreach ($c in $Cases) {
+        $name = [string]$c.Name
+        $report = Join-Path $caseRoot "$name-report.txt"
+        $outFile = Join-Path $caseRoot "$name-batch-out.txt"
+        $fields = New-Object System.Collections.Generic.List[string]
+        $fields.Add($outFile)
+        $fields.Add([string]$c.Clean)
+        $fields.Add([string]$c.Patched)
+        $fields.Add($report)
+        $fields.Add([string]$c.Allowlist)
+        if ($c.Contracts) { $fields.Add([string]$c.Contracts) }
+        if ($c.Base) { $fields.Add([string]$c.Base) } elseif ($c.Selected -or $c.Bundle) { $fields.Add('-') }
+        if ($c.Selected) { $fields.Add([string]$c.Selected) } elseif ($c.Bundle) { $fields.Add('-') }
+        if ($c.Bundle) { $fields.Add([string]$c.Bundle); $fields.Add([string]$c.DeltaAllowlist) }
+        $lines.Add(($fields -join "`t"))
+        $meta[$name] = [pscustomobject]@{ OutFile = $outFile; Report = $report }
+    }
+    [IO.File]::WriteAllLines($manifestPath, [string[]]$lines.ToArray(), [Text.UTF8Encoding]::new($false))
+    Invoke-Checked -Program $Java -Arguments @('-Xmx1g', '-cp', $classPath, 'DexDiff', '--batch', $manifestPath) `
+        -Description "DexDiff --batch $BatchName"
+    $results = @{}
+    foreach ($entry in $meta.GetEnumerator()) {
+        $raw = [IO.File]::ReadAllLines($entry.Value.OutFile, [Text.UTF8Encoding]::new($false))
+        Assert-True ($raw.Length -ge 1 -and $raw[0] -match '^EXIT=(-?\d+)$') `
+            "Batch output for $($entry.Key) lacked an EXIT header."
+        $exitCode = [int]$Matches[1]
+        $outLines = if ($raw.Length -gt 1) { @($raw[1..($raw.Length - 1)]) } else { @() }
+        $results[$entry.Key] = [pscustomobject]@{ ExitCode = $exitCode; Output = $outLines; Report = $entry.Value.Report }
+    }
+    return $results
+}
+
 # The category of every finding line, and every FAIL line at all, so a fixture that fails for a
 # second reason is caught as well as one that fails for none.
 function Get-Findings {
@@ -953,6 +990,7 @@ try {
     $compiledCases = @(Get-ChildItem -LiteralPath $dexDir -Filter '*.selected' | ForEach-Object { $_.BaseName } | Sort-Object)
     $coveredCases = @($featureCases.Keys | Sort-Object)
     Assert-True (($compiledCases -join "`n") -ceq ($coveredCases -join "`n")) 'A compiled family fixture has no result assertion.'
+    $featureBatchCases = @()
     foreach ($entry in $featureCases.GetEnumerator()) {
         $name = $entry.Key
         $cleanName = if ($name.StartsWith('feature-selector-')) { 'selector-clean' }
@@ -961,8 +999,22 @@ try {
             elseif ($name.StartsWith('feature-mutual-')) { 'mutual-clean' }
             elseif ($name.StartsWith('feature-sdk-startup-')) { 'sdk-startup-clean' }
             else { 'feature-clean' }
-        $result = Invoke-DexDiff -Clean (Get-FeatureApk $cleanName) -Patched (Get-FeatureApk $name) `
-            -Allowlist $emptyAllowlist -Name $name -Contracts $featureContracts -Selected (Join-Path $dexDir "$name.selected")
+        $featureBatchCases += [pscustomobject]@{
+            Name = $name
+            Clean = (Get-FeatureApk $cleanName)
+            Patched = (Get-FeatureApk $name)
+            Allowlist = $emptyAllowlist
+            Contracts = $featureContracts
+            Base = $null
+            Selected = (Join-Path $dexDir "$name.selected")
+            Bundle = $null
+            DeltaAllowlist = $null
+        }
+    }
+    $featureBatchResults = Invoke-DexDiffBatch -BatchName 'feature-cases' -Cases $featureBatchCases
+    foreach ($entry in $featureCases.GetEnumerator()) {
+        $name = $entry.Key
+        $result = $featureBatchResults[$name]
         $findings = Get-Findings $result
         $text = $result.Output -join "`n"
         if ($entry.Value) {
@@ -1454,12 +1506,24 @@ try {
     }
     foreach ($shortcut in $shortcutCalls) { $bad["bad-shortcut-$($shortcut.Case)-left"] = 'contract' }
     $failures = @()
-    $badResults = @{}
+    $badBatchCases = @()
     foreach ($case in $bad.GetEnumerator()) {
         $apk = New-DexApk -Name $case.Key -Entries ([ordered]@{ 'classes.dex' = (Get-Dex $case.Key) })
-        $result = Invoke-DexDiff -Clean $cleanApk -Patched $apk -Allowlist $emptyAllowlist `
-            -Name $case.Key -Contracts $contracts
-        $badResults[$case.Key] = $result
+        $badBatchCases += [pscustomobject]@{
+            Name = $case.Key
+            Clean = $cleanApk
+            Patched = $apk
+            Allowlist = $emptyAllowlist
+            Contracts = $contracts
+            Base = $null
+            Selected = $null
+            Bundle = $null
+            DeltaAllowlist = $null
+        }
+    }
+    $badResults = Invoke-DexDiffBatch -BatchName 'bad-cases' -Cases $badBatchCases
+    foreach ($case in $bad.GetEnumerator()) {
+        $result = $badResults[$case.Key]
         $findings = Get-Findings $result
         $others = @($findings.Categories | Where-Object { $_ -ne $case.Value })
         if ($result.ExitCode -eq 0) {

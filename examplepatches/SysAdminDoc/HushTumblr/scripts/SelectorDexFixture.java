@@ -261,12 +261,57 @@ public final class SelectorDexFixture {
     private static void noteCounts(Map<String, ClassDef> classes, boolean patched, String fault) {
         String hooks = UI + "PostFooter;", buttons = FIXTURE + "FooterButtons;", builder = FIXTURE + "FooterStates;";
         List<Method> controls = new ArrayList<>(), states = new ArrayList<>();
+        // One notes count: each state is built from the post and its reblog trail entry (the like
+        // state's comes third), reads its count from both and formats it once. The audio player's
+        // data reads the note counts besides.
+        String card = FIXTURE + "Card;", entry = FIXTURE + "TrailEntry;", model = FIXTURE + "PostModel;";
+        String data = "Lcom/tumblr/components/audioplayer/DefaultPostActionData;";
+        ImmutableMethodReference reach = ref(card, "model", FIXTURE + "Timelineable;");
+        Map<String, String> counted = Map.of("Comment", "replies", "Like", "likes", "Reblog", "reblogs");
         for (String control : List.of("Comment", "Like", "Reblog")) {
             String state = FIXTURE + control + "State;";
             controls.add(method(buttons, control.toLowerCase(), "V", true, 2,
                     body(literal(0, "com.tumblr.ui.widget.splitnotescount.composable." + control + "Engagement (Fixture.kt:1)"), end()), state));
-            states.add(method(builder, "make" + control, state, true, 1, body(constant(0, 0), returned(0, true))));
+            boolean like = control.equals("Like");
+            int post = 3, trail = like ? 5 : 4;
+            List<Instruction> make = body(invoke(Opcode.INVOKE_VIRTUAL, ref(entry, counted.get(control), "I"), trail), moved(0, false),
+                    invoke(Opcode.INVOKE_VIRTUAL, reach, post), moved(1, true), typed(Opcode.CHECK_CAST, 1, model),
+                    invoke(Opcode.INVOKE_VIRTUAL, ref(model, counted.get(control), "I"), 1), moved(0, false),
+                    staticCall(builder, "format", STRING, new String[]{"I"}, 0), moved(2, true), constant(0, 0), returned(0, true));
+            if (patched) {
+                make.addAll(9, body(staticCall(hooks, control.toLowerCase() + "CountText", STRING, new String[]{STRING},
+                        fault.equals("notes-total-wrong-text") && control.equals("Comment") ? 1 : 2), moved(2, true)));
+                make.add(0, staticCall(hooks, "footerNotes", "V", new String[]{OBJECT, OBJECT}, post,
+                        fault.equals("notes-total-wrong-trail") && like ? 4 : trail));
+            }
+            String[] parameters = like ? new String[]{card, STRING, entry} : new String[]{card, entry};
+            states.add(method(builder, "make" + control, state, true, 3 + parameters.length, make, parameters));
         }
+        // Each count is drawn from its text, read back as a number and shortened; the notes count
+        // gets its words right after.
+        List<Instruction> drawn = body(literal(0, "com.tumblr.ui.widget.splitnotescount.composable.EngagementCount (Fixture.kt:1)"),
+                staticCall("Ljava/lang/Integer;", "parseInt", "I", new String[]{STRING}, 3), moved(1, false),
+                staticCall(FIXTURE + "Numbers;", "compact", STRING, new String[]{"I"}, 1), moved(0, true),
+                invoke(Opcode.INVOKE_VIRTUAL, ref(STRING, "length", "I"), 0), end());
+        if (patched) drawn.addAll(5, body(staticCall(hooks, "engagementCount", STRING, new String[]{STRING, STRING}, 0,
+                fault.equals("notes-total-wrong-count") ? 0 : 3), moved(0, true)));
+        controls.add(method(buttons, "count", "V", true, 4, drawn, STRING));
+        List<Method> entryCounts = new ArrayList<>(), modelCounts = new ArrayList<>();
+        List<Instruction> fromEntry = new ArrayList<>();
+        List<Instruction> fromPost = body(invoke(Opcode.INVOKE_VIRTUAL, reach, 3), moved(1, true), typed(Opcode.CHECK_CAST, 1, model));
+        for (String getter : List.of("notes", "likes", "replies", "reblogs")) {
+            entryCounts.add(method(entry, getter, "I", false, 1, body(constant(0, 1), returned(0, false))));
+            modelCounts.add(method(model, getter, "I", false, 1, body(constant(0, 1), returned(0, false))));
+            fromEntry.addAll(body(invoke(Opcode.INVOKE_VIRTUAL, ref(entry, getter, "I"), 2), moved(0, false)));
+            fromPost.addAll(body(invoke(Opcode.INVOKE_VIRTUAL, ref(model, getter, "I"), 1), moved(0, false)));
+        }
+        fromEntry.add(end());
+        fromPost.add(end());
+        put(classes, entry, entryCounts);
+        put(classes, model, modelCounts);
+        put(classes, card, List.of(method(card, "model", FIXTURE + "Timelineable;", false, 2, body(constant(0, 0), returned(0, true)))));
+        put(classes, data, List.of(method(data, "<init>", "V", false, 4, fromEntry, entry, card),
+                method(data, "<init>", "V", false, 4, fromPost, card)));
         put(classes, buttons, controls);
         List<Instruction> formatter = body(literal(0, ""), new ImmutableInstruction21t(Opcode.IF_EQZ, 1, 6),
                 staticCall(STRING, "valueOf", STRING, new String[]{"I"}, 1), moved(0, true), returned(0, true));
@@ -328,11 +373,20 @@ public final class SelectorDexFixture {
                     fault.equals("notes-wrong-comment-replies") ? 0 : 1));
             put(classes, view.getKey(), VIEW, List.of(method(view.getKey(), "render", "V", false, 3, render, "I")));
         }
+        // The note count stub as the patch writes it: the trail entry's when there is one, else the post's.
+        List<Instruction> total = body(new ImmutableInstruction21t(Opcode.IF_EQZ, 2, 9), typed(Opcode.CHECK_CAST, 2, entry),
+                invoke(Opcode.INVOKE_VIRTUAL, ref(entry, fault.equals("notes-total-stub-likes") ? "likes" : "notes", "I"), 2),
+                moved(0, false), returned(0, false), typed(Opcode.CHECK_CAST, 1, card), invoke(Opcode.INVOKE_VIRTUAL, reach, 1),
+                moved(0, true), typed(Opcode.CHECK_CAST, 0, model), invoke(Opcode.INVOKE_VIRTUAL, ref(model, "notes", "I"), 0),
+                moved(0, false), returned(0, false));
         if (patched) put(classes, hooks, List.of(hook(hooks, "noteCount", "I", 0, "I"), hook(hooks, "commentCount", "I", 0, "I"),
                 hook(hooks, "commentRepliesDescription", "V", -1, VIEW), hook(hooks, "commentLikesDescription", chars, 0, chars),
                 hook(hooks, "communityCommentsText", STRING, 0, STRING), hook(hooks, "textCount", STRING, 0, STRING),
                 hook(hooks, "notesTitle", STRING, 0, STRING), hook(hooks, "communityReactionsText", STRING, 0, STRING, "I"),
-                hook(hooks, "hideNotesTabCounts", "Z", -1)));
+                hook(hooks, "hideNotesTabCounts", "Z", -1), hook(hooks, "footerNotes", "V", -1, OBJECT, OBJECT),
+                hook(hooks, "commentCountText", STRING, 0, STRING), hook(hooks, "reblogCountText", STRING, 0, STRING),
+                hook(hooks, "likeCountText", STRING, 0, STRING), method(hooks, "noteTotal", "I", true, 3, total, OBJECT, OBJECT),
+                hook(hooks, "engagementCount", STRING, 0, STRING, STRING)));
     }
 
     private static void bottomBarTabs(Map<String, ClassDef> classes, boolean patched, String fault) {
@@ -643,6 +697,10 @@ public final class SelectorDexFixture {
         fixture(root, "notes-wrong-comment-card", "commentCount(I)I doesn't take what its rule hands it", "hideNoteCounts");
         fixture(root, "notes-wrong-comment-replies", "commentRepliesDescription(Landroid/view/View;)V doesn't take what its rule hands it", "hideNoteCounts");
         fixture(root, "notes-wrong-comment-likes", "commentLikesDescription(Ljava/lang/CharSequence;)Ljava/lang/CharSequence; doesn't take what its rule hands it", "hideNoteCounts");
+        fixture(root, "notes-total-wrong-text", "commentCountText(Ljava/lang/String;)Ljava/lang/String; doesn't take what its rule hands it", "hideNoteCounts");
+        fixture(root, "notes-total-wrong-trail", "footerNotes(Ljava/lang/Object;Ljava/lang/Object;)V doesn't take what its rule hands it", "hideNoteCounts");
+        fixture(root, "notes-total-stub-likes", "noteTotal(Ljava/lang/Object;Ljava/lang/Object;)I doesn't answer the note count of the trail entry", "hideNoteCounts");
+        fixture(root, "notes-total-wrong-count", "engagementCount(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String; doesn't take what its rule hands it", "hideNoteCounts");
         String[] tabs = {"hideExploreTab", "hideNotificationsTab", "reorderTabs"};
         fixture(root, "tabs-good", "", tabs);
         fixture(root, "tabs-late-freeze", "arrangeTabs(Ljava/util/List;)V is not where its rule puts it", tabs);

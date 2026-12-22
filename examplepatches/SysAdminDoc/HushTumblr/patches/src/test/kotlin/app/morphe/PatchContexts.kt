@@ -22,6 +22,11 @@ import app.morphe.patcher.PatcherProgress
 import app.morphe.patcher.patch.BytecodePatchContext
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.util.MethodUtil
 import java.io.File
 import java.lang.ref.WeakReference
 
@@ -63,5 +68,33 @@ internal object PatchContexts {
         BytecodePatchContext::class.java.getMethod("setOpcodes\$morphe_patcher", Opcodes::class.java)
             .invoke(context, Opcodes.getDefault())
         return context
+    }
+
+    /**
+     * [classes] with [method] given [extra] more locals and its code left as it was, so its
+     * parameters, `this` included, sit [extra] registers higher. Its code no longer reads them there,
+     * which a register check catches first; a check of opcodes and references alone still passes it.
+     */
+    fun withMoreLocals(classes: Collection<ClassDef>, method: MethodReference, extra: Int = 16): List<ClassDef> {
+        var found = 0
+        val moved = classes.map { owner ->
+            if (owner.type != method.definingClass) return@map owner
+            ImmutableClassDef(
+                owner.type, owner.accessFlags, owner.superclass, owner.interfaces, owner.sourceFile, owner.annotations,
+                owner.fields,
+                owner.methods.map { candidate ->
+                    if (!MethodUtil.methodSignaturesMatch(candidate, method)) return@map candidate
+                    found++
+                    val body = candidate.implementation!!
+                    ImmutableMethod(
+                        candidate.definingClass, candidate.name, candidate.parameters, candidate.returnType,
+                        candidate.accessFlags, candidate.annotations, candidate.hiddenApiRestrictions,
+                        ImmutableMethodImplementation(body.registerCount + extra, body.instructions, body.tryBlocks, body.debugItems),
+                    )
+                },
+            )
+        }
+        check(found == 1) { "$method matched $found methods" }
+        return moved
     }
 }

@@ -150,7 +150,9 @@ internal object LiveDrawRoomPageFingerprint : Fingerprint(
                 "Lcom/bytedance/android/live/base/model/feed/FeedExtra;", "Ljava/lang/String;", "I") &&
             parameters.last() == "I" &&
             parameters.subList(5, parameters.size - 1).let { flags ->
-                flags.firstOrNull() == "Z" && flags.dropWhile { it == "Z" }.all { it == "I" || it.startsWith("L") }
+                // 48.3.2 (`LX/0Urx;->LJLIIL`) mixes a J and more Zs in after the leading ones.
+                flags.firstOrNull() == "Z" && flags.dropWhile { it == "Z" }.all { it == "I" || it.startsWith("L") } ||
+                    flags.firstOrNull() == "Z" && flags.all { it in setOf("Z", "I", "J") || it.startsWith("L") }
             } &&
             (method.returnType == "V" || method.returnType == "I") &&
             method.liveRequestTypeCheck(classDef) != null

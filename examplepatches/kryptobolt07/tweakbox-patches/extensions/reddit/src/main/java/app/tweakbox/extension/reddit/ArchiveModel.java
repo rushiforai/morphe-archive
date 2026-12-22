@@ -243,7 +243,7 @@ final class ArchiveModel {
             JSONObject projection = new JSONObject().put("__typename", type);
             if ("CrossPostCell".equals(type)) {
                 projection.put("id", cell.get("id")).put("innerPost", inner)
-                        .put("innerPostType", ActivityFilters.classifyRecord(original).name());
+                        .put("innerPostType", ActivityMatching.classifyRecord(original).name());
             }
             crosspostCells.put(projection);
         }
@@ -388,7 +388,7 @@ final class ArchiveModel {
                 .put("markdown", markdown)
                 .put("preview", orNull(preview))
                 .put("richtext", document)
-                .put("richtextMedia", ArchiveMedia.richtextMedia(mediaMetadata, ArchiveMedia.usedIds(document)));
+                .put("richtextMedia", ArchiveGallery.richtextMedia(mediaMetadata, ArchiveGallery.usedIds(document)));
         if (comment) {
             content.remove("html");
             content.put("translationInfo", new JSONObject().put("isTranslated", false)
@@ -439,7 +439,7 @@ final class ArchiveModel {
                 .put("editedAt", editedAt > 0 ? iso(editedAt) : JSONObject.NULL)
                 .put("flair", flair(post, "link_flair", false))
                 .put("followedForNotificationsStatus", "NOT_FOLLOWING")
-                .put("gallery", ArchiveMedia.gallery(post))
+                .put("gallery", ArchiveGallery.gallery(post))
                 .put("id", fullname)
                 .put("isArchived", true)
                 .put("isAuthorBlocked", false)

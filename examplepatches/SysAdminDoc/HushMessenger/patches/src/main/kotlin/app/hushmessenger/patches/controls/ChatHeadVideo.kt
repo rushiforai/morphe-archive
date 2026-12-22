@@ -151,7 +151,7 @@ internal fun ClassDef.grootTextureSibling(surface: Method): Method? =
 internal fun findGrootTexture(classes: Iterable<ClassDef>): List<Method> {
     val owners = classes.filter { it.grootMakers().size >= 2 }
     if (owners.isEmpty()) return emptyList()
-    val types = classes.associateBy { it.type }
+    val types = classes.classesByType()
     val makers = owners.flatMap { owner ->
         owner.grootMakers().filter { surface ->
             val texture = owner.grootTextureSibling(surface) ?: return@filter false

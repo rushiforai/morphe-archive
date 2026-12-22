@@ -7,6 +7,7 @@
 package app.morphe.patches.pinedrama.misc.inbox
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.util.addInstruction
 import app.morphe.patches.pinedrama.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod

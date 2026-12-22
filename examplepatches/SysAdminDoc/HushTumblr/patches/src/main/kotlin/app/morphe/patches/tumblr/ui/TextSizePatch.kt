@@ -31,7 +31,7 @@ val textSizePatch = bytecodePatch(
         " Starts off. Turn it on and pick a size in Tumblr settings > HushTumblr > Interface.",
     default = true,
 ) {
-    category("Interface")
+    category("Appearance")
     dependsOn(settingsPatch, tumblrExtensionPatch)
     compatibleWith(*AppCompatibilities.tumblr())
 

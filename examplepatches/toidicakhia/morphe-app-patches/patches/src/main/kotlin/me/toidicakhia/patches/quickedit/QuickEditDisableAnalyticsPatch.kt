@@ -1,6 +1,7 @@
 package me.toidicakhia.patches.quickedit
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.Constants.QUICKEDIT_COMPATIBILITY
 import me.toidicakhia.patches.util.addMetaData
 
@@ -14,7 +15,7 @@ private const val ANDROID_MANIFEST = "AndroidManifest.xml"
  * automatic event logger picks up app launches on its own.
  */
 @Suppress("unused")
-val quickEditDisableAnalyticsPatch = resourcePatch(name = "Disable analytics / telemetry",
+val quickEditDisableAnalyticsPatch = patch(name = "Disable analytics / telemetry",
     description = "Disables Firebase Analytics, Crashlytics and Facebook event collection.", default = true) {
     compatibleWith(QUICKEDIT_COMPATIBILITY)
 

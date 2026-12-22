@@ -30,7 +30,7 @@ import org.junit.Test
 
 /**
  * What the Disable telemetry guards on the sends to the log hosts rest on, held to each declared
- * PineDrama build (48.2.4).
+ * PineDrama build (48.3.3).
  *
  * The AppLog pack send answers 200 without a request when the switch is on, so the SDK takes
  * the pack as delivered and clears it; that holds only if one method sends every pack and its
@@ -104,7 +104,7 @@ class TelemetrySendAnchorsTest {
     }
 
     /**
-     * The patch's own list of guards, each against what its caller reads on 48.2.4: the pack
+     * The patch's own list of guards, each against what its caller reads on 48.3.3: the pack
      * answer is the status both callers compare with, the activation answer is the non-zero the
      * active job branches on, the forward send stops before its post, and the priority send hands
      * back the extension's reply, whose data the priority checker requires. A guard dropped from
@@ -159,7 +159,7 @@ class TelemetrySendAnchorsTest {
      * the SDK's client interface, its one caller is the worker in its own class, and that
      * worker hands the store the rows for a delete on the forward table before it calls the
      * send. On Hushfeed's TikTok that pair of forward requests (26 KB) was what outlived the pack
-     * send's guard with the switch on. PineDrama 48.2.4 takes the int last rather than first.
+     * send's guard with the switch on. PineDrama 48.3.3 takes the int last rather than first.
      */
     @Test
     fun `each declared build's forward worker deletes its rows before the one forward send posts them`() {
@@ -349,7 +349,7 @@ class TelemetrySendAnchorsTest {
      * Every other anchor the patch hooks takes exactly one method on each declared build, and
      * AppsFlyer's singleton class, which the patch reads off getInstance, overrides both abstract
      * calls it guards. TikTok's BDLocation switches and AppLog flush wrappers are not here because
-     * PineDrama 48.2.4 has neither.
+     * PineDrama 48.3.3 has neither.
      */
     @Test
     fun `each declared build has one method for every Disable telemetry anchor`() {

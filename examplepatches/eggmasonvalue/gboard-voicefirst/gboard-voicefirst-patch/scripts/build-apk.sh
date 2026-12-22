@@ -8,7 +8,7 @@ WORKSPACE_ROOT="$(cd "$PATCH_ROOT/.." && pwd)"
 TOOLS_DIR="${TOOLS_DIR:-$WORKSPACE_ROOT/tools}"
 PATCHER_JAR="${PATCHER_JAR:-$TOOLS_DIR/patcher.jar}"
 MPP_OUT="$PATCH_ROOT/patches/GboardVoiceFirst.mpp"
-INPUT_APK="${INPUT_APK:-$WORKSPACE_ROOT/stock-apk/gboard-18.8.3-merged.apk}"
+INPUT_APK="${INPUT_APK:-$WORKSPACE_ROOT/stock-apk/gboard-18.8.4-merged.apk}"
 OUTPUT_DIR="$WORKSPACE_ROOT/output"
 OUT_APK="$OUTPUT_DIR/Gboard-Voice.apk"
 RESULT_JSON="$OUTPUT_DIR/patching-result.json"
@@ -23,7 +23,7 @@ EXTRA_ARGS=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --phase1)
-            EXTRA_ARGS+=(-d "Full Transcript Suggestion Chip" -d "Auto-Collapse to Voice-First Pill" -d "Verbatim Mode")
+            EXTRA_ARGS+=(-d "Full Transcript Suggestion Chip" -d "Auto-Collapse to Voice-First Pill" -d "Faithful Mode")
             shift
             ;;
         --input)

@@ -20,9 +20,10 @@
 
 package me.toidicakhia.patches.locket.ui
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.*
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
@@ -32,7 +33,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val AVATAR_HOOK = "Lme/toidicakhia/extension/locket/ui/LocketAvatarHook;"
 
 @Suppress("unused")
-val locketFullResAvatarPatch = bytecodePatch(
+val locketFullResAvatarPatch = patch(
     name = "Full-res avatar viewer & save",
     description = "Long-press any profile avatar to preview it in full resolution, save it to " +
         "Pictures/Locket, or copy its URL. Toggleable in Locket Extra.",

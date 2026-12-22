@@ -22,6 +22,14 @@ internal object AuthorizeUrlFingerprint : Fingerprint(
     strings = listOf(APP_AUTHORIZE_URL, "client_id", APP_REDIRECT_URI),
 )
 
+/** The login activity configures its WebView in a no-argument method renamed by R8. */
+internal object LoginSettingsFingerprint : Fingerprint(
+    definingClass = "Lcom/andrewshu/android/reddit/login/oauth2/OAuth2Activity;",
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(methodCall(definingClass = "Landroid/webkit/WebSettings;", name = "setUserAgentString", parameters = listOf("Ljava/lang/String;"))),
+)
+
 /** The login WebView's callback, which takes Reddit's answer to the login: a navigation to the redirect URI. */
 internal object LoginCallbackFingerprint : Fingerprint(
     name = "shouldOverrideUrlLoading",

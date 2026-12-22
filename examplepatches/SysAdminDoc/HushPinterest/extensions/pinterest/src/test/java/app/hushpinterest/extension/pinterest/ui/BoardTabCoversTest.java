@@ -16,12 +16,15 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.view.View;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.ListAdapter;
@@ -31,6 +34,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
@@ -44,15 +48,20 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.util.ReflectionHelpers;
 
+import app.hushpinterest.extension.pinterest.settings.PatchFamily;
+import app.hushpinterest.extension.pinterest.settings.PatchFamilyForTests;
 import app.hushpinterest.extension.pinterest.settings.Settings;
 import app.hushpinterest.extension.shared.SettingsContextRule;
 import app.hushpinterest.extension.shared.diagnostics.HookStatus;
+import app.hushpinterest.extension.shared.settings.HushPinterestPause;
+import app.hushpinterest.extension.shared.settings.PauseForTests;
 
 /** The picture at the top of a board tab: Pinterest's, or the one chosen for that board (#42). */
 @RunWith(RobolectricTestRunner.class)
@@ -317,6 +326,47 @@ public class BoardTabCoversTest {
         });
     }
 
+    /** Long-presses a header with a See board button and picks a pin from the board. Answers the button's presses. */
+    private int pinFromThisBoard(String board) {
+        PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.PIN_DOWNLOADS));
+        try {
+            int[] presses = {0};
+            Button seeBoard = new Button(header.getContext());
+            seeBoard.setOnClickListener(pressed -> presses[0]++);
+            header.addView(seeBoard);
+            BoardTabs.remember((View) header.getParent(), board);
+            BoardTabCovers.coverUrl(image, STOCK);
+            pick(longPress(), "Pin from this board");
+            assertTrue("the board's pins offer Use as tab cover", BoardTabCovers.pickingPin());
+            return presses[0];
+        } finally {
+            PatchFamilyForTests.capabilities(null);
+        }
+    }
+
+    @Test public void pickingAPinOpensTheBoardItselfNotTheServersStory() throws Exception {
+        onActivity(() -> {
+            assertEquals("See board can lead to a few of the pins", 0, pinFromThisBoard(BOARD));
+            Intent opened = Shadows.shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity();
+            assertEquals(Intent.ACTION_VIEW, opened.getAction());
+            assertEquals("pinterest://board/1234", opened.getDataString());
+            assertEquals("only Pinterest can take it", header.getContext().getPackageName(), opened.getPackage());
+        });
+    }
+
+    @Test public void theBoardButtonIsPressedWhenTheBoardsPageCantOpen() throws Exception {
+        onActivity(() -> {
+            assertEquals("an id that isn't a number names no page", 1, pinFromThisBoard("not-a-board"));
+            assertNull(Shadows.shadowOf(RuntimeEnvironment.getApplication()).getNextStartedActivity());
+        });
+        Shadows.shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true);
+        try {
+            onActivity(() -> assertEquals("nothing here takes the link", 1, pinFromThisBoard(BOARD)));
+        } finally {
+            Shadows.shadowOf(RuntimeEnvironment.getApplication()).checkActivities(false);
+        }
+    }
+
     @Test public void aPinPickLastsTenMinutes() {
         assertFalse(BoardTabCovers.pickingPin());
         BoardTabCovers.startPinPick(image, BOARD);
@@ -395,5 +445,93 @@ public class BoardTabCoversTest {
 
     @Test public void aFileNameKeepsOnlySafeCharacters() {
         assertEquals("12_34-a_", BoardTabCovers.safeName("12/34-a."));
+    }
+
+    /** Pinterest's shade on 14.47.0: its 50% wash of the dark background, #80242421, drawn over the picture. */
+    private static final int PINTERESTS_SHADE = 0x80242421;
+
+    private static int shadeColor(ColorFilter filter) {
+        assertTrue("a plain color filter", filter instanceof PorterDuffColorFilter);
+        return ReflectionHelpers.<Integer>callInstanceMethod(filter, "getColor");
+    }
+
+    private void withPinterestsShade(String dimming) {
+        BoardTabCovers.shadeForTests = PINTERESTS_SHADE;
+        image.setColorFilter(PINTERESTS_SHADE, PorterDuff.Mode.SRC_ATOP);
+        BoardTabCovers.DIMMING.save(dimming);
+    }
+
+    @After public void restoreDimming() {
+        BoardTabCovers.shadeForTests = null;
+        BoardTabCovers.DIMMING.resetToDefault();
+    }
+
+    /** #67: Board cover dimming lightens Pinterest's shade or clears it, and Pinterest's comes back with its choice. */
+    @Test public void dimmingLightensOrClearsPinterestsShadeAndGivesItBack() {
+        withPinterestsShade(BoardTabCovers.LIGHT);
+        assertEquals(STOCK, BoardTabCovers.coverUrl(image, STOCK));
+        assertEquals("half as dark", 0x40242421, shadeColor(image.getColorFilter()));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains("board cover shade lightened"));
+
+        ColorFilter light = image.getColorFilter();
+        BoardTabCovers.coverUrl(image, STOCK);
+        assertSame("a rebind keeps it", light, image.getColorFilter());
+
+        BoardTabCovers.DIMMING.save(BoardTabCovers.NONE);
+        BoardTabCovers.coverUrl(image, STOCK);
+        assertEquals("clear", 0x00242421, shadeColor(image.getColorFilter()));
+
+        BoardTabCovers.DIMMING.save("");
+        BoardTabCovers.coverUrl(image, STOCK);
+        assertEquals(new PorterDuffColorFilter(PINTERESTS_SHADE, PorterDuff.Mode.SRC_ATOP), image.getColorFilter());
+        assertEquals("Pinterest's own class again", PorterDuffColorFilter.class, image.getColorFilter().getClass());
+    }
+
+    /** #67: the dimming works without Choose board tab covers, and a chosen picture keeps it. */
+    @Test public void dimmingWorksWithTheCoversSwitchOffAndOnAChosenPicture() {
+        Settings.BOARD_TAB_COVERS.save(false);
+        withPinterestsShade(BoardTabCovers.NONE);
+        assertEquals(STOCK, BoardTabCovers.coverUrl(image, STOCK));
+        assertEquals(0x00242421, shadeColor(image.getColorFilter()));
+
+        Settings.BOARD_TAB_COVERS.save(true);
+        BoardTabCovers.store(BOARD, BoardTabCovers.URL, PICKED);
+        assertEquals(PICKED, BoardTabCovers.coverUrl(image, STOCK));
+        assertEquals(0x00242421, shadeColor(image.getColorFilter()));
+    }
+
+    /** #67: plain black stays black over a lighter shade, and the lighter shade comes back after it. */
+    @Test public void aBlackCoverStaysBlackAndTheDimmingComesBack() {
+        withPinterestsShade(BoardTabCovers.LIGHT);
+        BoardTabCovers.coverUrl(image, STOCK);
+        BoardTabCovers.store(BOARD, BoardTabCovers.BLACK, null);
+        assertNull(BoardTabCovers.coverUrl(image, STOCK));
+        assertEquals(Color.BLACK, shadeColor(image.getColorFilter()));
+        BoardTabCovers.store(BOARD, null, null);
+        assertEquals(STOCK, BoardTabCovers.coverUrl(image, STOCK));
+        assertEquals(0x40242421, shadeColor(image.getColorFilter()));
+    }
+
+    /** #67: a filter that isn't Pinterest's shade, no filter, a paused app and Pinterest's choice change nothing. */
+    @Test public void dimmingLeavesOtherFiltersAndPausedAlone() {
+        BoardTabCovers.shadeForTests = PINTERESTS_SHADE;
+        BoardTabCovers.DIMMING.save(BoardTabCovers.NONE);
+        image.setColorFilter(SHADE);
+        BoardTabCovers.coverUrl(image, STOCK);
+        assertSame("another color", SHADE, image.getColorFilter());
+        image.setColorFilter((ColorFilter) null);
+        BoardTabCovers.coverUrl(image, STOCK);
+        assertNull(image.getColorFilter());
+
+        withPinterestsShade(BoardTabCovers.NONE);
+        ColorFilter pinterests = image.getColorFilter();
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        try {
+            BoardTabCovers.coverUrl(image, STOCK);
+            assertSame("paused", pinterests, image.getColorFilter());
+        } finally {
+            PauseForTests.resume();
+        }
     }
 }

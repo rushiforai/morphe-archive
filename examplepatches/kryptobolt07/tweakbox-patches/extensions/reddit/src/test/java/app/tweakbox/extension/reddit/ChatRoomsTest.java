@@ -50,6 +50,36 @@ public class ChatRoomsTest {
     private static ChatRooms.Status status(ChatCatalog catalog, String id) { return catalog.rooms.get(id).status; }
 
     /** The reported account: 1,895 rooms, of which only some reach the list and only some the native cache. */
+    @Test public void unreadLimitsRoomsAndEveryResultCategoryTogether() throws Exception {
+        ChatCatalog catalog = new ChatCatalog(empty("me"));
+        catalog.add(typed("marked", "direct", "join"));
+        catalog.add(typed("read", "direct", "join"));
+        catalog.add(typed("hidden", "direct", "join").put("hidden", true));
+        List<ChatPeople.Member> rooms = catalog.rooms.members();
+        Set<String> unread = new java.util.HashSet<>(Arrays.asList("marked", "hidden"));
+        ChatQuery.FilterSpec spec = ChatQuery.FilterSpec.EMPTY.withKind(ChatRoomFilter.UNREAD);
+        assertEquals(2, ChatRoomFilter.filter(rooms, spec.kinds, unread).size());
+        spec = spec.withKind("type.DIRECT").withKind("status.JOINED");
+        ChatSelections scope = ChatRoomFilter.scope(rooms, spec, unread);
+        assertEquals(Collections.singleton("marked"), scope.ids());
+        ChatQuery query = new ChatQuery("", spec.withRooms(scope), ChatQuery.ScopeKind.GLOBAL, null, null);
+        List<ChatSearchIndex.Message> posts = new ArrayList<>();
+        for (ChatPeople.Member room : rooms) {
+            assertEquals(room.id.equals("marked"), query.reaches(room, "me", new ChatNames()));
+            posts.add(new ChatSearchIndex.Message(room.id, "s", "Sam", 5, "beach.jpg", null,
+                    room.id, "Room", "image", "", 20, 40, false));
+            posts.add(new ChatSearchIndex.Message(room.id + "link", "s", "Sam", 9, "https://example.org", null,
+                    room.id, "Room", "", "", 0, 0, false));
+        }
+        ChatSearchIndex index = new ChatSearchIndex(posts, "me");
+        assertEquals(2, index.search(query).size());
+        assertEquals("marked", index.search(query, ChatSearchIndex.Category.MEDIA).get(0).message.roomId);
+        assertEquals("marked", index.search(query, ChatSearchIndex.Category.LINKS).get(0).message.roomId);
+        ChatSelections none = ChatRoomFilter.scope(rooms, spec.withInRoom("read", "Read"), unread);
+        assertTrue(index.search(new ChatQuery("", spec.withRooms(none), ChatQuery.ScopeKind.GLOBAL, null, null)).isEmpty());
+        assertEquals(2, ChatRoomFilter.filter(rooms, spec.withKind(ChatRoomFilter.UNREAD).kinds, unread).size());
+    }
+
     @Test public void everyReportedRoomIsExplainedAndOnlyJoinedRoomsAreReadable() throws Exception {
         List<JSONObject> server = new ArrayList<>();
         List<ChatRooms.Local> sdk = new ArrayList<>();

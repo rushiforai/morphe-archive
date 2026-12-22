@@ -1,11 +1,10 @@
 package me.toidicakhia.patches.gnav.misc
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -36,7 +35,7 @@ internal object SignDisplaySwitchFingerprint : Fingerprint(parameters = emptyLis
     returnType = "V", strings = listOf("maps.sign_display", "gnavi", "route"))
 
 @Suppress("unused")
-val gnavNavigationUxTweaksPatch = bytecodePatch(
+val gnavNavigationUxTweaksPatch = patch(
     name = "Navigation & UX tweaks",
     description = "Optional navigation and UX tweaks: preserve unpaved road routing preference, auto-accept privacy consent checks, and force both road sign display sources.",
     default = false,
@@ -79,7 +78,7 @@ val gnavNavigationUxTweaksPatch = bytecodePatch(
     }
 }
 
-private fun BytecodePatchContext.patchPreserveUnpavedRoadSetting() {
+private fun patchPreserveUnpavedRoadSetting() {
     val method = SettingsLoadFingerprint.method
     val instructions = method.implementation?.instructions
         ?: throw PatchException("Missing implementation in settings loader ${method.definingClass}->${method.name}")
@@ -146,7 +145,7 @@ internal fun injectForceRoadSignDisplay(method: MutableMethod, stateFlowDesc: St
     )
 }
 
-private fun BytecodePatchContext.patchAutoAcceptPrivacyConsent() {
+private fun patchAutoAcceptPrivacyConsent() {
     // 1. PrivacyConsent validity check ()Z -> true.
     val consentClass = mutableClassDefBy(PrivacyConsentToStringFingerprint.classDef.type)
     val consentType = consentClass.type
@@ -216,7 +215,7 @@ private fun BytecodePatchContext.patchAutoAcceptPrivacyConsent() {
     )
 }
 
-private fun BytecodePatchContext.patchForceRoadSignDisplay() {
+private fun patchForceRoadSignDisplay() {
     val method = SignDisplaySwitchFingerprint.method
     val instructions = method.implementation?.instructions
         ?: throw PatchException("Missing implementation in sign display switch ${method.definingClass}->${method.name}")

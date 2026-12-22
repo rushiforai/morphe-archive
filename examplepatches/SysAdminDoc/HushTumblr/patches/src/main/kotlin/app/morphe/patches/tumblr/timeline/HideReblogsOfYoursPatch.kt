@@ -30,7 +30,7 @@ val hideReblogsOfYoursPatch = bytecodePatch(
         " and the rest of Tumblr still show them. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed.",
     default = true,
 ) {
-    category("Feed")
+    category("Filtering")
     dependsOn(
         settingsPatch, tumblrExtensionPatch, timelineListHookPatch, paidPostBridgePatch, dashboardPagePatch,
         accountIdentityPatch, reblogSourceBridgePatch,

@@ -1,7 +1,8 @@
 package me.toidicakhia.patches.wifikey
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
 import me.toidicakhia.patches.shared.gms.injectFirebaseCertSpoof
@@ -20,7 +21,7 @@ import me.toidicakhia.patches.shared.option.certSha1Option
  * helper is needed.
  */
 @Suppress("unused")
-val wifiKeySpoofFirebaseCertPatch = bytecodePatch(
+val wifiKeySpoofFirebaseCertPatch = patch(
     name = "Spoof Firebase signing certificate",
     description = "Uses the original signing-certificate SHA-1 for Firebase requests " +
         "after repackaging, so Firebase registration and Google Sign-In keep working.",

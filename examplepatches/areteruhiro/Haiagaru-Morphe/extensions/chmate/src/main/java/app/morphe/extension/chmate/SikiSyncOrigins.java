@@ -36,6 +36,12 @@ final class SikiSyncOrigins {
     static final String SENT = "origin-sent.v1.json";
     static final String RECEIVED = "origin-received.v1.json";
     private static final String STATE = "origin-state.v1.json";
+    private static final java.util.concurrent.Executor HISTORY_READER =
+            java.util.concurrent.Executors.newSingleThreadExecutor(runnable -> {
+                Thread worker = new Thread(runnable, "Haiagaru-Siki-History");
+                worker.setDaemon(true);
+                return worker;
+            });
 
     private SikiSyncOrigins() {}
 
@@ -75,16 +81,26 @@ final class SikiSyncOrigins {
     }
 
     static Local beforeImport(Context context, byte[] localBytes,
-                              Collection<SikiSyncSnapshot.Entry> incoming) throws Exception {
+                              Collection<SikiSyncSnapshot.Entry> incoming, long lastLegacySync) throws Exception {
+        return beforeImport(context, localBytes, incoming, java.util.Collections.emptyList(), lastLegacySync);
+    }
+
+    static Local beforeImport(Context context, byte[] localBytes,
+                              Collection<SikiSyncSnapshot.Entry> incoming,
+                              Collection<SikiSyncSnapshot.Entry> previousPhoneUploads,
+                              long lastLegacySync) throws Exception {
         AtomicFile atomic = new AtomicFile(file(context, STATE));
         Map<String, SikiSyncSnapshot.Entry> baseline = new HashMap<>();
         Map<String, SikiSyncSnapshot.Entry> own = new HashMap<>();
         boolean initialized = atomic.getBaseFile().isFile() || new File(atomic.getBaseFile().getPath() + ".bak").isFile();
+        int stateVersion = 1;
         String device;
         if (initialized) {
             if (atomic.getBaseFile().length() > SikiSyncSnapshot.MAX_BYTES * 2L + 4096)
                 throw new IOException("同期元記録が上限を超えています");
             JSONObject state = new JSONObject(new String(atomic.readFully(), StandardCharsets.UTF_8));
+            stateVersion = state.optInt("version", 1);
+            if (stateVersion < 1 || stateVersion > 2) throw new IOException("同期元記録のバージョンが不正です");
             device = state.getString("device");
             if (!device.matches("[a-f0-9]{32}")) throw new IOException("同期端末識別子が不正です");
             baseline = readRows(jsonBytes(state.getJSONObject("baseline")));
@@ -92,20 +108,33 @@ final class SikiSyncOrigins {
         } else {
             device = UUID.randomUUID().toString().replace("-", "");
         }
+        // Older ChMate releases uploaded a merged snapshot whose four-hex suffix
+        // identifies the phone uploader. Recover that already-sent history once
+        // when upgrading to explicit per-device origin files.
+        if (stateVersion < 2) accumulate(own, previousPhoneUploads);
         Map<String, SikiSyncSnapshot.Entry> local = readRows(localBytes);
         Map<String, SikiSyncSnapshot.Entry> known = new HashMap<>(baseline);
         accumulate(known, incoming);
-        if (initialized) {
-            for (Map.Entry<String, SikiSyncSnapshot.Entry> item : local.entrySet()) {
-                SikiSyncSnapshot.Entry row = item.getValue(), before = known.get(item.getKey());
-                long opened = row.lastOpenedAtMs > (before == null ? 0 : before.lastOpenedAtMs) ? row.lastOpenedAtMs : 0;
-                int star = row.bookmarkStar > (before == null ? 0 : before.bookmarkStar) ? row.bookmarkStar : 0;
-                int read = row.readCount > (before == null ? -1 : before.readCount) ? row.readCount : -1;
-                if (opened == 0 && star == 0 && read < 0) continue;
-                SikiSyncSnapshot.Entry delta = new SikiSyncSnapshot.Entry(row.url, row.title, opened, star,
-                        read, read >= 0 ? row.positionUpdatedAtMs : 0);
-                own.put(item.getKey(), highWater(own.get(item.getKey()), delta));
-            }
+        // Compare each native row to the shared high-water mark. This records phone
+        // advances without echoing imported values, including on a first sync with
+        // no remote file yet.
+        for (Map.Entry<String, SikiSyncSnapshot.Entry> item : local.entrySet()) {
+            SikiSyncSnapshot.Entry row = item.getValue(), before = known.get(item.getKey());
+            // A legacy sync timestamp is a fallback baseline only when no matching
+            // shared row exists. It must not hide new phone-side stars/read counts
+            // when a thread's last-open time itself did not change.
+            if (!initialized && lastLegacySync > 0 && before == null
+                    && row.lastOpenedAtMs <= lastLegacySync) continue;
+            long knownOpened = before == null ? 0 : before.lastOpenedAtMs;
+            long opened = row.lastOpenedAtMs > knownOpened
+                    && (lastLegacySync <= 0 || row.lastOpenedAtMs > lastLegacySync)
+                    ? row.lastOpenedAtMs : 0;
+            int star = row.bookmarkStar > (before == null ? 0 : before.bookmarkStar) ? row.bookmarkStar : 0;
+            int read = row.readCount > (before == null ? -1 : before.readCount) ? row.readCount : -1;
+            if (opened == 0 && star == 0 && read < 0) continue;
+            SikiSyncSnapshot.Entry delta = new SikiSyncSnapshot.Entry(row.url, row.title, opened, star,
+                    read, read >= 0 ? row.positionUpdatedAtMs : 0);
+            own.put(item.getKey(), highWater(own.get(item.getKey()), delta));
         }
         // Commit the prospective baseline before changing ChMate's native DB.
         // A retry after a partially applied download cannot classify that data as phone-originated.
@@ -113,7 +142,7 @@ final class SikiSyncOrigins {
         accumulate(baseline, incoming);
         byte[] ownData = SikiSyncSnapshot.encode(new ArrayList<>(own.values()));
         byte[] baselineData = SikiSyncSnapshot.encode(new ArrayList<>(baseline.values()));
-        JSONObject state = new JSONObject().put("device", device)
+        JSONObject state = new JSONObject().put("version", 2).put("device", device)
                 .put("baseline", new JSONObject(new String(baselineData, StandardCharsets.UTF_8)))
                 .put("own", new JSONObject(new String(ownData, StandardCharsets.UTF_8)));
         byte[] data = jsonBytes(state);
@@ -140,31 +169,51 @@ final class SikiSyncOrigins {
     }
 
     static void show(Activity activity, String name, String heading) {
+        Context context = activity.getApplicationContext();
+        HISTORY_READER.execute(() -> {
+            try {
+                File source = file(context, name);
+                List<SikiSyncSnapshot.Entry> rows = loadHistory(source);
+                long updatedAt = source.lastModified();
+                activity.runOnUiThread(() -> {
+                    if (!activity.isFinishing() && !activity.isDestroyed())
+                        showHistory(activity, heading, rows, updatedAt);
+                });
+            } catch (Exception error) {
+                activity.runOnUiThread(() -> {
+                    if (!activity.isFinishing() && !activity.isDestroyed())
+                        Toast.makeText(activity, "同期元の記録を読み込めませんでした", Toast.LENGTH_LONG).show();
+                });
+            }
+        });
+    }
+
+    private static List<SikiSyncSnapshot.Entry> loadHistory(File source) throws IOException {
         final List<SikiSyncSnapshot.Entry> entries;
-        final File source = file(activity, name);
-        try {
-            AtomicFile atomic = new AtomicFile(source);
-            if (source.isFile() || new File(source.getPath() + ".bak").isFile()) {
-                if (source.length() > SikiSyncSnapshot.MAX_BYTES) throw new IOException();
-                entries = SikiSyncSnapshot.read(new ByteArrayInputStream(atomic.readFully()));
-            } else entries = new ArrayList<>();
-        } catch (Exception error) {
-            Toast.makeText(activity, "同期元の記録を読み込めませんでした", Toast.LENGTH_LONG).show();
-            return;
-        }
-        Comparator<SikiSyncSnapshot.Entry> recent = Comparator.comparingLong((SikiSyncSnapshot.Entry e) ->
-                Math.max(e.lastOpenedAtMs, e.positionUpdatedAtMs)).reversed();
+        if (source.isFile() || new File(source.getPath() + ".bak").isFile()) {
+            if (source.length() > SikiSyncSnapshot.MAX_BYTES) throw new IOException();
+            entries = SikiSyncSnapshot.read(new ByteArrayInputStream(new AtomicFile(source).readFully()));
+        } else entries = new ArrayList<>();
+        entries.sort(RECENT_FIRST);
+        return entries;
+    }
+
+    private static final Comparator<SikiSyncSnapshot.Entry> RECENT_FIRST =
+            Comparator.comparingLong((SikiSyncSnapshot.Entry entry) ->
+                    Math.max(entry.lastOpenedAtMs, entry.positionUpdatedAtMs)).reversed();
+
+    private static void showHistory(Activity activity, String heading, List<SikiSyncSnapshot.Entry> entries,
+                                    long updatedAt) {
         Comparator<SikiSyncSnapshot.Entry> nameOrder = Comparator.comparing(
                 (SikiSyncSnapshot.Entry e) -> e.title.isEmpty() ? e.url : e.title,
                 java.text.Collator.getInstance());
-        entries.sort(recent);
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (16 * activity.getResources().getDisplayMetrics().density);
         content.setPadding(pad, pad, pad, 0);
         TextView summary = new TextView(activity);
-        summary.setText(source.isFile() ? "記録更新 " + java.text.DateFormat.getDateTimeInstance()
-                .format(new java.util.Date(source.lastModified())) : "更新後の同期記録はまだありません");
+        summary.setText(updatedAt > 0 ? "記録更新 " + java.text.DateFormat.getDateTimeInstance()
+                .format(new java.util.Date(updatedAt)) : "更新後の同期記録はまだありません");
         content.addView(summary);
         EditText search = new EditText(activity);
         search.setHint("スレ名・板URLを検索");
@@ -212,7 +261,7 @@ final class SikiSyncOrigins {
         order.setOnClickListener(v -> {
             byName[0] = !byName[0];
             order.setText(byName[0] ? "名前順" : "新しい順");
-            entries.sort(byName[0] ? nameOrder : recent);
+            entries.sort(byName[0] ? nameOrder : RECENT_FIRST);
             refresh.run();
         });
         search.addTextChangedListener(new TextWatcher() {

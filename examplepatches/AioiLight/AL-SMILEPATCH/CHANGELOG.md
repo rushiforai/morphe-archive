@@ -1,3 +1,42 @@
+## [2.1.0](https://github.com/AioiLight/AL-SMILEPATCH/compare/v2.0.0...v2.1.0) (2026-12-21)
+
+### ✨ New Features
+
+* ショート動画セクションを非表示にするパッチの追加 [#3](https://github.com/AioiLight/AL-SMILEPATCH/issues/3) ([1759f3f](https://github.com/AioiLight/AL-SMILEPATCH/commit/1759f3fd6061129506d900962e28613a3dd70c33))
+* ディスプレイ広告をブロックするパッチの追加 [#1](https://github.com/AioiLight/AL-SMILEPATCH/issues/1) ([3742423](https://github.com/AioiLight/AL-SMILEPATCH/commit/3742423c519b770e1b721eab0102806632fd0eb4))
+* 動画プレイヤーのスワイプによるフルスクリーン切り替えについて、アニメーションを追加する ([b587282](https://github.com/AioiLight/AL-SMILEPATCH/commit/b5872822603297d5a043a99dc722ab2bc6c2056e))
+
+### 🐛 Bug Fixes
+
+* 9.22.0 に対応 ([3d611f5](https://github.com/AioiLight/AL-SMILEPATCH/commit/3d611f53683d75e726d3c14ab0b7d31f856119ac))
+* 9.22.1 に対応 ([1c9d288](https://github.com/AioiLight/AL-SMILEPATCH/commit/1c9d288d22ac6ae76e05d2a66c6884e460c1e038))
+* アプリ内ポップアップ再生のとき、ジェスチャーが効かないようにする ([fdae7f6](https://github.com/AioiLight/AL-SMILEPATCH/commit/fdae7f622b4e2b82c726f3bfd1ef6e55704fb7ef))
+* プレイヤー系のパッチのフック先を変更 ([74e0d86](https://github.com/AioiLight/AL-SMILEPATCH/commit/74e0d863fda819b6ee21ba45f2d5ab3a9364987c))
+* 再生中のみ、PiP を 行う ([8b228f4](https://github.com/AioiLight/AL-SMILEPATCH/commit/8b228f4050e88046a9d3aee25ea366cb079abe2e))
+
+## [2.1.0-dev.2](https://github.com/AioiLight/AL-SMILEPATCH/compare/v2.1.0-dev.1...v2.1.0-dev.2) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* アプリ内ポップアップ再生のとき、ジェスチャーが効かないようにする ([fdae7f6](https://github.com/AioiLight/AL-SMILEPATCH/commit/fdae7f622b4e2b82c726f3bfd1ef6e55704fb7ef))
+* 再生中のみ、PiP を 行う ([8b228f4](https://github.com/AioiLight/AL-SMILEPATCH/commit/8b228f4050e88046a9d3aee25ea366cb079abe2e))
+
+## [2.1.0-dev.1](https://github.com/AioiLight/AL-SMILEPATCH/compare/v2.0.1-dev.1...v2.1.0-dev.1) (2026-12-21)
+
+### ✨ New Features
+
+* ショート動画セクションを非表示にするパッチの追加 [#3](https://github.com/AioiLight/AL-SMILEPATCH/issues/3) ([1759f3f](https://github.com/AioiLight/AL-SMILEPATCH/commit/1759f3fd6061129506d900962e28613a3dd70c33))
+* ディスプレイ広告をブロックするパッチの追加 [#1](https://github.com/AioiLight/AL-SMILEPATCH/issues/1) ([3742423](https://github.com/AioiLight/AL-SMILEPATCH/commit/3742423c519b770e1b721eab0102806632fd0eb4))
+* 動画プレイヤーのスワイプによるフルスクリーン切り替えについて、アニメーションを追加する ([b587282](https://github.com/AioiLight/AL-SMILEPATCH/commit/b5872822603297d5a043a99dc722ab2bc6c2056e))
+
+## [2.0.1-dev.1](https://github.com/AioiLight/AL-SMILEPATCH/compare/v2.0.0...v2.0.1-dev.1) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* 9.22.0 に対応 ([3d611f5](https://github.com/AioiLight/AL-SMILEPATCH/commit/3d611f53683d75e726d3c14ab0b7d31f856119ac))
+* 9.22.1 に対応 ([1c9d288](https://github.com/AioiLight/AL-SMILEPATCH/commit/1c9d288d22ac6ae76e05d2a66c6884e460c1e038))
+* プレイヤー系のパッチのフック先を変更 ([74e0d86](https://github.com/AioiLight/AL-SMILEPATCH/commit/74e0d863fda819b6ee21ba45f2d5ab3a9364987c))
+
 ## [2.0.0](https://github.com/AioiLight/AL-SMILEPATCH/compare/v1.0.0...v2.0.0) (2026-12-07)
 
 ### ⚠ BREAKING CHANGES

@@ -20,8 +20,9 @@
 
 package me.toidicakhia.patches.locket.network
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.ResourcePatchContext
 import me.toidicakhia.patches.util.addUserTrustAnchors
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -67,13 +68,13 @@ internal fun buildDefaultNetworkSecurityConfig(cleartextPermitted: Boolean): Str
     </network-security-config>
     """.trimIndent() + "\n"
 
-internal fun ResourcePatchContext.trustUserCertificates() {
+internal fun trustUserCertificates() {
     val plan = document(ANDROID_MANIFEST).use(::resolveLocketNetworkSecurityPlan)
 
     // 🐉 network-security-4347f5
     when (plan) {
         is NetworkSecurityPlan.Existing -> {
-            if (!get(plan.configPath).exists()) {
+            if (!resourceFile(plan.configPath).exists()) {
                 throw PatchException("Referenced network security config not found: ${plan.configPath}")
             }
             document(plan.configPath).use { config ->
@@ -81,7 +82,7 @@ internal fun ResourcePatchContext.trustUserCertificates() {
             }
         }
         is NetworkSecurityPlan.CreateDefault -> {
-            val targetFile = get(NETWORK_SECURITY_CONFIG)
+            val targetFile = resourceFile(NETWORK_SECURITY_CONFIG)
             targetFile.parentFile?.mkdirs()
             targetFile.writeText(buildDefaultNetworkSecurityConfig(plan.cleartextPermitted))
         }

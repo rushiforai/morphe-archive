@@ -1,10 +1,10 @@
 package me.toidicakhia.patches.gnav.integrity
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField
@@ -13,6 +13,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -53,7 +54,7 @@ internal data class XiaomiDirectMapSymbols(val directTransportType: String, val 
     val controllerTransportFieldRef: String, val controllerCachedVersionMethodName: String,
     val controllerVersionMethodName: String, val controllerReadyMethodName: String)
 
-internal fun BytecodePatchContext.resolveXiaomiDirectMapSymbols(symbols: XiaomiDirectBleSymbols,
+internal fun resolveXiaomiDirectMapSymbols(symbols: XiaomiDirectBleSymbols,
     lifecycle: XiaomiDirectLifecycleSymbols): XiaomiDirectMapSymbols {
     val directType = symbols.directTransportType
     val directClass = classDefBy(directType)
@@ -123,10 +124,60 @@ internal fun BytecodePatchContext.resolveXiaomiDirectMapSymbols(symbols: XiaomiD
     val (mapLauncherClassType, mapLauncherMethodName) = launcherMatches.singleOrNull()
         ?: throw PatchException("Expected unique map launcher method for $controllerType, found $launcherMatches")
 
-    // 4. Resolve controller fields & methods (`b`, `c`, `e`, `q`).
-    val ctrlCachedVerMethod = controllerClass.methods.singleOrNull { m ->
+    // 4. Resolve controller fields & methods (`b`, `c`, `e`, `q` on v2.7-v2.9; `v`, `e`, `h` on v3.0+).
+    val inlineCachedVerMethod = controllerClass.methods.singleOrNull { m ->
         m.parameterTypes.isEmpty() && m.returnType == "I" && m.referencesString("vela_direct_install")
-    } ?: throw PatchException("Missing cached watch-version method ()I on $controllerType")
+    }
+    val ctrlCachedVerMethod: Method
+    val cachedVerLookupInsns: List<Instruction>
+    val ctrlVersionMethod: Method
+    if (inlineCachedVerMethod != null) {
+        ctrlCachedVerMethod = inlineCachedVerMethod
+        cachedVerLookupInsns = ctrlCachedVerMethod.implementation?.instructions?.toList()
+            ?: throw PatchException("Missing implementation on $controllerType->${ctrlCachedVerMethod.name}")
+        ctrlVersionMethod = controllerClass.methods.singleOrNull { m ->
+            m.name != ctrlCachedVerMethod.name &&
+                m.parameterTypes.isEmpty() &&
+                m.returnType == "I" &&
+                m.implementation?.instructions?.any { insn ->
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                    ref != null && ref.definingClass == controllerType && ref.name == ctrlCachedVerMethod.name && ref.parameterTypes.isEmpty()
+                } == true
+        } ?: throw PatchException("Missing watch-version wrapper ()I calling ${ctrlCachedVerMethod.name} on $controllerType")
+    } else {
+        // v3.0+ extracted the "vela_direct_install" lookup into a static helper `(Context, velaType, ...)I`.
+        val helperCallers = controllerClass.methods.mapNotNull { m ->
+            if (m.parameterTypes.isNotEmpty() || m.returnType != "I") return@mapNotNull null
+            val helper = m.implementation?.instructions?.firstNotNullOfOrNull { insn ->
+                if (insn.opcode != Opcode.INVOKE_STATIC && insn.opcode != Opcode.INVOKE_STATIC_RANGE) return@firstNotNullOfOrNull null
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@firstNotNullOfOrNull null
+                if (ref.returnType != "I" ||
+                    ref.parameterTypes.size < 2 ||
+                    ref.parameterTypes[0].toString() != "Landroid/content/Context;" ||
+                    ref.parameterTypes[1].toString() != velaType
+                ) {
+                    return@firstNotNullOfOrNull null
+                }
+                val refParams = ref.parameterTypes.map { it.toString() }
+                classDefByOrNull(ref.definingClass)?.methods?.firstOrNull { hm ->
+                    hm.name == ref.name &&
+                        hm.returnType == "I" &&
+                        hm.parameterTypes.map { it.toString() } == refParams &&
+                        hm.referencesString("vela_direct_install")
+                }
+            } ?: return@mapNotNull null
+            m to helper
+        }
+        val (cachedCaller, helperMethod) = helperCallers.singleOrNull { (m, _) ->
+            !m.referencesString("com.xiaomi.wearable")
+        } ?: throw PatchException("Missing cached watch-version method ()I on $controllerType")
+        ctrlCachedVerMethod = cachedCaller
+        cachedVerLookupInsns = helperMethod.implementation?.instructions?.toList()
+            ?: throw PatchException("Missing implementation on ${helperMethod.definingClass}->${helperMethod.name}")
+        ctrlVersionMethod = helperCallers.singleOrNull { (m, _) ->
+            m.name != ctrlCachedVerMethod.name && m.referencesString("com.xiaomi.wearable")
+        }?.first ?: throw PatchException("Missing watch-version wrapper ()I calling ${helperMethod.definingClass}->${helperMethod.name} on $controllerType")
+    }
     val ctrlCachedInsns = ctrlCachedVerMethod.implementation?.instructions?.toList()
         ?: throw PatchException("Missing implementation on $controllerType->${ctrlCachedVerMethod.name}")
 
@@ -138,37 +189,26 @@ internal fun BytecodePatchContext.resolveXiaomiDirectMapSymbols(symbols: XiaomiD
         ?: throw PatchException("Missing transport field read on $controllerType->${ctrlCachedVerMethod.name}")
     val controllerTransportFieldRef = formatFieldRef(controllerTransportField)
 
-    val velaDeviceIdField = ctrlCachedInsns
+    val velaDeviceIdField = cachedVerLookupInsns
         .asSequence()
         .filter { it.opcode == Opcode.IGET_OBJECT }
         .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
         .firstOrNull { it.definingClass == velaType && it.type == "Ljava/lang/String;" }
-        ?: throw PatchException("Missing deviceId field read on $velaType in $controllerType->${ctrlCachedVerMethod.name}")
+        ?: throw PatchException("Missing deviceId field read on $velaType for $controllerType->${ctrlCachedVerMethod.name}")
 
     val stateFlowType = lifecycle.stateFlowFieldRef.substringAfterLast(':')
-    val velaStateFlowField = ctrlCachedInsns
-        .asSequence()
-        .filter { it.opcode == Opcode.IGET_OBJECT }
-        .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
-        .firstOrNull { it.definingClass == velaType && it.type == stateFlowType }
-        ?: throw PatchException("Missing StateFlow ($stateFlowType) field read on $velaType in $controllerType->${ctrlCachedVerMethod.name}")
+    val velaStateFlowReadIdx = cachedVerLookupInsns.indexOfFirst { insn ->
+        if (insn.opcode != Opcode.IGET_OBJECT) return@indexOfFirst false
+        val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: return@indexOfFirst false
+        ref.definingClass == velaType && ref.type == stateFlowType
+    }
+    if (velaStateFlowReadIdx < 0) {
+        throw PatchException("Missing StateFlow ($stateFlowType) field read on $velaType for $controllerType->${ctrlCachedVerMethod.name}")
+    }
+    val velaStateFlowField = (cachedVerLookupInsns[velaStateFlowReadIdx] as ReferenceInstruction).reference as FieldReference
 
-    val connectedStateField = ctrlCachedInsns
-        .asSequence()
-        .filter { it.opcode == Opcode.SGET_OBJECT }
-        .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
-        .firstOrNull()
-        ?: throw PatchException("Missing Connected state singleton read in $controllerType->${ctrlCachedVerMethod.name}")
-
-    val ctrlVersionMethod = controllerClass.methods.singleOrNull { m ->
-        m.name != ctrlCachedVerMethod.name &&
-            m.parameterTypes.isEmpty() &&
-            m.returnType == "I" &&
-            m.implementation?.instructions?.any { insn ->
-                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
-                ref != null && ref.definingClass == controllerType && ref.name == ctrlCachedVerMethod.name && ref.parameterTypes.isEmpty()
-            } == true
-    } ?: throw PatchException("Missing watch-version wrapper ()I calling ${ctrlCachedVerMethod.name} on $controllerType")
+    val connectedStateField = findConnectedStateField(cachedVerLookupInsns, velaStateFlowReadIdx)
+        ?: throw PatchException("Missing Connected state singleton read after StateFlow read for $controllerType->${ctrlCachedVerMethod.name}")
 
     val ctrlConditionMethod = controllerClass.methods.singleOrNull { m ->
         m.parameterTypes.isEmpty() && m.referencesString("com.xiaomi.wearable")
@@ -420,6 +460,15 @@ internal fun BytecodePatchContext.resolveXiaomiDirectMapSymbols(symbols: XiaomiD
     )
 }
 
+internal fun findConnectedStateField(
+    insns: List<Instruction>,
+    stateFlowReadIdx: Int,
+): FieldReference? = ((stateFlowReadIdx + 1)..insns.lastIndex)
+    .asSequence()
+    .filter { insns[it].opcode == Opcode.SGET_OBJECT }
+    .mapNotNull { (insns[it] as? ReferenceInstruction)?.reference as? FieldReference }
+    .firstOrNull { it.definingClass == it.type }
+
 internal fun resolveProfileDeviceIdField(profileClass: ClassDef): String {
     val toStringMethod = profileClass.methods.singleOrNull { m ->
         m.name == "toString" && m.parameterTypes.isEmpty() && m.returnType == "Ljava/lang/String;"
@@ -489,7 +538,7 @@ internal fun patchXiaomiDirectVelaTransportProxy(velaClass: MutableClass, mapSym
     if (sendImpl.registerCount < 6) {
         throw PatchException("Expected >= 6 registers on ${velaClass.type}->${sendMethod.name}, found ${sendImpl.registerCount}")
     }
-    sendMethod.addInstructionsWithLabels(
+    sendMethod.addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -516,7 +565,7 @@ internal fun patchXiaomiDirectVelaTransportProxy(velaClass: MutableClass, mapSym
     if (sendTileImpl.registerCount < 7) {
         throw PatchException("Expected >= 7 registers on ${velaClass.type}->${sendTileMethod.name}, found ${sendTileImpl.registerCount}")
     }
-    sendTileMethod.addInstructionsWithLabels(
+    sendTileMethod.addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -566,7 +615,7 @@ internal fun patchXiaomiDirectVelaTransportProxy(velaClass: MutableClass, mapSym
     if (launchImpl.registerCount < 5) {
         throw PatchException("Expected >= 5 registers on ${velaClass.type}->${launchMethod.name}, found ${launchImpl.registerCount}")
     }
-    launchMethod.addInstructionsWithLabels(
+    launchMethod.addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -841,7 +890,7 @@ internal fun patchXiaomiDirectMapLauncher(launcherMethod: MutableMethod, mapSymb
         )
     }
 
-    launcherMethod.addInstructionsWithLabels(
+    launcherMethod.addInstructions(
         instanceOfIdx,
         """
             instance-of v$flagReg, v$transportReg, ${mapSymbols.directTransportType}
@@ -876,7 +925,7 @@ internal fun patchXiaomiDirectMapController(controllerMethods: Collection<Mutabl
     if (verImpl.registerCount < 3) {
         throw PatchException("Expected >= 3 registers on $controllerType->${versionMethod.name}, found ${verImpl.registerCount}")
     }
-    versionMethod.addInstructionsWithLabels(
+    versionMethod.addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -915,7 +964,7 @@ internal fun patchXiaomiDirectMapController(controllerMethods: Collection<Mutabl
     if (readyImpl.registerCount < 6) {
         throw PatchException("Expected >= 6 registers on $controllerType->${readyMethod.name}, found ${readyImpl.registerCount}")
     }
-    readyMethod.addInstructionsWithLabels(
+    readyMethod.addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -984,7 +1033,7 @@ private fun createSyntheticMethod(definingClass: String, name: String, parameter
             ),
         ),
     )
-    method.addInstructionsWithLabels(0, smaliBody)
+    method.addInstructions(0, smaliBody)
     val lastIdx = method.implementation!!.instructions.lastIndex
     method.removeInstruction(lastIdx)
     return method

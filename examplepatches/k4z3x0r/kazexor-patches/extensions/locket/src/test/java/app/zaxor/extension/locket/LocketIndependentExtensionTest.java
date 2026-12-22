@@ -25,6 +25,64 @@ public class LocketIndependentExtensionTest {
     }
 
     @Test
+    public void selectedMarkersAndStaticChangesDoNotInflateLiveControls() {
+        for (LocketPatchFeature feature : LocketPatchFeature.values()) {
+            assertFalse(LocketSettings.hasLiveControl(feature));
+            LocketSettings.markApplied(feature.id);
+            LocketSettings.setEnabled(feature, true);
+        }
+        assertFalse(LocketSettings.hasLiveControl(null));
+        assertTrue(LocketSettings.hasLiveControl(LocketPatchFeature.GALLERY_IMPORT));
+        assertFalse(LocketSettings.hasLiveControl(LocketPatchFeature.MULTI_WINDOW));
+        assertTrue(LocketSettings.hasLiveControl(LocketPatchFeature.FLAG_LAB));
+        assertTrue(LocketSettings.hasLiveControl(LocketPatchFeature.VOLUME_TIMER));
+        assertTrue(LocketSettings.hasLiveControl(LocketPatchFeature.WIDGET_PRIVACY));
+        assertTrue(LocketSettings.hasLiveControl(LocketPatchFeature.GRID_HORIZON));
+        assertEquals(50, LocketSettings.appliedCount());
+        assertFalse(LocketSettings.isActiveById(LocketPatchFeature.SCREENSHOT_PII.id));
+        assertTrue(LocketSettings.isActiveById(LocketPatchFeature.GALLERY_IMPORT.id));
+        assertEquals(36, LocketSettings.liveControlCount());
+        assertEquals(36, LocketSettings.activeCount());
+        LocketSettings.setMasterPaused(true);
+        assertEquals(0, LocketSettings.activeCount());
+        assertEquals(36, LocketSettings.liveControlCount());
+    }
+
+    @Test
+    public void captionActionsRespectSelectionSwitchesAndPause() {
+        LocketPatchFeature captions = LocketPatchFeature.CAPTION_PACKS;
+        LocketPatchFeature stamps = LocketPatchFeature.TIMESTAMPS_COPY;
+        LocketSettings.setEnabled(stamps, true);
+        assertEquals(0, LocketStudioSheets.captionItems(false, "12:34:56").length);
+        LocketSettings.markApplied(stamps.id);
+        String[] onlyStamp = LocketStudioSheets.captionItems(false, "12:34:56");
+        assertEquals(1, onlyStamp.length);
+        assertEquals("◷ 12:34:56", onlyStamp[0]);
+        LocketSettings.markApplied(captions.id);
+        LocketSettings.setEnabled(captions, true);
+        int combined = LocketStudioSheets.captionItems(true, "12:34:56").length;
+        assertTrue(combined > 1);
+        LocketSettings.setEnabled(stamps, false);
+        assertEquals(combined - 1, LocketStudioSheets.captionItems(true, "12:34:56").length);
+        LocketSettings.setMasterPaused(true);
+        assertEquals(0, LocketStudioSheets.captionItems(true, "12:34:56").length);
+    }
+
+    @Test
+    public void tuningRequiresAtLeastOneInstalledConsumer() {
+        for (LocketPatchFeature feature : LocketPatchFeature.values()) {
+            LocketSettings.resetAllForTests();
+            assertFalse(LocketSettings.hasProTuning());
+            LocketSettings.markApplied(feature.id);
+            boolean supported = feature == LocketPatchFeature.HQ_MEDIA
+                    || feature == LocketPatchFeature.CUSTOM_FONT
+                    || feature == LocketPatchFeature.REFRESH_AWAKE
+                    || feature == LocketPatchFeature.FRIEND_DND;
+            assertEquals(feature.id, supported, LocketSettings.hasProTuning());
+        }
+    }
+
+    @Test
     public void floatingPillDefaultsStrictlyFalse() {
         assertFalse(LocketSettings.isFloatingPillEnabled());
         LocketSettings.setFloatingPillEnabled(true);
@@ -37,6 +95,8 @@ public class LocketIndependentExtensionTest {
         assertFalse(LocketSettings.isActive(LocketPatchFeature.AD_SHIELD));
         LocketSettings.markApplied(LocketPatchFeature.AD_SHIELD.id);
         assertTrue(LocketSettings.isApplied(LocketPatchFeature.AD_SHIELD));
+        assertFalse(LocketSettings.isActive(LocketPatchFeature.AD_SHIELD));
+        LocketSettings.setEnabled(LocketPatchFeature.AD_SHIELD, true);
         assertTrue(LocketSettings.isActive(LocketPatchFeature.AD_SHIELD));
 
         LocketSettings.setMasterPaused(true);
@@ -100,7 +160,33 @@ public class LocketIndependentExtensionTest {
     }
 
     @Test
-    public void hooksRespectQuietHoursAndRemoteOverrides() {
+    public void uiFlagsRespectSelectionPauseAndStockFallback() {
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        for (LocketSettings.UiFlag flag : LocketSettings.UiFlag.values()) {
+            assertTrue(keys.add(flag.key));
+            assertTrue(LocketSettings.supportsUiFlag(flag.key));
+        }
+        assertEquals(9, keys.size());
+        assertFalse(LocketSettings.supportsUiFlag("gold"));
+        String key = "android_camera_quality_setting_enabled";
+        LocketSettings.setRemoteFlagOverride(key, "true");
+        LocketSettings.setEnabled(LocketPatchFeature.FLAG_LAB, true);
+        assertEquals("false", LocketHooks.resolveUiFlag(key, "false"));
+        LocketSettings.markApplied(LocketPatchFeature.FLAG_LAB.id);
+        assertEquals("true", LocketHooks.resolveUiFlag(key, null));
+        LocketSettings.setMasterPaused(true);
+        assertEquals("false", LocketHooks.resolveUiFlag(key, "false"));
+        LocketSettings.setMasterPaused(false);
+        LocketSettings.setRemoteFlagOverride("feature_gates", "true");
+        assertEquals("original", LocketHooks.resolveUiFlag("feature_gates", "original"));
+        LocketSettings.setRemoteFlagOverride(key, "invalid");
+        assertEquals("false", LocketHooks.resolveUiFlag(key, "false"));
+        LocketSettings.setRemoteFlagOverride(key, null);
+        assertEquals(null, LocketHooks.resolveUiFlag(key, null));
+    }
+
+    @Test
+    public void hooksRespectQuietHoursAndIgnoreDisconnectedOverrides() {
         LocketSettings.setDndWindow(23, 7);
         assertTrue(LocketHooks.isWithinQuietHours(23));
         assertTrue(LocketHooks.isWithinQuietHours(3));
@@ -109,6 +195,43 @@ public class LocketIndependentExtensionTest {
         LocketSettings.markApplied(LocketPatchFeature.FLAG_LAB.id);
         LocketSettings.setEnabled(LocketPatchFeature.FLAG_LAB, true);
         LocketSettings.setRemoteFlagOverride("custom_flag", "true");
-        assertTrue(LocketHooks.overrideRemoteBoolean("custom_flag", false));
+        assertEquals("true", LocketSettings.getRemoteFlagOverrides().get("custom_flag"));
+        assertFalse(LocketHooks.overrideRemoteBoolean("custom_flag", false));
+        assertTrue(LocketHooks.overrideRemoteBoolean("custom_flag", true));
+    }
+
+    @Test public void profileRestoresQuietHoursAndSupportedFlagsWithoutPin() {
+        for (LocketPatchFeature f : LocketPatchFeature.values()) LocketSettings.markApplied(f.id);
+        String key = LocketSettings.UiFlag.values()[0].key;
+        LocketSettings.setRemoteFlagOverride(key, "false");
+        LocketSettings.setRemoteFlagOverride("unknown_flag", "true");
+        LocketSettings.setDndWindow(21, 5);
+        LocketSettings.setLockPin("482971");
+        String json = LocketSettings.exportProfileJson();
+        assertFalse(json.contains("482971"));
+        assertFalse(json.contains("unknown_flag"));
+        LocketSettings.resetAllForTests();
+        for (LocketPatchFeature f : LocketPatchFeature.values()) LocketSettings.markApplied(f.id);
+        assertTrue(LocketSettings.importProfileJson(json));
+        assertEquals(21, LocketSettings.getDndStartHour());
+        assertEquals(5, LocketSettings.getDndEndHour());
+        assertEquals("false", LocketSettings.getRemoteFlagOverrides().get(key));
+    }
+
+    @Test public void badProfileCannotTurnOffExistingControls() {
+        LocketPatchFeature f = LocketPatchFeature.GRID_HORIZON;
+        LocketSettings.markApplied(f.id);
+        LocketSettings.setEnabled(f, true);
+        LocketSettings.setFloatingPillEnabled(true);
+        for (String raw : new String[]{
+                "{'app':'other','floating_pill':false}",
+                "{'schema':'unknown','floating_pill':false}",
+                "{'floating_pill':false,'features':{'"+f.id+"':null}}",
+                "{'floating_pill':false,'dnd_start_hour':99,'dnd_end_hour':5}",
+                "{'floating_pill':false,'refresh_hz':'invalid'}"}) {
+            assertFalse(LocketSettings.importProfileJson(raw));
+            assertTrue(LocketSettings.isEnabled(f));
+            assertTrue(LocketSettings.isFloatingPillEnabled());
+        }
     }
 }

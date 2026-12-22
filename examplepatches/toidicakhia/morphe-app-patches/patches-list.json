@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.15.9",
+  "version": "1.16.1",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -233,6 +233,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 125,
+                "ARMEABI_V7A": 125,
+                "X86_64": 125,
+                "X86": 125
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            },
+            {
               "version": "9.7.2",
               "versionCodes": {
                 "ARM64_V8A": 124,
@@ -379,6 +391,141 @@
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block Wi-Fi password upload",
+      "description": "Stops ShareApTask from sending the connected access point and its password to the app's cloud share endpoint.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block firmware upgrade prompts",
+      "description": "Blocks device firmware upgrade dialogs and the automatic firmware download service.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.12.1208",
+              "versionCodes": {
+                "ARM64_V8A": 2280,
+                "ARMEABI_V7A": 2280,
+                "X86_64": 2280,
+                "X86": 2280
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block installed-app list upload",
+      "description": "Stops the background task that enumerates installed packages, hashes them and uploads the inventory through analytics event 005022.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
             }
           ]
         }
@@ -671,7 +818,7 @@
     },
     {
       "name": "Bypass SNI censorship",
-      "description": "Rewrites the MASQUE TLS SNI hostnames in libwarp_mobile.so to a frontable Cloudflare hostname so WARP can pass SNI filtering. Pinned gateway certificate checks stay intact.",
+      "description": "Rewrites the MASQUE TLS SNI hostnames in libwarp_mobile.so to a frontable Cloudflare hostname so WARP can pass SNI filtering, and adds a Custom SNI row in WARP Settings > Advanced to override the hostname at runtime. Pinned gateway certificate checks stay intact.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -703,20 +850,11 @@
         {
           "key": "sniHostname",
           "title": "MASQUE SNI hostname",
-          "description": "Frontable hostname used as the TLS SNI for MASQUE connections (1-30 ASCII characters). The default keeps working with Cloudflare's pinned MASQUE gateway certificate.",
+          "description": "Default frontable hostname built into the patched MASQUE TLS SNI (1-30 ASCII hostname characters). Default www.cloudflare.com works with Cloudflare's pinned MASQUE gateway certificate; other examples include cdnjs.cloudflare.com, imagedelivery.net, static.cloudflareinsights.com, developers.cloudflare.com or any custom hostname. The same value can be changed at runtime from WARP Settings > Advanced > Custom SNI.",
           "required": true,
           "type": "kotlin.String",
           "default": "www.cloudflare.com",
-          "values": {
-            "www.cloudflare.com (default)": "www.cloudflare.com",
-            "cdnjs.cloudflare.com": "cdnjs.cloudflare.com",
-            "imagedelivery.net": "imagedelivery.net",
-            "static.cloudflareinsights.com": "static.cloudflareinsights.com",
-            "developers.cloudflare.com": "developers.cloudflare.com",
-            "blog.cloudflare.com": "blog.cloudflare.com",
-            "speed.cloudflare.com": "speed.cloudflare.com",
-            "dash.cloudflare.com": "dash.cloudflare.com"
-          }
+          "values": null
         }
       ]
     },
@@ -839,12 +977,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -1049,6 +1187,38 @@
                 "ARMEABI_V7A": 900,
                 "X86_64": 900,
                 "X86": 900
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass manage-devices gate",
+      "description": "Forces all RolePermissions flags true so parent-device management actions stay enabled.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -1783,6 +1953,57 @@
       "options": []
     },
     {
+      "name": "Custom DNS resolver host",
+      "description": "Routes DoH and DoT queries to custom resolver hostnames instead of the Cloudflare resolver address provider.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "dohResolverHost",
+          "title": "DoH resolver hostname",
+          "description": "Hostname used as the HTTPS DNS endpoint (https://<host>/dns-query). Blank keeps the built-in resolver address.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "dotResolverHost",
+          "title": "DoT resolver hostname",
+          "description": "Hostname used for DNS-over-TLS resolution and TLS hostname verification.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "cloudflare-dns.com",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Custom captions studio",
       "description": "Adds a Custom Captions Studio in Locket Extra to design up to 16 custom emoji and 2/3-stop gradient caption cards merged into the caption picker.",
       "default": true,
@@ -2153,12 +2374,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -2187,12 +2408,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -2236,6 +2457,89 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "De-Googled Maps support",
+      "description": "Points G Navigation at the de-Googled Google Maps clone instead of stock Google Maps: install detection, the navigation deep link and launch intent, notification reading and Maps icon lookups all target the selected clone package, and the clone is added to the manifest queries so package visibility checks can see it. Requires that clone to be installed (stock Google Maps may be disabled or absent). Leave off to keep using stock Google Maps.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gnavigation.mobile",
+          "name": "G Navigation",
+          "description": "Smartwatch navigation & companion.",
+          "apkFileType": "APKS",
+          "appIconColor": "#1E88E5",
+          "signatures": [
+            "aa43e2978fcc41aa7e6d0714b52e49b2e9b7c7d93b3f374ed3cff72230db8a07"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.0",
+              "versionCodes": {
+                "ARM64_V8A": 2173,
+                "ARMEABI_V7A": 2173,
+                "X86_64": 2173,
+                "X86": 2173
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "2.9",
+              "versionCodes": {
+                "ARM64_V8A": 2148,
+                "ARMEABI_V7A": 2148,
+                "X86_64": 2148,
+                "X86": 2148
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.8",
+              "versionCodes": {
+                "ARM64_V8A": 2130,
+                "ARMEABI_V7A": 2130,
+                "X86_64": 2130,
+                "X86": 2130
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.7",
+              "versionCodes": {
+                "ARM64_V8A": 2106,
+                "ARMEABI_V7A": 2106,
+                "X86_64": 2106,
+                "X86": 2106
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "mapsPackageName",
+          "title": "Maps package",
+          "description": "The de-Googled Maps clone package G Navigation should use in place of stock Google Maps.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "org.ungoogled.android.apps.maps.microg",
+          "values": {
+            "microG Maps (org.ungoogled.android.apps.maps.microg)": "org.ungoogled.android.apps.maps.microg",
+            "Ungoogled Maps (org.ungoogled.android.apps.maps)": "org.ungoogled.android.apps.maps"
+          }
+        }
+      ]
     },
     {
       "name": "Default quick reaction",
@@ -2450,6 +2754,40 @@
       "options": []
     },
     {
+      "name": "Disable Impeller renderer",
+      "description": "Forces Flutter to use the Skia rendering backend instead of Impeller Vulkan/GLES to avoid GPU glitches or jank on affected devices.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tdtu.edu.vn.apptdtsinhvien",
+          "name": "TDTU Student",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1D4ED8",
+          "signatures": [
+            "dd7f6b02906960d2e8a6246156b562131377439245ba9f77b1bdae76802825be"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 52,
+                "ARMEABI_V7A": 52,
+                "X86_64": 52,
+                "X86": 52
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable Play Store auto-updates",
       "description": "Sets manifest android:versionCode to Int.MAX_VALUE so Google Play never overwrites patched Claude, while returning the genuine versionCode inside the app. Applied at APK build time (not runtime-toggleable).",
       "default": false,
@@ -2511,6 +2849,40 @@
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Play Store auto-updates",
+      "description": "Prevents Google Play Store from overwriting the patched TDTU Student build while preserving the real version code inside the app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tdtu.edu.vn.apptdtsinhvien",
+          "name": "TDTU Student",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1D4ED8",
+          "signatures": [
+            "dd7f6b02906960d2e8a6246156b562131377439245ba9f77b1bdae76802825be"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 52,
+                "ARMEABI_V7A": 52,
+                "X86_64": 52,
+                "X86": 52
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
             }
           ]
         }
@@ -2644,6 +3016,106 @@
               },
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable activity telemetry",
+      "description": "Blocks client usage telemetry uploads (ActivityLog/WriteLog) inside libapp.so. Requires a merged APK or arm64-v8a split containing libapp.so.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tdtu.edu.vn.apptdtsinhvien",
+          "name": "TDTU Student",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1D4ED8",
+          "signatures": [
+            "dd7f6b02906960d2e8a6246156b562131377439245ba9f77b1bdae76802825be"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 52,
+                "ARMEABI_V7A": 52,
+                "X86_64": 52,
+                "X86": 52
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable ad SDK components",
+      "description": "Removes AppLovin, Google Ads, Pangle, Meta Audience Network, FairBid/Fyber, InMobi, Mintegral and Vungle manifest components, metadata and ad-ID permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable ads",
+      "description": "Blocks banner, interstitial and rewarded ads and stops ad requests.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anetcapture.mock",
+          "name": "HTTP Sniffer",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#673AB7",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.1-ad_mob",
+              "versionCodes": {
+                "ARM64_V8A": 186,
+                "ARMEABI_V7A": 186,
+                "X86_64": 186,
+                "X86": 186
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -2803,12 +3275,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -2939,6 +3411,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.0",
+              "versionCodes": {
+                "ARM64_V8A": 2173,
+                "ARMEABI_V7A": 2173,
+                "X86_64": 2173,
+                "X86": 2173
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "2.9",
               "versionCodes": {
                 "ARM64_V8A": 2148,
@@ -2981,6 +3465,73 @@
     },
     {
       "name": "Disable app update prompt",
+      "description": "Disables in-app update checks, upgrade tips and the update dialog.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.12.1208",
+              "versionCodes": {
+                "ARM64_V8A": 2280,
+                "ARMEABI_V7A": 2280,
+                "X86_64": 2280,
+                "X86": 2280
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable app update prompt",
       "description": "Stops the in-app update resolver and the legacy update gate from reporting a newer version, so forced and flexible update prompts never appear.",
       "default": true,
       "category": null,
@@ -2997,15 +3548,81 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable background daemon",
+      "description": "Stops the native keep-alive daemon and JobScheduler/Firebase job registration that keep the app process alive.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable crash reporting",
+      "description": "Skips the Crashlytics block in the uncaught exception wrapper and no-ops the Zendesk support entry points.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -3082,6 +3699,74 @@
       "options": []
     },
     {
+      "name": "Disable in-app update check",
+      "description": "Skips the Play Core update check and update prompts on startup.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable in-app update prompts",
+      "description": "Suppresses UpgradeAlert Play Store update dialogs inside TDTU Student without spoofing the displayed app version.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tdtu.edu.vn.apptdtsinhvien",
+          "name": "TDTU Student",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1D4ED8",
+          "signatures": [
+            "dd7f6b02906960d2e8a6246156b562131377439245ba9f77b1bdae76802825be"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 52,
+                "ARMEABI_V7A": 52,
+                "X86_64": 52,
+                "X86": 52
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable push notification prompts",
       "description": "Prevents startup push notification permission prompts, device-token registration, and local streak/energy reminder nags on sideloaded builds. Trade-off: push and local reminders will not be received. Can be toggled on/off in Settings -> W3Schools patches.",
       "default": true,
@@ -3116,6 +3801,40 @@
       "options": []
     },
     {
+      "name": "Disable push notifications",
+      "description": "Drops incoming Firebase push messages, token refreshes and local random push scheduling.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable root detection",
       "description": "Disables the RootBeer-style root check and the legacy system-path check used for root flags and JS bridges.",
       "default": true,
@@ -3133,12 +3852,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -3166,6 +3885,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "3.0",
+              "versionCodes": {
+                "ARM64_V8A": 2173,
+                "ARMEABI_V7A": 2173,
+                "X86_64": 2173,
+                "X86": 2173
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "2.9",
               "versionCodes": {
@@ -3286,6 +4017,73 @@
       "options": []
     },
     {
+      "name": "Disable telemetry & analytics",
+      "description": "Disables EZVIZ DCLOG, SensorsData analytics and mobile stat uploads.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.12.1208",
+              "versionCodes": {
+                "ARM64_V8A": 2280,
+                "ARMEABI_V7A": 2280,
+                "X86_64": 2280,
+                "X86": 2280
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable telemetry & traffic traces",
       "description": "Disables passive traffic sample collection and trace uploads without affecting Firebase Messaging or local crash logs.",
       "default": true,
@@ -3302,6 +4100,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "3.0",
+              "versionCodes": {
+                "ARM64_V8A": 2173,
+                "ARMEABI_V7A": 2173,
+                "X86_64": 2173,
+                "X86": 2173
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "2.9",
               "versionCodes": {
@@ -3404,6 +4214,38 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Disable update nag",
+      "description": "Neutralizes AppUpdateManager entry points that register Play update listeners and show update prompts.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Download without login",
@@ -3601,6 +4443,66 @@
       "options": []
     },
     {
+      "name": "Endpoint overrides",
+      "description": "Overrides the WARP, DoH and API endpoints via AppConfiguration and rewrites the hardcoded API base URLs.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "warpEndpoint",
+          "title": "WARP endpoint override",
+          "description": "Optional https:// endpoint written to AppConfiguration.override_warp_endpoint. Blank leaves the server value.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "dohEndpoint",
+          "title": "DoH endpoint override",
+          "description": "Optional https:// endpoint written to AppConfiguration.override_doh_endpoint. Blank leaves the server value.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "apiEndpoint",
+          "title": "API base URL",
+          "description": "Base URL used by the Retrofit API client and base URL interceptor.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "https://api.cloudflareclient.com",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Extended zoom tap stops",
       "description": "Cycles the viewfinder zoom button live through extended zoom tap stops (default 0.5, 1, 2, 3), configurable in Locket Extra.",
       "default": true,
@@ -3669,6 +4571,38 @@
       "options": []
     },
     {
+      "name": "Extra panel",
+      "description": "Adds an HTTP Sniffer Extra panel (More-page row and httpsniffer://extra/open deep link) with runtime switches for ads, pro features, AI Professional and themes.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anetcapture.mock",
+          "name": "HTTP Sniffer",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#673AB7",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.1-ad_mob",
+              "versionCodes": {
+                "ARM64_V8A": 186,
+                "ARMEABI_V7A": 186,
+                "X86_64": 186,
+                "X86": 186
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Fake clean Sift device signals",
       "description": "Reports clean values for Sift's risk signals (no root evidence, no emulator artefacts, no VPN/proxy/ADB/debugger, release build tags) while keeping the real device identity in Sift events.",
       "default": false,
@@ -3720,12 +4654,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -3754,12 +4688,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -3958,12 +4892,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -4051,6 +4985,68 @@
       "options": []
     },
     {
+      "name": "Fix notification channels",
+      "description": "Replaces placeholder notification channel names/descriptions, routes FCM notifications to the sanitized channel, and registers missing flutter_local_notifications receivers.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tdtu.edu.vn.apptdtsinhvien",
+          "name": "TDTU Student",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1D4ED8",
+          "signatures": [
+            "dd7f6b02906960d2e8a6246156b562131377439245ba9f77b1bdae76802825be"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 52,
+                "ARMEABI_V7A": 52,
+                "X86_64": 52,
+                "X86": 52
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "channelName",
+          "title": "Notification channel name",
+          "description": "Display name replacing the placeholder 'your channel name' notification channel.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "TDTU Notifications",
+          "values": null
+        },
+        {
+          "key": "channelDescription",
+          "title": "Notification channel description",
+          "description": "Description replacing the placeholder 'your channel description' notification channel.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "Notifications from TDTU Student",
+          "values": null
+        },
+        {
+          "key": "registerScheduledReceivers",
+          "title": "Register missing scheduled notification receivers",
+          "description": "Registers ScheduledNotificationReceiver, ScheduledNotificationBootReceiver, and ActionBroadcastReceiver; disables SCHEDULE_EXACT_ALARM when off.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Fix reactions in History",
       "description": "Adds the from_memory flag to reactions sent from History so they register for the recipient.",
       "default": true,
@@ -4117,6 +5113,86 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Follow system dark mode",
+      "description": "Removes the forced light-mode override so the app follows the system dark mode setting.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Force Families block type",
+      "description": "Forces the 1.1.1.1 Families block type (none/malware/malware+adult) across resolver routing and the stored preference.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "familiesBlockType",
+          "title": "Families block type",
+          "description": "Value emitted by the FamiliesBlockTypeStore flowable and used for resolver routing.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "block_malware_adult",
+          "values": {
+            "None": "none",
+            "Block malware": "block_malware",
+            "Block malware + adult content": "block_malware_adult"
+          }
+        }
+      ]
     },
     {
       "name": "Force OkHttp engine",
@@ -4493,6 +5569,40 @@
       "options": []
     },
     {
+      "name": "Harden exported components",
+      "description": "Marks exported activities, services, receivers and providers other than the launcher activity as not exported.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide Gold subscribe button",
       "description": "Hides the Subscribe-to-Gold button in menus. Applies after restart.",
       "default": true,
@@ -4554,6 +5664,140 @@
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide Mall tab",
+      "description": "Hides the Mall tab from the bottom navigation bar.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.12.1208",
+              "versionCodes": {
+                "ARM64_V8A": 2280,
+                "ARMEABI_V7A": 2280,
+                "X86_64": 2280,
+                "X86": 2280
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide ShortPlay tab",
+      "description": "Hides the ShortPlay tab from the bottom navigation bar.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.12.1208",
+              "versionCodes": {
+                "ARM64_V8A": 2280,
+                "ARMEABI_V7A": 2280,
+                "X86_64": 2280,
+                "X86": 2280
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
             }
           ]
         }
@@ -4663,6 +5907,73 @@
       "options": []
     },
     {
+      "name": "Hide promos & upsells",
+      "description": "Blocks value-add popups, cloud trial prompts and the app rating dialog.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.12.1208",
+              "versionCodes": {
+                "ARM64_V8A": 2280,
+                "ARMEABI_V7A": 2280,
+                "X86_64": 2280,
+                "X86": 2280
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide rewarded referral popups",
       "description": "Stops rewarded-referral popups from appearing. Applies after restart.",
       "default": true,
@@ -4690,6 +6001,40 @@
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide root status",
+      "description": "Reports the device as not rooted, skipping su binary detection sent in analytics and server parameters.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
             }
           ]
         }
@@ -4788,6 +6133,38 @@
                 "ARMEABI_V7A": 900,
                 "X86_64": 900,
                 "X86": 900
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide upsell and referral UI",
+      "description": "Hides WARP+ subscribe, invite and refer-friend buttons in the WARP drawer fragments while keeping the DNS mode switch intact.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
               },
               "isExperimental": false,
               "minSdk": 24,
@@ -4966,6 +6343,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.0",
+              "versionCodes": {
+                "ARM64_V8A": 2173,
+                "ARMEABI_V7A": 2173,
+                "X86_64": 2173,
+                "X86": 2173
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "2.9",
               "versionCodes": {
                 "ARM64_V8A": 2148,
@@ -5034,40 +6423,6 @@
               "isExperimental": false,
               "minSdk": 24,
               "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Keep Gold badge toggle state local",
-      "description": "Stores the Gold badge toggle locally so it works without a subscription.",
-      "default": true,
-      "category": "Gold",
-      "compatiblePackages": [
-        {
-          "packageName": "com.locket.Locket",
-          "name": "Locket Widget",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#FFB000",
-          "signatures": [
-            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.6.2",
-              "versionCodes": {
-                "ARM64_V8A": 688,
-                "ARMEABI_V7A": 688,
-                "X86_64": 688,
-                "X86": 688
-              },
-              "isExperimental": false,
-              "minSdk": 27,
-              "description": "Requires Android 8.1+."
             }
           ]
         }
@@ -5170,6 +6525,40 @@
               "isExperimental": false,
               "minSdk": 27,
               "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Keep screen awake",
+      "description": "Keeps the device screen awake while viewing TDTU Student (useful for schedules, exam rooms, and PDFs) via FLAG_KEEP_SCREEN_ON.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tdtu.edu.vn.apptdtsinhvien",
+          "name": "TDTU Student",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1D4ED8",
+          "signatures": [
+            "dd7f6b02906960d2e8a6246156b562131377439245ba9f77b1bdae76802825be"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 52,
+                "ARMEABI_V7A": 52,
+                "X86_64": 52,
+                "X86": 52
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
             }
           ]
         }
@@ -5347,6 +6736,135 @@
       "options": []
     },
     {
+      "name": "Managed device posture bypass",
+      "description": "Bypasses the terms/managed-device tunnel enable policy gate and reports always_on/switch_locked false for device state requests.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Material 3 Expressive UI",
+      "description": "Replaces the TDTU Student interface with a full native Android Material 3 Expressive redesign (floating pill nav, morphing FAB menu, expressive shapes, spring motion, dynamic/custom palettes, live schedule hero, barcode/QR Student ID wallet pass) with one-tap switch to Classic Flutter UI.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tdtu.edu.vn.apptdtsinhvien",
+          "name": "TDTU Student",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1D4ED8",
+          "signatures": [
+            "dd7f6b02906960d2e8a6246156b562131377439245ba9f77b1bdae76802825be"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 52,
+                "ARMEABI_V7A": 52,
+                "X86_64": 52,
+                "X86": 52
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "colorScheme",
+          "title": "Color palette",
+          "description": "Material 3 Expressive tonal palette used across native surfaces, accents, and shapes.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "tdtu_expressive",
+          "values": {
+            "Dynamic (Material You)": "dynamic",
+            "TDTU Expressive": "tdtu_expressive",
+            "Botanical Sage": "botanical_sage",
+            "Sunset Iris": "sunset_iris"
+          }
+        },
+        {
+          "key": "themeMode",
+          "title": "Theme mode",
+          "description": "Choose whether the expressive UI follows Android system dark mode or stays dark/light.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "follow_system",
+          "values": {
+            "Follow system": "follow_system",
+            "Dark": "dark",
+            "Light": "light"
+          }
+        },
+        {
+          "key": "expressiveMotion",
+          "title": "Expressive spring motion",
+          "description": "Enable damped spring animations, morphing shapes, and tactile corner-radius press feedback.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "startInExpressiveUi",
+          "title": "Start in Expressive UI",
+          "description": "Launch directly into the native Material 3 Expressive interface. You can switch to Classic Flutter UI anytime.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "refreshIntervalMinutes",
+          "title": "API refresh interval",
+          "description": "How often cached student data refreshes automatically in the background (default 1 hour). App launch always performs a non-destructive refresh.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "60",
+          "values": {
+            "15 minutes": "15",
+            "30 minutes": "30",
+            "1 hour (Default)": "60",
+            "3 hours": "180",
+            "6 hours": "360",
+            "24 hours": "1440",
+            "Manual only": "0"
+          }
+        }
+      ]
+    },
+    {
       "name": "MicroG-RE support",
       "description": "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
       "default": false,
@@ -5363,6 +6881,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 125,
+                "ARMEABI_V7A": 125,
+                "X86_64": 125,
+                "X86": 125
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            },
             {
               "version": "9.7.2",
               "versionCodes": {
@@ -5477,6 +7007,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "3.0",
+              "versionCodes": {
+                "ARM64_V8A": 2173,
+                "ARMEABI_V7A": 2173,
+                "X86_64": 2173,
+                "X86": 2173
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "2.9",
               "versionCodes": {
@@ -5616,12 +7158,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -5818,6 +7360,40 @@
       ]
     },
     {
+      "name": "Microphone toggle",
+      "description": "Adds a microphone mute toggle inside the viewfinder drawer to record the next video with or without sound.",
+      "default": true,
+      "category": "Camera",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Mirror front camera",
       "description": "Mirrors the front camera preview and photo. Turn off to keep the unmirrored camera. Applies after restart.",
       "default": true,
@@ -6005,6 +7581,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.0",
+              "versionCodes": {
+                "ARM64_V8A": 2173,
+                "ARMEABI_V7A": 2173,
+                "X86_64": 2173,
+                "X86": 2173
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "2.9",
               "versionCodes": {
                 "ARM64_V8A": 2148,
@@ -6125,6 +7713,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 125,
+                "ARMEABI_V7A": 125,
+                "X86_64": 125,
+                "X86": 125
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            },
+            {
               "version": "9.7.2",
               "versionCodes": {
                 "ARM64_V8A": 124,
@@ -6140,6 +7740,96 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Patches settings menu",
+      "description": "Adds an in-app Material 3 Expressive TDTU Patches settings sheet (in-app entry, launcher shortcut, Quick Settings tile, or Classic long-press fallback) to configure M3E themes, motion, refresh intervals, keep screen awake, update suppression, and notification channels live.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tdtu.edu.vn.apptdtsinhvien",
+          "name": "TDTU Student",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1D4ED8",
+          "signatures": [
+            "dd7f6b02906960d2e8a6246156b562131377439245ba9f77b1bdae76802825be"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 52,
+                "ARMEABI_V7A": 52,
+                "X86_64": 52,
+                "X86": 52
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "registerQuickSettingsTile",
+          "title": "Register Quick Settings tile",
+          "description": "Registers a Quick Settings 'TDTU Patches' tile (Android 7+) to open the settings sheet directly.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Post-quantum toggle",
+      "description": "Forces the AppConfiguration postQuantum field to the selected PostQuantumSupport value.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "postQuantum",
+          "title": "Post-quantum support",
+          "description": "Value written to AppConfiguration.postQuantum (p24).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "enabled_with_downgrades",
+          "values": {
+            "Disabled": "disabled",
+            "Enabled": "enabled",
+            "Enabled with downgrades": "enabled_with_downgrades"
+          }
+        }
+      ]
     },
     {
       "name": "Privacy Choices setting",
@@ -6312,6 +8002,38 @@
       "options": []
     },
     {
+      "name": "Quiet VPN notification",
+      "description": "Lowers the VpnService notification channel importance from high (2) to low (1) so the persistent notification stays quiet.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Quiz study helper",
       "description": "Adds Fill answer and Learn why controls across lessons, Weekly Quests, Advent Calendar, checkpoints, and milestones, and remembers seen Code Clash (Battle Area) duel answers for instant highlight and one-tap fill on repeats. Exams are strictly server-graded and Daily Quests is a preview screen. Can be toggled on/off in Settings -> W3Schools patches.",
       "default": false,
@@ -6381,7 +8103,7 @@
     },
     {
       "name": "Record video",
-      "description": "Shows Locket's video camera mode and records clips without Locket Gold, up to the maximum recording time chosen in Locket Extra (1-60 seconds, default 60). A Locket Extra switch can turn it off and a slider sets the video bitrate.",
+      "description": "Shows Locket's video camera mode and records clips with audio without Locket Gold, up to the maximum recording time chosen in Locket Extra (1-60 seconds, default 60). A Locket Extra switch can turn it off and a slider sets the video bitrate.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [
@@ -6620,7 +8342,7 @@
     },
     {
       "name": "Remove ads",
-      "description": "Removes banner, splash and app-open ads.",
+      "description": "Removes banner, splash, app-open, reward video ads and the offer wall.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -6771,12 +8493,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
@@ -6839,6 +8561,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "9.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 125,
+                "ARMEABI_V7A": 125,
+                "X86_64": 125,
+                "X86": 125
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            },
+            {
               "version": "9.7.2",
               "versionCodes": {
                 "ARM64_V8A": 124,
@@ -6882,6 +8616,91 @@
               },
               "isExperimental": false,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove dead permissions and harden privacy",
+      "description": "Strips unused location/phone permissions and FlutterLocationService, disables dead LocationPlugin registration, caps READ_EXTERNAL_STORAGE at SDK 32, disables cloud backup, enforces HTTPS network security config, and cleans up verified unused assets.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tdtu.edu.vn.apptdtsinhvien",
+          "name": "TDTU Student",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1D4ED8",
+          "signatures": [
+            "dd7f6b02906960d2e8a6246156b562131377439245ba9f77b1bdae76802825be"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 52,
+                "ARMEABI_V7A": 52,
+                "X86_64": 52,
+                "X86": 52
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "allowUserCerts",
+          "title": "Trust user-installed CA certificates (WebViews)",
+          "description": "Adds user-installed CA certificates to network_security_config.xml trust anchors while keeping cleartext HTTP disabled.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "removeUnusedAssets",
+          "title": "Remove unreferenced leftover assets",
+          "description": "Deletes verified unreferenced leftover assets from the APK while preserving all runtime-referenced assets.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Remove feature restrictions",
+      "description": "Unlocks pro-only features such as request forwarding, cURL copy, bulk domain rules and decrypt tools.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anetcapture.mock",
+          "name": "HTTP Sniffer",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#673AB7",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.1-ad_mob",
+              "versionCodes": {
+                "ARM64_V8A": 186,
+                "ARMEABI_V7A": 186,
+                "X86_64": 186,
+                "X86": 186
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -6992,6 +8811,73 @@
       "options": []
     },
     {
+      "name": "Remove video watermark (experimental)",
+      "description": "No-ops the player watermark setters and reports the watermark flag as off. Native-rendered watermarks may remain.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.12.1208",
+              "versionCodes": {
+                "ARM64_V8A": 2280,
+                "ARMEABI_V7A": 2280,
+                "X86_64": 2280,
+                "X86": 2280
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Save downloads to internal storage",
       "description": "Saves downloaded songs, videos and lyrics to shared internal storage (/storage/emulated/0/NhacCuaTui) instead of app-private storage and requests the storage permission needed to write there.",
       "default": true,
@@ -7077,16 +8963,50 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.87.12",
+              "version": "3.88.15",
               "versionCodes": {
-                "ARM64_V8A": 38712,
-                "ARMEABI_V7A": 38712,
-                "X86_64": 38712,
-                "X86": 38712
+                "ARM64_V8A": 38815,
+                "ARMEABI_V7A": 38815,
+                "X86_64": 38815,
+                "X86": 38815
               },
               "isExperimental": false,
               "minSdk": 23,
               "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show Locket Gold badge",
+      "description": "Shows your Gold badge in the account menu and profile on this device without a subscription. Toggle from Locket Extra or the in-app Gold badge switch.",
+      "default": true,
+      "category": "Gold",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
             }
           ]
         }
@@ -7196,6 +9116,40 @@
       "options": []
     },
     {
+      "name": "Skip foreground splash screen",
+      "description": "Skips the hot foreground splash activity that shows ads when returning to the app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Skip onboarding tours",
       "description": "Suppresses spotlight tours on Home and Advent, map chest intro popups, the Code Duel battle intro modal, and the post-lesson League join interstitial. Can be toggled on/off in Settings -> W3Schools patches.",
       "default": true,
@@ -7240,6 +9194,40 @@
       ]
     },
     {
+      "name": "Skip rating and in-app review prompts",
+      "description": "Suppresses the automatic Play Store rating / in-app review prompt after connecting.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Skip redundant video crop",
       "description": "Copies a video that already matches the crop size instead of re-encoding it, caps the remaining Media3 transcode so uploads stay under Locket's 6 MiB Storage limit, and removes the video length limit when sending. Video size can be changed in Locket Extra; the maximum recording time only caps camera clips. An optional toggle fits videos uncropped inside the square instead of centre-cropping.",
       "default": true,
@@ -7274,6 +9262,40 @@
       "options": []
     },
     {
+      "name": "Skip region check",
+      "description": "Reports a non-CN region immediately instead of probing the region endpoint and showing the China restriction dialog.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Spoof Firebase signing certificate",
       "description": "Uses the original signing-certificate SHA-1 for Firebase requests after repackaging, so Firebase Auth, FCM, and Remote Config keep working.",
       "default": true,
@@ -7290,6 +9312,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "9.7.3",
+              "versionCodes": {
+                "ARM64_V8A": 125,
+                "ARMEABI_V7A": 125,
+                "X86_64": 125,
+                "X86": 125
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
+            },
             {
               "version": "9.7.2",
               "versionCodes": {
@@ -7526,6 +9560,40 @@
       "options": []
     },
     {
+      "name": "Spoof device identifiers",
+      "description": "Returns constant Android ID, Wi-Fi MAC, IMEI and empty cell tower identifiers to the app and its analytics requests.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.halo.wifikey.wifilocating",
+          "name": "WiFi Master",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#30A0FC",
+          "signatures": [
+            "5ee87ad2883465b0b3f27e9f08d6ceb5aea0400004027475a552d20c9cb563af"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "5.6.7",
+              "versionCodes": {
+                "ARM64_V8A": 2611201,
+                "ARMEABI_V7A": 2611201,
+                "X86_64": 2611201,
+                "X86": 2611201
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Spoof location (weather)",
       "description": "Reports custom coordinates to the weather/location overlays, so weather and place names show for the spoofed location. Set coordinates in Locket Extra.",
       "default": true,
@@ -7595,7 +9663,7 @@
     },
     {
       "name": "Spoof streak",
-      "description": "Shows a custom streak day count instead of the real one, wherever streaks are fetched. Set the count in Locket Extra. Display only; the server streak is unchanged.",
+      "description": "Shows a custom streak day count instead of the real one on the widget, profile/journal and streak ring, including offline. Set the count in Locket Extra. Display only; the server streak is unchanged.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -7730,6 +9798,73 @@
       "options": []
     },
     {
+      "name": "Suppress battery optimization prompt",
+      "description": "Reports battery optimization as already disabled and skips the system exemption prompt.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.12.1208",
+              "versionCodes": {
+                "ARM64_V8A": 2280,
+                "ARMEABI_V7A": 2280,
+                "X86_64": 2280,
+                "X86": 2280
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            },
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.ezviz",
+          "name": "EZVIZ",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FFFFFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.11.1125",
+              "versionCodes": {
+                "ARM64_V8A": 2236,
+                "ARMEABI_V7A": 2236,
+                "X86_64": 2236,
+                "X86": 2236
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Thumbnail and cache cleaner",
       "description": "Adds a one-tap thumbnail and media cache cleaner with live size reporting to Locket Extra.",
       "default": false,
@@ -7830,6 +9965,52 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Tunnel protocol picker",
+      "description": "Exposes the tunnel protocol picker to every account and forces the selected protocol (WireGuard/MASQUE) in AppConfiguration.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "tunnelProtocol",
+          "title": "Tunnel protocol",
+          "description": "Auto leaves the server-provided protocol untouched; WireGuard or MASQUE overrides the AppConfiguration tunnelProtocol field.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "auto",
+          "values": {
+            "Auto (server default)": "auto",
+            "WireGuard": "wireguard",
+            "MASQUE": "masque"
+          }
+        }
+      ]
     },
     {
       "name": "Ultrawide camera",
@@ -7968,6 +10149,38 @@
       "options": []
     },
     {
+      "name": "Unlock AI Professional",
+      "description": "Grants the AI assistant the Professional tier entitlement.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anetcapture.mock",
+          "name": "HTTP Sniffer",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#673AB7",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.1-ad_mob",
+              "versionCodes": {
+                "ARM64_V8A": 186,
+                "ARMEABI_V7A": 186,
+                "X86_64": 186,
+                "X86": 186
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock Catch Up deck",
       "description": "Shows the Catch Up swipe deck for moments you missed. Applies after restart.",
       "default": true,
@@ -8018,6 +10231,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "3.0",
+              "versionCodes": {
+                "ARM64_V8A": 2173,
+                "ARMEABI_V7A": 2173,
+                "X86_64": 2173,
+                "X86": 2173
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "2.9",
               "versionCodes": {
@@ -8110,6 +10335,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "3.0",
+              "versionCodes": {
+                "ARM64_V8A": 2173,
+                "ARMEABI_V7A": 2173,
+                "X86_64": 2173,
+                "X86": 2173
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "2.9",
               "versionCodes": {
@@ -8236,6 +10473,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "3.0",
+              "versionCodes": {
+                "ARM64_V8A": 2173,
+                "ARMEABI_V7A": 2173,
+                "X86_64": 2173,
+                "X86": 2173
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "2.9",
               "versionCodes": {
@@ -8638,6 +10887,104 @@
       "options": []
     },
     {
+      "name": "Unlock managed connection modes",
+      "description": "Clears the managed/administrator lock fields on AppConfiguration so modes and settings stay editable.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cloudflare.onedotonedotonedotone",
+          "name": "1.1.1.1",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#F16F69",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.38.12",
+              "versionCodes": {
+                "ARM64_V8A": 5722,
+                "ARMEABI_V7A": 5722,
+                "X86_64": 5722,
+                "X86": 5722
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock screen rotation and multi-window",
+      "description": "Unlocks landscape/auto-rotation and split-screen/freeform multi-window mode for TDTU Student by updating AndroidManifest.xml and making MainActivity.setRequestedOrientation a no-op.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "tdtu.edu.vn.apptdtsinhvien",
+          "name": "TDTU Student",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#1D4ED8",
+          "signatures": [
+            "dd7f6b02906960d2e8a6246156b562131377439245ba9f77b1bdae76802825be"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0.21",
+              "versionCodes": {
+                "ARM64_V8A": 52,
+                "ARMEABI_V7A": 52,
+                "X86_64": 52,
+                "X86": 52
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock themes",
+      "description": "Unlocks all theme colors and removes theme purchase prompts.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.anetcapture.mock",
+          "name": "HTTP Sniffer",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#673AB7",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.1.1-ad_mob",
+              "versionCodes": {
+                "ARM64_V8A": 186,
+                "ARMEABI_V7A": 186,
+                "X86_64": 186,
+                "X86": 186
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock unlimited playback",
       "description": "Unlocks Unlimited Playback and removes the free-version track limit.",
       "default": true,
@@ -8665,6 +11012,40 @@
               "isExperimental": false,
               "minSdk": 33,
               "description": "Requires Android 13+."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unmute video playback",
+      "description": "Plays Locket videos with sound instead of muting them.",
+      "default": true,
+      "category": "Appearance",
+      "compatiblePackages": [
+        {
+          "packageName": "com.locket.Locket",
+          "name": "Locket Widget",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FFB000",
+          "signatures": [
+            "f7dd2c755cbbdf342b216c453e76e2ffcb34d688e5f91499bec0341648cbcb16"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.6.2",
+              "versionCodes": {
+                "ARM64_V8A": 688,
+                "ARMEABI_V7A": 688,
+                "X86_64": 688,
+                "X86": 688
+              },
+              "isExperimental": false,
+              "minSdk": 27,
+              "description": "Requires Android 8.1+."
             }
           ]
         }
@@ -8911,7 +11292,7 @@
     },
     {
       "name": "Viewfinder tool drawer",
-      "description": "Adds a collapsible bottom-right camera viewfinder tool drawer (Grid, Timer, Drafts) rendered natively in Jetpack Compose.",
+      "description": "Adds a collapsible bottom-right camera viewfinder tool drawer (Grid, Timer, Mic, Drafts) rendered natively in Jetpack Compose.",
       "default": true,
       "category": "Camera",
       "compatiblePackages": [

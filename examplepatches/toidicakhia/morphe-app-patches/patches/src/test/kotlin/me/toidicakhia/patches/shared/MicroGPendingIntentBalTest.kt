@@ -1,6 +1,6 @@
 package me.toidicakhia.patches.shared
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -80,7 +80,7 @@ class MicroGPendingIntentBalTest {
                 ),
             ),
         )
-        method.addInstructionsWithLabels(0, smaliBody)
+        method.addInstructions(0, smaliBody)
         method.removeInstruction(method.implementation!!.instructions.lastIndex)
         return method
     }

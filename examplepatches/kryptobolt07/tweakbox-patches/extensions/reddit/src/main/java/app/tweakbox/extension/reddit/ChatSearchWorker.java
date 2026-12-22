@@ -19,6 +19,16 @@ final class ChatSearchWorker {
     private List<?> workerMemberSource;
     private List<ChatPeople.Member> workerAllMembers;
 
+    volatile java.util.Set<String> unread = Collections.emptySet();
+
+    void prepareUnread(Object session, Runnable ready) {
+        android.content.SharedPreferences reminders = ChatReadActions.reminders(session);
+        executor.execute(() -> {
+            unread = ChatUnread.snapshot(session, reminders);
+            if (!unread.isEmpty()) ready.run();
+        });
+    }
+
     void cancel(boolean interrupt) {
         if (pending != null) pending.cancel(interrupt);
     }

@@ -17,6 +17,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.util.Arrays;
 import java.util.Collections;
 
 import app.morphe.extension.hushthreads.settings.FamilyNames;
@@ -102,15 +103,34 @@ public class HoldToRepostTest {
     }
 
     /**
-     * The model reposts only a loaded post Threads doesn't ask about first and you haven't reposted.
-     * Every other case opens the menu, so a post already reposted is never reposted twice.
+     * The model reposts only a loaded post Threads doesn't ask about first and whose menu would offer
+     * Repost. Every other case opens the menu, so a post already reposted is never reposted twice.
      */
-    @Test public void onlyAPostYouHaventRepostedIsRepostedStraightAway() {
-        assertNull(HoldToRepost.whyNot(MODEL, POST, false, false));
-        assertNull("a post that doesn't say whether you reposted it", HoldToRepost.whyNot(MODEL, POST, false, null));
-        assertEquals("already reposted", HoldToRepost.whyNot(MODEL, POST, false, true));
-        assertEquals("Threads asks first", HoldToRepost.whyNot(MODEL, POST, true, false));
+    @Test public void onlyAPostTheMenuWouldRepostIsRepostedStraightAway() {
+        assertNull(HoldToRepost.whyNot(MODEL, POST, false, "REPOST"));
+        assertEquals("already reposted", HoldToRepost.whyNot(MODEL, POST, false, "REMOVE"));
+        assertEquals("repost turned off", HoldToRepost.whyNot(MODEL, POST, false, "REPOST_DISABLED"));
+        assertEquals("no repost row", HoldToRepost.whyNot(MODEL, POST, false, null));
+        assertEquals("Threads asks first", HoldToRepost.whyNot(MODEL, POST, true, "REPOST"));
         assertEquals("post not loaded", HoldToRepost.whyNot(MODEL, null, false, null));
         assertEquals("no repost menu", HoldToRepost.whyNot(null, null, false, null));
+    }
+
+    /** The menu's rows as Threads names them, other rows around them, and the stub unpatched. */
+    private enum Row { QUOTE_POST, MARKUP, REPOST, REMOVE, REPOST_DISABLED }
+
+    /**
+     * #39: the repost row is read by the name Threads gives it, among whatever else the menu offers,
+     * so a post the menu would offer Repost for reposts, and nothing else does.
+     */
+    @Test public void theRepostRowIsReadByItsName() {
+        assertEquals("REPOST", HoldToRepost.repostRow(Arrays.asList(Row.QUOTE_POST, Row.MARKUP, Row.REPOST)));
+        assertEquals("REMOVE", HoldToRepost.repostRow(Arrays.asList(Row.REMOVE, Row.QUOTE_POST)));
+        assertEquals("REPOST_DISABLED", HoldToRepost.repostRow(Collections.singletonList(Row.REPOST_DISABLED)));
+        assertNull("only rows that aren't the repost row", HoldToRepost.repostRow(Arrays.asList(Row.QUOTE_POST, Row.MARKUP)));
+        assertNull("something not a row", HoldToRepost.repostRow(Collections.singletonList("REPOST")));
+        assertNull(HoldToRepost.repostRow(Collections.emptyList()));
+        assertNull(HoldToRepost.repostRow(null));
+        assertNull("unpatched, the stub picks no rows", HoldToRepost.repostRows(POST));
     }
 }

@@ -115,10 +115,8 @@ public final class FeedItemsFilter {
      * hasn't kept yet (see {@link #drifts}); the ones watched in it stay where they are.
      */
     private static final List<IFilter> LATE_FOLLOW_FILTERS = CONTENT_FILTERS;
-    /** The card shapes PineDrama uses for a bought search result. */
-    private static final String[] SEARCH_AD_FIELDS = {"multiAdCard", "aiAdCard", "brandZoneCard"};
     /** The feed type TikTok 47.0.3 gives a single TikTok Shop product card in search results. */
-    static final int SHOP_PRODUCT_FEED_TYPE = 96;
+    static final int SHOP_PRODUCT_FEED_TYPE = SearchCardClassifier.SHOP_PRODUCT_FEED_TYPE;
 
     private static final int CACHE_SOURCE_COLD_CACHE = 0;
     private static final int CACHE_SOURCE_FEED_UNCONSUMED = 1;
@@ -140,23 +138,12 @@ public final class FeedItemsFilter {
     private static final Set<String> NOT_VIDEO_CLASSES =
             Collections.newSetFromMap(new ConcurrentHashMap<>());
     private static final int MAX_NOT_VIDEO_CLASSES = 16;
-    private static final int FILTER_CALL_PROBE_AID_SAMPLE_SIZE = 5;
-    private static final int FILTER_CALL_PROBE_MAX_SEEN_LISTS = 256;
-    private static final int FILTER_CALL_PROBE_SLOW_MS = 8;
-    private static final long FILTER_CALL_PROBE_SUMMARY_WINDOW_MS = 5000;
-    private static final long PROCESSED_LIST_CACHE_TTL_MS = 250;
-    private static final int PROCESSED_LIST_CACHE_MAX_SEEN_LISTS = 256;
     private static final AtomicInteger feedItemListNullItemsLogCount = new AtomicInteger();
     private static final AtomicInteger followFeedListNullItemsLogCount = new AtomicInteger();
     private static final AtomicInteger batchLogCount = new AtomicInteger();
     private static final AtomicInteger itemLogCount = new AtomicInteger();
     private static final AtomicInteger filterExceptionLogCount = new AtomicInteger();
     private static final AtomicInteger listReplacementLogCount = new AtomicInteger();
-    private static final AtomicInteger filterCallProbeCount = new AtomicInteger();
-    private static final Map<Integer, ProbeSeenList> filterCallProbeSeenLists = new HashMap<>();
-    private static final Map<Integer, ProcessedListState> processedListCache = new HashMap<>();
-    private static final Object filterCallProbeSummaryLock = new Object();
-    private static ProbeSummary filterCallProbeSummary = new ProbeSummary(System.currentTimeMillis());
 
     private FeedItemsFilter() {}
 
@@ -187,39 +174,24 @@ public final class FeedItemsFilter {
         filterExceptionLogCount.set(0);
         listReplacementLogCount.set(0);
         profileAdRefusalLogCount.set(0);
-        filterCallProbeCount.set(0);
-        synchronized (filterCallProbeSeenLists) {
-            filterCallProbeSeenLists.clear();
-        }
-        synchronized (processedListCache) {
-            processedListCache.clear();
-        }
         synchronized (KEPT_BEFORE) {
             KEPT_BEFORE.clear();
         }
-        synchronized (filterCallProbeSummaryLock) {
-            filterCallProbeSummary = new ProbeSummary(System.currentTimeMillis());
-        }
+        FeedListProbeCache.resetForTests();
         FeedFilterFeedback.resetForTests();
         FeedFilterCounters.clear();
     }
 
     static int probeSeenListCountForTests() {
-        synchronized (filterCallProbeSeenLists) {
-            return filterCallProbeSeenLists.size();
-        }
+        return FeedListProbeCache.probeSeenListCountForTests();
     }
 
     static int processedListCacheSizeForTests() {
-        synchronized (processedListCache) {
-            return processedListCache.size();
-        }
+        return FeedListProbeCache.processedListCacheSizeForTests();
     }
 
     static String rotateProbeSummaryForTests(long nowMs) {
-        synchronized (filterCallProbeSummaryLock) {
-            return rotateProbeSummaryIfReadyLocked(nowMs);
-        }
+        return FeedListProbeCache.rotateProbeSummaryForTests(nowMs);
     }
 
     /** The main feed's response, as fetchFeedList returns it. */
@@ -799,129 +771,45 @@ public final class FeedItemsFilter {
         }
     }
 
-    /**
-     * A search page for the feed capture, once it's settled what the grid shows: each card by
-     * its shape, kept when it's in {@code shown}, otherwise hidden as an advert or a Shop card.
-     * Nothing happens unless a capture is running.
-     */
     @SuppressWarnings("rawtypes")
     private static void captureSearchPage(List items, List shown, boolean ads, boolean shop, String note) {
-        FeedCapture.Batch capture = FeedCapture.batch(SEARCH_SOURCE, items.size());
-        if (capture == null) return;
-        capture.rules(ads && shop ? "searchAd,searchShop" : ads ? "searchAd" : "searchShop");
-        if (note != null) capture.note(note);
-        Set<Object> stays = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
-        stays.addAll(shown);
-        for (Object card : items) {
-            Object video = Reflect.readField(card, "aweme");
-            String reason = stays.contains(card) ? null : ads && isSearchAd(card) ? "searchAd" : "searchShop";
-            capture.entry(searchCardKind(card), video instanceof Aweme ? (Aweme) video : null, reason);
-        }
-        capture.finish(shown.size());
+        SearchCardClassifier.captureSearchPage(
+            SEARCH_SOURCE, items, shown, ads, shop, note,
+            video -> getFilterReason(AD_ONLY_FILTERS, video) != null
+        );
     }
 
-    /**
-     * A TikTok Shop card in search results (issue #21): the Products block TikTok draws from a
-     * Shop dynamic patch, a single product card, or a product or shop card that is not a video.
-     * A video that carries commerce data of its own stays; that is the feed filter's business.
-     */
+    /** Delegates to {@link SearchCardClassifier#isSearchShopProduct(Object)}. */
     static boolean isSearchShopProduct(Object card) {
-        if (card == null) return false;
-        Object patch = Reflect.readField(card, "dynamicPatch");
-        if (patch != null && Boolean.TRUE.equals(Reflect.readField(patch, "isEcom"))) return true;
-        Object type = Reflect.readField(card, "feedType");
-        if (type instanceof Integer && (Integer) type == SHOP_PRODUCT_FEED_TYPE) return true;
-        if (Reflect.readField(card, "aweme") != null) return false;
-        return Reflect.readField(card, "productStruct") != null || Reflect.readField(card, "shopCard") != null;
+        return SearchCardClassifier.isSearchShopProduct(card);
     }
 
-    /**
-     * What a search card is made of, by shape alone, for the export: its feed type and which of
-     * the video, Shop and advert shapes it carries. Never anything the card says.
-     */
+    /** Delegates to {@link SearchCardClassifier#searchCardKind(Object)}. */
     static String searchCardKind(Object card) {
-        if (card == null) return "none";
-        Object type = Reflect.readField(card, "feedType");
-        StringBuilder kind = new StringBuilder("type ").append(type instanceof Integer ? type : "?");
-        if (Reflect.readField(card, "aweme") != null) kind.append(" video");
-        if (Reflect.readField(card, "productStruct") != null) kind.append(" product");
-        if (Reflect.readField(card, "shopCard") != null) kind.append(" shop card");
-        Object patch = Reflect.readField(card, "dynamicPatch");
-        if (patch != null) {
-            kind.append(Boolean.TRUE.equals(Reflect.readField(patch, "isEcom")) ? " Shop patch" : " patch");
-            String source = searchCardSource(Reflect.readField(patch, "alaSrc"));
-            if (source != null) kind.append(" ").append(source);
-        }
-        if (Reflect.readField(card, "minis") != null) kind.append(" minis");
-        if (Reflect.readField(card, "miniGame") != null) kind.append(" mini game");
-        if (Reflect.readField(card, "entityCard") != null) kind.append(" hub");
-        if (Reflect.readField(card, "nimbleCardInfo") != null) kind.append(" nimble");
-        if (Reflect.readField(card, "commonAladdin") != null) kind.append(" aladdin");
-        if (patch == null) {
-            String source = searchCardSource(Reflect.readField(card, "mAlaSrc"));
-            if (source != null) kind.append(" ").append(source);
-        }
-        for (String name : SEARCH_AD_FIELDS) {
-            if (Reflect.readField(card, name) != null) {
-                kind.append(" advert");
-                break;
-            }
-        }
-        return kind.toString();
+        return SearchCardClassifier.searchCardKind(card);
     }
 
-    /**
-     * A search card's source type (its alaSrc), the name PineDrama's server gives the kind of card
-     * it sent, such as a Shop block or a drama module. A card type, not anything the card says:
-     * only letters, digits and underscores are kept, and at most 40 of them.
-     */
+    /** Delegates to {@link SearchCardClassifier#searchCardSource(Object)}. */
     static String searchCardSource(Object alaSrc) {
-        if (!(alaSrc instanceof String)) return null;
-        StringBuilder out = new StringBuilder();
-        for (char c : ((String) alaSrc).toCharArray()) {
-            if (out.length() == 40) break;
-            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_') out.append(c);
-        }
-        return out.length() == 0 ? null : "src " + out;
+        return SearchCardClassifier.searchCardSource(alaSrc);
     }
 
-    /** True when the card is an advert, by its own admission or by the video it wraps. */
+    /** Delegates to {@link SearchCardClassifier#isSearchAd(Object, SearchCardClassifier.AdVideoCheck)}. */
     static boolean isSearchAd(Object card) {
-        if (card == null) return false;
-        // The card's own answer, with no other shape to fall back on, so a build that renamed it
-        // leaves search ads unfiltered and the report has to say so.
-        if (Boolean.TRUE.equals(Reflect.required(card, "isAdOrContainAd"))) return true;
-
-        for (String name : SEARCH_AD_FIELDS) {
-            if (Reflect.readField(card, name) != null) return true;
-        }
-
-        Object aweme = Reflect.readField(card, "aweme");
-        return aweme instanceof Aweme && getFilterReason(AD_ONLY_FILTERS, (Aweme) aweme) != null;
+        return SearchCardClassifier.isSearchAd(card, video -> getFilterReason(AD_ONLY_FILTERS, video) != null);
     }
 
     /**
-     * The Friends tab, which is its own feed and does not arrive as a FeedItemList. Its
-     * response holds a list of FriendsFeed wrappers, each carrying the video in a real named
-     * {@code aweme} field, and a LIVE card carries a {@code roomStruct} instead. Every
-     * consumer reads that list straight off the field, so it is filtered where the response
-     * is built rather than at any one delivery point.
-     */
-    public static void filterFriendsFeed(Object response) {
-        filterFriendsList(response, "friendFeedData", "FriendsFeedResponse", false);
-    }
-
-    /**
-     * The Friends tab's Reposts list (RepostFeedResponse on 47.4.3), read through its getter
-     * once gson has filled the field. Each RepostFeed entry carries the reposted video in a
-     * real named {@code aweme} field, the same as a Friends card.
+     * The Reposts list (RepostFeedResponse), read through its getter once gson has filled the
+     * field. Each RepostFeed entry carries the reposted video in a real named {@code aweme} field,
+     * and a LIVE card carries a {@code roomStruct} instead.
      */
     public static void filterRepostFeed(Object response) {
-        filterFriendsList(response, "repostFeedData", "RepostFeedResponse", true);
+        filterRepostList(response, "repostFeedData", "RepostFeedResponse");
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static void filterFriendsList(Object response, String listField, String source, boolean repostList) {
+    private static void filterRepostList(Object response, String listField, String source) {
         try {
             if (response == null) return;
 
@@ -929,8 +817,7 @@ public final class FeedItemsFilter {
 
             List<IFilter> activeFilters = getActiveFilters(CONTENT_FILTERS);
             boolean hideLive = Settings.HIDE_LIVE.get();
-            boolean mutualsOnly = Settings.FRIENDS_MUTUALS_ONLY.get();
-            if (activeFilters.isEmpty() && !hideLive && !mutualsOnly) {
+            if (activeFilters.isEmpty() && !hideLive) {
                 FeedCapture.noRules(source);
                 return;
             }
@@ -943,15 +830,11 @@ public final class FeedItemsFilter {
             if (capture != null) {
                 capture.rules(activeFilters, null);
                 if (hideLive) capture.addRule("HideLiveCards");
-                if (mutualsOnly) capture.addRule(FriendsMutuals.REASON);
             }
-            String ownId = mutualsOnly ? SignedInUser.id() : null;
             ArrayList kept = new ArrayList(items.size());
             Map<String, Integer> reasonCounts = BaseSettings.DEBUG.get() ? new HashMap<>() : null;
             for (Object entry : items) {
-                String reason = mutualsOnly && !FriendsMutuals.fromMutual(entry, ownId, repostList)
-                        ? FriendsMutuals.REASON
-                        : friendsFeedReason(entry, activeFilters, hideLive);
+                String reason = repostFeedReason(entry, activeFilters, hideLive);
                 if (capture != null) {
                     Aweme video = friendsEntryAweme(entry);
                     String kind = video != null ? "video"
@@ -993,24 +876,22 @@ public final class FeedItemsFilter {
             Logger.printInfo(() -> "[Morphe PineDrama FeedFilter] filter(" + source + "): size "
                 + before + " -> " + after + " (removed=" + (before - after) + ")" + reasons);
         } catch (Throwable throwable) {
-            Logger.printException(() -> "Could not filter the Friends feed", throwable);
+            Logger.printException(() -> "Could not filter the Reposts feed", throwable);
         }
     }
 
-    /** The video a Friends tab or Reposts entry shows, a repost's included. */
+    /** The video a Reposts entry shows. */
     static Aweme friendsEntryAweme(Object entry) {
         if (entry == null) return null;
         Object aweme = Reflect.readField(entry, "aweme");
         return aweme instanceof Aweme ? (Aweme) aweme : null;
     }
 
-    /** Why a Friends tab entry is dropped, or null to keep it. */
-    private static String friendsFeedReason(Object entry, List<IFilter> activeFilters, boolean hideLive) {
+    /** Why a Reposts entry is dropped, or null to keep it. */
+    private static String repostFeedReason(Object entry, List<IFilter> activeFilters, boolean hideLive) {
         if (entry == null) return null;
         Object room = Reflect.readField(entry, "roomStruct");
         if (hideLive && room != null) return "LiveFilter";
-        // A Friends card for a LIVE carries its room and no video, so the Shop switch looks at
-        // the room itself for a LIVE that is selling (#46).
         if (room != null && Settings.HIDE_SHOP.get() && ShopFilter.roomSells(room)) return "ShopFilter";
 
         Aweme aweme = friendsEntryAweme(entry);
@@ -1459,16 +1340,16 @@ public final class FeedItemsFilter {
         boolean countDistribution = forYou && activeContentFilters.contains(UNPERSONALIZED_FILTER);
 
         String filterMask = getFilterMask(activeContentFilters, activeRangeFilters);
-        ListFingerprint beforeFingerprint = ListFingerprint.from(list, extractor);
+        FeedListProbeCache.ListFingerprint beforeFingerprint = FeedListProbeCache.ListFingerprint.from(list, extractor);
         boolean probeEnabled = verbose;
-        int callId = probeEnabled ? filterCallProbeCount.incrementAndGet() : 0;
+        int callId = probeEnabled ? FeedListProbeCache.nextCallId() : 0;
         long startNs = probeEnabled ? System.nanoTime() : 0;
         int ownerId = probeEnabled ? System.identityHashCode(owner) : 0;
         int listId = System.identityHashCode(list);
-        String beforeSample = probeEnabled ? sampleAids(list, extractor) : "";
+        String beforeSample = probeEnabled ? FeedListProbeCache.sampleAids(list, extractor) : "";
         int initialSize = list.size();
         if (probeEnabled) {
-            recordProbeCall(listId, filterMask);
+            FeedListProbeCache.recordProbeCall(listId, filterMask);
         }
 
         // Videos an earlier read of this list kept skip the rules that drift under the player.
@@ -1476,7 +1357,7 @@ public final class FeedItemsFilter {
         String driftMask = driftMask(activeContentFilters, activeRangeFilters);
         KeptBefore keptBefore = keptBefore(owner, driftMask);
 
-        if (allowRecentSkip && shouldSkipRecentlyProcessedList(
+        if (allowRecentSkip && FeedListProbeCache.shouldSkipRecentlyProcessedList(
             listId,
             beforeFingerprint,
             filterMask,
@@ -1656,7 +1537,7 @@ public final class FeedItemsFilter {
         }
 
         if (probeEnabled) {
-            logFilterCallProbe(
+            FeedListProbeCache.logFilterCallProbe(
                 callId,
                 source,
                 ownerId,
@@ -1667,7 +1548,7 @@ public final class FeedItemsFilter {
                 rangeRejected,
                 filterMask,
                 beforeSample,
-                sampleAids(resultList, extractor),
+                FeedListProbeCache.sampleAids(resultList, extractor),
                 reasonCounts,
                 keptBefore.steady.size() + "/" + keptBefore.ever.size(),
                 System.nanoTime() - startNs
@@ -1675,7 +1556,7 @@ public final class FeedItemsFilter {
         }
 
         if (probeEnabled) {
-            recordProbeScan(listId, removed, System.nanoTime() - startNs);
+            FeedListProbeCache.recordProbeScan(listId, removed, System.nanoTime() - startNs);
         }
 
         FeedFilterCounters.removedItems(source, removed,
@@ -1686,7 +1567,7 @@ public final class FeedItemsFilter {
         }
         FeedFilterFeedback.onBatchResult(source, initialSize, resultList.size(), reasonCounts,
                 System.currentTimeMillis());
-        rememberProcessedList(listId, ListFingerprint.from(resultList, extractor), filterMask);
+        FeedListProbeCache.rememberProcessedList(listId, FeedListProbeCache.ListFingerprint.from(resultList, extractor), filterMask);
         rememberKept(owner, driftMask, resultList, extractor, !seenHeldBack);
 
         if (verbose && removed > 0 && shouldLogBatch()) {
@@ -2075,147 +1956,6 @@ public final class FeedItemsFilter {
         return itemLogCount.getAndIncrement() < MAX_ITEM_LOGS;
     }
 
-    private static boolean shouldSkipRecentlyProcessedList(
-        int listId,
-        ListFingerprint fingerprint,
-        String filterMask,
-        int callId,
-        String source,
-        boolean probeEnabled
-    ) {
-        ProcessedListState state;
-        long now = System.currentTimeMillis();
-        String missReason = null;
-        int skipCount = 0;
-
-        synchronized (processedListCache) {
-            state = processedListCache.get(listId);
-            if (state == null) {
-                missReason = "newList";
-            } else if (!state.filterMask.equals(filterMask)) {
-                missReason = "filterMask";
-            } else if (state.fingerprint.size != fingerprint.size) {
-                missReason = "size";
-            } else if (!state.fingerprint.matches(fingerprint)) {
-                missReason = "sample";
-            } else if (now - state.processedAtMs > PROCESSED_LIST_CACHE_TTL_MS) {
-                missReason = "expired";
-            } else {
-                state.skipCount++;
-                skipCount = state.skipCount;
-            }
-        }
-
-        if (missReason != null) {
-            if (probeEnabled) {
-                recordProbeCacheMiss(missReason);
-            }
-            return false;
-        }
-
-        if (probeEnabled) {
-            recordProbeCacheHit(listId);
-        }
-
-        if (probeEnabled && shouldLogCacheSkip(skipCount)) {
-            int skipCountFinal = skipCount;
-            Logger.printInfo(() -> "[Morphe PineDrama FeedFilterProbe]"
-                + " call=" + callId
-                + " source=" + source
-                + " list=" + listId
-                + " cacheHit=true"
-                + " skipCount=" + skipCountFinal
-                + " size=" + fingerprint.size
-                + " filters=\"" + filterMask + "\""
-                + " sample=\"" + fingerprint.toSampleString() + "\"");
-        }
-
-        return true;
-    }
-
-    private static boolean shouldLogCacheSkip(int skipCount) {
-        return skipCount <= 20 || skipCount % 100 == 0;
-    }
-
-    private static void rememberProcessedList(int listId, ListFingerprint fingerprint, String filterMask) {
-        synchronized (processedListCache) {
-            if (processedListCache.size() > PROCESSED_LIST_CACHE_MAX_SEEN_LISTS) {
-                processedListCache.clear();
-            }
-
-            processedListCache.put(listId, new ProcessedListState(fingerprint, filterMask, System.currentTimeMillis()));
-        }
-    }
-
-    private static void recordProbeCall(int listId, String filterMask) {
-        synchronized (filterCallProbeSummaryLock) {
-            filterCallProbeSummary.calls++;
-            filterCallProbeSummary.uniqueListIds.add(listId);
-            filterCallProbeSummary.lastFilterMask = filterMask;
-        }
-    }
-
-    private static void recordProbeCacheHit(int listId) {
-        String summary = null;
-        synchronized (filterCallProbeSummaryLock) {
-            filterCallProbeSummary.cacheHits++;
-            filterCallProbeSummary.uniqueListIds.add(listId);
-            summary = rotateProbeSummaryIfReadyLocked(System.currentTimeMillis());
-        }
-        logProbeSummary(summary);
-    }
-
-    private static void recordProbeCacheMiss(String reason) {
-        synchronized (filterCallProbeSummaryLock) {
-            if ("newList".equals(reason)) {
-                filterCallProbeSummary.missNewList++;
-            } else if ("filterMask".equals(reason)) {
-                filterCallProbeSummary.missFilterMask++;
-            } else if ("size".equals(reason)) {
-                filterCallProbeSummary.missSize++;
-            } else if ("sample".equals(reason)) {
-                filterCallProbeSummary.missSample++;
-            } else if ("expired".equals(reason)) {
-                filterCallProbeSummary.missExpired++;
-            } else {
-                filterCallProbeSummary.missOther++;
-            }
-        }
-    }
-
-    private static void recordProbeScan(int listId, int removed, long elapsedNs) {
-        String summary = null;
-        long elapsedMs = elapsedNs / 1_000_000L;
-        synchronized (filterCallProbeSummaryLock) {
-            filterCallProbeSummary.scans++;
-            filterCallProbeSummary.removed += removed;
-            filterCallProbeSummary.scanElapsedMs += elapsedMs;
-            filterCallProbeSummary.maxScanMs = Math.max(filterCallProbeSummary.maxScanMs, elapsedMs);
-            if (elapsedMs >= FILTER_CALL_PROBE_SLOW_MS) {
-                filterCallProbeSummary.slowScans++;
-            }
-            filterCallProbeSummary.uniqueListIds.add(listId);
-            summary = rotateProbeSummaryIfReadyLocked(System.currentTimeMillis());
-        }
-        logProbeSummary(summary);
-    }
-
-    private static String rotateProbeSummaryIfReadyLocked(long nowMs) {
-        long windowMs = nowMs - filterCallProbeSummary.startedAtMs;
-        if (windowMs < FILTER_CALL_PROBE_SUMMARY_WINDOW_MS || filterCallProbeSummary.calls == 0) {
-            return null;
-        }
-
-        String summary = filterCallProbeSummary.toLogMessage(windowMs);
-        filterCallProbeSummary = new ProbeSummary(nowMs);
-        return summary;
-    }
-
-    private static void logProbeSummary(String summary) {
-        if (summary == null) return;
-        Logger.printInfo(() -> summary);
-    }
-
     private static String getFilterMask(
         List<IFilter> activeContentFilters,
         List<IFilter> activeRangeFilters
@@ -2247,102 +1987,6 @@ public final class FeedItemsFilter {
         }
     }
 
-    private static String sampleAids(List list, AwemeExtractor extractor) {
-        List snapshot = new ArrayList(list);
-        StringBuilder builder = new StringBuilder();
-        int sampled = 0;
-        for (Object container : snapshot) {
-            if (sampled >= FILTER_CALL_PROBE_AID_SAMPLE_SIZE) {
-                break;
-            }
-
-            Aweme item = extractor.extract(container);
-            if (item == null) {
-                continue;
-            }
-
-            if (builder.length() > 0) builder.append(',');
-            builder.append(item.getAid());
-            sampled++;
-        }
-        return builder.length() == 0 ? "none" : builder.toString();
-    }
-
-    private static void logFilterCallProbe(
-        int callId,
-        String source,
-        int ownerId,
-        int listId,
-        int beforeSize,
-        int afterSize,
-        int removed,
-        int rangeRejected,
-        String filterMask,
-        String beforeSample,
-        String afterSample,
-        Map<String, Integer> reasonCounts,
-        String keptBefore,
-        long elapsedNs
-    ) {
-        long elapsedMs = elapsedNs / 1_000_000L;
-        ProbeSeenList seen = updateSeenList(listId, beforeSample, afterSample, beforeSize, afterSize);
-        boolean interesting = seen.seenCount > 1
-            || removed > 0
-            || elapsedMs >= FILTER_CALL_PROBE_SLOW_MS;
-
-        if (!interesting) return;
-
-        String counts = reasonCounts == null || reasonCounts.isEmpty() ? "none" : reasonCounts.toString();
-
-        Logger.printInfo(() -> "[Morphe PineDrama FeedFilterProbe]"
-            + " call=" + callId
-            + " source=" + source
-            + " owner=" + ownerId
-            + " list=" + listId
-            + " seen=" + seen.seenCount
-            + " previousBefore=\"" + seen.previousBeforeSample + "\""
-            + " sameBefore=" + beforeSample.equals(seen.previousBeforeSample)
-            + " size=" + beforeSize + "->" + afterSize
-            + " removed=" + removed
-            + " rangeRejected=" + rangeRejected
-            + " reasons=" + counts
-            + " filters=\"" + filterMask + "\""
-            // What earlier reads kept, as steady/ever: ever is what Hide seen leaves alone (#172).
-            + " keptBefore=" + keptBefore
-            + " before=\"" + beforeSample + "\""
-            + " after=\"" + afterSample + "\""
-            + " elapsedMs=" + elapsedMs);
-    }
-
-    private static ProbeSeenList updateSeenList(
-        int listId,
-        String beforeSample,
-        String afterSample,
-        int beforeSize,
-        int afterSize
-    ) {
-        synchronized (filterCallProbeSeenLists) {
-            if (filterCallProbeSeenLists.size() > FILTER_CALL_PROBE_MAX_SEEN_LISTS) {
-                filterCallProbeSeenLists.clear();
-            }
-
-            ProbeSeenList seen = filterCallProbeSeenLists.get(listId);
-            if (seen == null) {
-                seen = new ProbeSeenList();
-                filterCallProbeSeenLists.put(listId, seen);
-            }
-
-            String previousBeforeSample = seen.lastBeforeSample;
-            seen.seenCount++;
-            seen.previousBeforeSample = previousBeforeSample == null ? "none" : previousBeforeSample;
-            seen.lastBeforeSample = beforeSample;
-            seen.lastAfterSample = afterSample;
-            seen.lastBeforeSize = beforeSize;
-            seen.lastAfterSize = afterSize;
-            return seen;
-        }
-    }
-
     private enum FilterPhase {
         RESPONSE,
         LATE_FOLLOW
@@ -2351,180 +1995,5 @@ public final class FeedItemsFilter {
     @FunctionalInterface
     interface AwemeExtractor {
         Aweme extract(Object source);
-    }
-
-    private static final class ProbeSeenList {
-        int seenCount;
-        String previousBeforeSample = "none";
-        String lastBeforeSample = "none";
-        String lastAfterSample = "none";
-        int lastBeforeSize;
-        int lastAfterSize;
-    }
-
-    private static final class ProbeSummary {
-        final long startedAtMs;
-        final Set<Integer> uniqueListIds = new HashSet<>();
-        int calls;
-        int scans;
-        int cacheHits;
-        int slowScans;
-        int removed;
-        int missNewList;
-        int missFilterMask;
-        int missSize;
-        int missSample;
-        int missExpired;
-        int missOther;
-        long scanElapsedMs;
-        long maxScanMs;
-        String lastFilterMask = "";
-
-        ProbeSummary(long startedAtMs) {
-            this.startedAtMs = startedAtMs;
-        }
-
-        String toLogMessage(long windowMs) {
-            int terminalCalls = scans + cacheHits;
-            double hitRate = terminalCalls == 0 ? 0 : (cacheHits * 100.0) / terminalCalls;
-            double averageScanMs = scans == 0 ? 0 : scanElapsedMs / (double) scans;
-
-            return "[Morphe PineDrama FeedFilterProbeSummary]"
-                + " windowMs=" + windowMs
-                + " calls=" + calls
-                + " scans=" + scans
-                + " cacheHits=" + cacheHits
-                + " cacheHitRate=" + Math.round(hitRate * 10.0) / 10.0 + "%"
-                + " removed=" + removed
-                + " slowScans=" + slowScans
-                + " avgScanMs=" + Math.round(averageScanMs * 10.0) / 10.0
-                + " maxScanMs=" + maxScanMs
-                + " uniqueLists=" + uniqueListIds.size()
-                + " missNewList=" + missNewList
-                + " missFilterMask=" + missFilterMask
-                + " missSize=" + missSize
-                + " missSample=" + missSample
-                + " missExpired=" + missExpired
-                + " missOther=" + missOther
-                + " filters=\"" + lastFilterMask + "\"";
-        }
-    }
-
-    private static final class ProcessedListState {
-        final ListFingerprint fingerprint;
-        final String filterMask;
-        final long processedAtMs;
-        int skipCount;
-
-        ProcessedListState(ListFingerprint fingerprint, String filterMask, long processedAtMs) {
-            this.fingerprint = fingerprint;
-            this.filterMask = filterMask;
-            this.processedAtMs = processedAtMs;
-        }
-
-        boolean matches(ListFingerprint currentFingerprint, String currentFilterMask, long nowMs) {
-            return nowMs - processedAtMs <= PROCESSED_LIST_CACHE_TTL_MS
-                && filterMask.equals(currentFilterMask)
-                && fingerprint.matches(currentFingerprint);
-        }
-    }
-
-    private static final class ListFingerprint {
-        final int size;
-        final int firstIdentity;
-        final int middleIdentity;
-        final int lastIdentity;
-        final String firstAid;
-        final String middleAid;
-        final String lastAid;
-        final long contentSignature;
-
-        private ListFingerprint(
-            int size,
-            int firstIdentity,
-            int middleIdentity,
-            int lastIdentity,
-            String firstAid,
-            String middleAid,
-            String lastAid,
-            long contentSignature
-        ) {
-            this.size = size;
-            this.firstIdentity = firstIdentity;
-            this.middleIdentity = middleIdentity;
-            this.lastIdentity = lastIdentity;
-            this.firstAid = firstAid;
-            this.middleAid = middleAid;
-            this.lastAid = lastAid;
-            this.contentSignature = contentSignature;
-        }
-
-        static ListFingerprint from(List list, AwemeExtractor extractor) {
-            int size = list.size();
-            if (size == 0) {
-                return new ListFingerprint(0, 0, 0, 0, "", "", "", 0L);
-            }
-
-            int middleIndex = size / 2;
-            int lastIndex = size - 1;
-            Aweme first = extractAt(list, extractor, 0);
-            Aweme middle = extractAt(list, extractor, middleIndex);
-            Aweme last = extractAt(list, extractor, lastIndex);
-            long contentSignature = 1125899906842597L;
-            for (int index = 0; index < size; index++) {
-                Aweme item = extractAt(list, extractor, index);
-                contentSignature = 31L * contentSignature + identity(item);
-                contentSignature = 31L * contentSignature + aid(item).hashCode();
-                contentSignature = 31L * contentSignature + AdsFilter.evidenceFingerprint(item);
-                // A cached Aweme can receive its anchors after the first delivery. The UI-only
-                // hide option must never erase the evidence used by this independent filter.
-                if (Settings.FILTER_LOCATION_VIDEOS.get())
-                    contentSignature = 31L * contentSignature + (LocationBadgeFilter.hasBadge(item) ? 1 : 0);
-            }
-
-            return new ListFingerprint(
-                size,
-                identity(first),
-                identity(middle),
-                identity(last),
-                aid(first),
-                aid(middle),
-                aid(last),
-                contentSignature
-            );
-        }
-
-        private static Aweme extractAt(List list, AwemeExtractor extractor, int index) {
-            try {
-                return extractor.extract(list.get(index));
-            } catch (RuntimeException ex) {
-                return null;
-            }
-        }
-
-        boolean matches(ListFingerprint other) {
-            return size == other.size
-                && firstIdentity == other.firstIdentity
-                && middleIdentity == other.middleIdentity
-                && lastIdentity == other.lastIdentity
-                && firstAid.equals(other.firstAid)
-                && middleAid.equals(other.middleAid)
-                && lastAid.equals(other.lastAid)
-                && contentSignature == other.contentSignature;
-        }
-
-        String toSampleString() {
-            return firstAid + "|" + middleAid + "|" + lastAid;
-        }
-
-        private static int identity(Aweme item) {
-            return item == null ? 0 : System.identityHashCode(item);
-        }
-
-        private static String aid(Aweme item) {
-            if (item == null) return "";
-            String aid = item.getAid();
-            return aid == null ? "" : aid;
-        }
     }
 }

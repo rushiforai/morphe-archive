@@ -50,7 +50,9 @@ import com.android.tools.smali.dexlib2.iface.value.ShortEncodedValue;
 import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue;
 import com.android.tools.smali.dexlib2.iface.value.TypeEncodedValue;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.PrintStream;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -304,7 +306,7 @@ public class DexDiff {
             Map.entry("timelineCarousel", 3), Map.entry("paidPostBridge", 7), Map.entry("postJsonPresence", 3), Map.entry("imageDescriptions", 10), Map.entry("reviewPrompt", 3),
             Map.entry("crashReports", 3), Map.entry("blogNotificationReminder", 2), Map.entry("giftMessagePopup", 3), Map.entry("postLine", 6), Map.entry("videoLinkPress", 6), Map.entry("feedVideoTap", 4), Map.entry("fullScreenVideoFit", 2), Map.entry("imageSizes", 4), Map.entry("longPostRows", 6), Map.entry("exploreHeaderAd", 4), Map.entry("shareLinkTag", 5), Map.entry("longTrailRows", 4), Map.entry("longPostExpand", 17), Map.entry("fontChoice", 6),
             Map.entry("followButton", 7), Map.entry("tagBlogLinks", 8), Map.entry("footerButton", 3), Map.entry("postTags", 6),
-            Map.entry("noteCounts", 9), Map.entry("unreadDots", 2), Map.entry("nativeTimestamps", 6), Map.entry("bottomBarTabs", 3),
+            Map.entry("noteCounts", 9), Map.entry("notesTotal", 7), Map.entry("unreadDots", 2), Map.entry("nativeTimestamps", 6), Map.entry("bottomBarTabs", 3),
             Map.entry("darkBackground", 9), Map.entry("storeButtons", 5), Map.entry("blazeButtons", 8), Map.entry("accountIdentity", 10),
             Map.entry("matureContent", 12), Map.entry("rootPostMutes", 9), Map.entry("dashboardPage", 9), Map.entry("mutualMarkers", 13),
             Map.entry("reblogSources", 5), Map.entry("imageLimit", 4), Map.entry("blogViewer", 5), Map.entry("textScale", 4),
@@ -2966,6 +2968,7 @@ public class DexDiff {
         static final String VIEW_IDS = "Lcom/tumblr/R$id;";
         static final String TAB_LAYOUT = "Lcom/google/android/material/tabs/TabLayout;";
         static final String FOOTER_CONTROLS = "com.tumblr.ui.widget.splitnotescount.composable.";
+        static final String PARSE_INT = "Ljava/lang/Integer;->parseInt(Ljava/lang/String;)I";
         static final String COMMUNITY_FOOTER = "Lcom/tumblr/ui/widget/CommunityPostCardFooter;";
         static final String COMMENTS_NOTE = "com.tumblr.ui.widget.postcontrol.rememberFormattedComments (";
         static final String REACTION_CONTROL = "Lcom/tumblr/ui/widget/postcontrol/CommunitiesReactionControl;";
@@ -5255,6 +5258,7 @@ public class DexDiff {
          */
         void sdkStartup(Contract c) {
             boolean ok = true;
+            boolean any = false;
             for (int k = 0; k + 1 < c.strings.size(); k += 2) {
                 String target = c.strings.get(k), hook = c.strings.get(k + 1), fallback = null;
                 // The fallback follows the first ">" after the hook's parameters, past its own "->".
@@ -5264,6 +5268,7 @@ public class DexDiff {
                     hook = hook.substring(0, cut);
                 }
                 if (!clean.classes.containsKey(target.substring(0, target.indexOf("->")))) continue;
+                any = true;
                 Method old = clean.methods.get(target);
                 boolean context = !hook.endsWith(")Z");
                 if (old == null || old.getImplementation() == null || !context && isStatic(old) || context
@@ -5275,7 +5280,7 @@ public class DexDiff {
                 Tail answered = (body, from) -> movesTo(get(body, from), firstRegister(get(body, from - 2)), Opcode.RETURN);
                 ok &= context ? contextGuardFirst(old, hook, fallback) : guardFirst(old, hook, List.of(parameter(old, -1)), 1, answered);
             }
-            capability(c.callee, ok);
+            capability(c.callee, any && ok);
         }
 
         /**
@@ -5287,7 +5292,7 @@ public class DexDiff {
         void crashReports(Contract c) {
             String hook = c.strings.get(0), setter = c.strings.get(1);
             if (!clean.classes.containsKey(setter.substring(0, setter.indexOf("->")))) {
-                capability(c.callee, true);
+                capability(c.callee, false);
                 return;
             }
             List<Method> setups = new ArrayList<>();
@@ -7388,13 +7393,28 @@ public class DexDiff {
 
         /** The one static (int)String of the class building the comment, like and reblog buttons' states, given the count first. */
         boolean countFormatter(String hook) {
-            Set<String> states = new HashSet<>();
-            for (String control : List.of("CommentEngagement", "LikeEngagement", "ReblogEngagement")) {
+            Method old = footerFormatter();
+            if (old == null) return false;
+            int count = parameter(old, 0);
+            return hookAt(old, actual(old), 0, hook, List.of(count), count, List.of());
+        }
+
+        /** The state each of the footer's comment, reblog and like buttons takes first, in that order, or null. */
+        List<String> footerStates() {
+            List<String> states = new ArrayList<>();
+            for (String control : List.of("CommentEngagement", "ReblogEngagement", "LikeEngagement")) {
                 Method button = footerControl(FOOTER_CONTROLS + control);
-                if (button == null) return false;
-                if (button.getParameterTypes().isEmpty()) { fail("the footer's " + control + " takes no state"); return false; }
+                if (button == null) return null;
+                if (button.getParameterTypes().isEmpty()) { fail("the footer's " + control + " takes no state"); return null; }
                 states.add(button.getParameterTypes().get(0).toString());
             }
+            return states;
+        }
+
+        /** The clean count formatter of the class building the footer's button states, or null. */
+        Method footerFormatter() {
+            List<String> states = footerStates();
+            if (states == null) return null;
             List<ClassDef> builders = new ArrayList<>();
             for (ClassDef cd : clean.classes.values()) {
                 Set<String> built = new HashSet<>();
@@ -7402,18 +7422,200 @@ public class DexDiff {
                 if (!cd.getType().startsWith(OWN) && built.containsAll(states)) builders.add(cd);
             }
             ClassDef builder = uniqueClass(builders, "the class that builds the footer's button states");
-            if (builder == null) return false;
+            if (builder == null) return null;
             List<Method> formatters = new ArrayList<>();
             for (Method m : builder.getMethods()) if (isStatic(m) && m.getImplementation() != null && descriptor(m).equals("(I)Ljava/lang/String;")) formatters.add(m);
             Method old = unique(formatters, "the footer's count formatter");
-            if (old == null) return false;
+            if (old == null) return null;
             if (!clean.texts.get(old.toString()).contains("") || instructions(old).stream().noneMatch(i -> called(i) != null
                     && called(i).getDefiningClass().equals(STRING_TYPE) && called(i).getName().equals("valueOf"))) {
                 fail("the footer's count formatter doesn't leave zero blank and write the rest as digits");
-                return false;
+                return null;
             }
-            int count = parameter(old, 0);
-            return hookAt(old, actual(old), 0, hook, List.of(count), count, List.of());
+            return old;
+        }
+
+        /**
+         * One notes count: each of the comment, reblog and like states' builders, the one static
+         * method of the formatter's class returning that state, hands [hooks 0] its post and reblog
+         * trail entry first thing and its count's text to [hooks 1..3] right after the formatter
+         * writes it. The note count stub [hooks 4] reads the trail entry's note count, else the post
+         * model's: the int getters DefaultPostActionData [hooks 5] reads besides the three counts the
+         * builders read, each a public getter the extension can call. The function that draws each
+         * count, Compose's EngagementCount, reads the text back with Integer.parseInt and shortens
+         * the number with the next static call answering a String; [hooks 6] gets the short number
+         * and the text right after, its answer back in the short number's register.
+         */
+        void notesTotal(Contract c) {
+            List<String> hooks = c.strings;
+            Method formatter = footerFormatter();
+            List<String> states = formatter == null ? null : footerStates();
+            boolean found = states != null;
+            String formats = formatter == null ? "" : formatter.toString();
+            ClassDef owner = formatter == null ? null : clean.classes.get(formatter.getDefiningClass());
+            List<Method> builders = new ArrayList<>();
+            if (found) for (String state : states) {
+                List<Method> made = new ArrayList<>();
+                for (Method m : owner.getMethods()) if (isStatic(m) && m.getImplementation() != null && m.getReturnType().equals(state)) made.add(m);
+                Method old = unique(made, "the method that builds the footer's " + state + " state");
+                if (old == null) found = false; else builders.add(old);
+            }
+            String post = null, trail = null;
+            if (found) {
+                Set<String> posts = new HashSet<>();
+                Set<String> shared = null;
+                for (Method m : builders) {
+                    List<String> types = new ArrayList<>();
+                    for (CharSequence p : m.getParameterTypes()) types.add(p.toString());
+                    posts.add(types.isEmpty() ? "" : types.get(0));
+                    Set<String> rest = new HashSet<>(types.isEmpty() ? List.of() : types.subList(1, types.size()));
+                    if (shared == null) shared = rest; else shared.retainAll(rest);
+                }
+                post = posts.size() == 1 ? posts.iterator().next() : null;
+                trail = shared != null && shared.size() == 1 ? shared.iterator().next() : null;
+                if (post == null || !post.startsWith("L") || trail == null || trail.equals(post)) {
+                    fail("the footer's button states aren't each built from the post and one shared reblog trail entry");
+                    found = false;
+                }
+            }
+            Set<String> accessors = new HashSet<>(), trailCounts = new HashSet<>(), modelCounts = new HashSet<>();
+            List<List<Instruction>> read = new ArrayList<>();
+            // A misplaced hook in one builder still lets the others and the stub be checked.
+            boolean hooked = true;
+            for (int n = 0; found && n < builders.size(); n++) {
+                Method old = builders.get(n);
+                List<String> types = new ArrayList<>();
+                for (CharSequence p : old.getParameterTypes()) types.add(p.toString());
+                if (types.indexOf(trail) != types.lastIndexOf(trail)) { fail(old + " takes more than one trail entry"); found = false; break; }
+                int postRegister = parameter(old, 0), trailRegister = parameter(old, types.indexOf(trail));
+                List<Instruction> was = instructions(old);
+                List<Integer> formatted = new ArrayList<>();
+                for (int k = 0; k < was.size(); k++) if (was.get(k).getOpcode() == Opcode.INVOKE_STATIC && formats.equals(String.valueOf(reference(was.get(k))))) formatted.add(k);
+                Instruction moved = formatted.size() == 1 ? get(was, formatted.get(0) + 1) : null;
+                if (moved == null || moved.getOpcode() != Opcode.MOVE_RESULT_OBJECT) {
+                    fail(old + " doesn't format its one count into a register"); found = false; break;
+                }
+                int call = formatted.get(0), text = firstRegister(moved);
+                Method m = actual(old);
+                // The label check also catches a branch to the method's first instruction that skips the hook.
+                hooked &= hookAtLabel(old, m, 0, hooks.get(0), List.of(postRegister, trailRegister), -1, List.of());
+                hooked &= hookAt(old, m, call + 2, hooks.get(1 + n), List.of(text), text, List.of(text));
+                List<Instruction> counted = was.subList(0, call);
+                for (int k = 0; k < counted.size(); k++) {
+                    Instruction i = counted.get(k), result = get(was, k + 1), cast = get(was, k + 2);
+                    if (i.getOpcode() == Opcode.INVOKE_VIRTUAL && arguments(i).equals(List.of(postRegister)) && result != null
+                            && result.getOpcode() == Opcode.MOVE_RESULT_OBJECT && cast != null && cast.getOpcode() == Opcode.CHECK_CAST
+                            && firstRegister(cast) == firstRegister(result))
+                        accessors.add(reference(i) + " " + reference(cast));
+                }
+                List<String> onTrail = countsOf(counted, trail);
+                if (onTrail.size() != 1) { fail(old + " doesn't read one count from the trail entry"); found = false; }
+                trailCounts.addAll(onTrail);
+                read.add(counted);
+            }
+            String accessor = null, model = null;
+            if (found && accessors.size() == 1) {
+                String[] way = accessors.iterator().next().split(" ");
+                accessor = way[0]; model = way[1];
+            } else if (found) { fail("the footer's button states don't reach the post's model one way"); found = false; }
+            for (int n = 0; found && n < read.size(); n++) {
+                List<String> onModel = countsOf(read.get(n), model);
+                if (onModel.size() != 1) { fail(builders.get(n) + " doesn't read one count from the post's model"); found = false; }
+                modelCounts.addAll(onModel);
+            }
+            if (found && (trailCounts.size() != 3 || modelCounts.size() != 3)) { fail("the footer's three counts aren't three different getters"); found = false; }
+            String trailTotal = null, modelTotal = null;
+            ClassDef data = clean.classes.get(hooks.get(5));
+            if (found && data == null) { fail(hooks.get(5) + " is gone, so the note count can't be told from the others"); found = false; }
+            if (found) {
+                Set<String> trailRead = new HashSet<>(), modelRead = new HashSet<>();
+                for (Method m : data.getMethods()) if (m.getName().equals("<init>") && m.getImplementation() != null) {
+                    trailRead.addAll(countsOf(instructions(m), trail));
+                    modelRead.addAll(countsOf(instructions(m), model));
+                }
+                trailRead.removeAll(trailCounts);
+                modelRead.removeAll(modelCounts);
+                if (trailRead.size() != 1 || modelRead.size() != 1) {
+                    fail(hooks.get(5) + " doesn't read one note count besides the footer's three"); found = false;
+                } else {
+                    trailTotal = trailRead.iterator().next();
+                    modelTotal = modelRead.iterator().next();
+                }
+            }
+            if (found) {
+                ClassDef trailClass = clean.classes.get(trail), modelClass = clean.classes.get(model), accessorClass = clean.classes.get(accessor.substring(0, accessor.indexOf("->")));
+                found &= publicGetter(clean.methods.get(trailTotal), "I") & publicGetter(clean.methods.get(modelTotal), "I")
+                        & publicGetter(clean.methods.get(accessor), accessor.substring(accessor.indexOf(')') + 1));
+                if (trailClass == null || modelClass == null || accessorClass == null || !AccessFlags.PUBLIC.isSet(trailClass.getAccessFlags())
+                        || !AccessFlags.PUBLIC.isSet(modelClass.getAccessFlags()) || !AccessFlags.PUBLIC.isSet(accessorClass.getAccessFlags())) {
+                    fail("the note count getters' classes aren't public to the extension"); found = false;
+                }
+            }
+            if (found) found &= noteTotalStub(hooks.get(4), trail, trailTotal, accessor, model, modelTotal);
+            // Checked whatever the getters came to, so a wrong stub doesn't leave this hook unclaimed.
+            Method counter = states != null ? footerControl(FOOTER_CONTROLS + "EngagementCount") : null;
+            int[] shortened = counter == null ? null : shortenedCount(counter);
+            if (shortened == null) found = false;
+            else hooked &= hookAt(counter, actual(counter), shortened[0], hooks.get(6), List.of(shortened[1], shortened[2]),
+                    shortened[1], List.of(shortened[1], shortened[2]));
+            capability(c.callee, found && hooked);
+        }
+
+        /**
+         * Where the clean [old], the function that draws a footer button's count, has its short
+         * number: {the index right after it's moved into a register, that register, the register the
+         * count's text is in}. The text is read back with Integer.parseInt, the number moved into a
+         * register, and the next static call naming it and answering a String shortens it. Null, with
+         * a failure, when it's drawn another way.
+         */
+        int[] shortenedCount(Method old) {
+            List<Instruction> was = instructions(old);
+            List<Integer> parses = new ArrayList<>();
+            for (int k = 0; k < was.size(); k++)
+                if (was.get(k).getOpcode() == Opcode.INVOKE_STATIC && PARSE_INT.equals(String.valueOf(reference(was.get(k))))) parses.add(k);
+            int parse = parses.size() == 1 ? parses.get(0) : -1;
+            Instruction number = parse < 0 ? null : get(was, parse + 1);
+            int text = parse < 0 ? -1 : arguments(was.get(parse)).get(0);
+            int read = number != null && number.getOpcode() == Opcode.MOVE_RESULT ? firstRegister(number) : -1;
+            int shortens = read < 0 ? -1 : firstIndex(was, parse + 2, i -> i.getOpcode() == Opcode.INVOKE_STATIC && called(i) != null
+                    && called(i).getReturnType().equals(STRING_TYPE) && arguments(i).contains(read));
+            Instruction moved = shortens < 0 ? null : get(was, shortens + 1);
+            int shown = moved != null && moved.getOpcode() == Opcode.MOVE_RESULT_OBJECT ? firstRegister(moved) : -1;
+            if (shown < 0 || shown == text || shown > 15 || text > 15 || writtenBetween(was, parse + 1, shortens + 2, text)) {
+                fail(old + " doesn't read its count's text as one number and shorten it into a register with the text kept");
+                return null;
+            }
+            return new int[]{shortens + 2, shown, text};
+        }
+
+        /** The int getters of [type] taking nothing that [body] calls as plain virtual calls, in order. */
+        static List<String> countsOf(List<Instruction> body, String type) {
+            List<String> out = new ArrayList<>();
+            for (Instruction i : body) {
+                MethodReference r = (i.getOpcode() == Opcode.INVOKE_VIRTUAL || i.getOpcode() == Opcode.INVOKE_VIRTUAL_RANGE) ? called(i) : null;
+                if (r != null && r.getDefiningClass().equals(type) && r.getParameterTypes().isEmpty() && r.getReturnType().equals("I")) out.add(r.toString());
+            }
+            return out;
+        }
+
+        /**
+         * PostFooter.noteTotal(Object post, Object trail), written to answer the trail entry's note
+         * count when there's one and the post model's otherwise, instruction by instruction.
+         */
+        boolean noteTotalStub(String ref, String trail, String trailTotal, String accessor, String model, String modelTotal) {
+            Method m = actual(ref);
+            List<Instruction> b = m == null ? List.of() : instructions(m);
+            int postP = m == null ? -1 : parameter(m, 0), trailP = m == null ? -1 : parameter(m, 1);
+            boolean good = m != null && isStatic(m) && m.getImplementation().getRegisterCount() == 3 && b.size() == 12
+                    && movesTo(b.get(0), trailP, Opcode.IF_EQZ) && target(m, 0) == 5
+                    && movesTo(b.get(1), trailP, Opcode.CHECK_CAST) && trail.equals(String.valueOf(reference(b.get(1))))
+                    && callIs(b.get(2), Opcode.INVOKE_VIRTUAL, trailTotal, trailP) && movesTo(b.get(3), 0, Opcode.MOVE_RESULT) && movesTo(b.get(4), 0, Opcode.RETURN)
+                    && movesTo(b.get(5), postP, Opcode.CHECK_CAST) && accessor.substring(0, accessor.indexOf("->")).equals(String.valueOf(reference(b.get(5))))
+                    && callIs(b.get(6), Opcode.INVOKE_VIRTUAL, accessor, postP) && movesTo(b.get(7), 0, Opcode.MOVE_RESULT_OBJECT)
+                    && movesTo(b.get(8), 0, Opcode.CHECK_CAST) && model.equals(String.valueOf(reference(b.get(8))))
+                    && callIs(b.get(9), Opcode.INVOKE_VIRTUAL, modelTotal, 0) && movesTo(b.get(10), 0, Opcode.MOVE_RESULT) && movesTo(b.get(11), 0, Opcode.RETURN);
+            if (!good) fail(ref + " doesn't answer the note count of the trail entry, else of the post, through " + trailTotal + " and " + modelTotal);
+            return good;
         }
 
         /** "3 comments" on a community post, and the count Tumblr bolds inside it, right after the text is written. */
@@ -8558,6 +8760,7 @@ public class DexDiff {
                     case "footerButton": footerButton(c); break;
                     case "postTags": postTags(c); break;
                     case "noteCounts": noteCounts(c); break;
+                    case "notesTotal": notesTotal(c); break;
                     case "unreadDots": unreadDots(c); break;
                     case "bottomBarTabs": bottomBarTabs(c); break;
                     case "darkBackground": darkBackground(c); break;
@@ -9056,10 +9259,57 @@ public class DexDiff {
         }
     }
 
+    private static final class BatchCache {
+        final Map<String, Map<String, String>> fingerprints = new HashMap<>();
+        final Map<String, Set<String>> dexEntries = new HashMap<>();
+        final Map<String, FeatureIndex> featureIndices = new HashMap<>();
+        final Map<String, List<Contract>> contracts = new HashMap<>();
+        final Map<String, RemovalAllowlist> allowlists = new HashMap<>();
+    }
+
     public static void main(String[] args) throws Exception {
+        if (args.length == 2 && args[0].equals("--batch")) {
+            runBatch(new File(args[1]));
+            return;
+        }
+        System.exit(runOne(args, null));
+    }
+
+    private static void runBatch(File manifest) throws Exception {
+        if (!manifest.isFile()) throw new IllegalArgumentException("Batch manifest not found: " + manifest);
+        BatchCache cache = new BatchCache();
+        PrintStream origOut = System.out;
+        PrintStream origErr = System.err;
+        for (String raw : Files.readAllLines(manifest.toPath(), StandardCharsets.UTF_8)) {
+            if (raw.isEmpty() || raw.startsWith("#")) continue;
+            String[] parts = raw.split("\t", -1);
+            if (parts.length < 5) throw new IllegalArgumentException("Malformed batch line: " + raw);
+            File outFile = new File(parts[0]);
+            String[] caseArgs = Arrays.copyOfRange(parts, 1, parts.length);
+            ByteArrayOutputStream captured = new ByteArrayOutputStream();
+            int exit;
+            try (PrintStream sink = new PrintStream(captured, true, StandardCharsets.UTF_8)) {
+                System.setOut(sink);
+                System.setErr(sink);
+                try {
+                    exit = runOne(caseArgs, cache);
+                } catch (Throwable failure) {
+                    failure.printStackTrace(sink);
+                    exit = 1;
+                } finally {
+                    System.setOut(origOut);
+                    System.setErr(origErr);
+                }
+            }
+            String text = "EXIT=" + exit + "\n" + captured.toString(StandardCharsets.UTF_8);
+            Files.writeString(outFile.toPath(), text, StandardCharsets.UTF_8);
+        }
+    }
+
+    private static int runOne(String[] args, BatchCache cache) throws Exception {
         if (args.length < 4 || args.length > 9 || args.length == 8) {
             System.err.println("usage: DexDiff <cleanApk> <patchedApk> <reportFile> <removalAllowlist> [<contracts> [<signedBase> [<selectedPatches> [<bundle> <dexDeltaAllowlist>]]]]");
-            System.exit(2);
+            return 2;
         }
         // The bundle the patched APK was patched with, whose extensions the classes it added have to
         // be, and what its patches may change beyond what the contracts validate (DexDelta).
@@ -9069,9 +9319,29 @@ public class DexDiff {
         File clean = new File(args[0]);
         File patched = new File(args[1]);
         File allowlistFile = new File(args[3]);
-        RemovalAllowlist allowlist = readRemovalAllowlist(allowlistFile);
+        RemovalAllowlist allowlist;
+        if (cache != null) {
+            String key = allowlistFile.getAbsolutePath();
+            allowlist = cache.allowlists.get(key);
+            if (allowlist == null) {
+                allowlist = readRemovalAllowlist(allowlistFile);
+                cache.allowlists.put(key, allowlist);
+            }
+        } else {
+            allowlist = readRemovalAllowlist(allowlistFile);
+        }
         File contractFile = args.length > 4 ? new File(args[4]) : null;
-        List<Contract> contracts = readContracts(contractFile);
+        List<Contract> contracts;
+        if (cache != null && contractFile != null) {
+            String key = contractFile.getAbsolutePath();
+            contracts = cache.contracts.get(key);
+            if (contracts == null) {
+                contracts = readContracts(contractFile);
+                cache.contracts.put(key, contracts);
+            }
+        } else {
+            contracts = readContracts(contractFile);
+        }
         // The base.apk whose signer was checked, when the clean side is the bundle's merge.
         File signedBase = args.length > 5 && !args[5].equals("-") ? new File(args[5]) : null;
         Set<String> selected = null;
@@ -9088,8 +9358,24 @@ public class DexDiff {
         List<String> baseMismatch = signedBase == null ? List.of() : rootDexMismatch(signedBase, clean);
 
         System.out.println("[diff] fingerprinting clean " + clean.getName());
-        Map<String, String> before = fingerprintAll(clean);
-        Set<String> beforeDexEntries = dexEntries(clean);
+        Map<String, String> before;
+        Set<String> beforeDexEntries;
+        if (cache != null) {
+            String key = clean.getAbsolutePath();
+            before = cache.fingerprints.get(key);
+            if (before == null) {
+                before = fingerprintAll(clean);
+                cache.fingerprints.put(key, before);
+            }
+            beforeDexEntries = cache.dexEntries.get(key);
+            if (beforeDexEntries == null) {
+                beforeDexEntries = dexEntries(clean);
+                cache.dexEntries.put(key, beforeDexEntries);
+            }
+        } else {
+            before = fingerprintAll(clean);
+            beforeDexEntries = dexEntries(clean);
+        }
         System.out.println("[diff] " + before.size() + " methods");
         System.out.println("[diff] fingerprinting patched " + patched.getName());
         Map<String, String> after = fingerprintAll(patched);
@@ -9202,7 +9488,16 @@ public class DexDiff {
         FeatureCheck check = null;
         if (contracts.stream().anyMatch(c -> c.kind.equals("family"))) {
             featurePatched = new FeatureIndex(patched);
-            featureClean = new FeatureIndex(clean);
+            if (cache != null) {
+                String key = clean.getAbsolutePath();
+                featureClean = cache.featureIndices.get(key);
+                if (featureClean == null) {
+                    featureClean = new FeatureIndex(clean);
+                    cache.featureIndices.put(key, featureClean);
+                }
+            } else {
+                featureClean = new FeatureIndex(clean);
+            }
             System.out.println("[diff] checking compiled family flags, capabilities and original fallbacks"
                     + (selected == null ? " (selection file not supplied)" : " against " + selected.size() + " selected patches"));
             check = new FeatureCheck(featureClean, featurePatched, selected);
@@ -9369,7 +9664,7 @@ public class DexDiff {
             report.close();
         }
         System.out.println("[diff] report written to " + args[2]);
-        System.exit(problems == 0 ? 0 : 1);
+        return problems == 0 ? 0 : 1;
     }
 
     /**

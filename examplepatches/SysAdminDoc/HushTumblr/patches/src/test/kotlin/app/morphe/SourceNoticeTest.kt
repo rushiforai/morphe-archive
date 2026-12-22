@@ -81,12 +81,8 @@ class SourceNoticeTest {
     }
 
     private fun patchSources(): List<File> {
-        val root = listOf(File("src/main/kotlin"), File("patches/src/main/kotlin"))
-            .firstOrNull { it.isDirectory }
-        assertTrue(
-            "no patch source tree was found from ${File(".").absolutePath}",
-            root != null,
-        )
-        return root!!.walkTopDown().filter { it.isFile && it.extension == "kt" }.sortedBy { it.path }.toList()
+        val root = File(RepoFiles.root, "patches/src/main/kotlin")
+        assertTrue("no patch source tree was found under ${RepoFiles.root}", root.isDirectory)
+        return root.walkTopDown().filter { it.isFile && it.extension == "kt" }.sortedBy { it.path }.toList()
     }
 }

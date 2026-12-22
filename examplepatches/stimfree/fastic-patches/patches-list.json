@@ -1,7 +1,41 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "patches": [
+    {
+      "name": "Bypass PairIP license check",
+      "description": "Skips the PairIP license verification that closes the app after re-signing.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.isaakhanimann.journal",
+          "name": "Journal",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF1A1A",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Spoof signing certificate",
       "description": "Reports the original signing certificate to Firebase so the app works after being re-signed.",
@@ -18,7 +52,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.276.0",
+              "version": "1.277.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
@@ -52,7 +86,41 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.276.0",
+              "version": "1.277.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Reports the RevenueCat premium entitlement as active.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.isaakhanimann.journal",
+          "name": "Journal",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#FF1A1A",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "18.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,

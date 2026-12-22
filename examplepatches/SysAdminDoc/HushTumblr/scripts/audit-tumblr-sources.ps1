@@ -348,8 +348,9 @@ foreach ($item in @(Get-SourceProperty $ledgerDocument 'outOfScope' | Where-Obje
 # The indexes' own data repositories, read below as indexes. A code search hit in one is a copy of
 # a bundle's patch list, never a source of its own.
 $indexRepositories = @('github.com/nvbangg/awesome-morphe', 'github.com/drnx64/morphe-track-patches',
-    'github.com/jman-github/revanced-patch-bundles', 'github.com/jman-github/patch-bundle-registry',
-    'github.com/rushiforai/morphe-archive', 'github.com/rushiforai/revanced-archive')
+    'github.com/drnx64/fresh-morphe', 'github.com/jman-github/revanced-patch-bundles',
+    'github.com/jman-github/patch-bundle-registry', 'github.com/rushiforai/morphe-archive',
+    'github.com/rushiforai/revanced-archive')
 # The two archives keep examplepatches/<owner>/<name>/patches-list.json for every bundle they
 # found, which is a pointer back to that repository.
 $archiveRepositories = @('github.com/rushiforai/morphe-archive', 'github.com/rushiforai/revanced-archive')
@@ -469,18 +470,26 @@ Invoke-Source 'Morphe directory' {
 }
 
 Invoke-Source 'Awesome Morphe' {
-    # Awesome Morphe split data/hashes.json in two on 2026-11-19 (482f725), and the old file
-    # answers 404: data/repos.json names each repository under a forge id (github:<n>, gitlab:<n>,
-    # codeberg:<n>), and data/state.json's appHashes lists the apps each id's bundle patches. Both
-    # are read as case-sensitive dictionaries, since their keys are other people's spellings.
+    # Awesome Morphe split data/hashes.json in two on 2026-11-19 (482f725), and later flattened
+    # data/repos.json so the root object maps forge ids (github:<n>, gitlab:<n>, codeberg:<n>)
+    # directly instead of nesting them under "repositories". Accept both shapes. Both files are
+    # read as case-sensitive dictionaries, since their keys are other people's spellings.
     $awesome = 'https://raw.githubusercontent.com/nvbangg/awesome-morphe/main/data'
     $answer = Invoke-SourceRequest -Uri "$awesome/repos.json"
     if ($answer.Status -ne 200) { throw "Awesome Morphe's repos.json answered HTTP $($answer.Status)." }
-    $repositories = (ConvertFrom-SourceJsonDictionary -Text $answer.Content -What 'Awesome Morphe''s repos.json')['repositories']
+    $reposDocument = ConvertFrom-SourceJsonDictionary -Text $answer.Content -What 'Awesome Morphe''s repos.json'
+    $repositories = if ($reposDocument -is [Collections.IDictionary] -and $reposDocument.ContainsKey('repositories')) {
+        $reposDocument['repositories']
+    } else {
+        $reposDocument
+    }
     $answer = Invoke-SourceRequest -Uri "$awesome/state.json"
     if ($answer.Status -ne 200) { throw "Awesome Morphe's state.json answered HTTP $($answer.Status)." }
     $appHashes = (ConvertFrom-SourceJsonDictionary -Text $answer.Content -What 'Awesome Morphe''s state.json')['appHashes']
-    if ($null -eq $repositories -or $null -eq $appHashes) { throw 'Awesome Morphe answered without its repositories or its appHashes.' }
+    if ($repositories -isnot [Collections.IDictionary] -or $appHashes -isnot [Collections.IDictionary] -or
+        @($repositories.Keys | Where-Object { "$_" -match '^(github|gitlab|codeberg):' }).Count -eq 0) {
+        throw 'Awesome Morphe answered without its repositories or its appHashes.'
+    }
     $awesomeIds = @{}
     foreach ($forgeId in @($repositories.Keys)) {
         $forge = switch -Regex ([string]$forgeId) { '^github:' { 'github.com' } '^gitlab:' { 'gitlab.com' } default { $null } }
@@ -509,7 +518,8 @@ Invoke-Source 'Awesome Morphe' {
 Invoke-Source 'Morphe Patch Tracker' {
     # Keyed by owner:branch as each listing spells the owner, so one bundle can be there twice under
     # keys that differ only by case (ImmortalZeus:dev and immortalzeus:dev, 2026-10-11).
-    $answer = Invoke-SourceRequest -Uri 'https://raw.githubusercontent.com/drnx64/morphe-track-patches/main/data/bundles.json'
+    # drnx64 renamed morphe-track-patches to fresh-morphe in December 2026.
+    $answer = Invoke-SourceRequest -Uri 'https://raw.githubusercontent.com/drnx64/fresh-morphe/main/data/bundles.json'
     if ($answer.Status -ne 200) { throw "the Morphe Patch Tracker answered HTTP $($answer.Status)." }
     $tracker = ConvertFrom-SourceJsonDictionary -Text $answer.Content -What 'the Morphe Patch Tracker'
     $seen = @{}
@@ -633,6 +643,7 @@ Invoke-Source 'Jman''s bundle index' {
                 throw "the registry's $package list ended at offset $offset of $total rows, with an empty page"
             }
             $offset += $items.Count
+            if ($pageSize -lt $RegistryPageSize) { $pageSize = [Math]::Min($RegistryPageSize, $pageSize * 2) }
             if ($offset -ge $total) { break }
         }
     }

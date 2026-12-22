@@ -21,9 +21,10 @@
 
 package me.toidicakhia.patches.locket.ui
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.LocketActivityResultFingerprint
 import me.toidicakhia.patches.locket.LocketCategories
@@ -37,7 +38,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val FONTS = "Lme/toidicakhia/extension/locket/LocketFonts;"
 
 @Suppress("unused")
-val locketCustomFontPatch = bytecodePatch(
+val locketCustomFontPatch = patch(
     name = "Custom font",
     description = "Replaces Locket's text with a system font or imported .ttf/.otf font file " +
         "chosen in Locket Extra. Keeps Proxima Soft until you pick a font; applies after restart.",

@@ -68,6 +68,10 @@ public class ImageSizeShowsPreferenceTest {
             assertEquals("File size" + REST, row.getSummary());
             row.choose(PostedDate.BOTH);
             assertEquals("Width, height and file size" + REST, row.getSummary());
+            row.choose(PostedDate.ORIGINAL);
+            assertEquals(PostedDate.ORIGINAL, PostedDate.SIZE_SHOWS.get());
+            assertEquals("The original a download saves. HushPinterest reads the start of the file a download would "
+                    + "save, the original when Pinterest's image server has it, once per pin.", row.getSummary());
         });
     }
 
@@ -79,7 +83,8 @@ public class ImageSizeShowsPreferenceTest {
             ListAdapter adapter = dialog.getListView().getAdapter();
             List<String> shown = new ArrayList<>();
             for (int index = 0; index < adapter.getCount(); index++) shown.add(String.valueOf(adapter.getItem(index)));
-            assertEquals(Arrays.asList("Width and height", "File size", "Width, height and file size"), shown);
+            assertEquals(Arrays.asList("Width and height", "File size", "Width, height and file size",
+                    "The original a download saves"), shown);
             dialog.dismiss();
         });
     }

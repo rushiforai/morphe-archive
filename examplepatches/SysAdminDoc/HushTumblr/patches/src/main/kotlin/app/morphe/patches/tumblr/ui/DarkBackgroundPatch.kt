@@ -224,16 +224,16 @@ private fun NodeList.elements(): List<Element> = (0 until length).mapNotNull { i
  * step lighter, and [WINDOW_BACKGROUND_ATTRIBUTE] when the file names it. A design system surface
  * no style in the file sets is left out. Each attribute is written the way the file's own styles
  * write it, so an app attribute keeps whatever package prefix the decoder gave it. The style has no
- * parent: it only goes over a theme that already has the rest. Refuses a file that already has the
- * style, or whose styles never set a required attribute. [DARK_WALLPAPER_STYLE] goes in beside it,
- * setting the same surfaces to [WALLPAPER_PAGE_COLOR] and [WALLPAPER_RAISED_COLOR].
+ * parent: it only goes over a theme that already has the rest. [DARK_WALLPAPER_STYLE] goes in beside
+ * it, setting the same surfaces to [WALLPAPER_PAGE_COLOR] and [WALLPAPER_RAISED_COLOR]. Refuses a
+ * file that already has either style, or whose styles never set a required attribute.
  */
 internal fun Document.addDarkBackgroundStyle(color: Int) {
     val resources = documentElement
     if (resources?.tagName != "resources") throw PatchException("$DARK_BACKGROUND_STYLES isn't a resources file")
     val styles = resources.getElementsByTagName("style").elements()
-    if (styles.any { it.getAttribute("name") == DARK_BACKGROUND_STYLE }) {
-        throw PatchException("$DARK_BACKGROUND_STYLES already has $DARK_BACKGROUND_STYLE")
+    for (style in listOf(DARK_BACKGROUND_STYLE, DARK_WALLPAPER_STYLE)) {
+        if (styles.any { it.getAttribute("name") == style }) throw PatchException("$DARK_BACKGROUND_STYLES already has $style")
     }
     val written = styles.flatMap { it.getElementsByTagName("item").elements() }.map { it.getAttribute("name") }.toSet()
     fun nameOf(attribute: String): String? = written.firstOrNull { name ->
@@ -307,7 +307,7 @@ val darkBackgroundPatch = bytecodePatch(
         " Starts off. Turn it on in Tumblr settings > HushTumblr > Interface.",
     default = true,
 ) {
-    category("Interface")
+    category("Appearance")
 
     // Written into a style, so it's chosen when patching, not in HushTumblr's settings.
     val backgroundOption by colorOption(

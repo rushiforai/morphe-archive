@@ -5,8 +5,9 @@
 package app.morphe.patches.pinedrama.misc.navigation
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.pinedrama.misc.extension.sharedExtensionPatch
 import app.morphe.patches.pinedrama.misc.settings.SettingsStatusLoadFingerprint
@@ -101,10 +102,10 @@ internal class WrappedLandingTab(val getter: MutableMethod, val kept: MutableMet
  * lazy holder inside a `synchronized` block, and one of its returns sat right after the
  * `monitor-exit` but still inside the block's catch-all range. A call added there could throw into
  * the handler, which exits the lock a second time, so ART failed the method's lock verification and
- * ran it slower. 48.2.4's default has no lock, and wrapping leaves PineDrama's code exactly as it
+ * ran it slower. 48.3.3's default has no lock, and wrapping leaves PineDrama's code exactly as it
  * ships on either shape.
  */
-internal fun BytecodePatchContext.wrapLandingTabDefault(): WrappedLandingTab {
+internal fun wrapLandingTabDefault(): WrappedLandingTab {
     val readerClass = LandingTabOldUserFingerprint.classDef
     val tabType = readerClass.staticReturnTypes()
         .singleOrNull { type -> classDefByOrNull(type)?.isLandingTabEnum() == true }

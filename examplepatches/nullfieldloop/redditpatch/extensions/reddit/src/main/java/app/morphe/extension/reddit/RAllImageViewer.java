@@ -59,7 +59,7 @@ final class RAllImageViewer extends FrameLayout {
         image = new ZoomImageView(ctx);
         addView(image, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        chrome = RAllUi.topBar(ctx, RAllUi.Icon.CLOSE, title, v -> onClose.run(), Color.TRANSPARENT);
+        chrome = RAllUi.topBar(ctx, RAllUi.Icon.CLOSE, title, v -> onClose.run(), Color.TRANSPARENT, Color.WHITE);
         GradientDrawable shade = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
             new int[]{Color.parseColor("#B3000000"), Color.TRANSPARENT});
         chrome.setBackground(shade);

@@ -8,7 +8,6 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -85,7 +84,7 @@ internal fun Method.localSearchKey(): LocalSearchKey? {
     val key = (code[index] as TwoRegisterInstruction).registerA
     // Both go in a plain invoke, and the words have to still be the words when it runs.
     if (key > 15 || words > 15 || index + 1 in jumpTargets()) return null
-    if (code.take(index).any { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == words }) return null
+    if (code.take(index).any { it.writesRegister(words) }) return null
     return LocalSearchKey(index, key, words)
 }
 

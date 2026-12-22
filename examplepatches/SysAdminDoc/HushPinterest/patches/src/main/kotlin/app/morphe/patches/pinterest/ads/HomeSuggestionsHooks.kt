@@ -6,8 +6,10 @@
  */
 package app.morphe.patches.pinterest.ads
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patches.pinterest.ui.UI_HOOKS
 import app.morphe.patches.pinterest.ui.calls
 import app.morphe.patches.pinterest.ui.instructions
@@ -44,7 +46,7 @@ internal fun Field.isJson(json: String) = annotations.any { annotation ->
  * screen that decides on the bubble asks it. Null when no class reads the name. Throws when one
  * does and the getter isn't there in that shape.
  */
-internal fun BytecodePatchContext.feedbackFlyoutOrNull(): FeedbackFlyout? {
+internal fun feedbackFlyoutOrNull(): FeedbackFlyout? {
     val owners = classDefByStrings(FEEDBACK_FLYOUT).map { it.type.substringBefore('$').removeSuffix(";") + ";" }.distinct()
     if (owners.isEmpty()) return null
     val fields = owners.mapNotNull { classDefByOrNull(it) }.flatMap { model ->
@@ -75,7 +77,7 @@ private fun reads(instruction: Instruction, field: Field): Boolean {
  * goes in on its return's label, so a branch to the return passes through it, and the last return
  * goes first so the earlier indices still hold. Goes in once.
  */
-internal fun BytecodePatchContext.installFeedbackFlyout(flyout: FeedbackFlyout) = with(flyout) {
+internal fun installFeedbackFlyout(flyout: FeedbackFlyout) = with(flyout) {
     val method = mutable(getter)
     if (method.calls().any { "$it" == FEEDBACK_FLYOUT_HOOK }) return@with
     for ((at, register) in returns.sortedByDescending { it.first }) {

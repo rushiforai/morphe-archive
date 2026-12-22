@@ -28,6 +28,7 @@ import java.util.Locale;
 import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.friends.LocketFriendExtras;
 import me.toidicakhia.extension.locket.friends.LocketFriendInfo;
@@ -456,19 +457,23 @@ public final class LocketChatPreview {
         if (user != null && !user.username.isEmpty()) {
             msg.append("@").append(user.username).append(" · ").append(convo.peerUid).append("\n\n");
         } else if (!convo.peerUid.isEmpty()) {
-            msg.append("UID: ").append(convo.peerUid).append("\n\n");
+            msg.append(LocketStrings.t("locket.uid_s", convo.peerUid)).append("\n\n");
         }
-        msg.append(convo.latestBody.isEmpty() ? "(Media / attachment message)" : convo.latestBody);
+        msg.append(convo.latestBody.isEmpty()
+                ? LocketStrings.t("locket.media_attachment_message")
+                : convo.latestBody);
         if (convo.timestampMs > 0) {
             String time = new SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(new Date(convo.timestampMs));
             msg.append("\n\n").append(time);
         }
-        msg.append(convo.unread ? "\nStatus: Unread (not marked as seen)" : "\nStatus: Read");
+        msg.append("\n").append(convo.unread
+                ? LocketStrings.t("locket.status_unread_not_marked_as_seen")
+                : LocketStrings.t("locket.status_read"));
 
         AlertDialog.Builder builder = new AlertDialog.Builder(activity)
-                .setTitle("Chat Preview — " + convo.peerName)
+                .setTitle(LocketStrings.t("locket.chat_preview_s", convo.peerName))
                 .setMessage(msg.toString())
-                .setPositiveButton("Close", null);
+                .setPositiveButton(LocketStrings.t("locket.close"), null);
         LocketUiKit.showIfAlive(activity, builder.create());
     }
 

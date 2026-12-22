@@ -20,9 +20,10 @@
 
 package me.toidicakhia.patches.locket.chat
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
@@ -35,7 +36,7 @@ import me.toidicakhia.patches.locket.LocketGroupUpdateApplierFingerprint
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 @Suppress("unused")
-val locketKeepUnsentMessagesPatch = bytecodePatch(
+val locketKeepUnsentMessagesPatch = patch(
     name = "Keep unsent messages",
     description = "Keeps the cached text of a chat message after the sender " +
         "unsends it. The sender still sees the message removed.",

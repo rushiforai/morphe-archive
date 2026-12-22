@@ -197,7 +197,7 @@ private fun Method.menuTapSite(): MenuTapSite? {
     val scratch = (code[start] as? OneRegisterInstruction)?.registerA ?: return null
     val first = implementation!!.registerCount - 3
     if (first < 0 || scratch >= first || scratch > 15) return null
-    val written = code.take(start).any { it.opcode.setsRegister() && it is OneRegisterInstruction && it.registerA in first..first + 2 }
+    val written = code.take(start).any { insn -> (first..first + 2).any { insn.writesRegister(it) } }
     if (written) return null
     val read = (start until code.size).firstOrNull {
         code[it].opcode == Opcode.IGET_OBJECT && code[it].menuField()?.definingClass == definingClass
@@ -280,7 +280,7 @@ private fun Method.sheetTapFirstParameter(): Int? {
  * reach it from the extension.
  */
 internal fun resolveSaveVoiceMenu(classes: Iterable<ClassDef>): SaveVoiceMenuRecipe? {
-    val byType = classes.associateBy { it.type }
+    val byType = classes.classesByType()
     fun isPublic(flags: Int) = AccessFlags.PUBLIC.isSet(flags)
     fun openClass(type: String) = byType[type]?.let { isPublic(it.accessFlags) } == true
     fun openField(field: FieldReference, write: Boolean = false) = byType[field.definingClass]?.takeIf { isPublic(it.accessFlags) }?.fields

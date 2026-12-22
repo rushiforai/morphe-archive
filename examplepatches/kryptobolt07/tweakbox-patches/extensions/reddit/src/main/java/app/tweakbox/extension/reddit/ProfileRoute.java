@@ -71,6 +71,15 @@ final class ProfileRoute {
         return match.find() && name.equalsIgnoreCase(match.group(1)) && !match.find();
     }
 
+    /** Extracts the single target username from a printed GraphQL operation, or null. */
+    static String targetName(Object operation) {
+        if (operation == null) return null;
+        Matcher match = NAME.matcher(operation.toString());
+        if (!match.find()) return null;
+        String found = match.group(1);
+        return match.find() ? null : found;
+    }
+
     private JSONObject profile(JSONObject user) {
         if (user == null || !"Redditor".equals(user.optString("__typename"))
                 || !user.optString("id").matches("t2_[a-z0-9]{1,13}") || user.optBoolean("isBlocked")

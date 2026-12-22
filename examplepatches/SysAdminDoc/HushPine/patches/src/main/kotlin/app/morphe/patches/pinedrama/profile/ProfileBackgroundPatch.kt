@@ -10,6 +10,7 @@ package app.morphe.patches.pinedrama.profile
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinedrama.misc.settings.configurableBytecodePatch as bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.pinedrama.misc.extension.sharedExtensionPatch
 import app.morphe.patches.pinedrama.misc.settings.SettingsStatusLoadFingerprint
@@ -70,7 +71,7 @@ internal fun Method.isProfileBackgroundGate(): Boolean =
     returnType == "Z" && parameterTypes.map(CharSequence::toString) == listOf("Z") && implementation != null
 
 /**
- * The left-aligned avatar layout check the gate asks on both branches (`X.0Xpk.LIZLLL()` on
+ * The left-aligned avatar layout check the gate asks on both branches (`X.0VT6.LIZLLL()` on
  * 47.1.4): the one static no-argument boolean it calls, or null when there isn't exactly one.
  * A background drawn without that layout lands in the wrong place, so the switch stands in for
  * the allow list only and still asks this.

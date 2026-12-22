@@ -25,8 +25,12 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.hushtelegram.extension.shared.SettingsContextRule;
+import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.shared.settings.HushTelegramPause;
 import app.hushtelegram.extension.shared.settings.PauseForTests;
@@ -300,16 +304,116 @@ public class GhostModeTest {
                 HookStatus.report());
     }
 
-    @Test public void goingOnlineIsKeptBackAndGoingOfflineGoesOut() {
+    @Test public void goingOnlineIsRewrittenToOfflineAndGoingOfflineGoesOut() {
         Settings.GHOST_MODE.save(true);
-        assertFalse(GhostMode.drop(status(false), null));
+        TL_account.updateStatus offPart = status(false);
+        assertFalse(GhostMode.drop(offPart, null));
+        assertFalse("online status changed while Hide online status was off", offPart.offline);
         Settings.GHOST_ONLINE.save(true);
-        assertTrue(GhostMode.drop(status(false), null));
-        assertTrue(GhostMode.drop(status(false), null));
-        assertFalse(GhostMode.drop(status(true), null));
+        TL_account.updateStatus first = status(false);
+        TL_account.updateStatus second = status(false);
+        assertFalse(GhostMode.drop(first, null));
+        assertTrue("online status was not rewritten to offline", first.offline);
+        assertFalse(GhostMode.drop(second, null));
+        assertTrue("second online status was not rewritten to offline", second.offline);
+        TL_account.updateStatus alreadyOffline = status(true);
+        assertFalse(GhostMode.drop(alreadyOffline, null));
+        assertTrue(alreadyOffline.offline);
         assertFalse(GhostMode.drop(new TLRPC.TL_messages_setTyping(), null));
         assertEquals(Arrays.asList("Disable analytics: invoked 4, 0 found, 0 missing. Counted: online statuses kept back 2"),
                 HookStatus.report());
+    }
+
+    @Test public void unwritableOnlineStatusReportsMissAndFallsBack() {
+        assertFalse(GhostMode.forceOffline(new Object()));
+        List<String> missing = HookStatus.missing(FamilyNames.DISABLE_ANALYTICS);
+        assertEquals(missing.toString(), 1, missing.size());
+        assertTrue(missing.toString(), missing.get(0).contains("ghost mode online status write"));
+    }
+
+    @Test public void sendingAMessageSchedulesOneCoalescedOfflineUpdateWhenHideOnlineIsOn() {
+        Settings.GHOST_MODE.save(true);
+        Settings.GHOST_ONLINE.save(true);
+        sent.account = 1;
+        // Post-send offline runs even with Read after you reply off, and debounces to 500 ms after the latest send.
+        assertFalse(GhostMode.drop(message(user(5)), null));
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(GhostMode.OFFLINE_AFTER_SEND_MS - 100L, TimeUnit.MILLISECONDS);
+        assertTrue("offline update should wait for the post-send delay", sent.requests.isEmpty());
+        assertFalse(GhostMode.drop(secretMessage(3), null));
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(200L, TimeUnit.MILLISECONDS);
+        assertTrue("earlier timer should have been superseded by the later send", sent.requests.isEmpty());
+
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(GhostMode.OFFLINE_AFTER_SEND_MS - 200L, TimeUnit.MILLISECONDS);
+        assertEquals(Collections.singletonList(1), sent.accounts);
+        assertEquals(1, sent.requests.size());
+        assertTrue(((TL_account.updateStatus) sent.requests.get(0)).offline);
+
+        // Once the queued update fires, a later send schedules another one.
+        assertFalse(GhostMode.drop(message(user(5)), null));
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(GhostMode.OFFLINE_AFTER_SEND_MS, TimeUnit.MILLISECONDS);
+        assertEquals(2, sent.requests.size());
+        assertEquals(Arrays.asList(1, 1), sent.accounts);
+    }
+
+    @Test public void postSendOfflineSkipsWhenTurnedOffOrPausedBeforeDelayExpires() {
+        Settings.GHOST_MODE.save(true);
+        Settings.GHOST_ONLINE.save(true);
+        assertFalse(GhostMode.drop(message(user(5)), null));
+        Settings.GHOST_ONLINE.save(false);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(GhostMode.OFFLINE_AFTER_SEND_MS, TimeUnit.MILLISECONDS);
+        assertTrue("offline update fired after Hide online status was turned off", sent.requests.isEmpty());
+
+        Settings.GHOST_ONLINE.save(true);
+        assertFalse(GhostMode.drop(message(user(5)), null));
+        PauseForTests.pause(HushTelegramPause.Reason.SWITCH);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(GhostMode.OFFLINE_AFTER_SEND_MS, TimeUnit.MILLISECONDS);
+        assertTrue("offline update fired while paused", sent.requests.isEmpty());
+    }
+
+    @Test public void onTelegramStartWatchesSwitchesAndSendsSignedInAccountsOffline() throws Exception {
+        sent.signedIn.addAll(Arrays.asList(0, 2));
+        GhostMode.onTelegramStart();
+        Utils.awaitBackgroundTasksForTests();
+        assertTrue("off at launch should send nothing", sent.requests.isEmpty());
+
+        // Watcher was registered at start, so turning both on sends every signed-in account offline.
+        Settings.GHOST_MODE.save(true);
+        Settings.GHOST_ONLINE.save(true);
+        idle();
+        assertEquals(Arrays.asList(0, 2), sent.accounts);
+
+        // Starting with both already on sends every signed-in account offline right away.
+        sent.requests.clear();
+        sent.accounts.clear();
+        GhostMode.onTelegramStart();
+        Utils.awaitBackgroundTasksForTests();
+        assertEquals(Arrays.asList(0, 2), sent.accounts);
+        for (Object request : sent.requests) assertTrue(((TL_account.updateStatus) request).offline);
+    }
+
+    @Test public void coldStartRequestOnBackgroundThreadWaitsForSettingsReadiness() throws Exception {
+        Settings.GHOST_MODE.save(true);
+        Settings.GHOST_ONLINE.save(true);
+        TL_account.updateStatus early = status(false);
+        CountDownLatch entered = new CountDownLatch(1);
+        AtomicBoolean dropped = new AtomicBoolean(true);
+        Thread worker = new Thread(() -> {
+            entered.countDown();
+            dropped.set(GhostMode.drop(early, null));
+        });
+        SettingsContextRule.withoutContext(() -> {
+            worker.start();
+            try {
+                assertTrue(entered.await(2, TimeUnit.SECONDS));
+                Thread.sleep(30);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        worker.join(2000);
+        assertFalse("worker did not finish", worker.isAlive());
+        assertFalse("rewritten status should go out, not be dropped", dropped.get());
+        assertTrue("cold-start online status leaked instead of waiting for settings", early.offline);
     }
 
     private static void idle() {
@@ -448,10 +552,14 @@ public class GhostModeTest {
     @Test public void onlineStatusAndPlayedVoiceMessagesFollowGhostModeItself() {
         Settings.GHOST_ONLINE.save(true);
         exceptions(7L);
-        assertFalse(GhostMode.drop(status(false), null));
+        TL_account.updateStatus off = status(false);
+        assertFalse(GhostMode.drop(off, null));
+        assertFalse(off.offline);
         assertFalse(GhostMode.drop(new TLRPC.TL_messages_readMessageContents(), null));
         Settings.GHOST_MODE.save(true);
-        assertTrue(GhostMode.drop(status(false), null));
+        TL_account.updateStatus on = status(false);
+        assertFalse(GhostMode.drop(on, null));
+        assertTrue(on.offline);
         assertTrue(GhostMode.drop(new TLRPC.TL_messages_readMessageContents(), null));
         assertFalse(HookStatus.report().toString(), HookStatus.report().toString().contains("threw"));
         assertFalse(HookStatus.report().toString(), HookStatus.report().toString().contains("exceptions applied"));
@@ -489,10 +597,12 @@ public class GhostModeTest {
             assertEquals(GhostMode.ERROR_CODE, error.code);
             assertEquals(GhostMode.ERROR_TEXT, error.text);
         }
-        // Story views and online statuses leave no waiting mark behind, so their callbacks stay unrun.
+        // Story views stay dropped without answering; online statuses go out rewritten to offline so Telegram's callback runs on the server's reply.
         Answers others = new Answers();
         assertTrue(GhostMode.drop(new TL_stories.TL_stories_readStories(), others));
-        assertTrue(GhostMode.drop(status(false), others));
+        TL_account.updateStatus online = status(false);
+        assertFalse(GhostMode.drop(online, others));
+        assertTrue(online.offline);
         assertTrue(others.responses.isEmpty());
         // A typing status that goes out gets the server's answer, never this one.
         Settings.GHOST_TYPING.save(false);
@@ -530,15 +640,21 @@ public class GhostModeTest {
             if (reason == HushTelegramPause.Reason.NONE) continue;
             PauseForTests.pause(reason);
             assertFalse(reason.name(), GhostMode.drop(new TLRPC.TL_messages_setTyping(), null));
-            assertFalse(reason.name(), GhostMode.drop(status(false), null));
+            TL_account.updateStatus paused = status(false);
+            assertFalse(reason.name(), GhostMode.drop(paused, null));
+            assertFalse(reason.name(), paused.offline);
             PauseForTests.resume();
         }
         SettingsContextRule.withoutContext(() -> {
             assertFalse(GhostMode.drop(new TLRPC.TL_messages_setEncryptedTyping(), null));
-            assertFalse(GhostMode.drop(status(false), null));
+            TL_account.updateStatus unavailable = status(false);
+            assertFalse(GhostMode.drop(unavailable, null));
+            assertFalse(unavailable.offline);
         });
         assertTrue(HookStatus.report().stream().noneMatch(row -> row.contains("Counted:")));
-        assertTrue(GhostMode.drop(status(false), null));
+        TL_account.updateStatus resumed = status(false);
+        assertFalse(GhostMode.drop(resumed, null));
+        assertTrue(resumed.offline);
     }
 
     @Test public void thePartsNeedGhostModeOn() {

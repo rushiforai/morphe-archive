@@ -103,6 +103,10 @@ import java.util.regex.Pattern;
  */
 public final class RAllActivity extends Activity {
     static final String EXTRA_RETURNING = "redditpatch_rall_returning";
+    /** Set by the sidebar's r/random row: open a random subreddit once r/all is up. */
+    static final String EXTRA_RANDOM = "redditpatch_rall_random";
+    static final int RANDOM_SAFE = 1;
+    static final int RANDOM_NSFW = 2;
     private static final long FEED_CACHE_TTL_MS = 30L * 60L * 1000L;
 
     /** Survives the Activity being destroyed while a post is open, so returning restores the feed and scroll. */
@@ -119,16 +123,6 @@ public final class RAllActivity extends Activity {
     }
 
     private static volatile FeedCache feedCache;
-    // Reddit dark theme palette.
-    private static final int C_BG = Color.parseColor("#0E1113");
-    private static final int C_DIVIDER = Color.parseColor("#1F2629");
-    private static final int C_TEXT = Color.parseColor("#F2F4F5");
-    private static final int C_TEXT_2 = Color.parseColor("#8BA2AD");
-    private static final int C_PILL = Color.parseColor("#1D2529");
-    private static final int C_PILL_ACTIVE = Color.parseColor("#2A3236");
-    private static final int C_ACCENT = Color.parseColor("#FF4500");
-    private static final int C_NSFW = Color.parseColor("#E00055");
-    private static final int C_MEDIA_BG = Color.parseColor("#181C1F");
 
     private static final String PREFS_NAME = "redditpatch_rall_oauth";
     private static final String KEY_CLIENT_ID = "client_id";
@@ -193,6 +187,8 @@ public final class RAllActivity extends Activity {
     private TextView titleView;
     /** Listing currently shown: "/r/all" or "/r/<sub>". */
     private String currentPath = "/r/all";
+    /** The current place was opened from the Go to box (see {@link #navigateTo(String, boolean)}). */
+    private boolean currentFromGoTo;
     /** Feeds you navigated away from inside r/all (subreddits), restored by Back. */
     private final Deque<Snapshot> navStack = new ArrayDeque<>();
     /** Where you were before Refresh / jumping to the top; restored by the forward pill. */
@@ -200,6 +196,7 @@ public final class RAllActivity extends Activity {
     private LinearLayout forwardPill;
     /** Full-screen layers (post view, media viewer) above the feed, top-most last. */
     private final List<View> overlays = new ArrayList<>();
+    private final java.util.Set<View> mediaOverlays = new java.util.HashSet<>();
     private PostAdapter adapter;
 
     public static final class PostItem {
@@ -214,6 +211,8 @@ public final class RAllActivity extends Activity {
         public String url = "";
         public String selftext = "";
         public String flair = "";
+        /** Flair as text and emoji parts; {@link #flair} is its words without emoji codes. */
+        public List<RAllFlair.Part> flairParts = java.util.Collections.emptyList();
         public long createdUtc;
         public int score;
         public int numComments;
@@ -254,6 +253,8 @@ public final class RAllActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        shownPalette = RAllTheme.apply(this);
+        if (!shownPalette.dark) setTheme(android.R.style.Theme_DeviceDefault_Light_NoActionBar);
         super.onCreate(savedInstanceState);
         migrateLegacyPrefs();
         SharedPreferences prefs = getPrefs();
@@ -272,35 +273,35 @@ public final class RAllActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(C_BG);
+        root.setBackgroundColor(RAllUi.BG);
 
         root.addView(buildToolbar(), new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(56)
         ));
 
         View toolbarDivider = new View(this);
-        toolbarDivider.setBackgroundColor(C_DIVIDER);
+        toolbarDivider.setBackgroundColor(RAllUi.DIVIDER);
         root.addView(toolbarDivider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
 
         progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progressBar.setIndeterminate(true);
-        progressBar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(C_ACCENT));
+        progressBar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(RAllUi.ACCENT));
         progressBar.setVisibility(View.INVISIBLE);
         root.addView(progressBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(3)));
 
         incognitoBanner = new TextView(this);
         incognitoBanner.setText("🕶  You're browsing anonymously — posts open in Incognito");
-        incognitoBanner.setTextColor(C_TEXT);
+        incognitoBanner.setTextColor(RAllUi.TEXT);
         incognitoBanner.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        incognitoBanner.setBackgroundColor(Color.parseColor("#2B1F3D"));
+        incognitoBanner.setBackgroundColor(RAllUi.INCOGNITO_BANNER);
         incognitoBanner.setPadding(dp(16), dp(6), dp(16), dp(6));
         incognitoBanner.setVisibility(View.GONE);
         root.addView(incognitoBanner);
 
         signInBanner = new TextView(this);
-        signInBanner.setTextColor(C_TEXT);
+        signInBanner.setTextColor(RAllUi.TEXT);
         signInBanner.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        signInBanner.setBackgroundColor(Color.parseColor("#13262E"));
+        signInBanner.setBackgroundColor(RAllUi.SIGN_IN_BANNER);
         signInBanner.setPadding(dp(16), dp(8), dp(16), dp(8));
         signInBanner.setVisibility(View.GONE);
         signInBanner.setOnClickListener(v -> startOAuthLogin());
@@ -313,26 +314,31 @@ public final class RAllActivity extends Activity {
         ));
 
         statusView = new TextView(this);
-        statusView.setTextColor(C_TEXT_2);
+        statusView.setTextColor(RAllUi.TEXT_2);
         statusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         statusView.setPadding(dp(16), dp(10), dp(16), dp(10));
         statusView.setVisibility(View.GONE);
         root.addView(statusView);
 
         listView = new ListView(this);
-        listView.setBackgroundColor(C_BG);
-        listView.setCacheColorHint(C_BG);
-        listView.setDivider(new ColorDrawable(C_DIVIDER));
+        listView.setBackgroundColor(RAllUi.BG);
+        listView.setCacheColorHint(RAllUi.BG);
+        listView.setDivider(new ColorDrawable(RAllUi.DIVIDER));
         listView.setDividerHeight(Math.max(1, dp(1) / 2));
         listView.setSelector(new ColorDrawable(Color.TRANSPARENT));
 
         footerView = new TextView(this);
         footerView.setGravity(Gravity.CENTER);
-        footerView.setTextColor(C_TEXT_2);
+        footerView.setTextColor(RAllUi.TEXT_2);
         footerView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         footerView.setPadding(0, dp(18), 0, dp(18));
         footerView.setOnClickListener(v -> {
-            if (loadFailed) loadPage(posts.isEmpty());
+            if (loadFailed) {
+                loadPage(posts.isEmpty());
+            } else if (emptyPagesInARow >= MAX_EMPTY_PAGES && afterToken != null && !loading) {
+                emptyPagesInARow = 0;
+                loadPage(false);
+            }
         });
         listView.addFooterView(footerView, null, false);
 
@@ -356,7 +362,8 @@ public final class RAllActivity extends Activity {
             @Override
             public void onScroll(AbsListView view, int first, int visible, int total) {
                 trackForwardScroll(view, first);
-                if (!loading && !loadFailed && afterToken != null && total > 0 && first + visible >= total - 5) {
+                if (!loading && !loadFailed && afterToken != null && total > 0 && first + visible >= total - 5
+                    && emptyPagesInARow < MAX_EMPTY_PAGES) {
                     loadPage(false);
                 }
             }
@@ -367,7 +374,7 @@ public final class RAllActivity extends Activity {
         ));
 
         contentFrame = new FrameLayout(this);
-        contentFrame.setBackgroundColor(C_BG);
+        contentFrame.setBackgroundColor(RAllUi.BG);
         contentFrame.addView(root, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ));
@@ -378,6 +385,7 @@ public final class RAllActivity extends Activity {
             return WindowInsets.CONSUMED;
         });
         setContentView(contentFrame);
+        updateSystemBars();
         buildForwardPill();
         // targetSdk 36 enables predictive back: onBackPressed() is no longer called for the system Back gesture.
         if (android.os.Build.VERSION.SDK_INT >= 33) {
@@ -389,17 +397,51 @@ public final class RAllActivity extends Activity {
         account = resolveAccount();
         updateAccountUi();
         if (!restoreFromCache()) loadPage(true);
+        if (savedInstanceState == null) handleRandomExtra(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleRandomExtra(intent);
+    }
+
+    private void handleRandomExtra(Intent intent) {
+        int random = intent == null ? 0 : intent.getIntExtra(EXTRA_RANDOM, 0);
+        if (random == 0) return;
+        intent.removeExtra(EXTRA_RANDOM);
+        while (!overlays.isEmpty()) popOverlay(true);
+        openRandom(random == RANDOM_NSFW);
     }
 
     private boolean restoreFromCache() {
         FeedCache c = feedCache;
         if (c == null || c.posts == null || c.posts.isEmpty()) return false;
         if (System.currentTimeMillis() - c.savedAt > FEED_CACHE_TTL_MS) return false;
-        if (!account.equals(c.account) || !sort.equals(c.sort) || !time.equals(c.time)) return false;
-        currentPath = c.path == null ? "/r/all" : c.path;
+        String cachedPath = c.path == null ? "/r/all" : c.path;
+        if (!account.equals(c.account)) return false;
+        if (isRootPath(cachedPath)) {
+            if (!sort.equals(c.sort) || !time.equals(c.time)) return false;
+        } else if (c.sort != null && c.time != null) {
+            // A subreddit or profile keeps the sort it was shown with; r/all's saved sort doesn't apply to it.
+            sort = c.sort;
+            time = c.time;
+            updateSortLabel();
+        }
+        currentPath = cachedPath;
         updateTitle();
         posts.clear();
         posts.addAll(c.posts);
+        // Drop posts filtered since the cache was saved. Read posts stay: they were on screen a moment ago.
+        RAllPostFilter filter = RAllFeedHelper.activePostFilter(currentPath);
+        if (filter != null) {
+            java.util.Iterator<PostItem> it = posts.iterator();
+            while (it.hasNext()) {
+                PostItem p = it.next();
+                if (filter.hides(null, p.subreddit, p.title, p.selftext, p.flair)) it.remove();
+            }
+        }
         afterToken = c.after;
         adapter.notifyDataSetChanged();
         footerView.setText(afterToken != null ? "Loading…" : "You've reached the end");
@@ -425,6 +467,33 @@ public final class RAllActivity extends Activity {
         c.savedAt = System.currentTimeMillis();
         feedCache = c;
     }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        recreateIfThemeChanged();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && !recreateIfThemeChanged()) updateSystemBars();
+    }
+
+    /**
+     * Rebuilds the screen when the theme setting, Reddit's theme or MorpheApp's colors changed while r/all was in
+     * the background. True when a rebuild was started.
+     */
+    private boolean recreateIfThemeChanged() {
+        if (shownPalette == null || isFinishing() || themeRecreatePending) return themeRecreatePending;
+        if (!RAllTheme.changedSince(this, shownPalette)) return false;
+        android.util.Log.i("redditpatch", "r/all theme changed, rebuilding the screen");
+        themeRecreatePending = true;
+        mainHandler.post(this::recreate);
+        return true;
+    }
+
+    private boolean themeRecreatePending;
 
     @Override
     protected void onPause() {
@@ -453,6 +522,9 @@ public final class RAllActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (recreateIfThemeChanged()) return;
+        // Other code may restyle the bars when a screen resumes, so set them again once it has run.
+        if (contentFrame != null) contentFrame.post(this::updateSystemBars);
         IncognitoQuickToggleHelper.syncPersistenceWithLiveSession();
         refreshAccountContext();
     }
@@ -521,10 +593,10 @@ public final class RAllActivity extends Activity {
         LinearLayout toolbar = new LinearLayout(this);
         toolbar.setOrientation(LinearLayout.HORIZONTAL);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        toolbar.setBackgroundColor(C_BG);
+        toolbar.setBackgroundColor(RAllUi.BG);
         toolbar.setPadding(dp(4), 0, dp(4), 0);
 
-        ImageView back = RAllUi.iconButton(this, RAllUi.Icon.BACK, C_TEXT);
+        ImageView back = RAllUi.iconButton(this, RAllUi.Icon.BACK, RAllUi.TEXT);
         back.setOnClickListener(v -> handleBack());
         toolbar.addView(back);
 
@@ -533,6 +605,10 @@ public final class RAllActivity extends Activity {
         titleCol.setGravity(Gravity.CENTER_VERTICAL);
         titleCol.setPadding(dp(4), 0, dp(4), 0);
         titleCol.setOnClickListener(v -> scrollToTopRememberingPosition());
+        titleCol.setOnLongClickListener(v -> {
+            showGoToDialog();
+            return true;
+        });
 
         LinearLayout titleRow = new LinearLayout(this);
         titleRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -540,22 +616,24 @@ public final class RAllActivity extends Activity {
         ImageView allIcon = new ImageView(this);
         GradientDrawable allBg = new GradientDrawable();
         allBg.setShape(GradientDrawable.OVAL);
-        allBg.setColor(C_ACCENT);
+        allBg.setColor(RAllUi.ACCENT);
         allIcon.setBackground(allBg);
         titleRow.addView(allIcon, new LinearLayout.LayoutParams(dp(22), dp(22)));
         TextView title = new TextView(this);
         titleView = title;
         title.setText("r/all");
-        title.setTextColor(C_TEXT);
+        title.setTextColor(RAllUi.TEXT);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setSingleLine(true);
+        title.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         tLp.leftMargin = dp(8);
         titleRow.addView(title, tLp);
         titleCol.addView(titleRow);
         accountLabel = new TextView(this);
-        accountLabel.setTextColor(C_TEXT_2);
+        accountLabel.setTextColor(RAllUi.TEXT_2);
         accountLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         accountLabel.setSingleLine(true);
         accountLabel.setEllipsize(TextUtils.TruncateAt.END);
@@ -565,27 +643,27 @@ public final class RAllActivity extends Activity {
         toolbar.addView(titleCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
 
         sortSubtitle = new TextView(this);
-        sortSubtitle.setTextColor(C_TEXT);
+        sortSubtitle.setTextColor(RAllUi.TEXT);
         sortSubtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         sortSubtitle.setTypeface(Typeface.DEFAULT_BOLD);
         sortSubtitle.setGravity(Gravity.CENTER);
         sortSubtitle.setPadding(dp(12), 0, dp(12), 0);
-        sortSubtitle.setBackground(pill(C_PILL));
+        sortSubtitle.setBackground(pill(RAllUi.PILL));
         sortSubtitle.setOnClickListener(this::showSortMenu);
         LinearLayout.LayoutParams sortLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));
         sortLp.rightMargin = dp(4);
         toolbar.addView(sortSubtitle, sortLp);
 
-        ImageView refresh = RAllUi.iconButton(this, RAllUi.Icon.REFRESH, C_TEXT);
+        ImageView refresh = RAllUi.iconButton(this, RAllUi.Icon.REFRESH, RAllUi.TEXT);
         refresh.setOnClickListener(v -> refreshFeed());
         toolbar.addView(refresh);
 
-        incognitoButton = RAllUi.iconButton(this, RAllUi.Icon.INCOGNITO, C_TEXT);
+        incognitoButton = RAllUi.iconButton(this, RAllUi.Icon.INCOGNITO, RAllUi.TEXT);
         incognitoButton.setOnClickListener(v -> toggleIncognito());
         toolbar.addView(incognitoButton);
 
-        ImageView overflow = RAllUi.iconButton(this, RAllUi.Icon.MORE, C_TEXT);
+        ImageView overflow = RAllUi.iconButton(this, RAllUi.Icon.MORE, RAllUi.TEXT);
         overflow.setOnClickListener(this::showOverflowMenu);
         toolbar.addView(overflow);
         return toolbar;
@@ -596,7 +674,7 @@ public final class RAllActivity extends Activity {
         Button btn = new Button(this);
         btn.setText(label);
         btn.setAllCaps(false);
-        btn.setTextColor(C_TEXT);
+        btn.setTextColor(RAllUi.TEXT);
         btn.setBackgroundColor(Color.TRANSPARENT);
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         btn.setMinWidth(dp(44));
@@ -635,31 +713,77 @@ public final class RAllActivity extends Activity {
     private void setSort(String newSort, String newTime) {
         sort = newSort;
         time = newTime;
-        getPrefs().edit().putString(KEY_SORT, sort).putString(KEY_TIME, time).apply();
+        // Only r/all's own sort is remembered. A sort picked on a subreddit or profile stays with that place.
+        if (isRootPath(currentPath)) getPrefs().edit().putString(KEY_SORT, sort).putString(KEY_TIME, time).apply();
         updateSortLabel();
         loadPage(true);
         listView.setSelection(0);
     }
 
-    /** Long-press menu on a post: open or filter its subreddit. */
+    /** Long-press menu on a post: open or filter its subreddit, or filter a keyword. */
     private void showPostMenu(View anchor, PostItem item) {
-        if (item.subreddit == null || item.subreddit.isEmpty()) return;
+        boolean hasSubreddit = item.subreddit != null && !item.subreddit.isEmpty();
         PopupMenu menu = new PopupMenu(this, anchor);
         Menu m = menu.getMenu();
-        m.add(0, 1, 0, "Open r/" + item.subreddit);
-        boolean filtered = RAllFeedHelper.getSubredditFilter().matches(item.subreddit);
-        m.add(0, 2, 1, filtered ? "Unfilter r/" + item.subreddit : "Filter r/" + item.subreddit);
+        if (hasSubreddit) {
+            m.add(0, 1, 0, "Open r/" + item.subreddit);
+            boolean filtered = RAllFeedHelper.getSubredditFilter().matches(item.subreddit);
+            m.add(0, 2, 1, filtered ? "Unfilter r/" + item.subreddit : "Filter r/" + item.subreddit);
+        }
+        m.add(0, 3, 2, "Filter keyword…");
         menu.setOnMenuItemClickListener(mi -> {
             if (mi.getItemId() == 1) {
                 openSubreddit(item);
             } else if (mi.getItemId() == 2) {
                 toggleSubredditFilter(item.subreddit);
+            } else if (mi.getItemId() == 3) {
+                askKeywordFilter();
             } else {
                 return false;
             }
             return true;
         });
         menu.show();
+    }
+
+    /** Asks for a word or phrase, adds it to the keyword list and drops matching posts on screen. */
+    private void askKeywordFilter() {
+        android.widget.EditText input = new android.widget.EditText(this);
+        input.setSingleLine(true);
+        input.setHint("Word or phrase");
+        int pad = dp(20);
+        FrameLayout box = new FrameLayout(this);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(input);
+        new AlertDialog.Builder(this, RAllUi.dialogTheme())
+            .setTitle("Filter keyword")
+            .setMessage("Hides r/all posts with this word in the title or text. End it with * to match words "
+                + "that start with it.")
+            .setView(box)
+            .setPositiveButton("Filter", (d, w) -> addKeywordFilter(input.getText().toString()))
+            .setNegativeButton("Cancel", null)
+            .show();
+    }
+
+    private void addKeywordFilter(String entry) {
+        if (KeywordFilter.normalize(entry) == null) return;
+        KeywordFilter current = RAllFeedHelper.getKeywordFilter();
+        if (KeywordFilter.compile(entry) == null) {
+            Toast.makeText(this, "That isn't a valid filter", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        RAllFeedHelper.setKeywordFilter(current.with(entry));
+        if (!RAllFeedHelper.isKeywordFilterEnabled()) RAllFeedHelper.setKeywordFilterEnabled(true);
+        if (KeywordFilter.appliesToPath(currentPath)) {
+            KeywordFilter only = KeywordFilter.parse(entry);
+            java.util.Iterator<PostItem> it = posts.iterator();
+            while (it.hasNext()) {
+                PostItem p = it.next();
+                if (only.matches(p.title, p.selftext)) it.remove();
+            }
+            adapter.notifyDataSetChanged();
+        }
+        Toast.makeText(this, "\"" + KeywordFilter.normalize(entry) + "\" filtered from r/all", Toast.LENGTH_SHORT).show();
     }
 
     private void toggleSubredditFilter(String subreddit) {
@@ -684,6 +808,7 @@ public final class RAllActivity extends Activity {
     private void showOverflowMenu(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
         Menu m = menu.getMenu();
+        m.add(0, 8, 0, "Go to subreddit…");
         m.add(0, 1, 0, "Return to r/all after posts").setCheckable(true)
             .setChecked(RAllFeedHelper.isReturnToRAllEnabled());
         m.add(0, 2, 1, compactView ? "Card view" : "Compact view");
@@ -696,6 +821,9 @@ public final class RAllActivity extends Activity {
         m.add(0, 7, 6, "All redditpatch settings…");
         menu.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
+                case 8:
+                    showGoToDialog();
+                    return true;
                 case 1: {
                     boolean enable = !RAllFeedHelper.isReturnToRAllEnabled();
                     RAllFeedHelper.setReturnToRAllEnabled(enable);
@@ -787,6 +915,7 @@ public final class RAllActivity extends Activity {
         bg.setShape(GradientDrawable.OVAL);
         bg.setColor(on ? Color.parseColor("#5B3E8C") : Color.TRANSPARENT);
         incognitoButton.setBackground(bg);
+        RAllUi.setIcon(incognitoButton, RAllUi.Icon.INCOGNITO, on ? Color.WHITE : RAllUi.TEXT);
         incognitoButton.setAlpha(on ? 1f : 0.75f);
         incognitoBanner.setVisibility(on ? View.VISIBLE : View.GONE);
     }
@@ -798,7 +927,7 @@ public final class RAllActivity extends Activity {
     private LinearLayout buildSetupPanel() {
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackgroundColor(Color.parseColor("#161B1E"));
+        panel.setBackgroundColor(RAllUi.SURFACE);
         panel.setPadding(dp(14), dp(12), dp(14), dp(12));
 
         TextView help = new TextView(this);
@@ -808,7 +937,7 @@ public final class RAllActivity extends Activity {
                 + "Advanced: leave the fields below empty to use the patch defaults, or enter your own "
                 + "installed-app Client ID and its redirect URI."
         );
-        help.setTextColor(Color.parseColor("#CCCCCC"));
+        help.setTextColor(RAllUi.TEXT_2);
         help.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         panel.addView(help);
 
@@ -831,15 +960,15 @@ public final class RAllActivity extends Activity {
         signInBtn.setText("Sign in with Reddit");
         signInBtn.setAllCaps(false);
         signInBtn.setTextColor(Color.WHITE);
-        signInBtn.setBackgroundColor(Color.parseColor("#FF4500"));
+        signInBtn.setBackgroundColor(RAllUi.ACCENT);
         signInBtn.setOnClickListener(v -> startOAuthLogin());
         btnRow.addView(signInBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         Button signOutBtn = new Button(this);
         signOutBtn.setText("Sign out");
         signOutBtn.setAllCaps(false);
-        signOutBtn.setTextColor(Color.parseColor("#CCCCCC"));
-        signOutBtn.setBackgroundColor(Color.parseColor("#333333"));
+        signOutBtn.setTextColor(RAllUi.TEXT);
+        signOutBtn.setBackgroundColor(RAllUi.PILL_ACTIVE);
         signOutBtn.setOnClickListener(v -> {
             if (ANON.equals(account)) {
                 Toast.makeText(this, "Not signed in — r/all is anonymous", Toast.LENGTH_SHORT).show();
@@ -860,8 +989,8 @@ public final class RAllActivity extends Activity {
         Button defaultsBtn = new Button(this);
         defaultsBtn.setText("Use defaults");
         defaultsBtn.setAllCaps(false);
-        defaultsBtn.setTextColor(Color.parseColor("#CCCCCC"));
-        defaultsBtn.setBackgroundColor(Color.parseColor("#333333"));
+        defaultsBtn.setTextColor(RAllUi.TEXT);
+        defaultsBtn.setBackgroundColor(RAllUi.PILL_ACTIVE);
         defaultsBtn.setOnClickListener(v -> resetToDefaults());
         LinearLayout.LayoutParams defaultsLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -876,8 +1005,8 @@ public final class RAllActivity extends Activity {
     private EditText makeSetupInput(String hint) {
         EditText input = new EditText(this);
         input.setHint(hint);
-        input.setHintTextColor(Color.parseColor("#777777"));
-        input.setTextColor(Color.WHITE);
+        input.setHintTextColor(RAllUi.TEXT_2);
+        input.setTextColor(RAllUi.TEXT);
         input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         input.setSingleLine(true);
         return input;
@@ -1372,7 +1501,7 @@ public final class RAllActivity extends Activity {
             afterToken = null;
             statusView.setVisibility(View.GONE);
             if (posts.isEmpty()) {
-                statusView.setText("Loading r/all…");
+                statusView.setText("Loading " + RAllFormat.pathTitle(currentPath) + "…");
                 statusView.setVisibility(View.VISIBLE);
             }
         }
@@ -1381,30 +1510,34 @@ public final class RAllActivity extends Activity {
 
         final String feedAcct = feedAccount();
         final String path = currentPath;
+        // Profiles need the "history" scope. Sign-ins made before r/all asked for it load profiles anonymously.
+        final String listingAcct = path != null && path.startsWith("/user/") && !ANON.equals(feedAcct)
+            && !hasScope(feedAcct, "history") ? ANON : feedAcct;
+        // Reddit's own database for the sidebar's "Recently visited" list; null when nothing should be recorded.
+        final String visitName = reset ? RAllRecentVisits.subredditName(path) : null;
+        final String visitDb = visitName != null && RAllFeedHelper.isShareRecentEnabled()
+            ? RAllRecentVisits.databaseName(account, ANON, isIncognitoOn()) : null;
         final String s = sort;
         final String t = time;
         final String after = reset ? null : afterToken;
 
         executor.execute(() -> {
             try {
-                String token = getValidAccessToken(feedAcct);
+                String token = getValidAccessToken(listingAcct);
                 String url = RAllFormat.buildListingUrl("https://oauth.reddit.com", path, s, t, after);
                 String json = fetchAuthorizedJson(url, token, userAgent());
                 PageResult result = parseListingJson(json);
-                SubredditFilter filter = RAllFeedHelper.activeSubredditFilter(path);
+                RAllPostFilter filter = RAllFeedHelper.activePostFilter(path);
                 int fetched = result.items.size();
-                boolean hideRead = RAllFeedHelper.isHideReadEnabled();
-                if (filter != null || hideRead) {
-                    ReadPostStore read = hideRead ? RAllFeedHelper.readPosts() : null;
+                if (filter != null) {
                     java.util.Iterator<PostItem> it = result.items.iterator();
                     while (it.hasNext()) {
                         PostItem p = it.next();
-                        if ((filter != null && filter.matches(p.subreddit)) || (read != null && read.contains(p.id))) {
-                            it.remove();
-                        }
+                        if (filter.hides(p.id, p.subreddit, p.title, p.selftext, p.flair)) it.remove();
                     }
                 }
                 final boolean wholePageFiltered = fetched > 0 && result.items.isEmpty();
+                if (visitDb != null && fetched > 0) recordVisit(visitName, visitDb, token);
                 mainHandler.post(() -> {
                     if (generation != loadGeneration) return;
                     loading = false;
@@ -1414,15 +1547,30 @@ public final class RAllActivity extends Activity {
                         revealed.clear();
                     }
                     posts.addAll(result.items);
-                    afterToken = result.after;
+                    // A page with no posts at all ends the listing, even if Reddit sent an "after" token (it does
+                    // for an unknown subreddit, which it answers with subreddit search results).
+                    afterToken = fetched == 0 ? null : result.after;
+                    if (reset) rememberIfPendingRecent(path, fetched > 0);
                     adapter.notifyDataSetChanged();
                     statusView.setVisibility(posts.isEmpty() ? View.VISIBLE : View.GONE);
-                    if (posts.isEmpty()) statusView.setText("No posts returned.");
+                    if (posts.isEmpty()) statusView.setText(fetched == 0 && path.startsWith("/r/")
+                        ? RAllFormat.pathTitle(path) + " has no posts, or doesn't exist."
+                        : fetched == 0 && path.startsWith("/user/")
+                        ? RAllFormat.pathTitle(path) + " has no posts here, or hides them from their profile."
+                        : "No posts returned.");
                     footerView.setText(afterToken != null ? "Loading…" : "You've reached the end");
-                    if (wholePageFiltered && afterToken != null) {
+                    emptyPagesInARow = wholePageFiltered ? (reset ? 0 : emptyPagesInARow) + 1 : 0;
+                    if (wholePageFiltered && afterToken != null && emptyPagesInARow < MAX_EMPTY_PAGES) {
                         // Every post on this page was filtered: fetch the next one instead of stalling.
                         statusView.setVisibility(View.GONE);
                         mainHandler.post(() -> { if (!loading) loadPage(false); });
+                    } else if (wholePageFiltered) {
+                        // Stop here: scrolling won't load more until the footer is tapped.
+                        if (posts.isEmpty()) statusView.setText("Every post here matches your filters.");
+                        if (afterToken != null) {
+                            footerView.setText("Your filters hid the last " + MAX_EMPTY_PAGES
+                                + " pages. Tap to keep looking.");
+                        }
                     }
                     if (reset) {
                         listView.setSelection(0);
@@ -1450,8 +1598,10 @@ public final class RAllActivity extends Activity {
                         return;
                     }
                     loadFailed = true;
+                    if (reset) rememberIfPendingRecent(path, false);
                     if (posts.isEmpty()) {
-                        statusView.setText("Failed to load r/all: " + e.getMessage());
+                        String missing = missingSubredditMessage(path, e);
+                        statusView.setText(missing != null ? missing : "Failed to load r/all: " + e.getMessage());
                         statusView.setVisibility(View.VISIBLE);
                     }
                     footerView.setText("Couldn't load posts. Tap to retry.");
@@ -1461,6 +1611,11 @@ public final class RAllActivity extends Activity {
     }
 
     private int loadGeneration = 0;
+    /** Pages in a row where filters hid every post. Loading stops after a few so a broad filter can't loop. */
+    private int emptyPagesInARow = 0;
+    private static final int MAX_EMPTY_PAGES = 5;
+    /** The palette this screen was built with; a different choice on resume rebuilds it. */
+    private RAllTheme.Palette shownPalette;
 
     private void openPost(PostItem item) {
         if (item == null || TextUtils.isEmpty(item.permalink)) return;
@@ -1503,19 +1658,26 @@ public final class RAllActivity extends Activity {
 
     private void openSubreddit(PostItem item) {
         if (RAllFeedHelper.isOpenPostsInsideEnabled()) {
-            while (!overlays.isEmpty()) popOverlay(true);
-            navigateTo("/r/" + item.subreddit);
+            openInsideKeepingPost("/r/" + item.subreddit);
             return;
         }
+        openSubredditInReddit(item.subreddit, false);
+    }
+
+    /**
+     * Opens a subreddit in Reddit's own screens; closing it comes back to r/all when "Return to r/all after posts"
+     * is on, or always with {@code alwaysReturn}.
+     */
+    private void openSubredditInReddit(String name, boolean alwaysReturn) {
         try {
-            Intent intent = new Intent(Intent.ACTION_VIEW,
-                Uri.parse("https://www.reddit.com/r/" + item.subreddit + "/"));
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.reddit.com/r/" + name + "/"));
             intent.setPackage(getPackageName());
             saveToCache();
-            RAllFeedHelper.markOpeningFromRAll();
+            RAllFeedHelper.markOpeningFromRAll(alwaysReturn);
             startActivity(intent);
         } catch (Throwable t) {
             CrashLogHelper.logException("RAllActivity", t);
+            Toast.makeText(this, "Could not open r/" + name + " in Reddit", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -1552,6 +1714,9 @@ public final class RAllActivity extends Activity {
                     JSONObject child = children.optJSONObject(i);
                     JSONObject post = child == null ? null : child.optJSONObject("data");
                     if (post == null) continue;
+                    // Reddit answers an unknown subreddit with subreddit search results (t5); keep posts only.
+                    String kind = child.optString("kind", "t3");
+                    if (!"t3".equals(kind)) continue;
                     items.add(parsePost(post));
                 }
             }
@@ -1569,7 +1734,9 @@ public final class RAllActivity extends Activity {
         p.permalink = post.optString("permalink", "");
         p.url = post.optString("url", "");
         p.selftext = post.optString("selftext", "");
-        p.flair = post.isNull("link_flair_text") ? "" : post.optString("link_flair_text", "");
+        p.flairParts = RAllFlair.parts(post.optJSONArray("link_flair_richtext"),
+            post.isNull("link_flair_text") ? "" : post.optString("link_flair_text", ""));
+        p.flair = RAllFlair.plainText(p.flairParts);
         p.createdUtc = (long) post.optDouble("created_utc", 0);
         p.score = post.optInt("score", 0);
         p.numComments = post.optInt("num_comments", 0);
@@ -1744,7 +1911,7 @@ public final class RAllActivity extends Activity {
             int code = conn.getResponseCode();
             String body = readStream(code >= 200 && code < 300 ? conn.getInputStream() : conn.getErrorStream());
             if (code < 200 || code >= 300) {
-                throw new IllegalStateException("oauth HTTP " + code);
+                throw new HttpStatusException(code);
             }
             return body;
         } finally {
@@ -1820,6 +1987,51 @@ public final class RAllActivity extends Activity {
         }
     }
 
+    /** Shows flair text with its emojis drawn inline at text height; emojis still loading leave a gap. */
+    private void bindFlair(TextView view, PostItem item) {
+        List<RAllFlair.Part> parts = item.flairParts;
+        if (parts == null || parts.isEmpty()) {
+            view.setTag(null);
+            view.setVisibility(View.GONE);
+            return;
+        }
+        view.setTag(item.id);
+        view.setVisibility(View.VISIBLE);
+        int size = Math.round(view.getTextSize() * 1.2f);
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
+        for (RAllFlair.Part part : parts) {
+            if (!part.isEmoji()) {
+                sb.append(part.text);
+                continue;
+            }
+            Bitmap bmp = imageCache.get(part.emojiUrl);
+            if (bmp == null) {
+                final String url = part.emojiUrl;
+                imageExecutor.execute(() -> {
+                    Bitmap loaded = downloadBitmap(url, size);
+                    if (loaded == null) return;
+                    imageCache.put(url, loaded);
+                    mainHandler.post(() -> {
+                        if (item.id.equals(view.getTag())) bindFlair(view, item);
+                    });
+                });
+                sb.append(" ");
+                continue;
+            }
+            android.graphics.drawable.BitmapDrawable d =
+                new android.graphics.drawable.BitmapDrawable(getResources(), bmp);
+            int w = bmp.getHeight() > 0 ? Math.round(size * (bmp.getWidth() / (float) bmp.getHeight())) : size;
+            d.setBounds(0, 0, w, size);
+            int start = sb.length();
+            sb.append(part.text.isEmpty() ? "?" : part.text);
+            sb.setSpan(new android.text.style.ImageSpan(d, android.text.style.DynamicDrawableSpan.ALIGN_BASELINE),
+                start, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        view.setText(sb);
+        // Screen readers get the words, not the emoji codes under the images.
+        view.setContentDescription(item.flair.isEmpty() ? null : "Flair: " + item.flair);
+    }
+
     // endregion
 
     // region Post rows
@@ -1841,12 +2053,12 @@ public final class RAllActivity extends Activity {
     private TextView makePill(String text) {
         TextView t = new TextView(this);
         t.setText(text);
-        t.setTextColor(C_TEXT);
+        t.setTextColor(RAllUi.TEXT);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setGravity(Gravity.CENTER);
         t.setPadding(dp(12), 0, dp(12), 0);
-        t.setBackground(pill(C_PILL));
+        t.setBackground(pill(RAllUi.PILL));
         return t;
     }
 
@@ -1890,7 +2102,7 @@ public final class RAllActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.VERTICAL);
         row.setPadding(dp(16), dp(12), dp(16), dp(10));
-        row.setBackgroundColor(C_BG);
+        row.setBackgroundColor(RAllUi.BG);
 
         // Header: icon · r/sub · 5h   [NSFW]
         LinearLayout header = new LinearLayout(this);
@@ -1915,7 +2127,7 @@ public final class RAllActivity extends Activity {
         header.addView(iconFrame, new LinearLayout.LayoutParams(dp(24), dp(24)));
 
         h.header = new TextView(this);
-        h.header.setTextColor(C_TEXT_2);
+        h.header.setTextColor(RAllUi.TEXT_2);
         h.header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         h.header.setSingleLine(true);
         h.header.setEllipsize(TextUtils.TruncateAt.END);
@@ -1935,7 +2147,7 @@ public final class RAllActivity extends Activity {
         textCol.setOrientation(LinearLayout.VERTICAL);
 
         h.title = new TextView(this);
-        h.title.setTextColor(C_TEXT);
+        h.title.setTextColor(RAllUi.TEXT);
         h.title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         h.title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         h.title.setLineSpacing(dp(2), 1f);
@@ -1944,10 +2156,10 @@ public final class RAllActivity extends Activity {
         textCol.addView(h.title);
 
         h.flair = new TextView(this);
-        h.flair.setTextColor(C_TEXT);
+        h.flair.setTextColor(RAllUi.TEXT);
         h.flair.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         h.flair.setPadding(dp(8), dp(2), dp(8), dp(2));
-        h.flair.setBackground(pill(C_PILL_ACTIVE));
+        h.flair.setBackground(pill(RAllUi.PILL_ACTIVE));
         h.flair.setSingleLine(true);
         h.flair.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams flairLp = new LinearLayout.LayoutParams(
@@ -1956,7 +2168,7 @@ public final class RAllActivity extends Activity {
         textCol.addView(h.flair, flairLp);
 
         h.body = new TextView(this);
-        h.body.setTextColor(C_TEXT_2);
+        h.body.setTextColor(RAllUi.TEXT_2);
         h.body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         h.body.setMaxLines(3);
         h.body.setEllipsize(TextUtils.TruncateAt.END);
@@ -1975,7 +2187,7 @@ public final class RAllActivity extends Activity {
 
         h.thumb = new ImageView(this);
         h.thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        h.thumb.setBackground(rounded(C_MEDIA_BG, 8));
+        h.thumb.setBackground(rounded(RAllUi.MEDIA_BG, 8));
         h.thumb.setClipToOutline(true);
         LinearLayout.LayoutParams thumbLp = new LinearLayout.LayoutParams(dp(72), dp(72));
         thumbLp.leftMargin = dp(12);
@@ -1985,7 +2197,7 @@ public final class RAllActivity extends Activity {
 
         // Large media (card view)
         h.media = new FrameLayout(this);
-        h.media.setBackground(rounded(C_MEDIA_BG, 16));
+        h.media.setBackground(rounded(RAllUi.MEDIA_BG, 16));
         h.media.setClipToOutline(true);
         h.mediaImage = new ImageView(this);
         h.mediaImage.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -1993,7 +2205,7 @@ public final class RAllActivity extends Activity {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         h.mediaOverlay = new TextView(this);
         h.mediaOverlay.setGravity(Gravity.CENTER);
-        h.mediaOverlay.setTextColor(Color.WHITE);
+        h.mediaOverlay.setTextColor(RAllUi.TEXT);
         h.mediaOverlay.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         h.mediaOverlay.setTypeface(Typeface.DEFAULT_BOLD);
         h.media.addView(h.mediaOverlay, new FrameLayout.LayoutParams(
@@ -2013,7 +2225,7 @@ public final class RAllActivity extends Activity {
         row.addView(h.media, mediaLp);
 
         h.mediaText = new TextView(this);
-        h.mediaText.setTextColor(C_TEXT);
+        h.mediaText.setTextColor(RAllUi.TEXT);
         h.mediaText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         h.mediaText.setVisibility(View.GONE);
         LinearLayout.LayoutParams mediaTextLp = new LinearLayout.LayoutParams(
@@ -2065,7 +2277,7 @@ public final class RAllActivity extends Activity {
 
         if (detail) {
             SpannableStringBuilder hb = new SpannableStringBuilder();
-            appendLink(hb, "r/" + item.subreddit, C_TEXT, true, () -> openSubreddit(item));
+            appendLink(hb, "r/" + item.subreddit, RAllUi.TEXT, true, () -> openSubreddit(item));
             hb.append(" • ").append(RAllFormat.timeAgo(item.createdUtc, now));
             if (!TextUtils.isEmpty(item.author)) {
                 hb.append(" • ");
@@ -2079,28 +2291,28 @@ public final class RAllActivity extends Activity {
             h.header.setOnClickListener(v -> openSubreddit(item));
         }
         h.tags.removeAllViews();
-        if (item.over18) addTag(h, "NSFW", C_NSFW);
-        if (item.spoiler) addTag(h, "SPOILER", Color.parseColor("#3C4A52"));
+        if (item.over18) addTag(h, "NSFW", RAllUi.NSFW);
+        if (item.spoiler) addTag(h, "SPOILER", RAllUi.SPOILER);
 
         h.title.setText(item.title);
         h.title.setMaxLines(detail ? Integer.MAX_VALUE : 4);
         boolean dim = !detail && RAllFeedHelper.isDimReadEnabled() && RAllFeedHelper.readPosts().contains(item.id);
-        h.title.setTextColor(dim ? C_TEXT_2 : C_TEXT);
-        h.flair.setVisibility(TextUtils.isEmpty(item.flair) ? View.GONE : View.VISIBLE);
-        h.flair.setText(item.flair);
+        h.title.setTextColor(dim ? RAllUi.TEXT_2 : RAllUi.TEXT);
+        bindFlair(h.flair, item);
 
-        boolean obscured = (item.over18 || item.spoiler) && !revealed.contains(item.id);
+        boolean coverNsfw = item.over18 && !RAllFeedHelper.isShowNsfwMediaEnabled();
+        boolean obscured = (coverNsfw || item.spoiler) && !revealed.contains(item.id);
         boolean hasPreview = item.previewUrl != null && item.previewW > 0 && item.previewH > 0;
         boolean showBody = !compact && item.isSelf && !TextUtils.isEmpty(item.selftext);
         h.body.setVisibility(showBody ? View.VISIBLE : View.GONE);
         if (showBody && detail) {
             h.body.setMaxLines(Integer.MAX_VALUE);
-            h.body.setTextColor(C_TEXT);
+            h.body.setTextColor(RAllUi.TEXT);
             h.body.setText(renderBody(item.selftextHtml, item.selftext, item.inlineMedia));
             h.body.setMovementMethod(LinkMovementMethod.getInstance());
         } else if (showBody) {
             h.body.setMaxLines(3);
-            h.body.setTextColor(C_TEXT_2);
+            h.body.setTextColor(RAllUi.TEXT_2);
             h.body.setMovementMethod(null);
             h.body.setText(item.selftext.trim());
         }
@@ -2120,7 +2332,7 @@ public final class RAllActivity extends Activity {
             if (showThumb) {
                 if (obscured) {
                     h.thumb.setTag(null);
-                    h.thumb.setImageDrawable(new ColorDrawable(C_PILL_ACTIVE));
+                    h.thumb.setImageDrawable(new ColorDrawable(RAllUi.PILL_ACTIVE));
                 } else {
                     loadImage(h.thumb, thumbUrl, dp(72) * 2);
                 }
@@ -2138,8 +2350,8 @@ public final class RAllActivity extends Activity {
                 h.mediaImage.setTag(null);
                 h.mediaImage.setImageDrawable(null);
                 h.mediaOverlay.setVisibility(View.VISIBLE);
-                h.mediaOverlay.setText(item.over18 ? "NSFW\nTap to view" : "Spoiler\nTap to view");
-                h.mediaOverlay.setBackgroundColor(Color.parseColor("#2A3236"));
+                h.mediaOverlay.setText(coverNsfw ? "NSFW\nTap to view" : "Spoiler\nTap to view");
+                h.mediaOverlay.setBackgroundColor(RAllUi.PILL_ACTIVE);
                 h.media.setOnClickListener(v -> {
                     revealed.add(item.id);
                     adapter.notifyDataSetChanged();
@@ -2207,6 +2419,9 @@ public final class RAllActivity extends Activity {
         String sort;
         String time;
         String after;
+        boolean fromGoTo;
+        View post;
+        Runnable postRefresher;
         List<PostItem> posts;
         int first;
         int top;
@@ -2218,6 +2433,9 @@ public final class RAllActivity extends Activity {
         sn.sort = sort;
         sn.time = time;
         sn.after = afterToken;
+        sn.fromGoTo = currentFromGoTo;
+        sn.post = parkedPost;
+        sn.postRefresher = parkedPostRefresher;
         sn.posts = new ArrayList<>(posts);
         sn.first = listView.getFirstVisiblePosition();
         View top = listView.getChildAt(0);
@@ -2231,6 +2449,7 @@ public final class RAllActivity extends Activity {
         loadFailed = false;
         progressBar.setVisibility(View.INVISIBLE);
         currentPath = sn.path;
+        currentFromGoTo = sn.fromGoTo;
         sort = sn.sort;
         time = sn.time;
         posts.clear();
@@ -2245,12 +2464,75 @@ public final class RAllActivity extends Activity {
         final int top = sn.top;
         listView.post(() -> listView.setSelectionFromTop(first, top));
         if (posts.isEmpty()) loadPage(true);
+        if (sn.post != null && sn.post.getParent() == contentFrame) {
+            // Back to the post that was open when this place was left.
+            sn.post.setVisibility(View.VISIBLE);
+            overlays.add(sn.post);
+            postOverlay = sn.post;
+            postHeaderRefresher = sn.postRefresher;
+            if (forwardPill != null) forwardPill.setVisibility(View.GONE);
+            updateSystemBars();
+        }
+    }
+
+    /**
+     * Opens a subreddit or profile from wherever you are. From an open post, the post is hidden and kept on the
+     * Back stack, so Back returns to it with its comments and scroll position. Anything else open (image viewer,
+     * video, comment box) is closed as before.
+     */
+    private void openInsideKeepingPost(String path) {
+        boolean onlyPostOpen = overlays.size() == 1 && overlays.get(0) == postOverlay && postOverlay != null;
+        if (!onlyPostOpen || path.equalsIgnoreCase(currentPath)) {
+            while (!overlays.isEmpty()) popOverlay(true);
+            navigateTo(path);
+            return;
+        }
+        View post = postOverlay;
+        pausePlayers(post);
+        hideKeyboard(post);
+        post.setVisibility(View.GONE);
+        overlays.clear();
+        updateSystemBars();
+        parkedPost = post;
+        parkedPostRefresher = postHeaderRefresher;
+        navigateTo(path);
+        parkedPost = null;
+        parkedPostRefresher = null;
+    }
+
+    /** A post hidden by {@link #openInsideKeepingPost}; {@link #snapshot()} stores it with the place it covers. */
+    private View parkedPost;
+    private Runnable parkedPostRefresher;
+
+    private static boolean isRootPath(String path) {
+        return path == null || "/r/all".equalsIgnoreCase(path);
     }
 
     /** Opens a subreddit (or other listing) inside r/all; Back returns to the previous feed and position. */
     private void navigateTo(String path) {
+        navigateTo(path, false);
+    }
+
+    /**
+     * @param fromGoTo the place comes from the Go to box. It then replaces a place that also came from Go to, so
+     *                 Back returns to where the first Go to started instead of stepping through every jump.
+     */
+    private void navigateTo(String path, boolean fromGoTo) {
         if (path.equalsIgnoreCase(currentPath)) return;
-        navStack.push(snapshot());
+        if (!(fromGoTo && currentFromGoTo)) navStack.push(snapshot());
+        currentFromGoTo = fromGoTo;
+        if (!path.startsWith("/user/") && currentPath != null && currentPath.startsWith("/user/")) {
+            // Leaving a profile for a subreddit: use r/all's saved sort, not the profile's New.
+            sort = getPrefs().getString(KEY_SORT, "hot");
+            time = getPrefs().getString(KEY_TIME, "day");
+            updateSortLabel();
+        }
+        if (path.startsWith("/user/")) {
+            // A profile starts on New: r/all's sort (such as Top of this week) often leaves a profile empty.
+            // Back restores r/all's own sort from the snapshot.
+            sort = "new";
+            updateSortLabel();
+        }
         hideForwardPill();
         currentPath = path;
         posts.clear();
@@ -2264,6 +2546,273 @@ public final class RAllActivity extends Activity {
     private void updateTitle() {
         if (titleView != null) titleView.setText(RAllFormat.pathTitle(currentPath));
     }
+
+    // region Go to and Random
+
+    /** A non-2xx answer from oauth.reddit.com. The message stays "oauth HTTP <code>" as before. */
+    static final class HttpStatusException extends IllegalStateException {
+        final int code;
+
+        HttpStatusException(int code) {
+            super("oauth HTTP " + code);
+            this.code = code;
+        }
+    }
+
+    /** A readable message when a subreddit listing failed because the subreddit is missing, private or banned. */
+    private static String missingSubredditMessage(String path, Throwable e) {
+        if (!(e instanceof HttpStatusException) || path == null) return null;
+        int code = ((HttpStatusException) e).code;
+        if (code != 403 && code != 404) return null;
+        if (path.startsWith("/user/")) return RAllFormat.pathTitle(path) + " doesn't exist or is suspended.";
+        if (!path.startsWith("/r/")) return null;
+        return RAllFormat.pathTitle(path) + " doesn't exist, is private or is banned.";
+    }
+
+    /** The "Go to" box: a name, a list joined by +, a user or a link, plus Random and recent places. */
+    private void showGoToDialog() {
+        final android.widget.EditText input = new android.widget.EditText(this);
+        input.setSingleLine(true);
+        input.setHint("Subreddit, a+b, u/name or link");
+        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_GO);
+        // A URI field gets no autocorrect or suggestions on common keyboards.
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+            | android.text.InputType.TYPE_TEXT_VARIATION_URI
+            | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        int pad = dp(20);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(input);
+
+        final AlertDialog[] dialog = new AlertDialog[1];
+        LinearLayout randoms = new LinearLayout(this);
+        randoms.setOrientation(LinearLayout.HORIZONTAL);
+        randoms.addView(goToChip("Random", () -> {
+            dialog[0].dismiss();
+            openRandom(false);
+        }));
+        if (RAllFeedHelper.isRandomNsfwEnabled()) {
+            randoms.addView(goToChip("Random NSFW", () -> {
+                dialog[0].dismiss();
+                openRandom(true);
+            }));
+        }
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rowLp.topMargin = dp(12);
+        box.addView(randoms, rowLp);
+
+        List<String> recent = RAllFeedHelper.getRecentPaths();
+        if (!recent.isEmpty()) {
+            final List<View> recentViews = new ArrayList<>();
+            LinearLayout header = new LinearLayout(this);
+            header.setOrientation(LinearLayout.HORIZONTAL);
+            header.setGravity(Gravity.CENTER_VERTICAL);
+            TextView label = new TextView(this);
+            label.setText("Recent");
+            label.setTextColor(RAllUi.TEXT_2);
+            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            header.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            TextView clearAll = new TextView(this);
+            clearAll.setText("Clear all");
+            clearAll.setTextColor(RAllUi.TEXT_2);
+            clearAll.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            clearAll.setTypeface(Typeface.DEFAULT_BOLD);
+            clearAll.setPadding(dp(12), dp(6), 0, dp(6));
+            clearAll.setContentDescription("Clear all recent places");
+            header.addView(clearAll);
+            LinearLayout.LayoutParams headerLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            headerLp.topMargin = dp(10);
+            box.addView(header, headerLp);
+            recentViews.add(header);
+            final int[] shown = {recent.size()};
+            for (String path : recent) {
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                TextView name = new TextView(this);
+                name.setText(RAllFormat.pathTitle(path));
+                name.setTextColor(RAllUi.TEXT);
+                name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+                name.setSingleLine(true);
+                name.setEllipsize(TextUtils.TruncateAt.END);
+                name.setPadding(0, dp(10), 0, dp(10));
+                row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                TextView remove = new TextView(this);
+                remove.setText("\u00D7");
+                remove.setTextColor(RAllUi.TEXT_2);
+                remove.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+                remove.setGravity(Gravity.CENTER);
+                remove.setPadding(dp(14), dp(4), dp(4), dp(4));
+                remove.setContentDescription("Remove " + RAllFormat.pathTitle(path) + " from recent");
+                row.addView(remove);
+                Runnable removeRow = () -> {
+                    List<String> left = new ArrayList<>(RAllFeedHelper.getRecentPaths());
+                    left.removeIf(p -> p.equalsIgnoreCase(path));
+                    RAllFeedHelper.setRecentPaths(left);
+                    row.setVisibility(View.GONE);
+                    if (--shown[0] <= 0) header.setVisibility(View.GONE);
+                };
+                remove.setOnClickListener(v -> removeRow.run());
+                name.setOnClickListener(v -> {
+                    dialog[0].dismiss();
+                    goTo(path);
+                });
+                name.setOnLongClickListener(v -> {
+                    removeRow.run();
+                    return true;
+                });
+                box.addView(row);
+                recentViews.add(row);
+            }
+            clearAll.setOnClickListener(v -> {
+                RAllFeedHelper.setRecentPaths(new ArrayList<>());
+                for (View view : recentViews) view.setVisibility(View.GONE);
+            });
+        }
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(box);
+
+        dialog[0] = new AlertDialog.Builder(this, RAllUi.dialogTheme())
+            .setTitle("Go to")
+            .setView(scroll)
+            .setPositiveButton("Go", null)
+            .setNegativeButton("Cancel", null)
+            .create();
+        Runnable submit = () -> {
+            String path = RAllGoTo.parse(input.getText().toString());
+            if (path == null) {
+                input.setError(RAllGoTo.looksLikeUser(input.getText().toString())
+                    ? "Not a valid username (3 to 20 letters, numbers, _ or -)"
+                    : "Not a subreddit name (2 to 21 letters, numbers or _)");
+                return;
+            }
+            dialog[0].dismiss();
+            goTo(path);
+        };
+        input.setOnEditorActionListener((v, actionId, event) -> {
+            submit.run();
+            return true;
+        });
+        dialog[0].setOnShowListener(d -> dialog[0].getButton(AlertDialog.BUTTON_POSITIVE)
+            .setOnClickListener(v -> submit.run()));
+        dialog[0].show();
+        if (dialog[0].getWindow() != null) {
+            // Resize with the keyboard so Go and Cancel stay visible above it; the list scrolls instead.
+            dialog[0].getWindow().setSoftInputMode(
+                android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }
+    }
+
+    private TextView goToChip(String label, Runnable action) {
+        TextView chip = new TextView(this);
+        chip.setText(label);
+        chip.setTextColor(RAllUi.TEXT);
+        chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        chip.setTypeface(Typeface.DEFAULT_BOLD);
+        chip.setGravity(Gravity.CENTER);
+        chip.setPadding(dp(14), dp(8), dp(14), dp(8));
+        chip.setBackground(pill(RAllUi.PILL));
+        chip.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.rightMargin = dp(8);
+        chip.setLayoutParams(lp);
+        return chip;
+    }
+
+    /** Opens a path from the Go to box inside r/all and remembers it. */
+    private void goTo(String path) {
+        if (RAllGoTo.isRandom(path)) {
+            openRandom(RAllGoTo.RANDOM_NSFW.equals(path));
+            return;
+        }
+        // Incognito leaves no history, so places opened in it don't join the recent list.
+        pendingRecentPath = isIncognitoOn() ? null : path;
+        while (!overlays.isEmpty()) popOverlay(true);
+        navigateTo(path, true);
+    }
+
+    /** Adds a subreddit to Reddit's "Recently visited" list. Runs on the loader thread; failures are only logged. */
+    private void recordVisit(String name, String databaseName, String token) {
+        try {
+            JSONObject about = new JSONObject(fetchAuthorizedJson(
+                "https://oauth.reddit.com/r/" + name + "/about?raw_json=1", token, userAgent()));
+            RAllRecentVisits.record(getApplicationContext(), databaseName,
+                RAllRecentVisits.row(about.optJSONObject("data"), System.currentTimeMillis()));
+        } catch (Throwable t) {
+            CrashLogHelper.logException("RAllActivity", t);
+        }
+    }
+
+    private static boolean isIncognitoOn() {
+        try {
+            return IncognitoQuickToggleHelper.isIncognitoActive();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** A place opened from the Go to box; it joins the recent list once its first page has posts. */
+    private String pendingRecentPath;
+
+    private void rememberIfPendingRecent(String path, boolean hasPosts) {
+        if (pendingRecentPath == null || !pendingRecentPath.equalsIgnoreCase(path)) return;
+        pendingRecentPath = null;
+        if (hasPosts && !isIncognitoOn()) RAllFeedHelper.setRecentPaths(RAllGoTo.withRecent(RAllFeedHelper.getRecentPaths(), path));
+    }
+
+    /** Bumped on each Random request so only the newest one navigates. */
+    private int randomGeneration;
+
+    /** Looks up a random subreddit in the background and opens it inside r/all. */
+    private void openRandom(boolean nsfw) {
+        if (nsfw && !RAllFeedHelper.isRandomNsfwEnabled()) {
+            Toast.makeText(this, "Random NSFW is off. Turn on \"Allow Random NSFW\" in redditpatch settings.",
+                Toast.LENGTH_LONG).show();
+            return;
+        }
+        final int generation = ++randomGeneration;
+        final String acct = feedAccount();
+        final String source = RAllFeedHelper.getRandomSource();
+        final SubredditFilter filter = RAllFeedHelper.isSubredditFilterEnabled()
+            ? RAllFeedHelper.getSubredditFilter() : null;
+        progressBar.setVisibility(View.VISIBLE);
+        Toast.makeText(this, "Finding a random subreddit…", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            String name = null;
+            String error = null;
+            try {
+                String token = getValidAccessToken(acct);
+                name = RAllRandom.pick(nsfw, source, token, userAgent(), filter == null ? null : filter::matches);
+            } catch (Throwable t) {
+                CrashLogHelper.logException("RAllActivity", t);
+                error = t.getMessage();
+            }
+            final String picked = name;
+            final String failure = error;
+            mainHandler.post(() -> {
+                if (generation != randomGeneration || isFinishing()) return;
+                if (!loading) progressBar.setVisibility(View.INVISIBLE);
+                if (picked == null) {
+                    Toast.makeText(this, failure != null ? failure : "Couldn't find a random subreddit",
+                        Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (nsfw) {
+                    // 18+ subreddits open in Reddit itself, which handles their age gate; Back comes to r/all.
+                    openSubredditInReddit(picked, true);
+                    return;
+                }
+                while (!overlays.isEmpty()) popOverlay(true);
+                navigateTo("/r/" + picked);
+            });
+        }, "rall-random").start();
+    }
+
+    // endregion
 
     private void scrollToTopRememberingPosition() {
         if (listView == null) return;
@@ -2283,7 +2832,7 @@ public final class RAllActivity extends Activity {
         pillView.setOrientation(LinearLayout.HORIZONTAL);
         pillView.setGravity(Gravity.CENTER_VERTICAL);
         pillView.setPadding(dp(16), dp(4), dp(4), dp(4));
-        pillView.setBackground(pill(C_ACCENT));
+        pillView.setBackground(pill(RAllUi.ACCENT));
         pillView.setElevation(dp(8));
         TextView label = new TextView(this);
         label.setText("↓  Back to where you were");
@@ -2392,7 +2941,7 @@ public final class RAllActivity extends Activity {
     }
 
     private void askSignIn(String title, String message) {
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        new AlertDialog.Builder(this, RAllUi.dialogTheme())
             .setTitle(title)
             .setMessage(message)
             .setPositiveButton("Sign in", (d, w) -> startOAuthLogin())
@@ -2534,6 +3083,33 @@ public final class RAllActivity extends Activity {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         overlays.add(v);
         if (forwardPill != null) forwardPill.setVisibility(View.GONE);
+        updateSystemBars();
+    }
+
+    /** Image viewer and video player: black in every theme, so the system bars go dark around them. */
+    private void pushMediaOverlay(View v) {
+        mediaOverlays.add(v);
+        pushOverlay(v);
+    }
+
+    /**
+     * Status and navigation bar look for what is on top: dark icons on a light r/all screen, light icons on a dark
+     * one or on the image viewer and video player. The area behind the bars matches.
+     */
+    private void updateSystemBars() {
+        try {
+            if (contentFrame == null || shownPalette == null) return;
+            boolean media = !overlays.isEmpty() && mediaOverlays.contains(overlays.get(overlays.size() - 1));
+            contentFrame.setBackgroundColor(media ? Color.BLACK : RAllUi.BG);
+            boolean lightBars = !shownPalette.dark && !media;
+            int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            android.view.WindowInsetsController c = getWindow().getDecorView().getWindowInsetsController();
+            if (c == null) c = getWindow().getInsetsController();
+            if (c != null) c.setSystemBarsAppearance(lightBars ? mask : 0, mask);
+        } catch (Throwable t) {
+            CrashLogHelper.logException("RAllActivity", t);
+        }
     }
 
     private void popOverlay() {
@@ -2545,7 +3121,7 @@ public final class RAllActivity extends Activity {
         View v = overlays.get(overlays.size() - 1);
         if (!force && v == composerOverlay && composerInput != null
             && composerInput.getText().toString().trim().length() > 0) {
-            new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            new AlertDialog.Builder(this, RAllUi.dialogTheme())
                 .setTitle("Discard comment?")
                 .setPositiveButton("Discard", (d, w) -> popOverlay(true))
                 .setNegativeButton("Keep editing", null)
@@ -2553,6 +3129,7 @@ public final class RAllActivity extends Activity {
             return;
         }
         overlays.remove(overlays.size() - 1);
+        mediaOverlays.remove(v);
         releasePlayers(v);
         if (v == composerOverlay) {
             hideKeyboard(v);
@@ -2570,6 +3147,7 @@ public final class RAllActivity extends Activity {
             adapter.notifyDataSetChanged();
         }
         contentFrame.removeView(v);
+        updateSystemBars();
         if (overlays.isEmpty() && forwardSnapshot != null) showForwardPill();
     }
 
@@ -2659,7 +3237,7 @@ public final class RAllActivity extends Activity {
     }
 
     private void showImageViewer(List<String> urls, int index, String title) {
-        pushOverlay(new RAllImageViewer(this, urls, index, title, (v, u, w) -> loadAny(v, u, w, true),
+        pushMediaOverlay(new RAllImageViewer(this, urls, index, title, (v, u, w) -> loadAny(v, u, w, true),
             this::popOverlay));
     }
 
@@ -2673,7 +3251,8 @@ public final class RAllActivity extends Activity {
         overlay.addView(player, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        LinearLayout top = RAllUi.topBar(this, RAllUi.Icon.BACK, item.title, v -> popOverlay(), Color.TRANSPARENT);
+        LinearLayout top = RAllUi.topBar(this, RAllUi.Icon.BACK, item.title, v -> popOverlay(), Color.TRANSPARENT,
+            Color.WHITE);
         top.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
             new int[]{Color.parseColor("#B3000000"), Color.TRANSPARENT}));
         ImageView ext = RAllUi.iconButton(this, RAllUi.Icon.OPEN_EXTERNAL, Color.WHITE);
@@ -2719,7 +3298,7 @@ public final class RAllActivity extends Activity {
             }
         });
         fullscreenVideoOverlay = overlay;
-        pushOverlay(overlay);
+        pushMediaOverlay(overlay);
         setVideoFullscreen(true);
         player.play(fromMs);
     }
@@ -2754,17 +3333,17 @@ public final class RAllActivity extends Activity {
         if (adapter != null) adapter.notifyDataSetChanged();
         LinearLayout overlay = new LinearLayout(this);
         overlay.setOrientation(LinearLayout.VERTICAL);
-        overlay.setBackgroundColor(C_BG);
-        LinearLayout bar = RAllUi.topBar(this, RAllUi.Icon.BACK, "r/" + item.subreddit, v -> popOverlay(), C_BG);
-        ImageView inReddit = RAllUi.iconButton(this, RAllUi.Icon.OPEN_EXTERNAL, C_TEXT);
+        overlay.setBackgroundColor(RAllUi.BG);
+        LinearLayout bar = RAllUi.topBar(this, RAllUi.Icon.BACK, "r/" + item.subreddit, v -> popOverlay(), RAllUi.BG);
+        ImageView inReddit = RAllUi.iconButton(this, RAllUi.Icon.OPEN_EXTERNAL, RAllUi.TEXT);
         inReddit.setOnClickListener(v -> openPostInReddit(item));
         bar.addView(inReddit);
         overlay.addView(bar);
         overlay.addView(RAllUi.divider(this));
 
         ListView list = new ListView(this);
-        list.setBackgroundColor(C_BG);
-        list.setCacheColorHint(C_BG);
+        list.setBackgroundColor(RAllUi.BG);
+        list.setCacheColorHint(RAllUi.BG);
         list.setDivider(null);
         list.setSelector(new ColorDrawable(Color.TRANSPARENT));
 
@@ -2774,10 +3353,10 @@ public final class RAllActivity extends Activity {
         list.addHeaderView(header, null, false);
         postHeaderRefresher = () -> bindRow(header, item, true);
 
-        TextView commentsStatus = RAllUi.text(this, 13, C_TEXT_2, false);
+        TextView commentsStatus = RAllUi.text(this, 13, RAllUi.TEXT_2, false);
         commentsStatus.setPadding(dp(16), dp(14), dp(16), dp(10));
         commentsStatus.setText("Loading comments…");
-        commentsStatus.setBackgroundColor(C_BG);
+        commentsStatus.setBackgroundColor(RAllUi.BG);
         list.addHeaderView(commentsStatus, null, false);
 
         final List<RAllComments.CommentItem> all = new ArrayList<>();
@@ -2835,10 +3414,10 @@ public final class RAllActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT));
             TextView jump = new TextView(this);
             jump.setText("\u2193");
-            jump.setTextColor(C_TEXT);
+            jump.setTextColor(RAllUi.TEXT);
             jump.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
             jump.setGravity(Gravity.CENTER);
-            jump.setBackground(RAllUi.circle(C_PILL_ACTIVE));
+            jump.setBackground(RAllUi.circle(RAllUi.PILL_ACTIVE));
             jump.setElevation(dp(4));
             jump.setContentDescription("Next top-level comment");
             FrameLayout.LayoutParams jLp = new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.BOTTOM | Gravity.END);
@@ -2858,13 +3437,13 @@ public final class RAllActivity extends Activity {
         overlay.addView(RAllUi.divider(this));
         LinearLayout composeBar = new LinearLayout(this);
         composeBar.setPadding(dp(12), dp(8), dp(12), dp(8));
-        composeBar.setBackgroundColor(C_BG);
-        TextView fakeInput = RAllUi.text(this, 14, C_TEXT_2, false);
+        composeBar.setBackgroundColor(RAllUi.BG);
+        TextView fakeInput = RAllUi.text(this, 14, RAllUi.TEXT_2, false);
         fakeInput.setText(item.locked ? "Comments are locked" : item.archived ? "Archived — no new comments"
             : "Add a comment");
         fakeInput.setGravity(Gravity.CENTER_VERTICAL);
         fakeInput.setPadding(dp(16), 0, dp(16), 0);
-        fakeInput.setBackground(RAllUi.ripple(RAllUi.pill(this, C_PILL)));
+        fakeInput.setBackground(RAllUi.ripple(RAllUi.pill(this, RAllUi.PILL)));
         fakeInput.setOnClickListener(v -> replies.start(null));
         composeBar.addView(fakeInput, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
         overlay.addView(composeBar);
@@ -3053,7 +3632,7 @@ public final class RAllActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(dp(12), dp(10), dp(8), dp(2));
-        row.setBackground(RAllUi.ripple(new ColorDrawable(C_BG)));
+        row.setBackground(RAllUi.ripple(new ColorDrawable(RAllUi.BG)));
         h.indent = new View(this);
         row.addView(h.indent, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT));
         h.bar = new View(this);
@@ -3063,9 +3642,9 @@ public final class RAllActivity extends Activity {
 
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        h.meta = RAllUi.text(this, 12, C_TEXT_2, false);
+        h.meta = RAllUi.text(this, 12, RAllUi.TEXT_2, false);
         col.addView(h.meta);
-        h.body = RAllUi.text(this, 14, C_TEXT, false);
+        h.body = RAllUi.text(this, 14, RAllUi.TEXT, false);
         h.body.setLineSpacing(dp(2), 1f);
         h.body.setLinkTextColor(RAllUi.LINK);
         h.body.setMovementMethod(LinkMovementMethod.getInstance());
@@ -3082,8 +3661,8 @@ public final class RAllActivity extends Activity {
         h.actions.setOrientation(LinearLayout.HORIZONTAL);
         h.actions.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         h.reply = new RAllUi.ActionPill(this, RAllUi.Icon.REPLY, "Reply", false);
-        h.reply.label.setTextColor(C_TEXT_2);
-        RAllUi.setIcon(h.reply.iconView, RAllUi.Icon.REPLY, C_TEXT_2);
+        h.reply.label.setTextColor(RAllUi.TEXT_2);
+        RAllUi.setIcon(h.reply.iconView, RAllUi.Icon.REPLY, RAllUi.TEXT_2);
         h.actions.addView(h.reply, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)));
         h.vote = new RAllUi.VoteBar(this, false);
         LinearLayout.LayoutParams vLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(32));
@@ -3126,7 +3705,7 @@ public final class RAllActivity extends Activity {
         long now = System.currentTimeMillis() / 1000L;
         h.meta.setVisibility(View.VISIBLE);
         SpannableStringBuilder meta = new SpannableStringBuilder();
-        appendLink(meta, c.author, c.submitter ? RAllUi.LINK : C_TEXT, true, () -> openUser(c.author));
+        appendLink(meta, c.author, c.submitter ? RAllUi.LINK : RAllUi.TEXT, true, () -> openUser(c.author));
         if (c.submitter) meta.append("  OP");
         meta.append(" • ").append(RAllFormat.timeAgo(c.createdUtc, now));
         if (c.stickied) meta.append(" • pinned");
@@ -3137,7 +3716,7 @@ public final class RAllActivity extends Activity {
             meta.append(hidden > 0 ? "  +" + hidden + " more" : "  collapsed");
         }
         h.meta.setText(meta);
-        h.body.setTextColor(C_TEXT);
+        h.body.setTextColor(RAllUi.TEXT);
         h.body.setVisibility(c.collapsed ? View.GONE : View.VISIBLE);
         h.body.setText(renderBody(c.bodyHtml, c.body, c.media));
         if (c.collapsed) {
@@ -3286,7 +3865,7 @@ public final class RAllActivity extends Activity {
                 continue;
             }
             FrameLayout frame = new FrameLayout(this);
-            frame.setBackground(RAllUi.rounded(this, C_MEDIA_BG, 10));
+            frame.setBackground(RAllUi.rounded(this, RAllUi.MEDIA_BG, 10));
             frame.setClipToOutline(true);
             ImageView iv = new ImageView(this);
             iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -3367,8 +3946,8 @@ public final class RAllActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(12), dp(10), dp(12), dp(10));
-        card.setBackground(RAllUi.ripple(RAllUi.rounded(this, C_MEDIA_BG, 10)));
-        TextView site = RAllUi.text(this, 13, C_TEXT, true);
+        card.setBackground(RAllUi.ripple(RAllUi.rounded(this, RAllUi.MEDIA_BG, 10)));
+        TextView site = RAllUi.text(this, 13, RAllUi.TEXT, true);
         site.setText(RAllMediaLinks.SOURCE_INSTAGRAM.equals(m.source) ? "Instagram" : "Link");
         TextView url = RAllUi.text(this, 12, RAllUi.LINK, false);
         url.setText(m.openUrl.replaceFirst("(?i)^https?://(www\\.)?", ""));
@@ -3400,7 +3979,8 @@ public final class RAllActivity extends Activity {
         RAllVideoPlayer player = new RAllVideoPlayer(this, null, mp4, true, true, this::loadImage, poster);
         overlay.addView(player, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        LinearLayout top = RAllUi.topBar(this, RAllUi.Icon.CLOSE, p.title, v -> popOverlay(), Color.TRANSPARENT);
+        LinearLayout top = RAllUi.topBar(this, RAllUi.Icon.CLOSE, p.title, v -> popOverlay(), Color.TRANSPARENT,
+            Color.WHITE);
         overlay.addView(top, new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
         player.setListener(new RAllVideoPlayer.Listener() {
@@ -3412,7 +3992,7 @@ public final class RAllActivity extends Activity {
                 top.animate().alpha(visible ? 1f : 0f).setDuration(150).start();
             }
         });
-        pushOverlay(overlay);
+        pushMediaOverlay(overlay);
         player.play(0);
     }
 
@@ -3529,6 +4109,12 @@ public final class RAllActivity extends Activity {
     }
 
     private void openSubredditByName(String name) {
+        String path = RAllGoTo.parse(name);
+        if (RAllGoTo.isRandom(path)) {
+            while (!overlays.isEmpty()) popOverlay(true);
+            openRandom(RAllGoTo.RANDOM_NSFW.equals(path));
+            return;
+        }
         PostItem p = new PostItem();
         p.subreddit = name;
         openSubreddit(p);
@@ -3538,8 +4124,7 @@ public final class RAllActivity extends Activity {
     private void openUser(String name) {
         if (TextUtils.isEmpty(name) || "[deleted]".equals(name)) return;
         if (RAllFeedHelper.isOpenPostsInsideEnabled() && RAllFeedHelper.isProfilesInsideEnabled()) {
-            while (!overlays.isEmpty()) popOverlay(true);
-            navigateTo("/user/" + name + "/submitted");
+            openInsideKeepingPost("/user/" + name + "/submitted");
             return;
         }
         try {
@@ -3589,14 +4174,14 @@ public final class RAllActivity extends Activity {
         if (!ensureCanAct("submit", "comment")) return;
         LinearLayout overlay = new LinearLayout(this);
         overlay.setOrientation(LinearLayout.VERTICAL);
-        overlay.setBackgroundColor(C_BG);
+        overlay.setBackgroundColor(RAllUi.BG);
         LinearLayout bar = RAllUi.topBar(this, RAllUi.Icon.CLOSE,
-            replyingTo == null ? "Add a comment" : "Reply to u/" + replyingTo, v -> popOverlay(), C_BG);
+            replyingTo == null ? "Add a comment" : "Reply to u/" + replyingTo, v -> popOverlay(), RAllUi.BG);
         TextView postBtn = RAllUi.text(this, 14, Color.WHITE, true);
         postBtn.setText("Post");
         postBtn.setGravity(Gravity.CENTER);
         postBtn.setPadding(dp(18), 0, dp(18), 0);
-        postBtn.setBackground(RAllUi.ripple(RAllUi.pill(this, C_ACCENT)));
+        postBtn.setBackground(RAllUi.ripple(RAllUi.pill(this, RAllUi.ACCENT)));
         postBtn.setEnabled(false);
         postBtn.setAlpha(0.45f);
         LinearLayout.LayoutParams postLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
@@ -3611,7 +4196,7 @@ public final class RAllActivity extends Activity {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(dp(16), dp(12), dp(16), dp(16));
         if (!TextUtils.isEmpty(quote)) {
-            TextView q = RAllUi.text(this, 13, C_TEXT_2, false);
+            TextView q = RAllUi.text(this, 13, RAllUi.TEXT_2, false);
             q.setText(quote);
             q.setMaxLines(4);
             q.setEllipsize(TextUtils.TruncateAt.END);
@@ -3624,8 +4209,8 @@ public final class RAllActivity extends Activity {
         }
         EditText input = new EditText(this);
         input.setBackground(null);
-        input.setTextColor(C_TEXT);
-        input.setHintTextColor(C_TEXT_2);
+        input.setTextColor(RAllUi.TEXT);
+        input.setHintTextColor(RAllUi.TEXT_2);
         input.setHint(replyingTo == null ? "Your comment" : "Your reply");
         input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         input.setGravity(Gravity.TOP | Gravity.START);
@@ -3633,7 +4218,7 @@ public final class RAllActivity extends Activity {
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
             | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         col.addView(input, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        TextView hint = RAllUi.text(this, 11, C_TEXT_2, false);
+        TextView hint = RAllUi.text(this, 11, RAllUi.TEXT_2, false);
         hint.setText("Markdown supported · posting as u/" + account);
         col.addView(hint);
         scroll.addView(col);

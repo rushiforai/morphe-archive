@@ -10,6 +10,11 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Application;
+import android.content.ComponentCallbacks2;
+
+import org.robolectric.RuntimeEnvironment;
+
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -29,6 +34,9 @@ import app.hushtumblr.extension.shared.SettingsContextRule;
 import app.hushtumblr.extension.shared.diagnostics.HookStatus;
 import app.hushtumblr.extension.shared.settings.HushTumblrPause;
 import app.hushtumblr.extension.shared.settings.PauseForTests;
+import app.hushtumblr.extension.tumblr.rootmute.HushAccountIdentity;
+import app.hushtumblr.extension.tumblr.rootmute.MatureAccountsForTests;
+import app.hushtumblr.extension.tumblr.rootmute.RootPostMutes;
 import app.hushtumblr.extension.tumblr.settings.PatchFamily;
 import app.hushtumblr.extension.tumblr.settings.PatchFamilyForTests;
 import app.hushtumblr.extension.tumblr.settings.Settings;
@@ -59,6 +67,7 @@ public class BlogViewerTest {
         PatchFamilyForTests.capabilities(null);
         PauseForTests.resume();
         HookStatus.clear();
+        BlogViewerPages.resetMemoryCallbacksForTests();
         BlogPages.forget();
         BlogViewer.moreContent(null, null, null);
     }
@@ -87,6 +96,53 @@ public class BlogViewerTest {
     @Test public void aPostOnNoPageSeenKeepsTumblrsRelatedPosts() {
         Settings.FULL_SCREEN_STAYS_ON_BLOG.save(true);
         assertEquals(RELATED, open("BlogPagesTabPosts", "999"));
+    }
+
+    @Test public void aPageNotedForAnotherBlogKeepsTumblrsRelatedPosts() {
+        Settings.FULL_SCREEN_STAYS_ON_BLOG.save(true);
+        BlogViewer.opening("BlogPagesTabPosts");
+        assertEquals(RELATED, BlogViewer.moreContent("someoneelse", "400", RELATED));
+        for (String blog : new String[] {"staff", "Staff", "staff.tumblr.com"}) {
+            BlogViewer.opening("BlogPagesTabPosts");
+            assertEquals(blog, MARKED, BlogViewer.moreContent(blog, "400", RELATED));
+        }
+        assertTrue(BlogPages.pageOf("/v2/blog/t:abc123/posts?npf=true", "staff"));
+        assertFalse(BlogPages.pageOf("/v2/blog/staffer.tumblr.com/posts", "staff"));
+        assertFalse(BlogPages.pageOf("/v2/blog/staff.tumblr.com/posts", null));
+        assertFalse(BlogPages.pageOf("/related/staff/posts", "staff"));
+    }
+
+    @Test public void aLogoutOrAnotherAccountForgetsTheNotedPages() throws JSONException {
+        MatureAccountsForTests.reset();
+        try {
+            MatureAccountsForTests.commit(new Account("account-a"));
+            BlogPages.remember(BlogViewerForTests.PAGE_PATH, BlogViewerForTests.PAGE);
+            MatureAccountsForTests.commit(new Account("account-a"));
+            assertEquals("the same account coming in again", MARKED, BlogPages.pageHolding("400"));
+            MatureAccountsForTests.commit(new Account("account-b"));
+            assertNull("another account", BlogPages.pageHolding("400"));
+            BlogPages.remember(BlogViewerForTests.PAGE_PATH, BlogViewerForTests.PAGE);
+            RootPostMutes.logout();
+            assertNull("a logout", BlogPages.pageHolding("400"));
+        } finally {
+            MatureAccountsForTests.restore();
+        }
+    }
+
+    @Test public void onlyAPlainReplyWithinTheLimitIsReadForRewriting() {
+        assertTrue(ReplyText.readable(null, -1));
+        assertTrue(ReplyText.readable("", 10));
+        assertTrue(ReplyText.readable(" Identity ", 10));
+        assertTrue(ReplyText.readable(null, ReplyText.MOST_BYTES));
+        assertFalse(ReplyText.readable(null, ReplyText.MOST_BYTES + 1));
+        for (String encoding : new String[] {"gzip", "br", "deflate", "gzip, identity"})
+            assertFalse(encoding, ReplyText.readable(encoding, 10));
+    }
+
+    private static final class Account implements HushAccountIdentity {
+        private final String id;
+        Account(String id) { this.id = id; }
+        @Override public String hushAccountId() { return id; }
     }
 
     @Test public void theScreenIsTakenOnlyOnce() {
@@ -212,6 +268,42 @@ public class BlogViewerTest {
     @Test public void anUnreadablePageIsAnEmptyAnswer() throws JSONException {
         JSONObject timeline = timeline(BlogPages.emptyViewerPage());
         assertEquals(0, timeline.getJSONArray("elements").length());
+    }
+
+    @Test public void trimMemoryEvictsOldestPagesOnLightTrimAndClearsOnCriticalOrBackground() throws JSONException {
+        BlogPages.forget();
+        StringBuilder posts = new StringBuilder();
+        for (int k = 1; k <= 120; k++) {
+            if (posts.length() > 0) posts.append(',');
+            posts.append("{\"object_type\":\"post\",\"id_string\":\"").append(2000 + k).append("\"}");
+        }
+        BlogPages.remember("/v2/blog/trim/posts", "{\"response\":{\"posts\":[" + posts + "]}}");
+        assertEquals(120, BlogPages.rememberedCount());
+
+        // Access post 2001 so it becomes most recently used and survives a light trim.
+        assertEquals("/v2/blog/trim/posts?hush_blog_viewer=2001", BlogPages.pageHolding("2001"));
+
+        Application app = RuntimeEnvironment.getApplication();
+        BlogViewerPages.registerMemoryCallbacks(app);
+        app.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN);
+        assertEquals(BlogPages.TRIMMED_REMEMBERED, BlogPages.rememberedCount());
+        assertEquals("recently accessed post stays after light trim",
+                "/v2/blog/trim/posts?hush_blog_viewer=2001", BlogPages.pageHolding("2001"));
+        assertNull("oldest unaccessed post is evicted", BlogPages.pageHolding("2002"));
+
+        app.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL);
+        assertEquals(0, BlogPages.rememberedCount());
+        assertNull(BlogPages.pageHolding("2001"));
+
+        BlogPages.remember("/v2/blog/trim/posts", "{\"response\":{\"posts\":[{\"object_type\":\"post\",\"id_string\":\"3001\"}]}}");
+        assertEquals(1, BlogPages.rememberedCount());
+        app.onTrimMemory(ComponentCallbacks2.TRIM_MEMORY_BACKGROUND);
+        assertEquals(0, BlogPages.rememberedCount());
+
+        BlogPages.remember("/v2/blog/trim/posts", "{\"response\":{\"posts\":[{\"object_type\":\"post\",\"id_string\":\"3002\"}]}}");
+        assertEquals(1, BlogPages.rememberedCount());
+        app.onLowMemory();
+        assertEquals(0, BlogPages.rememberedCount());
     }
 
     private static JSONObject timeline(String answer) throws JSONException {

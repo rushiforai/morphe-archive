@@ -106,11 +106,20 @@ internal object ChatScrollDecisionFingerprint : Fingerprint(
     custom = { method, _ -> !AccessFlags.STATIC.isSet(method.accessFlags) && method.chatScrollDecision() != null },
 )
 
-/** Where the decider's answer is taken, and the registers that hold it and the event. */
-internal data class ChatScrollDecision(val answer: Int, val answerRegister: Int, val eventRegister: Int)
+/**
+ * Where the decider's answer is taken, and the registers that hold it and the event. [answerType]
+ * is Z, or on 48.3.2 the decider's answer object (`LX/0sGI;`), where null means stay and any
+ * answer moves the list to the newest message.
+ */
+internal data class ChatScrollDecision(
+    val answer: Int,
+    val answerRegister: Int,
+    val eventRegister: Int,
+    val answerType: String = "Z",
+)
 
 private fun MethodReference.isScrollDecider() =
-    returnType == "Z" && parameterTypes.size == 4 &&
+    (returnType == "Z" || returnType.startsWith("L")) && parameterTypes.size == 4 &&
         parameterTypes[1].toString() == "Ljava/util/List;" && parameterTypes[3].toString() == "Z"
 
 /**
@@ -129,9 +138,10 @@ internal fun Method.chatScrollDecision(): ChatScrollDecision? {
     val invoke = instructions[call] as FiveRegisterInstruction
     if (invoke.registerCount != 5) return null
     val move = instructions.getOrNull(call + 1) ?: return null
-    if (move.opcode != Opcode.MOVE_RESULT) return null
+    val answerType = instructions[call].getReference<MethodReference>()!!.returnType
+    if (move.opcode != (if (answerType == "Z") Opcode.MOVE_RESULT else Opcode.MOVE_RESULT_OBJECT)) return null
     if (isBranchTarget(call + 2)) return null
-    return ChatScrollDecision(call + 1, (move as OneRegisterInstruction).registerA, invoke.registerD)
+    return ChatScrollDecision(call + 1, (move as OneRegisterInstruction).registerA, invoke.registerD, answerType)
 }
 
 /** The ability's getter for the chat's layout manager, or null unless there is exactly one. */
@@ -183,13 +193,24 @@ internal fun chatScrollHook(patch: String, method: Method, ability: ClassDef): C
  */
 internal fun MutableMethod.keepChatPlace(hook: ChatScrollHook) {
     val answer = hook.decision.answerRegister
+    val answerType = hook.decision.answerType
+    val ask = if (answerType == "Z") {
+        """
+            invoke-static { v$answer, v${hook.scratch}, v${hook.decision.eventRegister} }, $KEEP_CHAT_PLACE->scrollToNewest(ILjava/lang/Object;Ljava/lang/Object;)Z
+            move-result v$answer
+        """
+    } else {
+        """
+            invoke-static { v$answer, v${hook.scratch}, v${hook.decision.eventRegister} }, $KEEP_CHAT_PLACE->scrollToNewestAnswer(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+            move-result-object v$answer
+            check-cast v$answer, $answerType
+        """
+    }
     addInstructions(
         hook.decision.answer + 1,
         """
             invoke-virtual { v${hook.self} }, ${hook.layoutManager}
             move-result-object v${hook.scratch}
-            invoke-static { v$answer, v${hook.scratch}, v${hook.decision.eventRegister} }, $KEEP_CHAT_PLACE->scrollToNewest(ILjava/lang/Object;Ljava/lang/Object;)Z
-            move-result v$answer
-        """,
+        """ + ask,
     )
 }

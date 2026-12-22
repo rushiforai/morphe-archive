@@ -3,7 +3,7 @@ import java.security.MessageDigest
 
 plugins { base }
 
-version = "1.2.11"
+version = "1.2.12"
 
 val desktopVersion = "2.6.3"
 val patcherVersion = "2.8.2"
@@ -86,7 +86,7 @@ val bundle = tasks.register<Jar>("bundle") {
     from("licenses/online") { into("licenses/online") }
     manifest.attributes(mapOf(
         "Name" to "Oto Music Patches", "Version" to project.version,
-        "Description" to "Coda prioritaria, Scrobbling Last.fm, Brani mancanti negli album, Copertine per Collegamento al telefono, Barra di navigazione fluttuante, Personalizzazione tema Glow, Gesti per la coda, Fonti dei brani e Canvas, Ricerca e streaming online, Fonti dei testi, Notifica di riproduzione in pausa e Icona app personalizzata", "License" to "GPL-3.0",
+        "Description" to "Coda prioritaria, Scrobbling Last.fm, Brani mancanti negli album, Copertine per Collegamento al telefono, Barra di navigazione fluttuante, Personalizzazione tema Glow, Gesti per la coda, Fonti dei brani e Canvas, Ricerca e streaming online, Fonti dei testi, Notifica di riproduzione in pausa, Icona app personalizzata, Tag ReplayGain, Test ABX e compressione", "License" to "GPL-3.0",
         "Patcher-Version" to patcherVersion,
     ))
 }
@@ -131,9 +131,9 @@ val androidExtractor = tasks.register<Jar>("androidExtractor") {
     }
 }
 
-val extensionNames = listOf("catalog", "settings", "queue", "lastfm", "album", "artwork", "navigation", "glow", "swipe", "sources", "online", "lyrics", "playback")
+val extensionNames = listOf("catalog", "settings", "queue", "lastfm", "album", "artwork", "navigation", "glow", "swipe", "sources", "online", "lyrics", "playback", "audiotools")
 val catalogUsers = setOf("album", "sources", "online", "lyrics", "queue")
-val settingsUsers = setOf("sources", "lastfm")
+val settingsUsers = setOf("sources", "lastfm", "audiotools")
 val catalogClasses = layout.buildDirectory.dir("classes/catalog")
 val settingsClasses = layout.buildDirectory.dir("classes/settings")
 val compileAlbumStubs = tasks.register<JavaCompile>("compileAlbumStubs") {

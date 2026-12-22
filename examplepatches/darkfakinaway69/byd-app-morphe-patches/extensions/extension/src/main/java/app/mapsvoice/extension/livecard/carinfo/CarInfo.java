@@ -19,7 +19,7 @@ public final class CarInfo {
     /** Whether the card may appear (in the Live cards' preferences). Off until turned on, like the music cards. */
     public static final String KEY = "card_shown_car_info";
 
-    private static final String SERVICES = "com.overlay.byd.destroyer.services";
+    static final String SERVICES = "com.overlay.byd.destroyer.services";
     private static final Uri PROVIDER = Uri.parse("content://" + SERVICES + ".car");
     private static final String REQUEST_ACCESS = SERVICES + ".action.REQUEST_ACCESS";
     /** The first API with get_car_info. */

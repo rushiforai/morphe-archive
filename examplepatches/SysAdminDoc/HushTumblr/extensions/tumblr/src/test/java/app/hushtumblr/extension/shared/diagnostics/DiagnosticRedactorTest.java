@@ -128,12 +128,59 @@ public class DiagnosticRedactorTest {
         assertEquals("Hid this account", DiagnosticRedactor.redact("Hid " + label(null)));
     }
 
-    @Test public void aHandleOnItsOwnGoesWhileAnEmailAndAnObjectHashStay() {
+    /** The handle rule leaves an email to the email rule and an object hash to nobody. */
+    @Test public void aHandleAndAnEmailGoWhileAnObjectHashStays() {
         String text = DiagnosticRedactor.redact(
                 "@dana.q wrote to dana@example.com from Foo@1a2b3c and mentioned @dana_q2");
 
-        assertEquals("[handle omitted] wrote to dana@example.com from Foo@1a2b3c"
+        assertEquals("[handle omitted] wrote to [email omitted] from Foo@1a2b3c"
                 + " and mentioned [handle omitted]", text);
+    }
+
+    /**
+     * An address goes whole, also when the host rule took its Tumblr host first. A hash Java
+     * prints after a class name has no dot, and an @ after a letter outside ASCII is the handle
+     * rules' to read, so both stay as they were.
+     */
+    @Test public void anEmailAddressGoesWhole() {
+        assertEquals("sent to [email omitted].", DiagnosticRedactor.redact("sent to dana.q+tumblr@mail.example.co.uk."));
+        assertEquals("from [email omitted] at 1790000000000",
+                DiagnosticRedactor.redact("from dana_q@tumblr.com at 1790000000000"));
+        assertEquals("mailto:[email omitted]", DiagnosticRedactor.redact("mailto:DANA@EXAMPLE.ORG"));
+        assertEquals("[Foo@1a2b3c, com.tumblr.Bar@4d5e6f]",
+                DiagnosticRedactor.redact("[Foo@1a2b3c, com.tumblr.Bar@4d5e6f]"));
+        assertEquals("josé@[host omitted]", DiagnosticRedactor.redact("josé@tumblr.com"));
+    }
+
+    /** A JSON Web Token on its own, with no name or scheme in front of it. */
+    @Test public void aBareWebTokenGoes() {
+        assertEquals("retrying with [token omitted] after 401", DiagnosticRedactor.redact("retrying with "
+                + "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3In0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U after 401"));
+        assertEquals("unsigned [token omitted] kept", DiagnosticRedactor.redact(
+                "unsigned eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0. kept"));
+        assertEquals("keyJar.eyJson.done", DiagnosticRedactor.redact("keyJar.eyJson.done"));
+    }
+
+    /** Shared storage holds the owner's own folder and file names; the app's own folders stay. */
+    @Test public void aSharedStoragePathGoesAndTheAppsOwnStays() {
+        assertEquals("saved [path omitted] ok", DiagnosticRedactor.redact(
+                "saved /storage/emulated/0/Download/dana-q-report.txt ok"));
+        assertEquals("read [path omitted] and [path omitted]", DiagnosticRedactor.redact(
+                "read /sdcard/DCIM/IMG_0001.jpg and /storage/1A2B-3C4D/Music/x.mp3"));
+        String[] kept = {
+                "cache /data/user/0/com.tumblr/cache/image_manager_disk_cache",
+                "\tat com.tumblr.storage.StorageManager.open(StorageManager.java:12)",
+                "/storagebox/x and data/sdcard/x",
+        };
+        for (String line : kept) assertEquals(line, DiagnosticRedactor.redact(line));
+    }
+
+    /** Tumblr's names for a blog and for the key that opens a post, which a timeline log prints. */
+    @Test public void aBlogsNameIdAndReblogKeyGo() {
+        assertEquals("blog_name=[omitted] blogId=[omitted] tumblelog=[omitted] reblog_key=[omitted] retries=3",
+                DiagnosticRedactor.redact("blog_name=dana-q blogId: t:Ab12 tumblelog=dana-q reblog_key=Xy9Zk retries=3"));
+        String counters = "blog_name_count=3 blogIdCount=4 reblog_keys_seen=5 reblogged=6 tumblelogs=7";
+        assertEquals(counters, DiagnosticRedactor.redact(counters));
     }
 
     /**
@@ -287,6 +334,8 @@ public class DiagnosticRedactorTest {
             "pin_id", "pinId", "pin-id", "board_id", "boardId", "board-id",
             "section_id", "sectionId", "section-id", "conversation_id", "conversationId", "conversation-id",
             "access_hash", "accessHash", "access-hash", "phone", "phone_number", "phoneNumber", "phone-number",
+            "X-API-Key", "api-key", "x-goog-api-key", "access-key", "private-key",
+            "blog_name", "blogName", "blog-id", "blogId", "tumblelog", "reblog_key", "reblogKey",
     };
 
     /** A no-break space, the long s and the Kelvin sign, built from code points so no editor swaps them. */
@@ -484,6 +533,13 @@ public class DiagnosticRedactorTest {
             {"@access_token=asciiHandleH14", "asciiHandleH14"},
             {"@sessionid=asciiHandleH15", "asciiHandleH15"},
             {"@user_id=asciiHandleH16", "asciiHandleH16"},
+            // A web token, an email address and a shared storage path, each with no name in front.
+            {"retrying with eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqd3RMZWFrMSJ9.jwtSignatureLeakB1_x after 401",
+                    "eyJzdWIiOiJqd3RMZWFrMSJ9", "jwtSignatureLeakB1_x"},
+            {"wrote to emailLeakB2@example.com", "emailLeakB2"},
+            {"from emailLeakB3@tumblr.com", "emailLeakB3"},
+            {"saved /storage/emulated/0/Download/pathLeakB4.txt", "pathLeakB4"},
+            {"read /sdcard/pathLeakB5/x.jpg", "pathLeakB5"},
     });
 
     @Test public void namedFieldsHideShortValuesAndKeepTheFollowingBuildData() {
@@ -632,6 +688,18 @@ public class DiagnosticRedactorTest {
                 DiagnosticRedactor.redact(suppressed));
     }
 
+    /**
+     * A key's name written with a hyphen, the way a header prints it. Only api_key and apikey
+     * counted, so X-API-Key: and api-key= kept their values.
+     */
+    @Test public void aKeyNameWrittenWithAHyphenLosesItsValue() {
+        assertEquals("X-API-Key=[omitted]", DiagnosticRedactor.redact("X-API-Key: k1"));
+        assertEquals("api-key=[omitted]&next=1", DiagnosticRedactor.redact("api-key=k2&next=1"));
+        assertEquals("access-key=[omitted] private-key=[omitted]",
+                DiagnosticRedactor.redact("access-key=k3 private-key=k4"));
+        assertEquals("keyboard-key=on", DiagnosticRedactor.redact("keyboard-key=on"));
+    }
+
     /** A word after Bearer or OAuth is a credential only when it looks like one. */
     @Test public void anOrdinaryWordAfterBearerOrOAuthStays() {
         for (String line : new String[]{"OAuth callback received", "Bearer credentials expired",
@@ -776,6 +844,35 @@ public class DiagnosticRedactorTest {
         assertEquals("toKen=[omitted] next", DiagnosticRedactor.redact("to" + KELVIN + "en=x next"));
         assertEquals("said=[omitted] next", DiagnosticRedactor.redact(LONG_S + "aid=x next"));
         assertEquals("Grösse: 3 MB", DiagnosticRedactor.redact("Größe: 3 MB"));
+    }
+
+    /**
+     * The shapes that made a rule try every split of a long run, try again from every hyphen,
+     * label or backslash in it, or keep a backtracking frame per character. At this size each one
+     * ran for minutes or overflowed the stack; an export would hang or die on one long line.
+     */
+    @Test(timeout = 120_000) public void aLongPathologicalLineIsRedactedQuickly() {
+        String[] shapes = {
+                "token" + longRun(" "), longRun("a-"), longRun("token-"), longRun("x-sid-"), longRun("a_"),
+                longRun("a."), longRun("a+."), longRun("\\"), "token=\"" + longRun("a"), "token='" + longRun("a"),
+                "token=\"" + longRun("\\\\\\\""), "user_id=" + longRun("a "), "Cookie: x" + longRun("\n  a"),
+                "phone=1" + longRun(" 1"), longRun("a.") + "@", "/storage/" + longRun("a/"),
+        };
+        for (String shape : shapes) {
+            long start = System.nanoTime();
+            String redacted = DiagnosticRedactor.redact(shape);
+            long millis = (System.nanoTime() - start) / 1_000_000;
+            assertTrue("a line starting " + shape.substring(0, 12).replace("\n", "\\n") + " took " + millis + " ms",
+                    millis < 5_000);
+            assertFalse(redacted.isEmpty());
+        }
+    }
+
+    /** [unit] repeated to 200,000 characters. */
+    private static String longRun(String unit) {
+        StringBuilder run = new StringBuilder(200_000 + unit.length());
+        while (run.length() < 200_000) run.append(unit);
+        return run.toString();
     }
 
     /** A no-break space is part of a value, and an id in another script's digits is still an id. */

@@ -228,6 +228,12 @@ val modernAudioPatch = bytecodePatch(
 
         // The gain check needs a Context.
         GameActivityOnCreateFingerprint.method.apply {
+            val paramRegisters = parameterTypes.sumOf {
+                if (it.toString() == "J" || it.toString() == "D") 2 else 1
+            } + 1
+            if (implementation!!.registerCount - paramRegisters < 1) {
+                throw PatchException("GameActivity.onCreate has insufficient local scratch registers")
+            }
             val superCall = requireFirstIndex {
                 it.opcode == Opcode.INVOKE_SUPER && it.refString()?.endsWith("->onCreate(Landroid/os/Bundle;)V") == true
             }

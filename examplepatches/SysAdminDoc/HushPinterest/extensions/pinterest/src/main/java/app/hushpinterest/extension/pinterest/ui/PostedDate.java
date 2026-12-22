@@ -37,7 +37,7 @@ import app.hushpinterest.extension.shared.settings.StringSetting;
  * with every pin and never shows it. The title module holds the title row alone, side by side, so
  * the line turns it into a column first; a module laid out any other way gets no line. Show image
  * size shares the line, so the two read side by side and each works without the other. It shows
- * the picture's width and height, its file size, or both ({@link #SIZE_SHOWS}).
+ * the picture's width and height, its file size, both, or the file a download saves ({@link #SIZE_SHOWS}).
  */
 public final class PostedDate {
     private PostedDate() {}
@@ -72,12 +72,16 @@ public final class PostedDate {
     /**
      * What Show image size puts on the line (#55), one of {@link #SHOWS}. Empty is the width and
      * height alone. A file size is for the copy Pinterest sends the app, the same one the width and
-     * height describe, which can be smaller than the original upload.
+     * height describe, which can be smaller than the original upload. The line starts with Original
+     * when that copy is the original. The original choice (#67) reads the start of the file a
+     * download saves instead, the original when the media host has it, as Media details' Check the
+     * file does.
      */
     public static final StringSetting SIZE_SHOWS = new StringSetting("hushpinterest_image_size_shows", "", false, false);
     public static final String FILE_SIZE = "file";
     public static final String BOTH = "both";
-    public static final String[] SHOWS = {"", FILE_SIZE, BOTH};
+    public static final String ORIGINAL = "original";
+    public static final String[] SHOWS = {"", FILE_SIZE, BOTH, ORIGINAL};
 
     /** Bytes in a kilobyte and a megabyte, the decimal units Android's own file sizes use. */
     private static final long KB = 1000, MB = 1000 * 1000;
@@ -119,8 +123,13 @@ public final class PostedDate {
             String url = size == null ? null : PinFacts.imageUrl(pin);
             // An address off Pinterest's media host is never asked about, so that pin shows its width and height.
             String shows = url == null ? "" : sizeShows();
+            boolean original = size != null && PinFacts.original(pin);
+            if (ORIGINAL.equals(shows)) {
+                showFile(layout, pin, size, url, original);
+                return;
+            }
             long bytes = shows.isEmpty() ? -1 : FileSizes.known(url);
-            String text = size == null ? null : sizeLine(size, shows, bytes);
+            String text = size == null ? null : labeled(sizeLine(size, shows, bytes), original);
             if (update(layout, SIZE, text, FamilyNames.SHOW_IMAGE_SIZE, "image size")) {
                 HookStatus.counted(FamilyNames.SHOW_IMAGE_SIZE, "image size shown");
             }
@@ -130,7 +139,7 @@ public final class PostedDate {
                 if (!url.equals(WAITING.get(layout))) return;
                 WAITING.remove(layout);
                 if (!UiHooks.enabled(FamilyNames.SHOW_IMAGE_SIZE, Settings.SHOW_IMAGE_SIZE)) return;
-                if (update(layout, SIZE, sizeLine(size, shows, found), FamilyNames.SHOW_IMAGE_SIZE, "image size")) {
+                if (update(layout, SIZE, labeled(sizeLine(size, shows, found), original), FamilyNames.SHOW_IMAGE_SIZE, "image size")) {
                     HookStatus.counted(FamilyNames.SHOW_IMAGE_SIZE, "file size shown");
                 }
             });
@@ -139,10 +148,46 @@ public final class PostedDate {
         }
     }
 
+    /**
+     * The original choice (#67): the size of the file a download saves, read from its start. Until
+     * that answers, the line shows the copy Pinterest sent, so a host that can't be reached leaves
+     * what the other choices show.
+     */
+    private static void showFile(LinearLayout layout, Object pin, int[] size, String url, boolean original) {
+        FileSizes.Checked file = FileSizes.knownFile(pin, url);
+        String text = file != null ? fileLine(file) : labeled(sizeText(size), original);
+        if (update(layout, SIZE, text, FamilyNames.SHOW_IMAGE_SIZE, "image size")) {
+            HookStatus.counted(FamilyNames.SHOW_IMAGE_SIZE, "image size shown");
+        }
+        if (file != null) return;
+        WAITING.put(layout, url);
+        FileSizes.checkFile(pin, url, found -> {
+            if (!url.equals(WAITING.get(layout))) return;
+            WAITING.remove(layout);
+            if (!UiHooks.enabled(FamilyNames.SHOW_IMAGE_SIZE, Settings.SHOW_IMAGE_SIZE)) return;
+            if (update(layout, SIZE, fileLine(found), FamilyNames.SHOW_IMAGE_SIZE, "image size")) {
+                HookStatus.counted(FamilyNames.SHOW_IMAGE_SIZE, found.original ? "original size shown" : "checked size shown");
+            }
+        });
+    }
+
+    /** A checked file's width and height, megapixels and file size when known, marked when it's the original. */
+    static String fileLine(FileSizes.Checked file) {
+        String text = sizeText(new int[] {file.width, file.height});
+        if (file.bytes >= 0) text += " " + DOT + " " + fileSizeText(file.bytes);
+        return labeled(text, file.original);
+    }
+
+    /** [text] marked as the original upload's when [original], else as it is. */
+    @Nullable
+    static String labeled(@Nullable String text, boolean original) {
+        return text == null || !original ? text : L10n.f("Original %s", text);
+    }
+
     /** What Show image size puts on the line, one of {@link #SHOWS}. Empty while paused. */
     static String sizeShows() {
         String shows = Utils.settingsReady() ? SIZE_SHOWS.get() : "";
-        return FILE_SIZE.equals(shows) || BOTH.equals(shows) ? shows : "";
+        return FILE_SIZE.equals(shows) || BOTH.equals(shows) || ORIGINAL.equals(shows) ? shows : "";
     }
 
     /**

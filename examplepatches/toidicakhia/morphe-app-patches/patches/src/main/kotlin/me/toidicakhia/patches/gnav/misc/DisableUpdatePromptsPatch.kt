@@ -1,10 +1,11 @@
 package me.toidicakhia.patches.gnav.misc
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -103,7 +104,7 @@ internal fun skipAutoWatchUpdateCheck(method: MutableMethod) {
 }
 
 @Suppress("unused")
-val gnavDisableUpdatePromptsPatch = bytecodePatch(
+val gnavDisableUpdatePromptsPatch = patch(
     name = "Disable app & watch update prompts",
     description = "Suppresses in-app update dialogs, outdated watch update popups, and automatic background watch update checks while keeping manual watch update checks working.",
     default = true,

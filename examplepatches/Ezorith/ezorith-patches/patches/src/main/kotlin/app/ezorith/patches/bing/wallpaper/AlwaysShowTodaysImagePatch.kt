@@ -1,6 +1,9 @@
 package app.ezorith.patches.bing.wallpaper
 
 import app.ezorith.patches.bing.shared.Constants.COMPATIBILITY_BING
+import app.ezorith.patches.bing.settings.morpheSettingsExtensionPatch
+import app.ezorith.patches.bing.settings.registerMorpheSetting
+import app.ezorith.patches.bing.settings.skipIfDisabledSmali
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
@@ -13,6 +16,8 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
+private const val KEY = "always_show_todays_image"
+
 @Suppress("unused")
 val alwaysShowTodaysImagePatch = patch(
     name = "Always show today's image",
@@ -22,7 +27,11 @@ val alwaysShowTodaysImagePatch = patch(
 ) {
     compatibleWith(COMPATIBILITY_BING)
 
+    dependsOn(morpheSettingsExtensionPatch)
+
     execute {
+        registerMorpheSetting(KEY)
+
         val method = WallpaperImageChosenFingerprint.method
         val implementation = method.implementation
             ?: throw PatchException("Wallpaper image selection method has no code")
@@ -102,10 +111,10 @@ val alwaysShowTodaysImagePatch = patch(
         }
 
         // Replace the chosen image with the newest image that may be used as a wallpaper,
-        // or the newest image if none may.
+        // or the newest image if none may. When switched off in Morphe Settings, keep Bing's choice.
         method.addInstructions(
             readHashIndex,
-            """
+            skipIfDisabledSmali(KEY, list, "done") + """
                 iget-object v$list, p1, $listFieldSmali
                 check-cast v$list, Ljava/util/ArrayList;
                 invoke-virtual {v$list}, Ljava/util/ArrayList;->size()I

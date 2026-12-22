@@ -1,8 +1,15 @@
 package com.nmnvan.patches.thescore.ads
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.opcode
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.nmnvan.patches.thescore.shared.isFrom
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
+
+// Since 26.17.0 R8 replaces every class's SourceFile with an "r8-map-id-…" value and merges many
+// classes, so these fingerprints rely only on strings, unobfuscated types and code shape.
 
 // region Ad gateway.
 
@@ -15,8 +22,16 @@ internal val AD_WRAPPER_LOAD_PARAMETERS_AFTER_AD_TYPE = listOf(
     "Lcom/thescore/repositories/data/EventInfo;",
 )
 
-/** Source file of the ScoreAdWrapper interface every theScore ad (any type) is loaded through. */
-internal const val AD_WRAPPER_SOURCE_FILE = "ScoreAdWrapper.kt"
+/**
+ * ScoreAdWrapper.load(AdType, String, String, String, Map, EventInfo, callback): the abstract
+ * method of the interface every theScore ad (any type) is loaded through.
+ */
+internal fun Method.isAdWrapperLoad() =
+    AccessFlags.ABSTRACT.isSet(accessFlags) &&
+        returnType == "V" &&
+        parameterTypes.size == AD_WRAPPER_LOAD_PARAMETERS_AFTER_AD_TYPE.size + 2 &&
+        parameterTypes.subList(1, AD_WRAPPER_LOAD_PARAMETERS_AFTER_AD_TYPE.size + 1)
+            .map { it.toString() } == AD_WRAPPER_LOAD_PARAMETERS_AFTER_AD_TYPE
 
 /**
  * AdResult.AdFailed(code: Integer). Its toString() is "AdFailed(code=…)".
@@ -26,7 +41,6 @@ internal object AdFailedResultToStringFingerprint : Fingerprint(
     returnType = "Ljava/lang/String;",
     parameters = listOf(),
     strings = listOf("AdFailed(code="),
-    custom = { _, classDef -> classDef.isFrom("AdsGateway.kt") }
 )
 
 // endregion
@@ -45,7 +59,6 @@ internal object GetSplashAdFingerprint : Fingerprint(
         "location_country",
         "com.thescore.animated_launch_screens",
     ),
-    custom = { _, classDef -> classDef.isFrom("AdStorageGateway.kt") }
 )
 
 // endregion
@@ -53,17 +66,24 @@ internal object GetSplashAdFingerprint : Fingerprint(
 // region List ad slots.
 
 /**
+ * ListAdapter static initializer. Its `data` list is a Kotlin delegated property, so the class
+ * keeps the property's name and getter signature as strings.
+ */
+internal object ListAdapterClassFingerprint : Fingerprint(
+    name = "<clinit>",
+    strings = listOf("data", "getData()Ljava/util/List;"),
+    custom = { _, classDef -> classDef.superclass == "Landroidx/recyclerview/widget/RecyclerView\$Adapter;" }
+)
+
+/**
  * ListAdapter.setData(List<? extends AdapterItem>): the shared RecyclerView adapter that
  * every list screen (Scores, News, league lists, Scorecast) uses.
  */
 internal object ListAdapterSetDataFingerprint : Fingerprint(
+    classFingerprint = ListAdapterClassFingerprint,
     accessFlags = listOf(AccessFlags.PUBLIC),
     returnType = "V",
     parameters = listOf("Ljava/util/List;"),
-    custom = { _, classDef ->
-        classDef.isFrom("ListAdapter.kt") &&
-            classDef.superclass == "Landroidx/recyclerview/widget/RecyclerView\$Adapter;"
-    }
 )
 
 // endregion
@@ -71,57 +91,63 @@ internal object ListAdapterSetDataFingerprint : Fingerprint(
 // region Ad type delegates (extra layer).
 
 /**
- * AdManagerDelegate.loadAd(Context, AdParams, Continuation<Boolean>): Object.
- * Every ad type delegate overrides this; returning Boolean.FALSE is the normal "no fill" result.
+ * AdManagerDelegate.loadAd(Context, AdParams, Continuation<Boolean>): Object. The base
+ * implementation is just `return Boolean.FALSE`, the normal "no fill" result. Every ad type
+ * delegate (masthead, big box, banner, sponsor, …) overrides it.
  */
-private fun adDelegateLoadFingerprint(sourceFile: String) = Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+internal object AdDelegateBaseLoadFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC),
     returnType = "Ljava/lang/Object;",
     parameters = listOf("Landroid/content/Context;", "L", "L"),
+    filters = listOf(
+        fieldAccess(
+            opcode = Opcode.SGET_OBJECT,
+            definingClass = "Ljava/lang/Boolean;",
+            name = "FALSE",
+        ),
+        opcode(Opcode.RETURN_OBJECT),
+    ),
     custom = { method, classDef ->
-        // The override takes the AdParams base type. Some delegates have a same-shaped
-        // helper that takes a nested AdParams subtype (e.g. "Llr$a;"), which must not match.
-        classDef.isFrom(sourceFile) && !method.parameterTypes[1].contains('$')
+        AccessFlags.ABSTRACT.isSet(classDef.accessFlags) &&
+            method.implementation!!.instructions.count() == 2
     }
 )
 
 /**
- * DeferredAdLoader.load(MainActivity, AdParams.Page, Continuation<Boolean>): Object.
- * Second entry point used to preload the masthead. Not present in 26.12.0.
+ * DeferredAdLoader.load(MainActivity, AdParams.Page, Continuation<Boolean>): the abstract
+ * method of the interface used to preload the masthead. Not present in 26.12.0.
  */
-private fun adDelegateDeferredLoadFingerprint(sourceFile: String) = Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
-    returnType = "Ljava/lang/Object;",
-    parameters = listOf("Lcom/thescore/base/ui/MainActivity;", "L", "L"),
-    custom = { _, classDef -> classDef.isFrom(sourceFile) }
-)
+internal fun ClassDef.isDeferredAdLoader() =
+    AccessFlags.INTERFACE.isSet(accessFlags) && methods.any { it.isDeferredAdLoad() }
 
-internal val MastheadAdLoadFingerprint = adDelegateLoadFingerprint("MastheadAdManagerDelegate.kt")
-internal val MastheadAdDeferredLoadFingerprint = adDelegateDeferredLoadFingerprint("MastheadAdManagerDelegate.kt")
-internal val BigBoxAdLoadFingerprint = adDelegateLoadFingerprint("BigBoxAdManagerDelegate.kt")
-internal val PresentedByAdLoadFingerprint = adDelegateLoadFingerprint("PresentedByAdManagerDelegate.kt")
+internal fun Method.isDeferredAdLoad() =
+    AccessFlags.ABSTRACT.isSet(accessFlags) &&
+        returnType == "Ljava/lang/Object;" &&
+        parameterTypes.size == 3 &&
+        parameterTypes[0].toString() == "Lcom/thescore/base/ui/MainActivity;"
 
 // endregion
 
 // region Video pre-roll (extra layer).
 
 /**
- * GoogleAdManager.buildMediaItem(contentUrl, adTagUri, muted): wraps a video in an IMA ad
- * (pre-roll) when adTagUri is not null, otherwise returns a plain media item.
+ * Builds the player's media item from the content url and an IMA ad tag Uri. With an ad tag
+ * (not null) the video gets a pre-roll; without one it plays as a plain media item.
+ * In 26.16.1 and older this is GoogleAdManager.buildMediaItem(contentUrl, adTagUri, muted);
+ * in 26.17.0 it is inlined into ExoPlayerView.
  */
 internal object VideoMediaItemFingerprint : Fingerprint(
-    parameters = listOf("Ljava/lang/String;", "Landroid/net/Uri;", "Ljava/lang/Boolean;"),
     strings = listOf("vid_d", "vpmute"),
-    custom = { _, classDef -> classDef.isFrom("GoogleAdManager.kt") }
+    custom = { method, _ -> method.parameterTypes.any { it.toString() == "Landroid/net/Uri;" } }
 )
 
 /**
  * GoogleAdManager.getVideoAdTagUrl(adUnit, EventInfo, Continuation): the IMA ad tag, or null.
+ * 26.17.0 replaced it with a loader that returns Unit, which this deliberately does not match.
  */
 internal object VideoAdTagFingerprint : Fingerprint(
     returnType = "Ljava/lang/Comparable;",
     parameters = listOf("Ljava/lang/String;", "Lcom/thescore/repositories/data/EventInfo;", "L"),
-    custom = { _, classDef -> classDef.isFrom("GoogleAdManager.kt") }
 )
 
 // endregion
@@ -135,7 +161,6 @@ internal object InterstitialCanShowFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     parameters = listOf("L"),
     strings = listOf("interstitial_ad_last_shown_timestamp", "interstitial_ad_frequency_cap_ms"),
-    custom = { _, classDef -> classDef.isFrom("InterstitialAdManagerDelegate.kt") }
 )
 
 /**
@@ -151,7 +176,6 @@ internal object TeadsLoadAdFingerprint : Fingerprint(
         "I",
         "L",
     ),
-    custom = { _, classDef -> classDef.isFrom("TeadsAdManagerDelegate.kt") }
 )
 
 // endregion

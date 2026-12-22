@@ -16,6 +16,7 @@ body:
     attributes:
       label: App
       options:
+        - APKPure
         - BARDI Smart Home
         - CNN Indonesia
         - Confluence
@@ -36,6 +37,7 @@ body:
         - KOMPAS.com
         - LinkedIn
         - "Mazii: Japanese Dictionary"
+        - Moovit
         - Muslim Pro
         - Radio Indonesia
         - RBTV+

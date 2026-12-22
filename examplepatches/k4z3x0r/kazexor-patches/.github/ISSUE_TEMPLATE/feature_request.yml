@@ -9,7 +9,7 @@ body:
       value: |
         ### ✨ KazeXor Patches — Đề Xuất Tính Năng / Feature Request
         > **📚 Tra cứu trước / Check Catalog First:** [**Open Issues**](https://github.com/k4z3x0r/kazexor-patches/issues?q=is%3Aissue) &middot; [**Full Patch Catalog (`PATCHES.md`)**](https://github.com/k4z3x0r/kazexor-patches/blob/main/PATCHES.md)
-        > **⚖️ Nguyên tắc / Policy:** KazeXor Patches là **100% Non-Root & Clean-Room** — **không** nhận yêu cầu crack gói trả phí (VIP/Pro/Nitro/Premium/Super/WARP+), phá Widevine DRM / Play Billing / Play Integrity, xóa watermark bản quyền, phá View-Once hay gian lận game trực tuyến.
+        > **⚖️ Nguyên tắc / Policy:** KazeXor Patches là **100% Non-Root** — **không** nhận yêu cầu crack gói trả phí (VIP/Pro/Nitro/Premium/Super/WARP+), phá Widevine DRM / Play Billing / Play Integrity, xóa watermark bản quyền, phá View-Once hay gian lận game trực tuyến.
 
   - type: dropdown
     id: app
@@ -17,23 +17,9 @@ body:
       label: "📱 Ứng dụng mục tiêu / Target Application"
       options:
         # catalog:start
-        - "1.1.1.1 WARP (com.cloudflare.onedotonedotonedotone)"
-        - "Booking (com.booking)"
-        - "Duolingo (com.duolingo)"
-        - "Facebook (com.facebook.katana)"
-        - "Facebook Lite (com.facebook.lite)"
-        - "Google Maps (com.google.android.apps.maps)"
         - "Google Photos (com.google.android.apps.photos)"
-        - "Instagram (com.instagram.android)"
         - "Locket Widget (com.locket.Locket)"
-        - "Messenger (com.facebook.orca)"
         - "Netflix (com.netflix.mediaclient)"
-        - "Reddit (com.reddit.frontpage)"
-        - "SoundCloud (com.soundcloud.android)"
-        - "Spotify (com.spotify.music)"
-        - "Threads (com.instagram.barcelona)"
-        - "Tinder (com.tinder)"
-        - "Waze (com.waze)"
         - "Zalo (com.zing.zalo)"
         # catalog:end
         - "Toàn hệ sinh thái / All Apps (Aurora X0R v5.1 / Localization / Support Center)"
@@ -81,7 +67,7 @@ body:
     id: references
     attributes:
       label: "🔗 Tham khảo mã nguồn mở & Ảnh minh họa *(Tùy chọn / Optional)*"
-      description: "Đính kèm mockup/ảnh minh họa hoặc link tham khảo tính năng (chỉ nhận tham khảo ý tưởng — KazeXor luôn lập trình 100% Clean-Room)."
+      description: "Đính kèm mockup/ảnh minh họa hoặc link tham khảo tính năng (đính kèm link nguồn gốc để ghi công GPL-3.0 minh bạch nếu có tham khảo)."
 
   - type: checkboxes
     id: policy_check

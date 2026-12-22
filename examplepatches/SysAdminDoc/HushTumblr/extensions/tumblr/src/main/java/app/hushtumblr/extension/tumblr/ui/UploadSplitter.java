@@ -145,8 +145,12 @@ public final class UploadSplitter implements Interceptor {
                     return answer;
                 }
                 if (last) return newPost ? created(answer) : answer;
-                String said = read(answer);
                 try {
+                    String said = read(answer);
+                    if (said == null) {
+                        if (newPost && id != null) delete(chain, id);
+                        return failed(answer, "Tumblr's answer couldn't be read.");
+                    }
                     if (newPost && step == 0) {
                         id = UploadSplit.createdId(said);
                         if (id == null) return failed(answer, "The new post's id didn't come back.");
@@ -156,7 +160,8 @@ public final class UploadSplitter implements Interceptor {
                         if (newPost) delete(chain, id);
                         return fetched;
                     }
-                    if (!split.took(step, read(fetched))) {
+                    String stored = read(fetched);
+                    if (stored == null || !split.took(step, stored)) {
                         if (newPost) delete(chain, id);
                         return failed(answer, "The images didn't come back as they were sent.");
                     }
@@ -187,8 +192,13 @@ public final class UploadSplitter implements Interceptor {
             return builder.build();
         }
 
+        /** The app's address moved to [path], without the save's own query, which isn't this request's. */
+        private HttpUrl at(String path) {
+            return request.url().newBuilder().encodedPath(path).encodedQuery(null).build();
+        }
+
         private HttpUrl postUrl(String id) {
-            return request.url().newBuilder().encodedPath("/v2/blog/" + blog + "/posts/" + id).build();
+            return at("/v2/blog/" + blog + "/posts/" + id);
         }
 
         private Request write(HttpUrl url, String method, RequestBody body) {
@@ -203,8 +213,7 @@ public final class UploadSplitter implements Interceptor {
         private void delete(Chain chain, String id) {
             try {
                 RequestBody form = new FormBody.Builder().add("id", id).build();
-                HttpUrl url = request.url().newBuilder().encodedPath("/v2/blog/" + blog + "/post/delete").build();
-                chain.proceed(write(url, "POST", form)).close();
+                chain.proceed(write(at("/v2/blog/" + blog + "/post/delete"), "POST", form)).close();
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.MORE_IMAGES_PER_POST, "upload split draft delete", failure);
             }
@@ -212,7 +221,15 @@ public final class UploadSplitter implements Interceptor {
 
         /** The last edit's answer as the app's create expects it. */
         private Response created(Response answer) throws IOException {
-            String said = read(answer);
+            String said;
+            try {
+                said = ReplyText.read(answer);
+            } catch (IOException | RuntimeException failure) {
+                answer.close();
+                throw failure;
+            }
+            // Too big or still encoded: the reply goes on unread, with the status the app's create expects.
+            if (said == null) return answer.newBuilder().code(201).message("Created").build();
             try {
                 return answer.newBuilder().code(201).message("Created").removeHeader("Content-Length")
                         .body(ResponseBody.create(UploadSplit.asCreated(said), jsonType())).build();
@@ -223,15 +240,15 @@ public final class UploadSplitter implements Interceptor {
         }
 
         private Response failed(Response answer, String detail) {
-            return answer.newBuilder().code(400).message("Bad Request").removeHeader("Content-Length")
+            return answer.newBuilder().code(400).message("Bad Request").removeHeader("Content-Length").removeHeader("Content-Encoding")
                     .body(ResponseBody.create(UploadSplit.failure(detail), jsonType())).build();
         }
     }
 
+    /** [response]'s text, closing it either way. Null when it's too big or still encoded to read. */
     private static String read(Response response) throws IOException {
         try {
-            ResponseBody body = response.body();
-            return body == null ? "" : body.string();
+            return ReplyText.read(response);
         } finally {
             response.close();
         }

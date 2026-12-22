@@ -1,7 +1,8 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/energy/UnlimitedEnergyPatch.kt
 package me.toidicakhia.patches.w3schools.energy
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_LEARNING
@@ -113,7 +114,7 @@ internal fun unlimitedEnergyRules(): List<ChunkRule> {
 }
 
 @Suppress("unused")
-val unlimitedEnergyPatch = rawResourcePatch(
+val unlimitedEnergyPatch = patch(
     name = "Unlimited energy",
     description = "Bypasses client-side energy consumption, reports full charges, and shows the unlimited energy UI. Can be toggled on/off in Settings -> W3Schools patches.",
     default = true,

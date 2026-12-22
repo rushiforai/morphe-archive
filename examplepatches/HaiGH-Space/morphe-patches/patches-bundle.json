@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-19T03:12:00",
-  "description": "## [1.14.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.14.0...v1.14.1) (2026-12-19)\n\n### 🐛 Bug Fixes\n\n* **Expressive Island:** App closes immediately after patching and dynamically resolve the bitmask parameter register when patching the `ProBillingState` copy method. ([038d156](https://github.com/HaiGH-Space/morphe-patches/commit/038d156575bbccb186b6abd18a273d6a1dea60c3))\n\n### 🚀 Updated App Support\n\n* **Expressive Island:** Add support for version 0.1.46 ([c64c707](https://github.com/HaiGH-Space/morphe-patches/commit/c64c707cf2595d676dbb675e05f07f2991824150))",
-  "download_url": "https://github.com/HaiGH-Space/morphe-patches/releases/download/v1.14.1/patches-1.14.1.mpp",
+  "created_at": "2026-12-22T03:40:41",
+  "description": "## [1.15.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.14.1...v1.15.0) (2026-12-22)\n\n### ✨ New Features\n\n* **Mealbird:** Unlock subscription ([2150ebc](https://github.com/HaiGH-Space/morphe-patches/commit/2150ebc76c949fb9d7b9f7a8d2a9ae7d6ea157d3))\n* **Muviz Edge:** Unlock Premium ([bb307a0](https://github.com/HaiGH-Space/morphe-patches/commit/bb307a00404f4108b5dcd691bda720df90d5375d))\n* **NodeMotion:** Unlock membership features ([bed1f47](https://github.com/HaiGH-Space/morphe-patches/commit/bed1f47b1f40921d913f0183c204841deb28c260))\n* **Overdrop:** Unlock pro features and widgets ([aa2a91d](https://github.com/HaiGH-Space/morphe-patches/commit/aa2a91dec386eab045fb0763d4a034e2f426e111))\n\n### 🐛 Bug Fixes\n\n* package extraction from sorted_packages in README generator ([08c4180](https://github.com/HaiGH-Space/morphe-patches/commit/08c4180848293266d9538e5f206edb289eac0473))\n* **pairip:** disable Remove PairIP Protection patch by default ([8556b17](https://github.com/HaiGH-Space/morphe-patches/commit/8556b17d257561811aae7a3874daa7832b08456a))\n\n### 🚀 Updated App Support\n\n* **Mealbird:** Add support any version ([29a01f9](https://github.com/HaiGH-Space/morphe-patches/commit/29a01f935174a86a1e6841bcb819beab4661e55b))",
+  "download_url": "https://github.com/HaiGH-Space/morphe-patches/releases/download/v1.15.0/patches-1.15.0.mpp",
   "signature_download_url": "",
-  "version": "1.14.1",
+  "version": "1.15.0",
   "public_key": "HUi0BpOmMf/Xc5rHy2EMLRHNWvqAw4p8rPl0aQJkRjw="
 }

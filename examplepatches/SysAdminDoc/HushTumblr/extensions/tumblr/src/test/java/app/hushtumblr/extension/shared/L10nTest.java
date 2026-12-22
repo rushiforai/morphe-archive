@@ -20,7 +20,9 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -329,6 +331,51 @@ public class L10nTest {
         assertEquals(table("tr").get(KEY), L10n.t(in(new Locale("tr", "TR")), KEY));
         assertEquals(KEY, L10n.t(in(Locale.US), KEY));
         assertNotEquals(table("de").get(KEY), KEY);
+    }
+
+    /**
+     * Every string on a screen asks for the phone's languages. The same list, from any context,
+     * is answered from what was worked out the first time, where each string used to build a
+     * list of locales, a list of tags and a key to find the table by.
+     */
+    @Test
+    public void theSameLanguagesAskedAgainAreAnsweredFromTheFirstAnswer() {
+        List<String> first = L10n.tags(in(Locale.GERMANY, Locale.FRANCE));
+        assertSame(first, L10n.tags(in(Locale.GERMANY, Locale.FRANCE)));
+        assertEquals(table("de").get(KEY), L10n.t(in(Locale.GERMANY, Locale.FRANCE), KEY));
+        List<String> other = L10n.tags(in(Locale.FRANCE, Locale.GERMANY));
+        assertNotSame(first, other);
+        assertEquals(Arrays.asList("fr-rfr", "fr", "de-rde", "de"), other);
+    }
+
+    /**
+     * A language's table is read once and kept: asking again, or by its other ISO code, hands
+     * back the same one. Each ask used to fill a new map of every row.
+     */
+    @Test
+    public void aTableIsReadOnceAndBothCodesShareIt() {
+        assertSame(L10nTranslations.of("de"), L10nTranslations.of("de"));
+        assertSame(L10nTranslations.of("in"), L10nTranslations.of("id"));
+    }
+
+    /**
+     * The languages share one list of keys, and a row one language has and another doesn't is
+     * absent from the other, not an empty translation: German has no Russian "few" form.
+     */
+    @Test
+    public void aRowOnlyOneLanguageHasIsAbsentFromTheRest() {
+        String few = "%1$d settings found|few";
+        assertTrue(table("ru").containsKey(few));
+        assertFalse(table("de").containsKey(few));
+        assertNull(table("de").get(few));
+        assertFalse(table("de").keySet().contains(few));
+        assertEquals(table("de").size(), table("de").entrySet().size());
+        int rows = 0;
+        for (Map.Entry<String, String> row : table("de").entrySet()) {
+            assertFalse(row.getKey(), row.getValue().isEmpty());
+            rows++;
+        }
+        assertEquals(table("de").size(), rows);
     }
 
     private static Map<String, String> table(String language) {

@@ -18,7 +18,7 @@
  */
 package app.morphe.patches.tumblr.misc.extension
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -28,10 +28,10 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.returnEarly
+import app.morphe.util.writesRegister
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import java.util.BitSet
 
@@ -104,7 +104,7 @@ internal fun BytecodePatchContext.writeStub(type: String, name: String, register
         stub.annotations,
         stub.hiddenApiRestrictions,
         MutableMethodImplementation(registers),
-    ).toMutable().apply { addInstructionsWithLabels(0, smali) }
+    ).toMutable().apply { addInstructions(0, smali) }
     classDef.methods.remove(stub)
     classDef.methods.add(body)
 }
@@ -161,12 +161,7 @@ internal fun Method.requireThisIntact(what: String, readAt: Collection<Int>) {
 /** Throws unless nothing that can run before one of [readAt] writes any of [registers], which hold [held] on entry. */
 private fun Method.requireEntryValueAt(what: String, held: String, registers: Set<Int>, readAt: Collection<Int>) {
     val flow = ControlFlow.of(this)
-    val writes = flow.instructions.indices.filter { index ->
-        val instruction = flow.instructions[index]
-        val destination = (instruction as? OneRegisterInstruction)?.registerA
-        instruction.opcode.setsRegister() && destination != null &&
-            (destination in registers || (instruction.opcode.setsWideRegister() && destination + 1 in registers))
-    }
+    val writes = flow.instructions.indices.filter { index -> registers.any { writesRegister(flow.instructions[index], it) } }
     // A write takes effect on its normal successors; a throw from it leaves the old value.
     val reached = BitSet()
     val pending = ArrayDeque<Int>()
@@ -293,7 +288,7 @@ internal fun Method.requireFreeAt(
 internal fun MutableMethod.returnEarlyWhen(what: String, hook: String, returnSmali: String) {
     requireLocals(what, 1)
     val first = getInstruction(0)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static {}, $hook

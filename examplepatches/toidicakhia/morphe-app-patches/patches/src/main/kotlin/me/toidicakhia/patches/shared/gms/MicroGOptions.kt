@@ -18,7 +18,8 @@
  */
 package me.toidicakhia.patches.shared.gms
 
-import app.morphe.patcher.patch.InstallerType
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.PatchBuilder
 import kotlin.properties.ReadWriteProperty

@@ -50,7 +50,7 @@
     audit/run-audit.ps1 -Validate
 
 .EXAMPLE
-    audit/run-audit.ps1 -ApplyVerdicts C:\scratch\verdicts.json -Results audit\results\pinedrama-48.2.4.json -OutDir C:\scratch\evidence
+    audit/run-audit.ps1 -ApplyVerdicts C:\scratch\verdicts.json -Results audit\results\pinedrama-48.3.3.json -OutDir C:\scratch\evidence
 #>
 [CmdletBinding()]
 param(
@@ -1179,7 +1179,7 @@ try {
         Restart-PineDrama
         # For the whole run: HushPine not paused, Log diagnostics on for the log steps, and no
         # error toasts over the screenshots. The phone's own values go back at the end.
-        foreach ($pair in ([ordered]@{ hushpine_paused = 'false'; morphe_debug = 'true'; morphe_debug_toast_on_error = 'false' }).GetEnumerator()) {
+        foreach ($pair in ([ordered]@{ hushfeed_paused = 'false'; morphe_debug = 'true'; morphe_debug_toast_on_error = 'false' }).GetEnumerator()) {
             $was = Invoke-AuditProbe 'get' ([pscustomobject]@{ key = $pair.Key }) 1200
             if ($was -notmatch "ok get $($pair.Key)=(.*)") { throw "could not read $($pair.Key): $was" }
             $runOriginals[$pair.Key] = $Matches[1].Trim()

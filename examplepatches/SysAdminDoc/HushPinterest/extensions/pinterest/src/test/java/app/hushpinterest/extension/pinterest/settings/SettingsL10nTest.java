@@ -25,6 +25,9 @@ import android.content.Intent;
 import android.net.Uri;
 import android.preference.Preference;
 import android.preference.PreferenceGroup;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 
 import org.junit.After;
 import org.junit.Before;
@@ -72,7 +75,9 @@ public class SettingsL10nTest {
 
     /** Text that stays as it is in every language: the product's name and its source's address. */
     private static final Set<String> AS_IS = new LinkedHashSet<>(Arrays.asList(
-            "HushPinterest", "github.com/SysAdminDoc/HushPinterest"));
+            "HushPinterest", "github.com/SysAdminDoc/HushPinterest",
+            // Pinterest's help page, which the steps under If your account gets suspended show as its address.
+            "help.pinterest.com/en/article/account-suspension"));
 
     @Before
     public void everyPatchIn() {
@@ -191,7 +196,7 @@ public class SettingsL10nTest {
     @Test
     public void inEveryShippedLanguageNothingOnTheScreenStaysEnglish() throws Exception {
         String[][] languages = {{"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"pt-rBR", "pt-rbr"}, {"ru", "ru"},
-                {"tr", "tr"}};
+                {"tr", "tr"}, {"uk", "uk"}, {"pl", "pl"}, {"ar", "ar"}};
         for (String[] language : languages) {
             RuntimeEnvironment.setQualifiers("+" + language[0]);
             Map<String, String> table = TranslationsForTests.of(language[1]);
@@ -212,7 +217,7 @@ public class SettingsL10nTest {
         RuntimeEnvironment.setQualifiers("+en");
         Map<String, String> english = SettingsNavigation.localizedSearchAliases();
         String[][] languages = {{"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"pt-rBR", "pt-rbr"}, {"ru", "ru"},
-                {"tr", "tr"}};
+                {"tr", "tr"}, {"uk", "uk"}, {"pl", "pl"}, {"ar", "ar"}};
         for (String[] language : languages) {
             RuntimeEnvironment.setQualifiers("+" + language[0]);
             Map<String, String> table = TranslationsForTests.of(language[1]);
@@ -284,7 +289,7 @@ public class SettingsL10nTest {
             if (turkishOnly.contains(text)) shownTurkish.add(text);
         }
         assertEquals("shown in Pinterest's Turkish: " + shownTurkish, 0, shownTurkish.size());
-        for (String english : new String[] {"Hide ads", "Back", "Cancel", "HushPinterest language", "English",
+        for (String english : new String[] {"Hide ads", "Back", "Cancel", "HushPinterest language",
                 "Same as Pinterest"}) {
             assertTrue("the English screen lost \"" + english + "\": " + shown, shown.contains(english));
         }
@@ -294,20 +299,21 @@ public class SettingsL10nTest {
 
     /**
      * A section heading is shown in capitals, raised the way the language of its words does it.
-     * Turkish raises i to a dotted capital, so English picked on a Turkish Pinterest read
-     * "MORE SETT\u0130NGS". Following Pinterest, the Turkish heading keeps its dotted capital.
+     * Turkish raises i to a dotted capital, so English picked on a Turkish Pinterest read the
+     * English heading with dotted capitals. Following Pinterest, the Turkish heading keeps them.
      */
     @Test
     @Config(qualifiers = "tr")
     public void aHeadingIsRaisedTheWayItsOwnLanguageDoesIt() {
         Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        char dotted = (char) 0x0130;
         assertEquals("the control: Turkish headings lost their dotted capital",
-                "D\u0130\u011eER AYARLAR", headingShown(activity, L10n.t("More settings")));
+                "B" + dotted + "LD" + dotted + "R" + dotted + "MLER", headingShown(activity, L10n.t("Notifications")));
 
         assertTrue(BaseSettings.HUSH_LANGUAGE.save(AppLanguage.EN));
-        assertEquals("More settings", L10n.t("More settings"));
-        assertEquals("MORE SETTINGS", headingShown(activity, L10n.t("More settings")));
-        assertEquals("BROWSE SETTINGS", headingShown(activity, L10n.t("Browse settings")));
+        assertEquals("Notifications", L10n.t("Notifications"));
+        assertEquals("NOTIFICATIONS", headingShown(activity, L10n.t("Notifications")));
+        assertEquals("PINTEREST'S OWN SETTINGS", headingShown(activity, L10n.t("Pinterest's own settings")));
     }
 
     /** [words] as a heading row shows them, painted before and after the words are set. */
@@ -363,7 +369,7 @@ public class SettingsL10nTest {
         String other = "%1$s. They were set when you patched, so Pause can't turn them off. To rule one out, "
                 + "patch again and leave out the patch in parentheses after it.";
         String[][] languages = {{"en", null}, {"de", "de"}, {"es", "es"}, {"in-rID", "in"}, {"pt-rBR", "pt-rbr"},
-                {"ru", "ru"}, {"tr", "tr"}};
+                {"ru", "ru"}, {"tr", "tr"}, {"uk", "uk"}, {"pl", "pl"}, {"ar", "ar"}};
         Map<PatchFamily, String> stand = new java.util.LinkedHashMap<>();
         stand.put(PatchFamily.HIDE_ADS, "Hide ads");
         stand.put(PatchFamily.HIDE_AI_PINS, "Hide AI-labeled pins");
@@ -376,8 +382,9 @@ public class SettingsL10nTest {
                 String single = PatchFamily.staysWhilePausedSummary(EnumSet.of(PatchFamily.HIDE_ADS));
                 String item = row(table, "Hide ads");
                 assertNotNull(single);
-                assertTrue(language[0] + " doesn't start with a capital: " + single,
-                        Character.isUpperCase(single.codePointAt(0)));
+                // Arabic has no capitals, so its first letter only has to be no lower case one.
+                assertEquals(language[0] + " doesn't start with a capital: " + single,
+                        Character.toUpperCase(single.codePointAt(0)), single.codePointAt(0));
                 assertTrue(language[0] + " lost its item: " + single,
                         single.toLowerCase(Locale.ROOT).contains(item.toLowerCase(Locale.ROOT).substring(1)));
                 // One item takes the language's own form for one: Indonesian has none and takes the other.
@@ -424,7 +431,7 @@ public class SettingsL10nTest {
         for (PatchFamily family : PatchFamily.values()) {
             if (family.staysWhilePaused == null) continue;
             real++;
-            for (String language : new String[]{"en", "de", "es", "in-rID", "pt-rBR", "ru", "tr"}) {
+            for (String language : new String[]{"en", "de", "es", "in-rID", "pt-rBR", "ru", "tr", "uk", "pl", "ar"}) {
                 RuntimeEnvironment.setQualifiers("+" + language);
                 String shown = PatchFamily.staysWhilePausedSummary(EnumSet.of(family));
                 if (repeatsItsName(shown, family.patchName)) repeats.add(language + ": " + shown);
@@ -437,7 +444,7 @@ public class SettingsL10nTest {
         PatchFamily.staysWhilePausedForTests = Collections.singletonMap(PatchFamily.HIDE_ADS,
                 "the sponsored message cache cleared when you patched");
         try {
-            for (String language : new String[]{"en", "de", "es", "in-rID", "pt-rBR", "ru", "tr"}) {
+            for (String language : new String[]{"en", "de", "es", "in-rID", "pt-rBR", "ru", "tr", "uk", "pl", "ar"}) {
                 RuntimeEnvironment.setQualifiers("+" + language);
                 String shown = PatchFamily.staysWhilePausedSummary(EnumSet.of(PatchFamily.HIDE_ADS));
                 if (repeatsItsName(shown, PatchFamily.HIDE_ADS.patchName)) repeats.add(language + ": " + shown);
@@ -469,6 +476,14 @@ public class SettingsL10nTest {
     }
 
     /** Titles, summaries, dialog text and toasts, from every state the screen can be drawn in. */
+    /** English, then every language with a table, each by its own name. */
+    private static final List<String> LANGUAGE_NAMES = Arrays.asList("English",
+            new String(new char[] {0x0627, 0x0644, 0x0639, 0x0631, 0x0628, 0x064A, 0x0629}), "Deutsch", "Espa" + (char) 0xF1 + "ol",
+            "Indonesia", "Polski", "Portugu" + (char) 0xEA + "s (Brasil)",
+            new String(new char[] {0x0420, 0x0443, 0x0441, 0x0441, 0x043A, 0x0438, 0x0439}),
+            "T" + (char) 0xFC + "rk" + (char) 0xE7 + "e",
+            new String(new char[] {0x0423, 0x043A, 0x0440, 0x0430, 0x0457, 0x043D, 0x0441, 0x044C, 0x043A, 0x0430}));
+
     private static Set<String> everythingShown() throws Exception {
         return everythingShown(Activity.class);
     }
@@ -485,9 +500,13 @@ public class SettingsL10nTest {
             collect(page.getPreferenceScreen(), rows, shown);
             shown.add(String.valueOf(backOf(dialog).getContentDescription()));
 
-            // The rows only the navigation draws: Quick setups, Browse settings, the section links,
-            // Report a problem and Support, then the restart row with one change and two waiting.
+            // The rows only the navigation draws: the group names, the section links, Report a
+            // problem, the list and grid rows, If your account gets suspended with its steps open
+            // and Support, then the restart row with one change and two waiting. The words over
+            // the list too: the header, the notice about your account and the search box.
+            page.navigation.setSuspendedOpen(true);
             addListed(dialog, shown);
+            addViewTexts(dialog.getView(), shown);
             app.hushpinterest.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending
                     .add(Settings.HIDE_ADS.key);
             page.navigation.restartChanged();
@@ -498,25 +517,15 @@ public class SettingsL10nTest {
             addListed(dialog, shown);
             app.hushpinterest.extension.shared.settings.preference.AbstractPreferenceFragment.restartPending.clear();
             page.navigation.restartChanged();
-
-            // Quick setups: each choice is its name and, on the next line, what it does. Then the
-            // toast after a choice, for one change and for none.
-            page.showQuickSetups();
-            ShadowLooper.idleMainLooper();
-            AlertDialog setups = (AlertDialog) ShadowAlertDialog.getLatestDialog();
-            assertNotNull("Quick setups opened no dialog", setups);
-            shown.add(String.valueOf(org.robolectric.Shadows.shadowOf(setups).getTitle()));
-            android.widget.ListAdapter cards = setups.getListView().getAdapter();
-            for (int i = 0; i < cards.getCount(); i++) shown.addAll(Arrays.asList(String.valueOf(cards.getItem(i)).split("\n")));
-            String setupsCancel = String.valueOf(setups.getButton(AlertDialog.BUTTON_NEGATIVE).getText());
-            assertEquals(L10n.t("Cancel"), setupsCancel);
-            shown.add(setupsCancel);
-            setups.dismiss();
-            page.applyQuickSetup(java.util.Collections.singletonMap(Settings.HIDE_AI_PINS, !Settings.HIDE_AI_PINS.savedValue()));
-            addToast(shown);
-            page.applyQuickSetup(java.util.Collections.singletonMap(Settings.HIDE_AI_PINS, Settings.HIDE_AI_PINS.defaultValue));
-            page.applyQuickSetup(java.util.Collections.emptyMap());
-            addToast(shown);
+            page.navigation.setSuspendedOpen(false);
+            // The grid row's other name, and the long list with the switch back to categories over it.
+            page.navigation.showAsGrid(true);
+            addListed(dialog, shown);
+            page.navigation.showAsGrid(false);
+            page.navigation.showAsList(true);
+            addListed(dialog, shown);
+            addViewTexts(dialog.getView(), shown);
+            page.navigation.showAsList(false);
 
             // The export row's dialog.
             Preference export = find(rows, "action_export_diagnostic_report");
@@ -534,15 +543,18 @@ public class SettingsL10nTest {
             shown.add(cancel);
             choices.dismiss();
 
-            // The language row's list: its title, the two choices and Cancel.
+            // The language row's list: its title, the first choice and Cancel. The rest are languages
+            // by their own names, which read the same whatever language the list is in.
             page.showLanguages();
             ShadowLooper.idleMainLooper();
             AlertDialog languages = (AlertDialog) ShadowAlertDialog.getLatestDialog();
             assertNotNull("the language row opened no dialog", languages);
             shown.add(String.valueOf(org.robolectric.Shadows.shadowOf(languages).getTitle()));
             android.widget.ListAdapter names = languages.getListView().getAdapter();
-            assertEquals(2, names.getCount());
-            for (int i = 0; i < names.getCount(); i++) shown.add(String.valueOf(names.getItem(i)));
+            shown.add(String.valueOf(names.getItem(0)));
+            List<String> own = new ArrayList<>();
+            for (int i = 1; i < names.getCount(); i++) own.add(String.valueOf(names.getItem(i)));
+            assertEquals(LANGUAGE_NAMES, own);
             shown.add(String.valueOf(languages.getButton(AlertDialog.BUTTON_NEGATIVE).getText()));
             languages.dismiss();
 
@@ -713,6 +725,25 @@ public class SettingsL10nTest {
         ShadowLooper.idleMainLooper();
     }
 
+    /**
+     * The words of every text view under [root] but the list's rows, which addListed reads from
+     * their rows: the bar, the header, the notice, the search box's hint and the view switch.
+     * Android's own preference list carries a Back, Skip and Next bar for its setup screens, in the
+     * activity's language, that nothing here ever shows. An id under 01 is Android's.
+     */
+    private static void addViewTexts(View root, Set<String> shown) {
+        if (root instanceof android.widget.AbsListView) return;
+        if (root.getVisibility() == View.GONE && root.getId() >>> 24 == 1) return;
+        if (root instanceof TextView) {
+            TextView text = (TextView) root;
+            if (text.getText().length() > 0) shown.add(String.valueOf(text.getText()));
+            if (text.getHint() != null) shown.add(String.valueOf(text.getHint()));
+        }
+        if (root instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) root).getChildCount(); i++) addViewTexts(((ViewGroup) root).getChildAt(i), shown);
+        }
+    }
+
     /** The title and summary of every row the dialog's list shows now. */
     private static void addListed(SettingsDialog dialog, Set<String> shown) {
         android.widget.ListView list = dialog.getView().findViewById(android.R.id.list);
@@ -753,11 +784,16 @@ public class SettingsL10nTest {
         return (HushPinterestPreferenceFragment) page;
     }
 
-    /** The back arrow: the first view in the dialog's title bar. */
+    /** The back arrow: the first view in the dialog's title bar, at the top of the scrolling column. */
     static android.widget.ImageButton backOf(SettingsDialog dialog) {
-        android.view.ViewGroup root = (android.view.ViewGroup) dialog.getView();
+        android.view.ViewGroup root = columnOf(dialog);
         android.view.ViewGroup bar = (android.view.ViewGroup) root.getChildAt(0);
         return (android.widget.ImageButton) bar.getChildAt(0);
+    }
+
+    /** The column that scrolls: the dialog's first view, with Undo under it. */
+    static HeaderColumn columnOf(SettingsDialog dialog) {
+        return (HeaderColumn) ((android.view.ViewGroup) dialog.getView()).getChildAt(0);
     }
 
     private static void collect(PreferenceGroup group, List<Preference> rows, Set<String> shown) {

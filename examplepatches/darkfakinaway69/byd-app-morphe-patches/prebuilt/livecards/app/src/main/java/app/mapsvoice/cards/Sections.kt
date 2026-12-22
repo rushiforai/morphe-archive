@@ -31,7 +31,7 @@ import kotlin.math.abs
  * up to [FLEX] more than its least height: it fills what the sections that fit leave free.
  */
 @Composable
-internal fun Sections(ids: List<String>, flexible: String?, modifier: Modifier, section: @Composable (String) -> Unit) =
+internal fun Sections(ids: List<String>, flexible: String?, modifier: Modifier, scrolls: Boolean = true, section: @Composable (String) -> Unit) =
     BoxWithConstraints(modifier) {
         val scroll = rememberScrollState()
         val places = remember { Places() }
@@ -42,10 +42,11 @@ internal fun Sections(ids: List<String>, flexible: String?, modifier: Modifier, 
                 for (id in ids) key(id) {
                     val cut by remember(id, view) { derivedStateOf { places.cut(id, scroll.value, view) } }
                     val seen by animateFloatAsState(if (cut && !scroll.isScrollInProgress) 0f else 1f, label = "seen")
-                    Box(Modifier.graphicsLayer { alpha = seen }, propagateMinConstraints = true) { section(id) }
+                    // Not scrolled (the card at two thirds): what doesn't fit whole is not drawn at all.
+                    Box(Modifier.graphicsLayer { alpha = if (!scrolls) (if (cut) 0f else 1f) else seen }, propagateMinConstraints = true) { section(id) }
                 }
             },
-            modifier = Modifier.fillMaxWidth().verticalScroll(scroll, flingBehavior = rememberSnapFlingBehavior(snap)),
+            modifier = Modifier.fillMaxWidth().verticalScroll(scroll, enabled = scrolls, flingBehavior = rememberSnapFlingBehavior(snap)),
         ) { measurables, constraints ->
             val width = constraints.maxWidth
             val gap = GAP.roundToPx()

@@ -46,6 +46,26 @@ public class SettingsStatus {
     public static void enableConfirmInteractions() { confirmInteractionsEnabled = true; }
     public static boolean stopVideoLoopingEnabled;
     public static void enableStopVideoLooping() { stopVideoLoopingEnabled = true; }
+    public static boolean authorRegionEnabled;
+    public static void enableAuthorRegion() { authorRegionEnabled = true; }
+    public static boolean engagementRateEnabled;
+    public static void enableEngagementRate() { engagementRateEnabled = true; }
+    public static boolean followStatusEnabled;
+    public static void enableFollowStatus() { followStatusEnabled = true; }
+    public static boolean blockAuthorEnabled;
+    public static void enableBlockAuthor() { blockAuthorEnabled = true; }
+    public static boolean feedMuteEnabled;
+    public static void enableFeedMute() { feedMuteEnabled = true; }
+    public static boolean notInterestedEnabled;
+    public static void enableNotInterested() { notInterestedEnabled = true; }
+    public static boolean seenVideoFilterEnabled;
+    public static void enableSeenVideoFilter() { seenVideoFilterEnabled = true; }
+    public static boolean pictureInPictureEnabled;
+    public static void enablePictureInPicture() { pictureInPictureEnabled = true; }
+    public static boolean feedTextSizeEnabled;
+    public static void enableFeedTextSize() { feedTextSizeEnabled = true; }
+    public static boolean videoOverlaysEnabled;
+    public static void enableVideoOverlays() { videoOverlaysEnabled = true; }
     public static boolean feedFilterEnabled = false;
     /** The LIVE feed's page handler was found, so its rows have something to act on. */
     public static boolean liveFeedFilterEnabled = false;
@@ -100,6 +120,7 @@ public class SettingsStatus {
     public static boolean launcherShortcutsEnabled = false;
     public static boolean firstLaunchSetupEnabled = false;
     public static boolean openOnHomeEnabled = false;
+    public static boolean amoledDarkModeEnabled = false;
     public static boolean duetStitchEnabled = false;
     public static boolean notificationControlsEnabled = false;
     public static boolean suggestedVideoPushBlockEnabled = false;
@@ -118,6 +139,7 @@ public class SettingsStatus {
     public static boolean hideFeedSaveButtonEnabled = false;
     public static boolean keepFavoritesTabEnabled = false;
     public static boolean hideFeedSearchButtonEnabled = false;
+    public static boolean keepSearchButtonEnabled = false;
     public static boolean showSeekbarEnabled = false;
     /** Show the progress bar's extras, which a build other than the declared one can leave out
      *  while the bar itself still applies: the time and the bigger handle, the story seek bar and
@@ -136,6 +158,7 @@ public class SettingsStatus {
     public static boolean browserPrivacyGuardEnabled = false;
     public static boolean cameraMicIndicatorEnabled = false;
     public static boolean storeIdentityEnabled = false;
+    public static boolean appLockEnabled = false;
 
     public static void enableContactListBlocker() {
         contactListBlockerEnabled = true;
@@ -175,6 +198,10 @@ public class SettingsStatus {
 
     public static void enableStoreIdentity() {
         storeIdentityEnabled = true;
+    }
+
+    public static void enableAppLock() {
+        appLockEnabled = true;
     }
 
     public static void enableFeedFilter() {
@@ -440,6 +467,10 @@ public class SettingsStatus {
         openOnHomeEnabled = true;
     }
 
+    public static void enableAmoledDarkMode() {
+        amoledDarkModeEnabled = true;
+    }
+
     public static void enableVideoFit() {
         videoFitEnabled = true;
     }
@@ -509,6 +540,10 @@ public class SettingsStatus {
 
     public static void enableHideFeedSearchButton() {
         hideFeedSearchButtonEnabled = true;
+    }
+
+    public static void enableKeepSearchButton() {
+        keepSearchButtonEnabled = true;
     }
 
     /** Hide inbox items found the group chat banner's update on this build and hooked it. */
@@ -642,6 +677,41 @@ public class SettingsStatus {
         commenterDetailsEnabled = true;
     }
 
+    /** Comment tools hooked the comment cell bind and the loaded comment list. */
+    public static boolean commentToolsEnabled = false;
+
+    public static void enableCommentTools() {
+        commentToolsEnabled = true;
+    }
+
+    /** Share sheet tools hooked the share model's apps, actions and Send to rows. */
+    public static boolean shareSheetEnabled = false;
+
+    public static void enableShareSheet() {
+        shareSheetEnabled = true;
+    }
+
+    /** Subtitle tools hooked the caption render's layout and its returns. */
+    public static boolean subtitleToolsEnabled = false;
+
+    public static void enableSubtitleTools() {
+        subtitleToolsEnabled = true;
+    }
+
+    /** Copy bio and IDs hooked the bio binds, the share model and the share sheet's panels. */
+    public static boolean copyIdsEnabled = false;
+
+    public static void enableCopyIds() {
+        copyIdsEnabled = true;
+    }
+
+    /** Show exact counts hooked PineDrama's count formatters. */
+    public static boolean exactCountsEnabled = false;
+
+    public static void enableExactCounts() {
+        exactCountsEnabled = true;
+    }
+
     // Patches with no settings row register too, so Build details can list every patch that
     // changed PineDrama's code. Each one registers last in its execute, after everything it checks.
     public static boolean settingsEnabled = false;
@@ -668,6 +738,28 @@ public class SettingsStatus {
     public static void enableNetworkRequestReport() { networkRequestReportEnabled = true; }
     public static boolean featureGateLabEnabled = false;
     public static void enableFeatureGateLab() { featureGateLabEnabled = true; }
+    public static boolean runBesideStoreAppEnabled = false;
+    public static void enableRunBesideStoreApp() { runBesideStoreAppEnabled = true; }
+    public static boolean foldableSplitViewEnabled = false;
+    public static void enableFoldableSplitView() { foldableSplitViewEnabled = true; }
+    public static boolean splitPanelWidthEnabled = false;
+    public static void enableSplitPanelWidth() { splitPanelWidthEnabled = true; }
+    public static boolean splitPanelSideEnabled = false;
+    public static void enableSplitPanelSide() { splitPanelSideEnabled = true; }
+    public static boolean popupLabelsEnabled = false;
+    public static void enablePopupLabels() { popupLabelsEnabled = true; }
+    public static boolean windDownScreensEnabled = false;
+    public static void enableWindDownScreens() { windDownScreensEnabled = true; }
+    public static boolean avatarRingsEnabled = false;
+    public static void enableAvatarRings() { avatarRingsEnabled = true; }
+    public static boolean storyOverLiveEnabled = false;
+    public static void enableStoryOverLive() { storyOverLiveEnabled = true; }
+    public static boolean lengthLimitsEnabled = false;
+    public static void enableLengthLimits() { lengthLimitsEnabled = true; }
+    public static boolean followDiagnosticsEnabled = false;
+    public static void enableFollowDiagnostics() { followDiagnosticsEnabled = true; }
+    public static boolean repostDiagnosticsEnabled = false;
+    public static void enableRepostDiagnostics() { repostDiagnosticsEnabled = true; }
 
     private static final String SWITCH_SUFFIX = "Enabled";
 

@@ -128,7 +128,7 @@ public class SettingsBackupTest {
     private static List<Setting<?>> neverInAFile() {
         return Arrays.asList(BaseSettings.PAUSED, BaseSettings.SAFE_MODE, BaseSettings.DEBUG,
                 BaseSettings.DEBUG_LOG_FILTERS, BaseSettings.DEBUG_STACKTRACE, BaseSettings.DEBUG_TOAST_ON_ERROR,
-                BaseSettings.CAPTURE_JAVA_CRASHES, BaseSettings.MORPHE_LANGUAGE, BaseSettings.SHOW_MENU_ICONS,
+                BaseSettings.CAPTURE_JAVA_CRASHES, BaseSettings.SHOW_MENU_ICONS,
                 BaseSettings.FIRST_TIME_APP_LAUNCHED, BaseSettings.EXPERIMENTAL_APP_CONFIRMED,
                 BaseSettings.CHECK_ENVIRONMENT_WARNINGS_ISSUED);
     }
@@ -279,6 +279,7 @@ public class SettingsBackupTest {
                 Settings.TAG_BLOG_SEARCH,
                 Settings.HIDE_TUMBLRMART,
                 Settings.HIDE_NOTE_COUNTS,
+                Settings.ONE_NOTES_COUNT,
                 Settings.HIDE_LIKE_BUTTON,
                 Settings.HIDE_REBLOG_BUTTON,
                 Settings.HIDE_COMMENT_BUTTON,
@@ -292,6 +293,7 @@ public class SettingsBackupTest {
                 Settings.KEEP_REBLOGS_WITH_CONTENT,
                 Settings.KEEP_COMMUNITY_REBLOGS,
                 Settings.HIDE_OWN_REBLOGS,
+                Settings.HIDE_OWN_POSTS,
                 Settings.HIDE_REBLOGS_OF_YOURS,
                 Settings.HIDE_LIKED_POSTS,
                 Settings.HIDE_FOLLOWED_IN_FOR_YOU,
@@ -320,6 +322,7 @@ public class SettingsBackupTest {
                 Settings.FULL_SCREEN_STAYS_ON_BLOG,
                 Settings.TAP_TO_PLAY_FEED_VIDEOS,
                 Settings.SHARPER_IMAGES,
+                Settings.PAUSE_FEED_GIFS,
                 Settings.COLLAPSE_LONG_POSTS,
                 Settings.LONG_POSTS_SKIP_PHOTOS,
                 Settings.UNFOLD_LONG_TEXT,

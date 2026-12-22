@@ -50,12 +50,12 @@ public class GalleriesTest {
 
     @Test
     public void rewritesTheRequestToThePostsPage() throws Exception {
-        RequestHook.Request request = new RequestHook.Request(INFO + "1xnx8tw", "token", null);
+        RequestHook.Request request = new RequestHook.Request(null, INFO + "1xnx8tw", "token", null);
         assertTrue(Galleries.HANDLER.handles(request));
         Galleries.HANDLER.rewrite(request);
         assertEquals("https://oauth.reddit.com/comments/1xnx8tw.json?limit=1&raw_json=1", request.url);
         assertTrue(request.sendsForm());
-        assertFalse(Galleries.HANDLER.handles(new RequestHook.Request("https://oauth.reddit.com/hot.json", "token", null)));
+        assertFalse(Galleries.HANDLER.handles(new RequestHook.Request(null, "https://oauth.reddit.com/hot.json", "token", null)));
         // Off as built, so the hook leaves the request alone without the patch.
         assertFalse(Galleries.HANDLER.isOn());
     }

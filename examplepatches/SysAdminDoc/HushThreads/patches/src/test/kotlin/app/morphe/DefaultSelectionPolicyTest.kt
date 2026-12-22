@@ -20,6 +20,7 @@ import org.junit.Test
 class DefaultSelectionPolicyTest {
     /** The patches left out of the default selection, and why each one is. */
     private val keptOptIn = mapOf(
+        "Skip analytics batch alarm" to "This experimental scheduler change needs notification and queue checks before wider use.",
         "Change version code" to "It raises the version code in the manifest, so going back to stock Threads " +
             "means uninstalling, and every later build has to carry it too or it won't install over this one.",
         "Remove share targets" to "It takes Threads' share entries out of the manifest when you patch, with no " +

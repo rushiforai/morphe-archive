@@ -6,6 +6,7 @@
  */
 package app.czyeru.extension.tiktok.privacy;
 
+import android.annotation.SuppressLint;
 import android.location.Criteria;
 import android.location.Location;
 import android.location.LocationListener;
@@ -36,29 +37,39 @@ public final class LocationGovernor {
         return true;
     }
 
+    // TikTok declares both location permissions; this stands in for its own call and throws as that would.
+    @SuppressLint("MissingPermission")
     public static Location interceptGetLastKnownLocation(LocationManager manager, String provider) {
         if (blocks("getLastKnownLocation for " + provider)) return null;
         return manager.getLastKnownLocation(provider);
     }
 
+    // TikTok declares both location permissions; this stands in for its own call and throws as that would.
+    @SuppressLint("MissingPermission")
     public static void interceptRequestSingleUpdate(LocationManager manager, String provider,
             LocationListener listener, Looper looper) {
         if (blocks("requestSingleUpdate for " + provider)) return;
         manager.requestSingleUpdate(provider, listener, looper);
     }
 
+    // TikTok declares both location permissions; this stands in for its own call and throws as that would.
+    @SuppressLint("MissingPermission")
     public static void interceptRequestLocationUpdates(LocationManager manager, long minTime,
             float minDistance, Criteria criteria, LocationListener listener, Looper looper) {
         if (blocks("requestLocationUpdates by criteria")) return;
         manager.requestLocationUpdates(minTime, minDistance, criteria, listener, looper);
     }
 
+    // TikTok declares both location permissions; this stands in for its own call and throws as that would.
+    @SuppressLint("MissingPermission")
     public static void interceptRequestLocationUpdates(LocationManager manager, String provider,
             long minTime, float minDistance, LocationListener listener) {
         if (blocks("requestLocationUpdates for " + provider)) return;
         manager.requestLocationUpdates(provider, minTime, minDistance, listener);
     }
 
+    // TikTok declares both location permissions; this stands in for its own call and throws as that would.
+    @SuppressLint("MissingPermission")
     public static void interceptRequestLocationUpdates(LocationManager manager, String provider,
             long minTime, float minDistance, LocationListener listener, Looper looper) {
         if (blocks("requestLocationUpdates for " + provider)) return;

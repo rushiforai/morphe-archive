@@ -6,6 +6,7 @@
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
  * Modified by lavinhoque33, 2026-10-24: adapted to the RVX extension classes, and the button
  * opens the search box even when Toolbar components replaces the search button click.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches;
@@ -16,38 +17,27 @@ import static app.morphe.extension.shared.utils.StringRef.str;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
-import android.content.res.ColorStateList;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.graphics.Outline;
-import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.ShapeDrawable;
 import android.graphics.drawable.shapes.RoundRectShape;
-import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.Menu;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewOutlineProvider;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.ProgressBar;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
-import java.io.InputStream;
 import java.lang.ref.WeakReference;
-import java.net.HttpURLConnection;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -55,15 +45,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import app.morphe.extension.shared.requests.Requester;
-import app.morphe.extension.shared.settings.search.BaseSearchViewController;
 import app.morphe.extension.shared.ui.Dim;
-import app.morphe.extension.shared.ui.SheetBottomDialog;
 import app.morphe.extension.shared.utils.Logger;
 import app.morphe.extension.shared.utils.ResourceUtils;
 import app.morphe.extension.shared.utils.Utils;
-import app.morphe.extension.youtube.patches.dearrow.DeArrowPatch;
-import app.morphe.extension.youtube.patches.originaltitles.RestoreOriginalTitlesPatch;
+import app.morphe.extension.youtube.patches.utils.SearchResultsSheet;
 import app.morphe.extension.youtube.patches.utils.requests.ChannelSearchRequest;
 import app.morphe.extension.youtube.patches.utils.requests.ChannelSearchRequest.ChannelSearchResponse;
 import app.morphe.extension.youtube.patches.utils.requests.ChannelSearchRequest.ChannelSearchResult;
@@ -179,30 +165,12 @@ public final class ChannelSearchPatch {
 
     private static final int CHANNEL_ID_LENGTH = 24;
 
-    private static final int THUMBNAIL_WIDTH = Dim.dp(120);
-    private static final int THUMBNAIL_HEIGHT = Dim.dp(68);
-    private static final int THUMBNAIL_CORNER_RADIUS = Dim.dp(8);
-    private static final int THUMBNAIL_TIMEOUT_MILLISECONDS = 10 * 1000;
-
     private static final int TOOLBAR_ID = ResourceUtils.getIdIdentifier("toolbar");
-
-    private static final int DIALOG_ANIMATION_DURATION_MILLISECONDS = 300;
-
-    /**
-     * Share of the screen height the results take up at most.
-     */
-    private static final int LIST_MAX_HEIGHT_PERCENT = 60;
 
     /**
      * The app runs a submit through more than one code path, and only the first one counts.
      */
     private static final long DUPLICATE_SUBMIT_MILLISECONDS = 1000;
-
-    /**
-     * Bitmaps are large, so they are kept only while a result list is open.
-     */
-    private static final Map<String, Bitmap> thumbnailCache = Collections.synchronizedMap(
-            Utils.createSizeRestrictedMap(40));
 
     /**
      * Browse id of the page the user is on. Channel pages use the channel id as their browse id.
@@ -370,13 +338,9 @@ public final class ChannelSearchPatch {
     }
 
     private static final class SearchController implements ChannelSearchRequest.ChannelSearchCallback {
-        private final Activity activity;
         private final String channelId;
         private final String query;
-        private final SheetBottomDialog.SlideDialog dialog;
-        private final TextView scopeView;
-        private final LinearLayout listContainer;
-        private final ScrollView scrollView;
+        private final SearchResultsSheet sheet;
         /** Shown while a sort other than relevance still completes its results. */
         private final ProgressBar sortLoadingView;
         @Nullable
@@ -398,44 +362,23 @@ public final class ChannelSearchPatch {
          * Shows the results right away, with a loading animation until the search finds any.
          */
         private SearchController(Activity activity, String channelId, String query) {
-            this.activity = activity;
             this.channelId = channelId;
             this.query = query;
 
             hideKeyboard(activity);
 
-            SheetBottomDialog.DraggableLinearLayout mainLayout = SheetBottomDialog
-                    .createMainLayout(activity, null);
-            scopeView = new TextView(activity);
-            mainLayout.addView(createHeader(activity, query, scopeView));
-            mainLayout.addView(createDivider(activity));
-
-            sortLoadingView = createLoadingView(activity);
+            sortLoadingView = SearchResultsSheet.createLoadingView(activity);
             sortLoadingView.setVisibility(View.INVISIBLE);
-            mainLayout.addView(createSortBar(activity, this, sortLoadingView));
-
-            listContainer = new LinearLayout(activity);
-            listContainer.setOrientation(LinearLayout.VERTICAL);
-            listContainer.setPadding(0, 0, 0, Dim.dp16);
-
-            scrollView = createCappedScrollView(activity, LIST_MAX_HEIGHT_PERCENT);
-            scrollView.setLayoutParams(new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1.0f));
-            scrollView.addView(listContainer);
-            mainLayout.addView(scrollView);
-            showState(null);
-
-            dialog = SheetBottomDialog.createSlideDialog(activity, mainLayout, DIALOG_ANIMATION_DURATION_MILLISECONDS);
-            dialog.setOnDismissListener(dismissed -> {
-                cancel();
-                thumbnailCache.clear();
-            });
-            dialog.show();
+            sheet = new SearchResultsSheet(activity, query, str("morphe_channel_search_results"),
+                    createSortBar(activity, this, sortLoadingView), videoId -> {
+                        closeSearch(activity);
+                        VideoUtils.openVideo(videoId);
+                    }, this::cancel);
         }
 
         @Override
         public boolean isCancelled() {
-            return isCancelled || !dialog.isShowing();
+            return isCancelled || !sheet.isShowing();
         }
 
         public void cancel() {
@@ -449,15 +392,12 @@ public final class ChannelSearchPatch {
                     return;
                 }
                 if (response != null && !response.results.isEmpty()) {
-                    if (lastResponse == null && !response.channelName.isEmpty()) {
-                        String scope = str("morphe_channel_search_results") + "  •  " + response.channelName;
-                        scopeView.setText(scope);
-                    }
+                    sheet.setScopeName(response.channelName);
                     lastResponse = response;
                 } else if (!isComplete) {
                     return;
                 } else if (lastResponse == null) {
-                    showState(str(response == null
+                    sheet.showState(str(response == null
                             ? "morphe_channel_search_failed"
                             : "morphe_channel_search_no_results"));
                     return;
@@ -471,7 +411,7 @@ public final class ChannelSearchPatch {
 
         public void setSort(SortOption selectedOption) {
             this.activeSort = selectedOption;
-            scrollView.scrollTo(0, 0);
+            sheet.scrollToTop();
             completeResults();
             refreshResults();
         }
@@ -592,43 +532,11 @@ public final class ChannelSearchPatch {
 
             List<ChannelSearchResult> sorted = activeSort.sort(allResults(), uploads);
             if (sorted.isEmpty()) {
-                showState(loading ? null : str("morphe_channel_search_no_results"));
+                sheet.showState(loading ? null : str("morphe_channel_search_no_results"));
                 return;
             }
-
-            final int scrollY = scrollView.getScrollY();
-            populateList(activity, sorted, listContainer, dialog);
-            if (scrollY > 0) {
-                scrollView.scrollTo(0, scrollY);
-            }
-        }
-
-        /**
-         * Replaces the results with a loading animation, or with a message.
-         *
-         * @param message Null to show that the results are loading.
-         */
-        private void showState(@Nullable String message) {
-            listContainer.removeAllViews();
-
-            if (message == null) {
-                // Takes up the room of the results, so the dialog does not grow when they show.
-                FrameLayout loading = new FrameLayout(activity);
-                loading.addView(createLoadingView(activity), new FrameLayout.LayoutParams(
-                        Dim.dp36, Dim.dp36, Gravity.CENTER));
-                listContainer.addView(loading, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, percentOfScreenHeight(LIST_MAX_HEIGHT_PERCENT)));
-                return;
-            }
-
-            TextView messageView = new TextView(activity);
-            messageView.setText(message);
-            messageView.setTextColor(ThemeUtils.getAppForegroundColor());
-            messageView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            messageView.setAlpha(0.7f);
-            messageView.setGravity(Gravity.CENTER);
-            messageView.setPadding(Dim.dp32, Dim.dp36, Dim.dp32, Dim.dp28);
-            listContainer.addView(messageView);
+            // The sort button already has a loading animation of its own.
+            sheet.showVideos(sorted, false);
         }
     }
 
@@ -666,8 +574,8 @@ public final class ChannelSearchPatch {
             SearchController previousController = activeControllerRef.get();
             if (previousController != null) {
                 previousController.cancel();
-                if (previousController.dialog.isShowing()) {
-                    previousController.dialog.dismiss();
+                if (previousController.sheet.isShowing()) {
+                    previousController.sheet.dismiss();
                 }
             }
 
@@ -682,13 +590,6 @@ public final class ChannelSearchPatch {
         }
 
         return false;
-    }
-
-    private static ProgressBar createLoadingView(Activity activity) {
-        ProgressBar loadingView = new ProgressBar(activity);
-        loadingView.setIndeterminate(true);
-        loadingView.setIndeterminateTintList(ColorStateList.valueOf(ThemeUtils.getAppForegroundColor()));
-        return loadingView;
     }
 
     private static View createSortBar(Activity activity, SearchController controller, View loadingView) {
@@ -755,226 +656,6 @@ public final class ChannelSearchPatch {
         return sortBarLayout;
     }
 
-    private static void populateList(Activity activity, List<ChannelSearchResult> results,
-                                     LinearLayout listContainer, SheetBottomDialog.SlideDialog dialog) {
-        final int count = listContainer.getChildCount();
-        Map<String, View> existingViews = new HashMap<>(2 * count);
-        for (int i = 0; i < count; i++) {
-            View child = listContainer.getChildAt(i);
-            Object tag = child.getTag();
-            if (tag instanceof String videoId) {
-                existingViews.put(videoId, child);
-            }
-        }
-
-        listContainer.removeAllViews();
-
-        for (ChannelSearchResult result : results) {
-            View row = existingViews.get(result.videoId);
-            if (row == null) {
-                row = createResultRow(activity, result);
-                row.setTag(result.videoId);
-                String videoId = result.videoId;
-                row.setOnClickListener(view -> {
-                    dialog.dismiss();
-                    Utils.runOnMainThreadDelayed(() -> {
-                        closeSearch(activity);
-                        VideoUtils.openVideo(videoId);
-                    }, DIALOG_ANIMATION_DURATION_MILLISECONDS);
-                });
-            }
-            listContainer.addView(row);
-        }
-    }
-
-    /**
-     * The query alone reads like a global search, so the channel it was scoped to is shown under it.
-     *
-     * @param scopeView Shows the scope of the search, and later the name of the channel.
-     */
-    private static View createHeader(Activity activity, String query, TextView scopeView) {
-        final int foregroundColor = ThemeUtils.getAppForegroundColor();
-
-        LinearLayout header = new LinearLayout(activity);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(Dim.dp16, Dim.dp8, Dim.dp16, Dim.dp12);
-
-        ImageView icon = new ImageView(activity);
-        icon.setImageDrawable(BaseSearchViewController.getSearchIconDrawable());
-        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(Dim.dp24, Dim.dp24);
-        iconParams.setMarginEnd(Dim.dp16);
-        icon.setLayoutParams(iconParams);
-        header.addView(icon);
-
-        LinearLayout text = new LinearLayout(activity);
-        text.setOrientation(LinearLayout.VERTICAL);
-        text.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-
-        TextView queryView = new TextView(activity);
-        queryView.setText(query);
-        queryView.setTextColor(foregroundColor);
-        queryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-        queryView.setTypeface(Typeface.DEFAULT_BOLD);
-        queryView.setSingleLine();
-        queryView.setEllipsize(TextUtils.TruncateAt.END);
-        text.addView(queryView);
-
-        scopeView.setText(str("morphe_channel_search_results"));
-        scopeView.setTextColor(foregroundColor);
-        scopeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        scopeView.setAlpha(0.7f);
-        scopeView.setSingleLine();
-        scopeView.setEllipsize(TextUtils.TruncateAt.END);
-        text.addView(scopeView);
-
-        header.addView(text);
-        return header;
-    }
-
-    private static View createDivider(Activity activity) {
-        View divider = new View(activity);
-        divider.setBackgroundColor(ThemeUtils.getAppForegroundColor());
-        divider.setAlpha(0.12f);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, Dim.dp1);
-        params.setMargins(0, 0, 0, Dim.dp4);
-        divider.setLayoutParams(params);
-        return divider;
-    }
-
-    private static View createResultRow(Activity activity, ChannelSearchResult result) {
-        LinearLayout row = createResultRowContainer(activity);
-        row.addView(createResultThumbnail(activity, result));
-        row.addView(createResultText(activity, result));
-        return row;
-    }
-
-    private static LinearLayout createResultRowContainer(Activity activity) {
-        LinearLayout row = new LinearLayout(activity);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(Dim.dp16, Dim.dp8, Dim.dp16, Dim.dp8);
-        row.setClickable(true);
-        row.setFocusable(true);
-
-        row.setBackgroundResource(getThemeResourceId(activity, android.R.attr.selectableItemBackground));
-
-        return row;
-    }
-
-    private static View createResultThumbnail(Activity activity, ChannelSearchResult result) {
-        ImageView thumbnail = new ImageView(activity);
-        thumbnail.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        thumbnail.setClipToOutline(true);
-        thumbnail.setOutlineProvider(new ViewOutlineProvider() {
-            @Override
-            public void getOutline(View view, Outline outline) {
-                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(),
-                        THUMBNAIL_CORNER_RADIUS);
-            }
-        });
-        LinearLayout.LayoutParams thumbnailParams =
-                new LinearLayout.LayoutParams(THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT);
-        thumbnailParams.setMarginEnd(Dim.dp12);
-        thumbnail.setLayoutParams(thumbnailParams);
-        loadThumbnail(thumbnail, result.thumbnailUrl);
-
-        return thumbnail;
-    }
-
-    private static View createResultText(Activity activity, ChannelSearchResult result) {
-        LinearLayout text = new LinearLayout(activity);
-        text.setOrientation(LinearLayout.VERTICAL);
-        text.setLayoutParams(new LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-
-        TextView title = new TextView(activity);
-        title.setText(result.title);
-        RestoreOriginalTitlesPatch.restoreOriginalTitle(title, result.videoId);
-        title.setTextColor(ThemeUtils.getAppForegroundColor());
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        title.setMaxLines(2);
-        text.addView(title);
-
-        if (!result.metadata.isEmpty()) {
-            TextView metadata = new TextView(activity);
-            metadata.setText(result.metadata);
-            metadata.setTextColor(ThemeUtils.getAppForegroundColor());
-            metadata.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            metadata.setAlpha(0.7f);
-            metadata.setSingleLine();
-            text.addView(metadata);
-        }
-
-        return text;
-    }
-
-    private static void loadThumbnail(ImageView view, String url) {
-        if (url.isEmpty()) {
-            return;
-        }
-
-        Bitmap cached = thumbnailCache.get(url);
-        if (cached != null) {
-            view.setAlpha(1.0f);
-            view.setImageBitmap(cached);
-            return;
-        }
-
-        WeakReference<ImageView> viewRef = new WeakReference<>(view);
-        Utils.runOnBackgroundThread(() -> {
-            try {
-                // The thumbnail can be replaced by DeArrow, which can wait for DeArrow off the main thread.
-                String replacementUrl = DeArrowPatch.overrideImageURL(url);
-                Bitmap downloaded = downloadThumbnail(replacementUrl);
-                if (downloaded == null && !replacementUrl.equals(url)) {
-                    // The replacement can be not available, such as a still capture of a live stream.
-                    downloaded = downloadThumbnail(url);
-                }
-                if (downloaded == null) {
-                    return;
-                }
-                Bitmap bitmap = downloaded;
-
-                thumbnailCache.put(url, bitmap);
-                Utils.runOnMainThread(() -> {
-                    ImageView target = viewRef.get();
-                    if (target != null) {
-                        target.setAlpha(0.0f);
-                        target.setImageBitmap(bitmap);
-                        target.animate().alpha(1.0f).setDuration(200).start();
-                    }
-                });
-            } catch (Exception ex) {
-                Logger.printException(() -> "loadThumbnail failure", ex);
-            }
-        });
-    }
-
-    /**
-     * @return The thumbnail, or null if it could not be loaded.
-     */
-    @Nullable
-    private static Bitmap downloadThumbnail(String url) {
-        try {
-            HttpURLConnection connection = Requester.openConnection(url);
-            connection.setConnectTimeout(THUMBNAIL_TIMEOUT_MILLISECONDS);
-            connection.setReadTimeout(THUMBNAIL_TIMEOUT_MILLISECONDS);
-            // A response without an image, such as no content, is not decoded.
-            if (connection.getResponseCode() != Requester.HTTP_STATUS_CODE_SUCCESS) {
-                return null;
-            }
-            try (InputStream stream = connection.getInputStream()) {
-                return BitmapFactory.decodeStream(stream);
-            }
-        } catch (Exception ex) {
-            Logger.printInfo(() -> "Could not load thumbnail: " + url, ex);
-            return null;
-        }
-    }
-
     /**
      * The search box keeps focus, since to submit it would have handled was taken over here.
      */
@@ -1016,36 +697,5 @@ public final class ChannelSearchPatch {
      */
     public static boolean isChannelSearchPending() {
         return Settings.CHANNEL_SEARCH.get() && isChannelId(pendingChannelSearchBrowseId);
-    }
-
-    /**
-     * A {@link ScrollView} that never grows past a share of the screen,
-     * so a long list still leaves the dialog usable, including in landscape.
-     */
-    private static ScrollView createCappedScrollView(Context context, int maxHeightPercent) {
-        ScrollView scrollView = new ScrollView(context) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(
-                        percentOfScreenHeight(maxHeightPercent), MeasureSpec.AT_MOST));
-            }
-        };
-        scrollView.setVerticalScrollBarEnabled(false);
-
-        return scrollView;
-    }
-
-    private static int percentOfScreenHeight(int percent) {
-        return Dim.getScreenHeight() * percent / 100;
-    }
-
-    /**
-     * @return The resource of a theme attribute, or 0 if the theme does not have it.
-     */
-    private static int getThemeResourceId(Context context, int attribute) {
-        TypedValue value = new TypedValue();
-        return context.getTheme().resolveAttribute(attribute, value, true)
-                ? value.resourceId
-                : 0;
     }
 }

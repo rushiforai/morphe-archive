@@ -133,10 +133,10 @@ public final class ZaloRemoteConfig {
         }
 
         int mask = 0;
-        if ((caps & CAP_ADS) != 0 && ZaxorPrefs.bool(ctx, ZaxorPrefs.HIDE_MESSAGE_ADS, true)) {
+        if ((caps & CAP_ADS) != 0 && ZaxorPrefs.bool(ctx, ZaxorPrefs.HIDE_MESSAGE_ADS, false)) {
             mask |= FLAG_ADS_SUPPRESSED;
         }
-        if ((caps & CAP_ZSTYLE) != 0 && ZaxorPrefs.bool(ctx, ZaxorPrefs.HIDE_ZSTYLE_BUSINESS, true)) {
+        if ((caps & CAP_ZSTYLE) != 0 && ZaxorPrefs.bool(ctx, ZaxorPrefs.HIDE_ZSTYLE_BUSINESS, false)) {
             mask |= FLAG_ZSTYLE_SUPPRESSED;
         }
         if ((caps & CAP_ZCLOUD) != 0

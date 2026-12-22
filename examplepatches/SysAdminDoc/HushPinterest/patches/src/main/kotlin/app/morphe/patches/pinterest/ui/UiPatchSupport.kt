@@ -7,8 +7,10 @@
 package app.morphe.patches.pinterest.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
@@ -48,11 +50,11 @@ internal fun Method.calls() = instructions().mapNotNull {
 }
 internal fun MethodReference.parameters() = parameterTypes.map(CharSequence::toString)
 
-internal fun BytecodePatchContext.methodsWithString(text: String) = classDefByStrings(text).flatMap { owner ->
+internal fun methodsWithString(text: String) = classDefByStrings(text).flatMap { owner ->
     owner.methods.filter { text in it.strings() }
 }
 
-internal fun BytecodePatchContext.mutable(method: Method) = mutableClassDefBy(method.definingClass).methods.single {
+internal fun mutable(method: Method) = mutableClassDefBy(method.definingClass).methods.single {
     it.name == method.name && it.returnType == method.returnType && it.parameters() == method.parameters()
 }
 
@@ -73,7 +75,7 @@ internal fun <T> List<T>.one(what: String): T = singleOrNull()
     ?: throw PatchException("$what: expected one exact target, found $size")
 
 /** Refuse a final or abstract method before adding an override. */
-internal fun BytecodePatchContext.requireOverride(view: MutableClass, name: String, parameters: List<String>) {
+internal fun requireOverride(view: MutableClass, name: String, parameters: List<String>) {
     val own = view.methods.singleOrNull { it.name == name && it.parameters() == parameters }
     if (own != null) {
         if (own.implementation == null) throw PatchException("${view.type}->$name has no implementation")
@@ -91,7 +93,7 @@ internal fun BytecodePatchContext.requireOverride(view: MutableClass, name: Stri
 }
 
 /** Specific views are always zero-sized while their family is enabled. */
-internal fun BytecodePatchContext.collapseView(view: MutableClass, helper: String) {
+internal fun collapseView(view: MutableClass, helper: String) {
     for ((name, parameters, suffix) in listOf(
         Triple("setVisibility", listOf("I"), "Visibility"),
         Triple("onMeasure", listOf("I", "I"), "MeasureSpec"),
@@ -107,7 +109,7 @@ internal fun BytecodePatchContext.collapseView(view: MutableClass, helper: Strin
     }
 }
 
-internal fun BytecodePatchContext.refreshOnMeasure(view: MutableClass, helper: String) {
+internal fun refreshOnMeasure(view: MutableClass, helper: String) {
     val parameters = listOf("I", "I")
     requireOverride(view, "onMeasure", parameters)
     val code = "invoke-static/range { p0 .. p0 }, $INTERFACE_CONTROLS->$helper(Landroid/view/View;)V"
@@ -122,7 +124,7 @@ internal fun BytecodePatchContext.refreshOnMeasure(view: MutableClass, helper: S
  * the hook, so a change it makes to them shows in the same frame. The view's own background was
  * drawn before the hook, so a change to it shows on the next frame.
  */
-internal fun BytecodePatchContext.refreshOnDispatchDraw(view: MutableClass, hook: String) {
+internal fun refreshOnDispatchDraw(view: MutableClass, hook: String) {
     val parameters = listOf("Landroid/graphics/Canvas;")
     requireOverride(view, "dispatchDraw", parameters)
     val code = "invoke-static/range { p0 .. p0 }, $hook"

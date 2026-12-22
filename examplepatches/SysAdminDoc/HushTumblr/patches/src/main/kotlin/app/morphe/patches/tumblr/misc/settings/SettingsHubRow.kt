@@ -6,7 +6,6 @@
 package app.morphe.patches.tumblr.misc.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -270,7 +269,7 @@ internal fun BytecodePatchContext.addSettingsHubRow(plan: SettingsHubPlan) {
     """)
 
     val (title, kind, icon, none, row) = plan.free
-    plan.builder.addInstructionsWithLabels(
+    plan.builder.addInstructions(
         plan.builderIndex,
         """
             invoke-static {}, $SETTINGS_HUB_ROW->titleRes()I
@@ -296,7 +295,7 @@ internal fun BytecodePatchContext.addSettingsHubRow(plan: SettingsHubPlan) {
         """,
     )
 
-    plan.click.addInstructionsWithLabels(
+    plan.click.addInstructions(
         0,
         """
             iget-object v0, p0, ${plan.clickRowField}

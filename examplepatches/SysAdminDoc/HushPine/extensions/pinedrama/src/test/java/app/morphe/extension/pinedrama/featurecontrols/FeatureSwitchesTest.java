@@ -43,7 +43,7 @@ public class FeatureSwitchesTest {
                 Settings.EXPAND_ACTIVITY_LIST, Settings.HIDE_HOMEPAGE_COIN,
                 Settings.HIDE_PROFILE_REWARDS_SHORTCUT,
                 Settings.HIDE_FEED_FOLLOW_BUTTON, Settings.HIDE_FEED_SAVE_BUTTON,
-                Settings.HIDE_FEED_SEARCH_BUTTON,
+                Settings.HIDE_FEED_SEARCH_BUTTON, Settings.KEEP_SEARCH_BUTTON,
                 Settings.ENABLE_THOUGHTS,
                 Settings.HIDE_COMMENT_QUICK_REACTIONS, Settings.ENABLE_LONG_PRESS_SPEED_LOCK,
                 Settings.ENABLE_NON_PERSONALIZED_SEARCH, Settings.ENABLE_LIVE_SEARCH}) {
@@ -186,6 +186,26 @@ public class FeatureSwitchesTest {
         Settings.ENABLE_LIVE_SEARCH.save(true);
         assertTrue(FeatureControls.enableNonPersonalizedSearch(false));
         assertTrue(FeatureControls.enableLiveSearch(false));
+    }
+
+    /** PineDrama's server took search away: only the switch brings it back, and Hook status says who did it (#16). */
+    @Test public void searchComesBackOnlyWithTheSwitchOnAndPineDramasYesStands() {
+        HookStatus.clear();
+        assertTrue("PineDrama's own yes still stands", FeatureControls.keepSearchButton(true));
+        String on = String.join(" ", HookStatus.report());
+        assertTrue(on, on.contains(FeatureControls.SEARCH_ON_FAMILY));
+        assertFalse(on, on.contains(FeatureControls.SEARCH_OFF_FAMILY));
+
+        assertFalse("the switch is off, so the server's answer holds", FeatureControls.keepSearchButton(false));
+        String off = String.join(" ", HookStatus.report());
+        assertTrue(off, off.contains(FeatureControls.SEARCH_OFF_FAMILY));
+
+        Settings.KEEP_SEARCH_BUTTON.save(true);
+        assertTrue(FeatureControls.keepSearchButton(false));
+
+        // Hide the search button on the feed is a different gate and keeps its say.
+        Settings.HIDE_FEED_SEARCH_BUTTON.save(true);
+        assertFalse(FeatureControls.hideFeedSearchButtonEnabled(true));
     }
 
     @Test public void theSpeedLockKeepsTheHostsDistanceAndFillsInAMissingOne() {

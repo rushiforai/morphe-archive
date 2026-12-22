@@ -119,6 +119,7 @@ public class InboxLabelRowPinRobolectricTest {
         controller = Robolectric.buildActivity(Activity.class).setup();
         activity = controller.get();
         context = new ZaloIds(activity);
+        assertTrue(ZaxorPrefs.of(context).edit().putBoolean(ZaxorPrefs.INBOX_FILTER_CHIPS, true).commit());
     }
 
     @After

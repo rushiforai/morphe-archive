@@ -56,7 +56,9 @@ internal fun Method.drawerOrigin(before: Int, register: Int): Int {
     for (i in before - 1 downTo 0) {
         val instruction = code[i]
         if (instruction is OffsetInstruction || i + 1 in landings) drawerChanged("$name has ambiguous model values")
-        if (!instruction.opcode.setsRegister() || (instruction as? OneRegisterInstruction)?.registerA != wanted) continue
+        if (!instruction.writesRegister(wanted)) continue
+        // A wide write that ends in the wanted register leaves half a long there, never a model.
+        if ((instruction as OneRegisterInstruction).registerA != wanted) drawerChanged("$name overwrites its model value")
         if (instruction.opcode in OBJECT_MOVES) wanted = (instruction as TwoRegisterInstruction).registerB else return i
     }
     drawerChanged("$name has an uninitialized model value")

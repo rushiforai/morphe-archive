@@ -81,10 +81,6 @@ public class IntegerSetting extends Setting<Integer> {
         return this;
     }
 
-    public boolean hasRange() {
-        return minimum != Integer.MIN_VALUE || maximum != Integer.MAX_VALUE;
-    }
-
     public int minimum() {
         return minimum;
     }

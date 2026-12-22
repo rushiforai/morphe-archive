@@ -949,22 +949,6 @@ try {
                     $env:HUSHTUMBLR_REQUIRE_FIXTURES = '1'
                 }
                 Assert-ReviewedGradleWrapper -Root $gateRoot | Out-Null
-
-                # The Morphe settings plugin resolves from GitHub Packages, which needs a reader
-                # token. Require the fixtures before authenticating or starting that build.
-                if (-not $env:GITHUB_ACTOR -or -not $env:GITHUB_TOKEN) {
-                    if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
-                        throw ('Set GITHUB_ACTOR and GITHUB_TOKEN, or install the gh CLI: the patches ' +
-                            'plugin resolves from GitHub Packages and cannot be applied without them.')
-                    }
-                    $login = (& gh api user --jq .login 2>$null)
-                    $token = (& gh auth token 2>$null)
-                    if ([string]::IsNullOrWhiteSpace($login) -or [string]::IsNullOrWhiteSpace($token)) {
-                        throw 'gh is not signed in, so the patches plugin cannot be resolved. Run gh auth login.'
-                    }
-                    $env:GITHUB_ACTOR = $login
-                    $env:GITHUB_TOKEN = $token
-                }
                 foreach ($passTasks in $gradlePasses) {
                 $global:LASTEXITCODE = 0
                 Invoke-WithoutGitEnvironment {

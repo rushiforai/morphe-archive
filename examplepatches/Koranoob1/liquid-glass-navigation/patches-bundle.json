@@ -1,10 +1,11 @@
 {
-  "version": "3.0.159",
-  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.159/patches-3.0.159.mpp",
-  "created_at": "2026-12-16T04:05:59+00:00",
-  "description": "Rebuilt on official Morphe Patches v2.6.0 with no Liquid Glass changes.\n\n---\n\nUnofficial Liquid Glass Navigation build from de396cb2989cf900229643dd007666799bebc3c5; upstream v2.6.0 (38d767448dfaec76a5d4d8ef1a007f958bdcb8d9). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
+  "version": "3.0.199",
+  "download_url": "https://github.com/Koranoob1/liquid-glass-navigation/releases/download/v3.0.199/patches-3.0.199.mpp",
+  "created_at": "2026-12-21T13:57:39+00:00",
+  "description": "### \ud83d\udc1b Bug Fixes\n\n* **YouTube - Liquid Glass navigation:** Temporary diagnostic log for the video-behind-the-bar blur (no visual change)\n\n---\n\nUnofficial Liquid Glass Navigation build from e919160d797e5299a4fb556b547967b0dc7cb574; upstream v2.6.0 (38d767448dfaec76a5d4d8ef1a007f958bdcb8d9). Compilation checked; device testing and power measurements not guaranteed. This is a full Morphe-derived bundle, not an add-on. Bundle is signed with the project Ed25519 key (MorpheSig1).\n",
   "signature_download_url": "",
   "public_key": "EJwATFUX+bq/Bq84Th75A5qgWUcyTddVxszcVnEJ9Mo=",
   "upstream_tag": "v2.6.0",
-  "upstream_commit": "38d767448dfaec76a5d4d8ef1a007f958bdcb8d9"
+  "upstream_commit": "38d767448dfaec76a5d4d8ef1a007f958bdcb8d9",
+  "source_commit": "e919160d797e5299a4fb556b547967b0dc7cb574"
 }

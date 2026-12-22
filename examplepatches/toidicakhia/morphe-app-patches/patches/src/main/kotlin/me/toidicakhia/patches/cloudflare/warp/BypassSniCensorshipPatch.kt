@@ -1,7 +1,12 @@
 package me.toidicakhia.patches.cloudflare.warp
 
+import app.morphe.patcher.patch.*
+
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.rawResourcePatch
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
 import me.toidicakhia.patches.shared.option.textOption
 
@@ -199,29 +204,74 @@ private fun patchWarpLibrary(spec: AbiSpec, original: ByteArray, replacement: By
 
 private fun ByteArray.toHex(): String = joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
 
+private val warpSniUiPatch = patch(
+    description = "Adds the Custom SNI settings row and applies the configured MASQUE SNI at startup.",
+) {
+    compatibleWith(WARP_COMPATIBILITY)
+    extendWith("extensions/extension.mpe")
+
+    execute {
+        val appClass = mutableClassDefBy("Lcom/cloudflare/app/App;")
+        val appConstructor = appClass.methods.firstOrNull {
+            it.name == "<init>" && it.parameterTypes.isEmpty() && it.returnType == "V"
+        } ?: throw PatchException("$PATCH: App.<init>() not found")
+        val constructorInstructions = appConstructor.implementation?.instructions
+            ?: throw PatchException("$PATCH: App.<init>() has no implementation")
+        val loadIndex = constructorInstructions.indexOfFirst { instruction ->
+            instruction.opcode == Opcode.INVOKE_STATIC &&
+                (instruction as? ReferenceInstruction)?.reference?.toString() ==
+                "Ljava/lang/System;->loadLibrary(Ljava/lang/String;)V"
+        }
+        if (loadIndex < 0) {
+            throw PatchException("$PATCH: App.<init>() loadLibrary call not found")
+        }
+        appConstructor.replaceInstruction(loadIndex, "nop")
+
+        val appOnCreate = appClass.methods.firstOrNull {
+            it.name == "onCreate" && it.parameterTypes.isEmpty() && it.returnType == "V"
+        } ?: throw PatchException("$PATCH: App.onCreate() not found")
+        val appInstructions = appOnCreate.implementation?.instructions
+            ?: throw PatchException("$PATCH: App.onCreate() has no implementation")
+        val superIndex = appInstructions.indexOfFirst { it.opcode == Opcode.INVOKE_SUPER }
+        if (superIndex < 0) {
+            throw PatchException("$PATCH: App.onCreate() super call not found")
+        }
+        appOnCreate.addInstructions(
+            superIndex + 1,
+            "invoke-static {p0}, Lme/toidicakhia/extension/warp/WarpSniRuntime;->loadLibrary(Landroid/content/Context;)V",
+        )
+
+        val settingsClass = mutableClassDefBy("Lcom/cloudflare/app/presentation/settings/SettingsActivity;")
+        val settingsOnCreate = settingsClass.methods.firstOrNull {
+            it.name == "onCreate" && it.parameterTypes == listOf("Landroid/os/Bundle;")
+        } ?: throw PatchException("$PATCH: SettingsActivity.onCreate(Bundle) not found")
+        val settingsInstructions = settingsOnCreate.implementation?.instructions
+            ?: throw PatchException("$PATCH: SettingsActivity.onCreate(Bundle) has no implementation")
+        val returnIndex = settingsInstructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+        if (returnIndex < 0) {
+            throw PatchException("$PATCH: SettingsActivity.onCreate(Bundle) return not found")
+        }
+        settingsOnCreate.addInstructions(
+            returnIndex,
+            "invoke-static {p0}, Lme/toidicakhia/extension/warp/WarpSniSettings;->attach(Landroid/app/Activity;)V",
+        )
+    }
+}
+
 @Suppress("unused")
-val bypassSniCensorshipPatch = rawResourcePatch(
+val bypassSniCensorshipPatch = patch(
     name = PATCH,
-    description = "Rewrites the MASQUE TLS SNI hostnames in libwarp_mobile.so to a frontable Cloudflare hostname so WARP can pass SNI filtering. Pinned gateway certificate checks stay intact.",
+    description = "Rewrites the MASQUE TLS SNI hostnames in libwarp_mobile.so to a frontable Cloudflare hostname so WARP can pass SNI filtering, and adds a Custom SNI row in WARP Settings > Advanced to override the hostname at runtime. Pinned gateway certificate checks stay intact.",
     default = true,
 ) {
     compatibleWith(WARP_COMPATIBILITY)
+    dependsOn(warpSniUiPatch)
 
     val sniHostname by textOption(
         key = SNI_OPTION_KEY,
         default = DEFAULT_SNI,
-        values = mapOf(
-            "www.cloudflare.com (default)" to DEFAULT_SNI,
-            "cdnjs.cloudflare.com" to "cdnjs.cloudflare.com",
-            "imagedelivery.net" to "imagedelivery.net",
-            "static.cloudflareinsights.com" to "static.cloudflareinsights.com",
-            "developers.cloudflare.com" to "developers.cloudflare.com",
-            "blog.cloudflare.com" to "blog.cloudflare.com",
-            "speed.cloudflare.com" to "speed.cloudflare.com",
-            "dash.cloudflare.com" to "dash.cloudflare.com",
-        ),
         title = "MASQUE SNI hostname",
-        description = "Frontable hostname used as the TLS SNI for MASQUE connections (1-$MAX_SNI_BYTES ASCII characters). The default keeps working with Cloudflare's pinned MASQUE gateway certificate.",
+        description = "Default frontable hostname built into the patched MASQUE TLS SNI (1-$MAX_SNI_BYTES ASCII hostname characters). Default www.cloudflare.com works with Cloudflare's pinned MASQUE gateway certificate; other examples include cdnjs.cloudflare.com, imagedelivery.net, static.cloudflareinsights.com, developers.cloudflare.com or any custom hostname. The same value can be changed at runtime from WARP Settings > Advanced > Custom SNI.",
         fallback = DEFAULT_SNI,
         required = true,
         validator = { parseSniHostname(it) != null },
@@ -233,7 +283,7 @@ val bypassSniCensorshipPatch = rawResourcePatch(
         val replacement = hostname.toByteArray(Charsets.US_ASCII)
         var patchedAbis = 0
         for (spec in ABI_SPECS) {
-            val library = get(spec.path, copy = true)
+            val library = resourceFile(spec.path, copy = true)
             if (!library.exists()) continue
             val original = library.readBytes()
             library.writeBytes(patchWarpLibrary(spec, original, replacement))

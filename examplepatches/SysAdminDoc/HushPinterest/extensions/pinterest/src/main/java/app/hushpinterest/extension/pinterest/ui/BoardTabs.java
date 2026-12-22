@@ -9,6 +9,7 @@ package app.hushpinterest.extension.pinterest.ui;
 import android.os.Bundle;
 import android.text.Layout;
 import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -58,6 +59,8 @@ public final class BoardTabs {
     private static final Map<View, Integer> FOLDED = new WeakHashMap<>();
     private static final Map<View, View> MOVED = new WeakHashMap<>();
     private static final Map<View, Integer> TOPS = new WeakHashMap<>();
+    /** Pinterest's text alignment and gravity for a name this lined up. */
+    private static final Map<View, int[]> ALIGNED = new WeakHashMap<>();
 
     /** Pinterest sets the header's text after the hook and again as data arrives, each followed by a layout. */
     private static final View.OnLayoutChangeListener WATCH = (view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
@@ -165,9 +168,11 @@ public final class BoardTabs {
         if (moved != null && (moved != name || position.isEmpty())) {
             moved.setTranslationX(0);
             moved.setTranslationY(0);
+            align((TextView) moved, 0);
             MOVED.remove(header);
         }
         if (name == null || position.isEmpty() || header.getWidth() <= 0 || name.getWidth() <= 0) return;
+        align(name, sideOf(position));
         float[] text = textBounds(name);
         float centered = (header.getWidth() - (text[1] - text[0])) / 2 - text[0];
         float below = topEdge(header) + TOP_MARGIN_DP * header.getResources().getDisplayMetrics().density - text[2];
@@ -190,7 +195,7 @@ public final class BoardTabs {
                 break;
             case BOTTOM_RIGHT:
                 // The same distance from the right edge as Pinterest leaves on the left.
-                x = header.getWidth() - text[0] - text[1];
+                x = header.getWidth() - (name.getLeft() + name.getTotalPaddingLeft()) - text[1];
                 break;
             default:
                 break;
@@ -198,6 +203,40 @@ public final class BoardTabs {
         name.setTranslationX(x);
         name.setTranslationY(y);
         MOVED.put(header, name);
+    }
+
+    /** Where a wrapped name's lines line up for a position, or 0 for where Pinterest puts them. */
+    private static int sideOf(String position) {
+        switch (position) {
+            case TOP_CENTER:
+            case MIDDLE:
+            case BOTTOM_CENTER:
+                return Gravity.CENTER_HORIZONTAL;
+            case BOTTOM_RIGHT:
+                return Gravity.RIGHT;
+            default:
+                return 0;
+        }
+    }
+
+    /**
+     * Lines up the name's lines on one side, or gives Pinterest's alignment back for 0. Pinterest
+     * starts every line on the left, so a name on two lines moved to the middle sat crooked (#48).
+     * The gravity is what lays the text out again in place, where a new alignment alone doesn't.
+     */
+    private static void align(TextView name, int side) {
+        int[] pinterests = ALIGNED.get(name);
+        if (side == 0) {
+            if (pinterests == null) return;
+            ALIGNED.remove(name);
+            name.setTextAlignment(pinterests[0]);
+            name.setGravity(pinterests[1]);
+            return;
+        }
+        if (pinterests == null) ALIGNED.put(name, new int[] {name.getTextAlignment(), name.getGravity()});
+        if (name.getTextAlignment() != View.TEXT_ALIGNMENT_GRAVITY) name.setTextAlignment(View.TEXT_ALIGNMENT_GRAVITY);
+        int wanted = (name.getGravity() & ~Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK) | side;
+        if (name.getGravity() != wanted) name.setGravity(wanted);
     }
 
     /** Left, right, top and bottom of the text itself in the header, since the view can be far wider. */

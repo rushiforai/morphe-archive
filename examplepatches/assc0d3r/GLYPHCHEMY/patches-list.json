@@ -1,5 +1,5 @@
 {
-  "version": "1.5.11",
+  "version": "1.5.14",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -2086,6 +2086,18 @@
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
           "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Stable Emoji Fast-Access Row",
+      "description": "Keeps Gboard's emoji fast-access row mounted while the keyboard stays visible, preventing the row from collapsing and re-animating on every keyboard-context switch.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
           "18.8.3.1022711984-release-arm64-v8a"
         ]
       },

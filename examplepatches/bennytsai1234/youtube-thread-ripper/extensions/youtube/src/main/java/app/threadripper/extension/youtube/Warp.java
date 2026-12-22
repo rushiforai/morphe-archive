@@ -9,6 +9,9 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.VpnService;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 
 /**
  * Routes the app through Cloudflare WARP ({@link WarpVpnService}) while it is in the foreground and
@@ -29,6 +32,62 @@ public final class Warp {
     private static int startedActivities;
     private static boolean wanted;
     private static boolean consentAsked;
+
+    private static final Handler main = new Handler(Looper.getMainLooper());
+    private static volatile Context requestedBy;
+    private static volatile int revocations;
+    private static long nextAttempt;
+    private static final Runnable check = Warp::checkPath;
+
+    static boolean requested() {
+        return requestedBy != null && revocations == WarpVpnService.revocations();
+    }
+
+    private static void follow(Context context) {
+        requestedBy = context.getApplicationContext();
+        revocations = WarpVpnService.revocations();
+        main.removeCallbacks(check);
+        nextAttempt = 0;
+        main.postDelayed(check, 1000);
+    }
+
+    private static void start(Context context) {
+        follow(context);
+        launch(context);
+    }
+
+    private static void launch(Context context) {
+        nextAttempt = SystemClock.elapsedRealtime() + 10_000;
+        WarpVpnService.start(context);
+    }
+
+    // Same foreground-only cadence and 10 s retry as Douyin WARP. Never request consent
+    // here: a user revocation must last until the next foreground visit.
+    private static void checkPath() {
+        Context context = requestedBy;
+        if (!requested() || context == null) return;
+        long delay = 1000;
+        try {
+            if (!Config.get().warp) {
+                background();
+                return;
+            }
+            if (WarpVpnService.dropFailedPath()) {
+                nextAttempt = SystemClock.elapsedRealtime() + 10_000;
+            } else if (WarpVpnService.routeChanged(context.getSystemService(ConnectivityManager.class))) {
+                WarpVpnService.stop();
+                nextAttempt = 0;
+                delay = 250;
+            } else if (!WarpVpnService.running() && SystemClock.elapsedRealtime() >= nextAttempt) {
+                if (!otherVpnActive(context) && requested() && VpnService.prepare(context) == null) {
+                    launch(context);
+                }
+            }
+        } catch (RuntimeException unavailable) {
+            delay = 10_000;
+        }
+        if (requested()) main.postDelayed(check, delay);
+    }
 
     private Warp() {
     }
@@ -51,6 +110,7 @@ public final class Warp {
         wanted = false;
         if (!Config.get().warp || WarpVpnService.running()) return;
         if (otherVpnActive(activity)) {
+            follow(activity);
             Log.i("WARP: another VPN is active, left alone");
             return;
         }
@@ -62,7 +122,7 @@ public final class Warp {
         Intent consent = VpnService.prepare(activity);
         if (consent == null) {
             wanted = false;
-            WarpVpnService.start(activity);
+            start(activity);
         } else if (!consentAsked) {
             // The dialog identifies the app by its caller, which only a started-for-result activity
             // has; with startActivity it closes at once. The result itself is not needed: the app
@@ -74,19 +134,23 @@ public final class Warp {
     }
 
     private static void background() {
+        requestedBy = null;
+        main.removeCallbacks(check);
         wanted = false;
         WarpVpnService.stop();
     }
 
-    private static boolean otherVpnActive(Context context) {
+    static boolean otherVpnActive(Context context) {
         try {
             ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
-            Network network = cm.getActiveNetwork();
-            NetworkCapabilities caps = network == null ? null : cm.getNetworkCapabilities(network);
-            return caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN);
+            for (Network network : cm.getAllNetworks()) {
+                NetworkCapabilities caps = cm.getNetworkCapabilities(network);
+                if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return true;
+            }
+            return false;
         } catch (Exception ex) {
             Log.e("WARP: network state failure", ex);
-            return false;
+            return true;
         }
     }
 

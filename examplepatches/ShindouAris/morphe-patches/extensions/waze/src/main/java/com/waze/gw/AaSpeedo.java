@@ -761,6 +761,15 @@ public final class AaSpeedo {
         }
     }
 
+    // AA publishes these bounds independently of the phone activity and its insets.
+    static Rect satelliteArea(int width,int height) {
+        SurfaceState state=surface;
+        if (width!=state.width || height!=state.height) return new Rect(0,0,width,height);
+        return safeArea(state);
+    }
+
+    static int satelliteDpi() { return surface.dpi; }
+
     private static Rect safeArea(SurfaceState state) {
         Rect bounds = new Rect(0, 0, state.width, state.height);
         Rect stable = bounded(state.stable, bounds);

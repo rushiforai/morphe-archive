@@ -28,9 +28,11 @@ val unlockPremiumPatch = patch(
         }
 
         // 2. Computed entitlement gate: replace the whole body with `return true`.
+        //    Static method with no params → use .locals 1 + v0 (not p0) to avoid
+        //    VerifyError: "register index out of range (0 >= 0)" on Android TV dex2oat.
         ComputedEntitlementFingerprint.method.apply {
             removeInstructions(0, instructions.size)
-            addInstructions(0, "const/4 p0, 0x1\nreturn p0")
+            addInstructions(0, ".locals 1\nconst/4 v0, 0x1\nreturn v0")
         }
 
         // 3. Build-authenticity gate: in 1.1.9, k is always 0 so packed-switch dispatches

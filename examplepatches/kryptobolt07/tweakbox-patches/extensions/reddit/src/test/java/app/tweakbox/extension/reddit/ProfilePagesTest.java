@@ -41,6 +41,31 @@ public class ProfilePagesTest {
         assertTrue(pages.more());
     }
 
+    private static JSONObject comment(String id, long time, int score) throws Exception {
+        return new JSONObject().put("node", new JSONObject().put("id", "t1_" + id).put("score", score)
+                .put("createdAt", java.time.Instant.ofEpochSecond(time).toString()));
+    }
+
+    @Test public void archivedRowsTakeTheirPlaceByVotesOnTop() throws Exception {
+        FeedOrder top = new FeedOrder(new JSONObject().put("sort", "TOP").put("range", "ALL"));
+        JSONArray page = new JSONArray().put(comment("a", 10, 21)).put(comment("b", 30, 14));
+        ProfilePages stream = new ProfilePages(top, true);
+        stream.accept(new ActivityIndex.Page(Arrays.asList(row("x", 900).put("score", 17), row("y", 950).put("score", 3)),
+                null), true);
+        stream.rankAfter(page, true);
+        List<JSONObject> first = stream.take(0);
+        assertEquals("a newer comment with fewer votes waits for a later page", 1, first.size());
+        assertEquals("x", first.get(0).getString("id"));
+        assertTrue(stream.more());
+        stream.rankAfter(page, false);
+        assertEquals("y", stream.take(0).get(0).getString("id"));
+        assertTrue(top.nativeRank(page.getJSONObject(0).getJSONObject("node"), true, Double.POSITIVE_INFINITY) > 17);
+        assertTrue(top.nativeRank(page.getJSONObject(1).getJSONObject("node"), true, Double.POSITIVE_INFINITY) < 17);
+        FeedOrder controversial = new FeedOrder(new JSONObject().put("sort", "CONTROVERSIAL"));
+        assertEquals("what we cannot rank goes after Reddit's rows", Double.POSITIVE_INFINITY,
+                controversial.lowest(page, true), 0);
+    }
+
     @Test public void noEarlyRowsAcrossNativeBoundaryAndNoContradictoryWelcome() throws Exception {
         ProfilePages stream = new ProfilePages(FeedOrder.DEFAULT, true);
         stream.accept(new ActivityIndex.Page(Arrays.asList(row("x", 99), row("y", 800)), null), true);
@@ -59,7 +84,7 @@ public class ProfilePagesTest {
         JSONObject parent = row("p", 23).put("subreddit", "original");
         JSONObject row = row("q", 321).put("crosspost_parent", "t3_p").put("crosspost_parent_list", new JSONArray().put(parent));
         JSONObject card = ActivityRows.post(row, "");
-        assertEquals(ActivityFilters.PostType.CROSSPOST, ActivityFilters.classifyNode(card));
+        assertEquals(ActivityFilters.PostType.CROSSPOST, ActivityMatching.classifyNode(card));
         assertEquals("t3_q", card.getString("groupId"));
         JSONObject inner = card.getJSONArray("crosspostCells").getJSONObject(2).getJSONObject("innerPost");
         assertEquals("t3_p", inner.getString("groupId"));

@@ -6,6 +6,7 @@
  */
 package app.czyeru.extension.tiktok.live;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -344,6 +345,7 @@ public final class LiveMentions {
         return manager != null && (Build.VERSION.SDK_INT < 24 || manager.areNotificationsEnabled());
     }
 
+    @SuppressLint("NotificationPermission") // TikTok declares POST_NOTIFICATIONS; a refusal is caught below.
     static void notify(Context context, Alert alert) {
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager == null) return;

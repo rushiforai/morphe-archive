@@ -1,16 +1,36 @@
 # 현재 프로젝트 상태 (STATE)
 
-마지막 갱신: 2026-12-12 KST. 이 파일은 스냅샷이며 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장(빠른 시작)부터 따른다.
+마지막 갱신: 2026-12-21 KST. 이 파일은 스냅샷이며 매 세션 최신 HEAD/manifest를 다시 확인한다. 새 세션은 CLAUDE.md 0장(빠른 시작)부터 따른다.
 
 ## 최신 확인된 배포
 
 - 내부 개발: V12.19.1(Shorts 상단 원 38dp) ← V12.19(Shorts 상단 검색·추가 작업 유리 원, 진단 제거) ← V12.18(메뉴 반사광 두 겹 + 임시 SHORTS_TOP_DIAG) ← V12.17(메뉴 채도+가장자리 색 분산, Menus V11.3) ← V12.16(Morphe Manager 변경 내역: Actions가 브랜치 루트 CHANGELOG.md 생성, liquid-glass/CHANGELOG.md + 공식 변경 내역) ← V12.15(하단바 누름 위치 하이라이트, YTXTube식 PLUS 흰 빛 8%+원형 15%, RadialGradient) ← V12.14.1(Shorts 영상 유리 설정 토글 "Shorts 영상 유리" 기본 켜짐·재시작 후 적용, 복사 10fps) ← V12.14(Shorts 원 PixelCopy 영상 굴절, VIDEO_DIAG 제거) ← V12.13.1(VIDEO_DIAG 창 전체) ← V12.13(하단바 누름 frosted→clear, 임시 VIDEO_DIAG) ← V12.12.8(진단 제거) ← V12.12.7(원을 자르는 컨테이너 최대 6단계 unclip) ← V12.12.6(LithoView 래퍼 FrameLayout unclip) ← V12.12.5(Litho 하위 클래스 unclip + clip 진단) ← V12.12.4(ripple 부모 unclip) ← V12.12.3(ripple mask 맞춤) ← V12.12.2 = V12.10(Shorts 화면 하단바 정적 유리 / Navigation V10.7, V10.6 휴식 위치 샘플링) + Shorts 이미지 게시물 유리 원(PostGlass, V12.11, 실기기 표시 확인) + 누름 ripple 맞춤 시도(RippleFit, V12.12–V12.12.2, 아직 ripple 못 찾음). RIPPLE_DIAG는 V12.12.8에서 제거됨. 일회성 상태 로그(v10.2/v10.3/v7.4/v10.6).
-- (최신) Stable 3.0.153(v2.5.0) / 소스 `c94336e`, Prerelease 3.0.154-dev.1 / 소스 `de744e6` (V12.19.1). 이전 V12.19: 3.0.151 / 3.0.152-dev.1. 이전 V12.18.2: 3.0.149 / 3.0.150-dev.1. 이전 V12.18.1: 3.0.147 / 3.0.148-dev.1. 이전 V12.18: 3.0.145 / 3.0.146-dev.1. 이전 V12.17: Stable 3.0.143(v2.5.0) / 소스 `77d521d`, Prerelease 3.0.144-dev.1(공식 v2.6.0-dev.11) / 소스 `24cf717` (V12.17). 이전 V12.16: Stable 3.0.141(v2.5.0) / 소스 `5093315`, Prerelease 3.0.142-dev.1(공식 v2.6.0-dev.11) / 소스 `08a01da` (V12.16, Actions #141/#142 성공, Release draft=false·자산 7개, 공개키 동일, main/dev 차이 patches-bundle.json+CHANGELOG.md). 이전 V12.15: Stable 3.0.139(v2.5.0) / 소스 `42d6721`, Prerelease 3.0.140-dev.1(공식 v2.6.0-dev.11) / 소스 `3e1b704` (V12.15, Actions #139/#140 성공, Release draft=false·자산 7개, 공개키 동일). 이전 V12.14.1: Stable 3.0.137(v2.5.0) / 소스 `600e505`, Prerelease 3.0.138-dev.1(공식 v2.6.0-dev.10) / 소스 `a4a36b2` (V12.14.1, Actions #137/#138 성공, Release draft=false·자산 7개, 공개키 동일). 이전 V12.14: Stable 3.0.135(v2.5.0) / 소스 `ea99cf5`, Prerelease 3.0.136-dev.1(공식 v2.6.0-dev.10) / 소스 `45ea414` (V12.14). 이전 V12.13.1: 3.0.133 / 3.0.134-dev.1. 아래는 V12.12.2 기록.
+- (최신, 2026-12-22) Stable 3.0.199(v2.6.0) / 소스 `e919160`, Prerelease 3.0.200-dev.1(v2.7.0-dev.10) / 소스 `f9ebaed` (V12.22.5 = V12.22.4 + 임시 SURF_DIAG, Actions #199/#200 성공).
+- (이전) Stable 3.0.197(공식 v2.6.0) / 소스 `44f7057`, Prerelease 3.0.198-dev.1(공식 v2.7.0-dev.10) / 소스 `2c97e50` (V12.22.4 = 영상 뒤 하단바·렌즈 블러 14dp, Actions #197/#198 성공, Release·공개키 확인).
+- (이전) Stable 3.0.153(v2.5.0) / 소스 `c94336e`, Prerelease 3.0.154-dev.1 / 소스 `de744e6` (V12.19.1). 이전 V12.19: 3.0.151 / 3.0.152-dev.1. 이전 V12.18.2: 3.0.149 / 3.0.150-dev.1. 이전 V12.18.1: 3.0.147 / 3.0.148-dev.1. 이전 V12.18: 3.0.145 / 3.0.146-dev.1. 이전 V12.17: Stable 3.0.143(v2.5.0) / 소스 `77d521d`, Prerelease 3.0.144-dev.1(공식 v2.6.0-dev.11) / 소스 `24cf717` (V12.17). 이전 V12.16: Stable 3.0.141(v2.5.0) / 소스 `5093315`, Prerelease 3.0.142-dev.1(공식 v2.6.0-dev.11) / 소스 `08a01da` (V12.16, Actions #141/#142 성공, Release draft=false·자산 7개, 공개키 동일, main/dev 차이 patches-bundle.json+CHANGELOG.md). 이전 V12.15: Stable 3.0.139(v2.5.0) / 소스 `42d6721`, Prerelease 3.0.140-dev.1(공식 v2.6.0-dev.11) / 소스 `3e1b704` (V12.15, Actions #139/#140 성공, Release draft=false·자산 7개, 공개키 동일). 이전 V12.14.1: Stable 3.0.137(v2.5.0) / 소스 `600e505`, Prerelease 3.0.138-dev.1(공식 v2.6.0-dev.10) / 소스 `a4a36b2` (V12.14.1, Actions #137/#138 성공, Release draft=false·자산 7개, 공개키 동일). 이전 V12.14: Stable 3.0.135(v2.5.0) / 소스 `ea99cf5`, Prerelease 3.0.136-dev.1(공식 v2.6.0-dev.10) / 소스 `45ea414` (V12.14). 이전 V12.13.1: 3.0.133 / 3.0.134-dev.1. 아래는 V12.12.2 기록.
 - Stable 3.0.117, 공식 v2.5.0, 소스 커밋 `cdd18dd0648ba09b73ca39ccbbf1d2b8b9f3690b`, upstream `26846266c8c5f747507cddb92fc3965bb02e4d0c`.
 - Prerelease 3.0.118-dev.1, 공식 v2.6.0-dev.9, 소스 커밋 `ee770c7b9921e3a83df91789e32a75d3d00efb49`, upstream `3cbceb6bf190a5ce0a562f0185d26e6fb19f385c`.
 - 확인 근거: Actions #117/#118 성공, 양쪽 manifest·Release(draft=false, 자산 7개) 확인, 공개키 동일. APK 패치·실기기는 사용자 테스트 대기.
 
 ## 진행 중인 작업
+
+- **V12.22.5(2026-12-22 배포, 임시 SURF_DIAG)**: V12.22.4 녹화 확인 결과 미해결 — 누른 선택 렌즈에 블러 없는 선명한 내용(감지 실패 추정). SURF_DIAG(변화 시만, 20줄)로 영상 surface 위치 확인 중. 사용자 logcat 대기 → 원인 수정 후 SURF_DIAG 제거.
+
+- **V12.22.4(2026-12-22 배포)**: 인라인 자동재생 영상이 바 뒤에 있으면(캡처가 영상 surface를 건너뛰어 정지 썸네일이 비치던 버그) 몸통·렌즈 블러 최소 14dp. 실기기 확인 대기(썸네일 형태 사라짐, 전환 거슬림, 스크롤 성능). RAW_DIAG는 V12.22.3에서 제거됨.
+
+- **V12.22.1 배포(2026-12-21, Stable 3.0.191 / Prerelease 3.0.192-dev.1)**: 선택 렌즈가 블러 안 된 선명·고채도 원본을 보여 스티커처럼 보이던 버그 → pill tintStrength −0.3, frost 0.30, 쉴 때 블러 최소 3dp. 실기기 확인 대기(같은 썸네일 위 스크린샷). 수정 후에도 엉뚱한 위치 내용이면 pill 좌표 재조사.
+
+- **V12.22 배포(2026-12-21, Stable 3.0.189 / Prerelease 3.0.190-dev.1)**: 참고 사진 재해석 — 회색 frosted가 아니라 어둡게 한 맑은 유리(다크 frost 0, dim 0.15, 블러 최소 3dp, outline 2dp·75%, pill 더 밝은 맑은 렌즈). **사용자 확정("괜찮네 이대로 마무리하자", 2026-12-21)** — 현재 값 유지. 선택적 추가 확인: 얼굴/진한 색 사진·어두운 배경 위 모습, 스크롤 성능.
+
+- **V12.21.2 배포(2026-12-21, Stable 3.0.187 / Prerelease 3.0.188-dev.1)**: V12.21.1 회색(0.60)이 "애매"(탁한 플라스틱) → 중간 회색(frost 다크 0.48→0.27) + 위쪽 sheen. 실기기 확인 대기.
+
+- **V12.21.1 배포(2026-12-21, Stable 3.0.185 / Prerelease 3.0.186-dev.1)**: 하단바 회색 더 중립·진하게(frost 다크 0.60→0.24, 회색 목표 혼합 0.8). V12.21 실기기: AGSL 정상(fallback 없음), 외형 참고 사진에 근접. 실기기 확인 대기: 새 회색 톤, 어두운 화면 스크린샷.
+
+- **V12.21 배포(2026-12-21, Stable 3.0.183 / Prerelease 3.0.184-dev.1)**: 사용자 참고 사진식 하단바 — 회색 frosted 몸통(frost/frostLevel, Raw 블러 최소 5dp), 밝은 선택 렌즈(frost 0.42→0.58, edgeLight ≤0.85), 외곽 1.6dp 진한 테두리. 실기기 확인 대기: 외형·아이콘 가독성, logcat `Backdrop lens fallback` 없음(AGSL), 스크롤 부드러움.
+
+- **V12.20 배포(2026-12-21, Stable 3.0.181 / Prerelease 3.0.182-dev.1)**: 앱 상단 툴바 유리 원 제거(사용자 요청, Shorts 원 유지), 하단바 가장자리 굴절 강화(refractionAmount 42dp×bend, ≤캡슐 높이). 실기기 확인 대기: 상단 원 사라짐, 하단바 밝은 배경 위 가장자리 효과·아이콘 가독성, You 탭 인라인 미리보기 음소거/CC 뒤 잘린 원 여부.
+
+- **V12.19.2 배포(2026-12-21, Stable 3.0.179 / Prerelease 3.0.180-dev.1)**: 공식 v2.7.0-dev.10에서 dev 빌드 #164–#178 실패(anchor 불일치: Shorts 조회수 `isViewCountShown`, `createButtonCell`, `navigationBarTouched(View, MotionEvent)`) → apply.py 조건부 anchor(4번째 요소 표식)로 수정. v2.6.0 결과는 이전과 바이트 동일. 실기기 확인 대기: Prerelease Shorts 원·추가 버튼 원·조회수 칸(원 없음), 하단바 드래그/길게 누름. 위험: RenderNext 아이콘에서 원 중심 어긋남 가능(미검증). 조회수 칸 유리 원 여부 사용자 의견 대기.
 
 - **번들 변경 없으면 배포 생략(완료, 2026-12-16)**: same_bundle.py + build.yml(force 입력, source_commit). #161/#162에서 새 Release·manifest 없이 끝남 확인. 최신 배포는 여전히 Stable 3.0.159 / Prerelease 3.0.160-dev.1.
 
@@ -43,6 +63,6 @@
 
 ## 필수 보존 사항
 
-V7.4 PivotBar 전체 clip, V10.2 빠른 움직임 최적화, V10.3 배경 재탐색 및 fallback, V10.5 stale redraw, V10.6 휴식 위치 샘플링, V11.2 맑은 메뉴, V11.2.1 커스텀 업데이트, 개별 상단 버튼, Shorts 하트/38dp 목표 및 Litho 보정, 세 독립 기본 선택 패치, 전체 공식 패치, 기존 signer 및 Manager manifest 자동 배포. 영상 SurfaceView/TextureView 캡처 금지(예외: 사용자 승인된 Shorts 영상 원 버튼 PixelCopy, CLAUDE.md 5장 조건).
+V7.4 PivotBar 전체 clip, V10.2 빠른 움직임 최적화, V10.3 배경 재탐색 및 fallback, V10.5 stale redraw, V10.6 휴식 위치 샘플링, V11.2 맑은 메뉴, V11.2.1 커스텀 업데이트, Shorts 하트/38dp 목표 및 Litho 보정, 세 독립 기본 선택 패치, 전체 공식 패치, 기존 signer 및 Manager manifest 자동 배포. 영상 SurfaceView/TextureView 캡처 금지(예외: 사용자 승인된 Shorts 영상 원 버튼 PixelCopy, CLAUDE.md 5장 조건).
 
 자세한 규칙은 [CLAUDE.md](../CLAUDE.md), 이력은 [2026-12-10.md](2026-12-10.md), [2026-12-11.md](2026-12-11.md), [2026-12-12.md](2026-12-12.md), [2026-12-13.md](2026-12-13.md), [2026-12-16.md](2026-12-16.md), 테스트는 [TESTING.md](../liquid-glass/TESTING.md).

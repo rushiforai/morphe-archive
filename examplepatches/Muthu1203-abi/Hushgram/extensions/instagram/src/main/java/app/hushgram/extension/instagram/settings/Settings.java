@@ -931,6 +931,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushgram_feed_double_tap_skip", FALSE);
 
     /**
+     * Hold the video playing in a feed and slide left or right to go back or ahead in it (Muthu build,
+     * {@link app.hushgram.extension.instagram.feed.FeedHoldSeek}). Takes the hold on feed videos, so
+     * Hold for 2x doesn't play them faster while it's on. Off to start.
+     */
+    public static final BooleanSetting FEED_HOLD_SLIDE_SEEK =
+            new BooleanSetting("hushgram_feed_hold_slide_seek", FALSE);
+
+    /**
      * Under {@link #FEED_DOUBLE_TAP_SKIP}: how many seconds a double tap moves a feed video, from a slider
      * (#645). Read at each double tap, so a change shows without a restart.
      */

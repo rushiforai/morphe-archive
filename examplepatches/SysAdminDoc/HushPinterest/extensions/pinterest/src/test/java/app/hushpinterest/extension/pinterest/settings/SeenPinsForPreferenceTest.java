@@ -116,21 +116,21 @@ public class SeenPinsForPreferenceTest {
     /** The Forget row counts what's remembered, and after a tap says how to bring it back. */
     @Test public void theForgetRowSaysWhatItHolds() {
         Settings.HIDE_SEEN_PINS.save(true);
-        assertEquals("No pins remembered yet.", HushPinterestPreferenceFragment.forgetSeenPinsSummary());
+        assertEquals("No pins remembered yet.", FeedPage.forgetSeenPinsSummary());
         Pin one = new Pin("1");
         Pin two = new Pin("2");
         SeenPinsForTests.homePage(new ArrayList<>(Arrays.asList(one, two)));
         SeenPins.shown(one);
         assertEquals("Remembers one pin you've seen. Tap to forget it, so it can show again.",
-                HushPinterestPreferenceFragment.forgetSeenPinsSummary());
+                FeedPage.forgetSeenPinsSummary());
         SeenPins.shown(two);
         assertEquals("Remembers 2 pins you've seen. Tap to forget them, so they can show again.",
-                HushPinterestPreferenceFragment.forgetSeenPinsSummary());
+                FeedPage.forgetSeenPinsSummary());
         assertEquals(2, SeenPins.forget());
-        assertEquals("Forgot 2 pins. Tap again to bring them back.", HushPinterestPreferenceFragment.forgetSeenPinsSummary());
+        assertEquals("Forgot 2 pins. Tap again to bring them back.", FeedPage.forgetSeenPinsSummary());
         assertEquals(2, SeenPins.bringBack());
         assertEquals(0, SeenPins.forgotten());
         assertEquals("Remembers 2 pins you've seen. Tap to forget them, so they can show again.",
-                HushPinterestPreferenceFragment.forgetSeenPinsSummary());
+                FeedPage.forgetSeenPinsSummary());
     }
 }

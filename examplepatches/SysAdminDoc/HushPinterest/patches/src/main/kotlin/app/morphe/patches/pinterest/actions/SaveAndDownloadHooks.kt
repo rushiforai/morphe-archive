@@ -7,8 +7,9 @@
 package app.morphe.patches.pinterest.actions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.pinterest.ads.HomeFields
 import app.morphe.patches.pinterest.ads.homeFieldsOrNull
 import app.morphe.patches.pinterest.ads.installHomeFields
@@ -52,7 +53,7 @@ internal class SaveRoute(
 )
 
 /** Null when the build has no closeup presenter. Throws when it has one this can't read. */
-internal fun BytecodePatchContext.saveRoute(pin: String): SaveRoute? {
+internal fun saveRoute(pin: String): SaveRoute? {
     val presenter = classDefByOrNull(PIN_CLOSEUP_PRESENTER) ?: return null
     fun fail(why: String): Nothing = throw PatchException("Download pins: the save route $why")
     fun callable(method: Method) = AccessFlags.PUBLIC.isSet(method.accessFlags) && !AccessFlags.STATIC.isSet(method.accessFlags)
@@ -114,7 +115,7 @@ internal fun BytecodePatchContext.saveRoute(pin: String): SaveRoute? {
 }
 
 /** Fills the two stubs, then hooks the save and hands each new quick-save helper to the extension. */
-internal fun BytecodePatchContext.installSaveRoute(route: SaveRoute) = with(route) {
+internal fun installSaveRoute(route: SaveRoute) = with(route) {
     val saver = quickSave.definingClass
     // The arguments Pinterest's closeup passes: its own Saved toast, shown straight away, and no
     // reason to run its after-save work. The stub casts in place first, then lines them up in order.

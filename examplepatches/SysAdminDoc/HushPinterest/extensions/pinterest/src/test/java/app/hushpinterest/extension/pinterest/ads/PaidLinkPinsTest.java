@@ -54,6 +54,8 @@ public class PaidLinkPinsTest {
     @Target(ElementType.FIELD)
     @interface Json {
         String value();
+
+        String[] alternate() default {};
     }
 
     static final class User {

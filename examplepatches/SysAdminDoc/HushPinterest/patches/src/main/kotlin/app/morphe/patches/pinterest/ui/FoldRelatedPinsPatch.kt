@@ -7,11 +7,11 @@
 package app.morphe.patches.pinterest.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.enableCapability
@@ -48,7 +48,7 @@ internal class RelatedPinsFoldTargets(val gate: Method, val binds: List<Method>)
  * presenters create. A paged list's [LOAD_NEXT_PAGE] opens by asking itself whether there is more
  * to load and stops on no, so the list's own answer to that one question is the gate.
  */
-internal fun BytecodePatchContext.relatedPinsFoldTargets(): RelatedPinsFoldTargets {
+internal fun relatedPinsFoldTargets(): RelatedPinsFoldTargets {
     val binds = mutableListOf<Method>()
     val lists = mutableSetOf<String>()
     classDefForEach { owner ->
@@ -90,7 +90,7 @@ internal fun BytecodePatchContext.relatedPinsFoldTargets(): RelatedPinsFoldTarge
 }
 
 @Suppress("unused")
-val foldRelatedPinsPatch = bytecodePatch(
+val foldRelatedPinsPatch = patch(
     name = PATCH,
     description = "Puts an arrow under a pin you open. Related pins stay folded and don't load until you tap it, and " +
         "tapping again folds them. Your last choice is kept. Hide related pins wins when both are on. " +
@@ -106,7 +106,7 @@ val foldRelatedPinsPatch = bytecodePatch(
         val gate = mutable(targets.gate)
         val answer = gate.freeLocalsAt("$PATCH: the list's answer", 0, 1, listOf(0)).single()
         addCloseupGate(PATCH, RELATED_FOLD_MODULE_HOOK)
-        gate.addInstructionsWithLabels(
+        gate.addInstructions(
             0,
             """
                 invoke-static {}, $RELATED_FOLDED_HOOK

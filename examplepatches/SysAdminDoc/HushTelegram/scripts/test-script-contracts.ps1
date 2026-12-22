@@ -753,7 +753,7 @@ try {
     function New-TestSbom {
         param([string]$Path, [string]$Bundle,
             [string[]]$Libraries = @('pkg:maven/com.google.code.gson/gson@2.14.0'), [scriptblock]$Mutate,
-            [string]$GradleVersion = '9.9.3')
+            [string]$GradleVersion = '9.9.4')
         $bundleName = Split-Path -Leaf $Bundle
         $facts = Get-BundleManifestFacts -BundlePath $Bundle
         $components = New-Object System.Collections.Generic.List[object]
@@ -1187,7 +1187,7 @@ try {
         @($sbomRead.Payloads).Count -eq 1 -and $sbomRead.Payloads[0].Ref -eq 'extensions/telegram.mpe' -and
         $sbomRead.Sha256 -eq (Get-Sha256Hex -Path $sbomFile)) `
         "The SBOM was misread: $($sbomRead.BundleName) $($sbomRead.BundleVersion) $($sbomRead.Timestamp), $(@($sbomRead.Components).Count) components"
-    Assert-True (@($sbomRead.Tools).Count -eq 1 -and $sbomRead.Tools[0].Name -ceq 'gradle' -and $sbomRead.Tools[0].Version -ceq '9.9.3') `
+    Assert-True (@($sbomRead.Tools).Count -eq 1 -and $sbomRead.Tools[0].Name -ceq 'gradle' -and $sbomRead.Tools[0].Version -ceq '9.9.4') `
         "The SBOM's recorded Gradle was misread: $(@($sbomRead.Tools | ForEach-Object { "$($_.Name) $($_.Version)" }) -join ', ')"
     $bound = Test-ReleaseSbom -Sbom $sbomRead -BundlePath $bundle -BundleName 'patches-9.9.9.mpp'
     Assert-True $bound.Valid "An SBOM of the bundle was refused: $($bound.Reason)"
@@ -1707,7 +1707,7 @@ New-Item -ItemType Directory -Path $advisoryRoot -Force | Out-Null
 try {
     $today = [datetime]'2026-09-25'
     # What Read-ReleaseSbom hands the gate, for the libraries named.
-    function New-GateSbom([string[]]$Purls, [object[]]$Tools = @([pscustomobject]@{ Name = 'gradle'; Version = '9.9.3' })) {
+    function New-GateSbom([string[]]$Purls, [object[]]$Tools = @([pscustomobject]@{ Name = 'gradle'; Version = '9.9.4' })) {
         $libraries = @(foreach ($purl in @($Purls | Where-Object { $_ })) {
             $parts = [regex]::Match($purl, '^pkg:maven/([^/]+)/([^@]+)@(.+)$')
             [pscustomobject]@{ Ref = $purl; Type = 'library'; Group = $parts.Groups[1].Value; Name = $parts.Groups[2].Value

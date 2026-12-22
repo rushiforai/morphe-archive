@@ -5,6 +5,14 @@ Opera GX) are documented here. Versions follow the tags in this repository;
 each tag matches a GitHub release carrying the compiled `patches-<version>.mpp`
 bundle.
 
+## v1.3.1 — Android 16 startup hotfix
+
+Fixes #4. The signature hook can now be subclassed by OperaApplication. On Android 16, Opera Stable 103.3.5234.91185 reached the welcome screen and remained in the foreground for 35 seconds with all nine applicable patches. This checks startup only. Repatch a clean Opera APK.
+
+**Signing key changed.** The previous private key was exposed in a public release asset and has been retired. Do not trust the old key. Compare the new public key below with morphe-signing.pub in this release before accepting a new trust prompt.
+
+`Zt0YuX3jzROhOoZXz63lS+Fb0BUxVwTezuH2hk+8Bgs=`
+
 ## v1.3.0 (2026-11-09)
 
 ### Hardened startup diagnostics — the self-reporting probe

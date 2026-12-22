@@ -61,6 +61,7 @@ final class StreamTransfers {
                 played.put(registry.canonicalId(id), System.currentTimeMillis());
             }
         });
+        MixHistory.listen();
         initialized = true;
     }
 

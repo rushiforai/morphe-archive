@@ -33,10 +33,10 @@ import app.morphe.patches.tumblr.misc.extension.requireStatusMethod
 import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
 import app.morphe.patches.tumblr.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.tumblr.misc.settings.settingsPatch
+import app.morphe.util.isJumpTarget
 import app.morphe.util.namedRegisters
 import app.morphe.util.writesRegister
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -316,8 +316,7 @@ private fun requireFallthrough(site: BlazeSite, what: String) {
     val implementation = site.method.implementation!!
     requireShape(
         PATCH,
-        site.at < implementation.instructions.size &&
-            (implementation.instructions[site.at] as BuilderInstruction).location.labels.isEmpty(),
+        site.at < implementation.instructions.size && !site.method.isJumpTarget(site.at),
         "something in ${site.method.definingClass}->${site.method.name} jumps past where $what is answered",
     )
 }

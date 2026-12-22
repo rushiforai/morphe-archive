@@ -1,8 +1,8 @@
 package me.toidicakhia.patches.wifikey
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.WIFIMASTER_COMPATIBILITY
@@ -16,14 +16,14 @@ private const val NETWORK_SECURITY_CONFIG_NAME = "wifikey_network_security_confi
  * override) and point the manifest at it. Cleartext stays permitted
  * because the manifest already allows it.
  */
-private val trustUserCertificatesPatch = resourcePatch(description = "Trust user-added certificates") {
+private val trustUserCertificatesPatch = patch(description = "Trust user-added certificates") {
     execute {
         trustUserCertificatesConfig(NETWORK_SECURITY_CONFIG_NAME, fallbackCleartext = true)
     }
 }
 
 @Suppress("unused")
-val wifiKeyBypassSslPinningPatch = bytecodePatch(
+val wifiKeyBypassSslPinningPatch = patch(
     name = "Bypass SSL pinning",
     description = "Bypasses OkHttp certificate pinning, trusts user-installed certificates and auto-proceeds on WebView SSL errors for TLS inspection.",
     default = false,

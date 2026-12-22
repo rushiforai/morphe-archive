@@ -59,7 +59,8 @@ public final class HaiagaruLocalBackupActivity extends HaiagaruComposeActivity {
         if (!pickerStarted && mode == MODE_OPEN && getIntent().getData() != null) {
             pickerStarted = true;
             open(getIntent().getData());
-        } else if (!pickerStarted) launchPicker();
+        } else if (!pickerStarted && mode == MODE_SIKI_EXPORT) checkSikiExportReady();
+        else if (!pickerStarted) launchPicker();
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -115,16 +116,18 @@ public final class HaiagaruLocalBackupActivity extends HaiagaruComposeActivity {
             return;
         }
         if (mode == MODE_SIKI_EXPORT) {
-            run("Siki用の閲覧履歴を書き出しました", () -> SikiReadingHistory.export(this, uri));
+            exportSikiHistory(uri);
             return;
         }
         if (mode == MODE_SIKI) {
             if (!"content".equals(uri.getScheme())) { showError("交換ファイルを選択してください"); return; }
-            run(null, () -> {
+            final int[] importedCounts = {0, 0};
+            runWithMessage(() -> "Sikiの閲覧履歴" + importedCounts[0] + "件をChMate標準履歴へ反映しました（新規追加・更新 " + importedCounts[1] + "件）", () -> {
                 try (InputStream in = getContentResolver().openInputStream(uri)) {
                     if (in == null) throw new IOException("交換ファイルを開けませんでした");
                     java.util.List<SikiReadingHistory.Entry> entries = SikiReadingHistory.read(in);
-                    runOnUiThread(() -> SikiReadingHistory.show(this, entries));
+                    importedCounts[0] = entries.size();
+                    importedCounts[1] = SikiReadingHistory.importToChMate(this, entries);
                 }
             });
             return;
@@ -138,6 +141,22 @@ public final class HaiagaruLocalBackupActivity extends HaiagaruComposeActivity {
         else if(mode==MODE_IMPORT_ARCHIVE||mode==MODE_IMPORT_ARCHIVE_ZIP) openArchiveFolder(uri);
         else if (mode == MODE_SAVE) save(uri);
         else open(uri);
+    }
+
+    private void exportSikiHistory(Uri uri) {
+        final int[] count = {0};
+        runWithMessage(() -> count[0] + "件を書き出しました。MEGA同期フォルダへ置くとSiki標準履歴に反映されます",
+                () -> count[0] = SikiReadingHistory.export(this, uri));
+    }
+
+    private void checkSikiExportReady() {
+        run(null, () -> {
+            if (SikiReadingHistory.count(this) == 0)
+                throw new IOException("書き出せる閲覧履歴が0件です。ChMateでスレを開いてから、もう一度実行してください。");
+            runOnUiThread(() -> {
+                if (!isFinishing() && !isDestroyed()) launchPicker();
+            });
+        });
     }
 
     private void openArchiveFolder(Uri uri){
@@ -285,21 +304,29 @@ public final class HaiagaruLocalBackupActivity extends HaiagaruComposeActivity {
     }
 
     private void run(String success, Operation operation) {
+        runWithMessage(() -> success, operation);
+    }
+
+    private void runWithMessage(SuccessMessage success, Operation operation) {
         final BackupProgress operationNotification = new BackupProgress(this,
-                mode == MODE_SAVE ? "ローカルバックアップ" : "バックアップの読み込み・復元");
+                mode == MODE_SAVE ? "ローカルバックアップ" : mode == MODE_SIKI || mode == MODE_SIKI_EXPORT
+                        ? "Siki閲覧履歴のファイル交換" : "バックアップの読み込み・復元");
         notification = operationNotification;
         progress = HaiagaruDialog.progress(this, "処理を準備しています…");
-        progress.setMessage(mode == MODE_SAVE ? "バックアップを作成しています…\n完了するまで保存先が0MBと表示される場合があります。" : "バックアップを読み込んでいます…");
+        progress.setMessage(mode == MODE_SAVE ? "バックアップを作成しています…\n完了するまで保存先が0MBと表示される場合があります。"
+                : mode == MODE_SIKI ? "Siki閲覧履歴をChMate標準履歴に追加しています…"
+                : mode == MODE_SIKI_EXPORT ? "ChMate閲覧履歴を確認しています…" : "バックアップを読み込んでいます…");
         progress.setCancelable(false);
         progress.show();
         new Thread(() -> {
             try {
                 operation.perform();
-                if (success != null) operationNotification.update(success, true);
+                String completedMessage = success.message();
+                if (completedMessage != null) operationNotification.update(completedMessage, true);
                 else operationNotification.dismiss();
                 runOnUiThread(this::hideProgress);
-                if (success != null) runOnUiThread(() -> {
-                    Toast.makeText(this, success, Toast.LENGTH_LONG).show();
+                if (completedMessage != null) runOnUiThread(() -> {
+                    Toast.makeText(this, completedMessage, Toast.LENGTH_LONG).show();
                     finish();
                 });
             } catch (Exception error) {
@@ -332,4 +359,5 @@ public final class HaiagaruLocalBackupActivity extends HaiagaruComposeActivity {
     }
 
     private interface Operation { void perform() throws Exception; }
+    private interface SuccessMessage { String message() throws Exception; }
 }

@@ -98,6 +98,16 @@ repos:
         entry: python scripts/catalog/test_catalog.py
         files: ^scripts/catalog/
         pass_filenames: false
+      - id: shared-java-edition-free
+        name: No edition APIs in behaviour/ or runtime/
+        language: pygrep
+        entry: '\bapp\.(morphe|reseam)\.|@Export\b'
+        files: ^(behaviour|runtime)/.*\.java$
+      - id: shared-java-not-kotlin
+        name: No Kotlin in behaviour/ or runtime/
+        language: fail
+        entry: "behaviour/ and runtime/ hold Java only; Kotlin stays in the editions."
+        files: ^(behaviour|runtime)/.*\.kts?$
       - id: no-apps-or-bundles
         name: No APKs, bundles or keystores
         language: fail

@@ -9,7 +9,7 @@ private const val EXTENSION_CLASS = "Lapp/morphe/extension/nicovideo/SwipeFullsc
 /**
  * Swipe to fullscreen (YouTube-style), via the bundled extension.
  *
- * A hook in VideoPlayerFragment.onResume calls the extension, which
+ * A hook in VideoPlayerFragment.onStart calls the extension, which
  * observes touches at the Window level (nothing in the app is replaced).
  * The current implementation (v9 in the extension) does not fight the
  * app's display-mode flow: a swipe up forces a landscape orientation
@@ -28,7 +28,7 @@ val swipeFullscreenPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        PlayerFragmentOnResumeFingerprint.method.addInstructions(
+        PlayerFragmentOnStartFingerprint.method.addInstructions(
             0,
             """
                 invoke-static { p0 }, $EXTENSION_CLASS->onPlayerResume(Ljava/lang/Object;)V

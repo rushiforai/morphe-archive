@@ -6,8 +6,10 @@
 package app.morphe.patches.pinterest.misc.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.freeLocalsAt
@@ -33,7 +35,7 @@ internal const val NATIVE_SETTINGS_TITLE = "hushpinterest_settings_entry"
 private const val LIST_ADD = "Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z"
 
 /** Resolve all host dependencies and prove register liveness before changing any code. */
-internal fun BytecodePatchContext.hookNativeSettingsEntry() {
+internal fun hookNativeSettingsEntry() {
     // Small framework-only test contexts don't merge the extension. A real bundle always does.
     val owned = mutableClassDefByOrNull(NATIVE_SETTINGS_ITEM) ?: return
     if (owned.superclass != "Ljava/lang/Object;") throw PatchException("HushPinterest native settings row already exists")

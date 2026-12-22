@@ -143,12 +143,13 @@ final class CopiedImages {
         return name != null && PART.matcher(name).matches();
     }
 
-    /** Deletes pictures still arriving, left by a copy that died. Nothing else. */
+    /** Deletes pictures still arriving, left by a copy that died. Nothing else. One a delete misses goes at the next sweep. */
     static void clearParts(File dir) {
         File[] files = dir.listFiles();
         if (files == null) return;
         for (File file : files) {
-            if (isPart(file.getName()) && !file.delete() && file.exists()) file.deleteOnExit();
+            //noinspection ResultOfMethodCallIgnored
+            if (isPart(file.getName())) file.delete();
         }
     }
 
@@ -188,13 +189,18 @@ final class CopiedImages {
     /**
      * Worker threads only. Deletes what [dir]'s ledger no longer wants: parts no fetch is writing,
      * pictures that never went out, and pictures past the folder's cap. A folder with no ledger
-     * loses its parts only.
+     * (Long-press View's) loses its parts, and pictures {@link StaleCacheFiles#AGE_MS} old: one is
+     * kept only while it's decoded, so an older one is a delete that failed or a start that died.
      */
     static void sweep(@Nullable File dir) {
         if (dir == null) return;
         Ledger ledger = ledger(dir);
-        if (ledger == null) clearParts(dir);
-        else ledger.sweep(dir);
+        if (ledger == null) {
+            clearParts(dir);
+            StaleCacheFiles.sweep(dir, System.currentTimeMillis(), name -> false);
+        } else {
+            ledger.sweep(dir);
+        }
     }
 
     /**
@@ -219,11 +225,9 @@ final class CopiedImages {
         return dot < 0 ? name : name.substring(0, dot);
     }
 
-    /** Deletes [file], or marks it for deletion. True when it's gone now. */
+    /** Deletes [file]. True when it's gone now; one that stays is the next sweep's. */
     private static boolean remove(File file) {
-        if (file.delete() || !file.exists()) return true;
-        file.deleteOnExit();
-        return false;
+        return file.delete() || !file.exists();
     }
 
     /**

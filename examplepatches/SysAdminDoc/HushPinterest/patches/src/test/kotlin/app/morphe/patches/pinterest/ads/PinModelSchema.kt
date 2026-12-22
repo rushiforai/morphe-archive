@@ -15,7 +15,9 @@ import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 /**
  * The JSON name on a field's Gson annotation, the way the extension's ModelFields finds it: the
  * annotation's own class is renamed in every build, so it's known by its `value` element, and only
- * an annotation kept for run time is one the extension can read.
+ * an annotation kept for run time is one the extension can read. ModelFields also wants the
+ * annotation's class to declare Gson's `String[] alternate()`, which this doesn't check (an annotation
+ * lists only the elements it sets); 14.47.0's Gson annotation, `Llm70;`, declares both.
  */
 internal fun Field.json(): String? = annotations.filter { it.visibility == AnnotationVisibility.RUNTIME }
     .flatMap { it.elements }.firstNotNullOfOrNull { if (it.name == "value") (it.value as? StringEncodedValue)?.value else null }

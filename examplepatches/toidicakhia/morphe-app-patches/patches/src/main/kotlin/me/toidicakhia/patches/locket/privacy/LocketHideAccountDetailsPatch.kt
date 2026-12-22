@@ -20,11 +20,12 @@
 
 package me.toidicakhia.patches.locket.privacy
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -41,7 +42,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val ACCOUNT_PRIVACY = "Lme/toidicakhia/extension/locket/privacy/LocketAccountPrivacy;"
 
 @Suppress("unused")
-val locketHideAccountDetailsPatch = bytecodePatch(
+val locketHideAccountDetailsPatch = patch(
     name = "Hide email & phone in settings",
     description = "Masks your display name, email address, and phone number on the stock settings " +
         "screen with placeholder bullets. Controlled by a Locket Extra switch (off by default).",

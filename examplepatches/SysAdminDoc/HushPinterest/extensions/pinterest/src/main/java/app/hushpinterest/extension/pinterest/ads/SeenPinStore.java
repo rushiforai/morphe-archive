@@ -19,11 +19,15 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.CopyOption;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 
 import app.hushpinterest.extension.shared.Logger;
@@ -94,9 +98,23 @@ final class SeenPinStore {
     private static boolean writeQueued;
     /** True when the log has to be written over whole rather than added to. */
     private static boolean rewriteLog;
+    /** Pins in the recent and folding maps that the last check found in no sorted file. */
+    private static int unfiled;
+    /** Pins in the recent or folding map not yet checked against the sorted files, counted as new until a save checks them. */
+    private static HashSet<Long> unchecked = new HashSet<>();
+    /** Moves on whenever the sorted files a check reads change, so a check that raced the change counts nothing. */
+    private static int filesGeneration;
 
     /** Taken first by every write, so the files see writes in the order their contents were read. */
     private static final Object FILE_LOCK = new Object();
+
+    /** How a finished file takes another's place: {@link Files#move}, or what a test hands in to make it fail. */
+    interface Mover {
+        void move(Path from, Path to, CopyOption... options) throws IOException;
+    }
+
+    /** Null for {@link Files#move}. */
+    static volatile Mover moverForTests;
 
     /** Whether [id] was seen at [sinceMinute] or later. */
     static synchronized boolean seenSince(long id, int sinceMinute) {
@@ -108,14 +126,15 @@ final class SeenPinStore {
     /**
      * Notes [id] as seen at [minute]. A pin seen again within the hour keeps its minute. Only the map
      * of recent sightings is asked, so the main thread, where cells come on screen, never reads a
-     * file here after the first load: a pin the sorted file already holds gets a line it didn't
-     * need at worst, and the fold keeps its newest minute.
+     * file here, not even the first time: a pin the sorted file already holds gets a line it didn't
+     * need at worst, and the fold keeps its newest minute. Before the files are read, the save that
+     * follows reads them off this lock, and their pins join what was noted meanwhile.
      */
     static synchronized void record(long id, int minute) {
-        load();
         Integer last = recent.get(id);
         if (last == null && folding != null) last = folding.get(id);
         if (last != null && minute - last < REFRESH_MINUTES) return;
+        if (last == null) unchecked.add(id);
         recent.put(id, last == null ? minute : Math.max(last, minute));
         if (pending == pendingIds.length) {
             pendingIds = Arrays.copyOf(pendingIds, pending * 2);
@@ -129,25 +148,26 @@ final class SeenPinStore {
         queueWrite();
     }
 
-    /** How many pins it remembers, never more than the limit. */
+    /**
+     * How many pins it remembers, never more than the limit, from counts kept as pins come and go, so
+     * it reads no file. A pin seen in the last few seconds counts as new until the save that follows
+     * checks it against the sorted files ({@link #checkStep}), so for that long a pin seen again after
+     * it was filed can count twice.
+     */
     static synchronized int size() {
         load();
-        long count = 0;
+        long count = unfiled + (long) unchecked.size();
         if (sorted != null && !sortedForgotten) count += sorted.count;
         if (restoring != null) count += restoring.count;
-        count += unfiled(recent) + unfiled(folding);
         return (int) Math.min(count, SeenPins.limit());
     }
 
-    /** Pins in [map] that no sorted file holds, and that the folding map doesn't hold when [map] is the recent one. */
-    private static int unfiled(HashMap<Long, Integer> map) {
-        if (map == null) return 0;
-        int count = 0;
-        for (Long id : map.keySet()) {
-            if (map == recent && folding != null && folding.containsKey(id)) continue;
-            if (filedMinute(id) == null) count++;
-        }
-        return count;
+    /** The sorted files a check reads changed: every pin in memory is checked against them again at the next save. */
+    private static void recheckAll() {
+        unfiled = 0;
+        unchecked = new HashSet<>(recent.keySet());
+        if (folding != null) unchecked.addAll(folding.keySet());
+        filesGeneration++;
     }
 
     /** Forgets every pin, keeping them until {@link #bringBack} or a restart, and says how many there were. */
@@ -171,6 +191,9 @@ final class SeenPinStore {
         bringBackDue = false;
         pending = 0;
         rewriteLog = true;
+        unfiled = 0;
+        unchecked = new HashSet<>();
+        filesGeneration++;
         queueWrite();
         return count;
     }
@@ -205,6 +228,7 @@ final class SeenPinStore {
         }
         pending = 0;
         rewriteLog = true;
+        recheckAll();
         queueWrite();
         return count;
     }
@@ -248,62 +272,113 @@ final class SeenPinStore {
         }, WRITE_DELAY_MS);
     }
 
-    /** Reads the files once, the first time anything asks. A log it can't read is written over next time. */
+    /**
+     * Reads the files once, the first time anything that needs them asks, on the asking thread. A
+     * sighting doesn't need them: the save it queues reads them off this lock ({@link #loadOffLock}).
+     */
     private static void load() {
         if (loaded) return;
-        loaded = true;
         File log = file(FILE);
-        if (log == null) return;
+        if (log == null) {
+            loaded = true;
+            return;
+        }
+        adopt(readFiles(log));
+    }
+
+    /** Reads the files for a save, holding only {@link #FILE_LOCK}, so a sighting noted meanwhile never waits on them. */
+    private static void loadOffLock(File log) {
+        synchronized (SeenPinStore.class) {
+            if (loaded) return;
+        }
+        Loaded read = readFiles(log);
+        synchronized (SeenPinStore.class) {
+            // Something that couldn't wait read them first, and what this read goes unused.
+            if (!loaded) adopt(read);
+        }
+    }
+
+    /** What the files hold, read without the store's lock. */
+    private static final class Loaded {
+        Sorted sorted;
+        HashMap<Long, Integer> log = new HashMap<>();
+        long lines;
+        boolean rewrite;
+    }
+
+    /**
+     * Reads the sorted file's shape and the whole log. A log it can't read is written over next time.
+     * Runs before anything has been saved this start, so the files it deletes can't be in use.
+     */
+    private static Loaded readFiles(File log) {
+        Loaded read = new Loaded();
         // Forget's leftovers only last until a restart, and a fold cut off partway left a part file.
         delete(file(FORGOTTEN));
         delete(file(SORTED + ".new"));
-        sorted = Sorted.open(file(SORTED));
-        if (!log.isFile()) return;
+        read.sorted = Sorted.open(file(SORTED));
+        if (!log.isFile()) return read;
         long length = log.length();
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(log), 1 << 16))) {
             if (length < 4 || in.readInt() != MAGIC) {
-                rewriteLog = true;
-                return;
+                read.rewrite = true;
+                return read;
             }
             long count = (length - 4) / LINE;
             for (long line = 0; line < count; line++) {
                 long id = in.readLong();
                 int minute = in.readInt();
-                Integer was = recent.get(id);
-                recent.put(id, was == null ? minute : Math.max(was, minute));
+                Integer was = read.log.get(id);
+                read.log.put(id, was == null ? minute : Math.max(was, minute));
             }
-            lines = (int) Math.min(Integer.MAX_VALUE, count);
+            read.lines = count;
             // A write cut off partway leaves part of a line on the end.
-            if ((length - 4) % LINE != 0) rewriteLog = true;
+            if ((length - 4) % LINE != 0) read.rewrite = true;
         } catch (IOException | RuntimeException failure) {
             Logger.printException(() -> "Couldn't read the pins Hide pins you've already seen remembers", failure);
-            rewriteLog = true;
+            read.rewrite = true;
         }
+        return read;
+    }
+
+    /** Takes in what [read] found: the log's pins join any noted before it was read, each keeping its newest minute. */
+    private static void adopt(Loaded read) {
+        loaded = true;
+        sorted = read.sorted;
+        HashMap<Long, Integer> log = read.log;
+        for (Map.Entry<Long, Integer> entry : recent.entrySet()) {
+            Integer was = log.get(entry.getKey());
+            log.put(entry.getKey(), was == null ? entry.getValue() : Math.max(was, entry.getValue()));
+        }
+        recent = log;
+        lines = (int) Math.min(Integer.MAX_VALUE, lines + read.lines);
+        if (read.rewrite) rewriteLog = true;
+        recheckAll();
         // 0.0.15 kept every pin in the log: they go into the sorted file at the first save.
-        if (recent.size() >= foldAt() || lines >= 2 * MERGE_AT) {
-            foldDue = true;
-            queueWrite();
-        }
+        if (recent.size() >= foldAt() || lines >= 2 * MERGE_AT) foldDue = true;
+        if (foldDue || !unchecked.isEmpty()) queueWrite();
     }
 
     /**
      * Writes what's waiting: Forget's move of the sorted file aside, a fold of the recent pins (and
-     * of what Bring back brought) into a new sorted file, then the log, as new lines on its end or
-     * written over whole.
+     * of what Bring back brought) into a new sorted file, a check of the pins seen since the last
+     * save against it, then the log, as new lines on its end or written over whole.
      */
     static void write() {
         synchronized (FILE_LOCK) {
+            File log;
             synchronized (SeenPinStore.class) {
                 writeQueued = false;
-                if (file(FILE) == null) return;
-                load();
+                log = file(FILE);
+                if (log == null) return;
             }
+            loadOffLock(log);
             try {
                 forgetStep();
                 foldStep();
             } catch (IOException | RuntimeException failure) {
                 Logger.printException(() -> "Couldn't sort the pins Hide pins you've already seen remembers", failure);
             }
+            checkStep();
             logStep();
         }
     }
@@ -374,33 +449,90 @@ final class SeenPinStore {
                     : new Source[]{Source.of(target), Source.of(ids, minutes)};
             fold(sources, limit, next);
             made = Sorted.open(next);
+            if (made == null) throw new IOException("the folded pins didn't read back");
         } catch (IOException | RuntimeException failure) {
-            synchronized (SeenPinStore.class) {
-                // Nothing moved: the pins go back to the recent map, to be folded next time, or with
-                // what a Forget took meanwhile.
-                HashMap<Long, Integer> back = folding != null ? recent : forgottenRecent;
-                for (int at = 0; back != null && at < ids.length; at++) {
-                    Integer was = back.get(ids[at]);
-                    back.put(ids[at], was == null ? minutes[at] : Math.max(was, minutes[at]));
-                }
-                folding = null;
-                if (withForgotten && restoring != null) bringBackDue = true;
-            }
+            giveBack(ids, minutes, withForgotten);
             delete(next);
             throw failure;
         }
         synchronized (SeenPinStore.class) {
+            // Closed first: a desktop test run can't replace a file that's open. A closed reader
+            // opens again on its next lookup.
             if (sorted != null) sorted.close();
-            if (made != null) made.close();
-            sorted = null;
-            move(next, target);
-            sorted = Sorted.open(target);
+            made.close();
+            try {
+                move(next, target);
+            } catch (IOException | RuntimeException failure) {
+                // A move that fails leaves the old file in place, and the old reader still answers
+                // from it, so only the folded pins need a home until the next fold.
+                giveBack(ids, minutes, withForgotten);
+                delete(next);
+                throw failure;
+            }
+            // The same bytes under their new name: nothing to read again.
+            sorted = made.at(target);
             folding = null;
             if (withForgotten) {
                 if (restoring != null) restoring.close();
                 restoring = null;
                 bringBackDue = false;
                 delete(forgotten);
+            }
+            recheckAll();
+        }
+    }
+
+    /**
+     * A fold that didn't finish: its pins go back to the recent map, to be folded next time, or with
+     * what a Forget took meanwhile, and what Bring back brought waits for the next fold too.
+     */
+    private static synchronized void giveBack(long[] ids, int[] minutes, boolean withForgotten) {
+        HashMap<Long, Integer> back = (folding != null || forgottenRecent == null) ? recent : forgottenRecent;
+        for (int at = 0; at < ids.length; at++) {
+            Integer was = back.get(ids[at]);
+            back.put(ids[at], was == null ? minutes[at] : Math.max(was, minutes[at]));
+        }
+        folding = null;
+        if (withForgotten && restoring != null) bringBackDue = true;
+        if (!forgetDue) foldDue = true;
+        if (back == recent) recheckAll();
+    }
+
+    /**
+     * Checks the pins noted since the last check against the sorted files, so {@link #size} can
+     * answer from counts. The lookups run off the store's lock on readers of their own, so a sighting
+     * never waits on them, and under {@link #FILE_LOCK}, so no file is replaced while they read.
+     */
+    private static void checkStep() {
+        long[] ids;
+        Sorted file;
+        Sorted brought;
+        int generation;
+        synchronized (SeenPinStore.class) {
+            if (unchecked.isEmpty()) return;
+            ids = new long[unchecked.size()];
+            int at = 0;
+            for (Long id : unchecked) ids[at++] = id;
+            file = sorted == null || sortedForgotten ? null : sorted.at(sorted.file);
+            brought = restoring == null ? null : restoring.at(restoring.file);
+            generation = filesGeneration;
+        }
+        // In ID order, each block is read once.
+        Arrays.sort(ids);
+        boolean[] filed = new boolean[ids.length];
+        try {
+            for (int at = 0; at < ids.length; at++) {
+                filed[at] = file != null && file.minute(ids[at]) != null
+                        || brought != null && brought.minute(ids[at]) != null;
+            }
+        } finally {
+            if (file != null) file.close();
+            if (brought != null) brought.close();
+        }
+        synchronized (SeenPinStore.class) {
+            if (generation != filesGeneration) return;
+            for (int at = 0; at < ids.length; at++) {
+                if (unchecked.remove(ids[at]) && !filed[at]) unfiled++;
             }
         }
     }
@@ -542,9 +674,18 @@ final class SeenPinStore {
         }
     }
 
-    /** Replaces [to] with [from] in one step, on the phone and on a desktop test run alike. */
+    /**
+     * Replaces [to] with [from] in one step, on the phone and on a desktop test run alike, or as a
+     * plain replace where the storage can't do it in one step.
+     */
     private static void move(File from, File to) throws IOException {
-        Files.move(from.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        Mover mover = moverForTests;
+        if (mover == null) mover = Files::move;
+        try {
+            mover.move(from.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException notAtomic) {
+            mover.move(from.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        }
     }
 
     private static void delete(File file) {
@@ -568,11 +709,18 @@ final class SeenPinStore {
         private final long[] firsts;
         private FileChannel channel;
         private final ByteBuffer block = ByteBuffer.allocate(BLOCK * LINE);
+        /** The block {@link #block} holds, or -1, so lookups in one block read it once. */
+        private int held = -1;
 
         private Sorted(File file, int count, long[] firsts) {
             this.file = file;
             this.count = count;
             this.firsts = firsts;
+        }
+
+        /** A reader of its own for the same pins at [where]: the file itself, or its new name after a move. Reads nothing. */
+        Sorted at(File where) {
+            return new Sorted(where, count, firsts);
         }
 
         /** The file at [file], or null when there's none or it isn't a whole sorted file, which then goes. */
@@ -607,9 +755,13 @@ final class SeenPinStore {
             try {
                 if (channel == null) channel = FileChannel.open(file.toPath(), StandardOpenOption.READ);
                 int linesHere = Math.min(BLOCK, count - at * BLOCK);
-                block.clear();
-                block.limit(linesHere * LINE);
-                readFully(channel, block, SORTED_HEADER + (long) at * BLOCK * LINE);
+                if (held != at) {
+                    held = -1;
+                    block.clear();
+                    block.limit(linesHere * LINE);
+                    readFully(channel, block, SORTED_HEADER + (long) at * BLOCK * LINE);
+                    held = at;
+                }
                 int low = 0, high = linesHere - 1;
                 while (low <= high) {
                     int middle = (low + high) >>> 1;
@@ -627,6 +779,7 @@ final class SeenPinStore {
         }
 
         void close() {
+            held = -1;
             if (channel == null) return;
             try {
                 channel.close();
@@ -823,11 +976,15 @@ final class SeenPinStore {
         pending = 0;
         writeQueued = false;
         rewriteLog = false;
+        unfiled = 0;
+        unchecked = new HashSet<>();
+        filesGeneration++;
     }
 
-    /** Nothing seen at all: memory as {@link #resetForTests} leaves it, and no files. */
+    /** Nothing seen at all: memory as {@link #resetForTests} leaves it, no files, and the real move. */
     static synchronized void deleteForTests() {
         resetForTests();
+        moverForTests = null;
         for (String name : new String[]{FILE, SORTED, FORGOTTEN, SORTED + ".new", FILE + ".new", FORGOTTEN + ".new"}) delete(file(name));
     }
 
@@ -845,5 +1002,15 @@ final class SeenPinStore {
     /** Pins held in memory: the recent map and a fold in progress, never the sorted file. */
     static synchronized int inMemoryForTests() {
         return recent.size() + (folding == null ? 0 : folding.size());
+    }
+
+    /** Whether the files have been read this start. */
+    static synchronized boolean loadedForTests() {
+        return loaded;
+    }
+
+    /** Whether the store's own sorted-file reader has the file open, which only a lookup does. */
+    static synchronized boolean sortedOpenForTests() {
+        return sorted != null && sorted.channel != null;
     }
 }

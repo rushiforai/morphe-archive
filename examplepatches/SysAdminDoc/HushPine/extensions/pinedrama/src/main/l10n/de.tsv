@@ -3,10 +3,8 @@ Adds Save cover next to Download when you share a video, so you save the cover o
 Applies to Save the sound as well. Opus makes a smaller file. Opus and MP3 are encoded again from PineDrama's copy, unless it's an MP3 already.	Gilt für Ton ebenfalls speichern. Opus ergibt eine kleinere Datei. Opus und MP3 werden aus PineDramas Kopie neu kodiert, außer sie ist schon ein MP3.
 As PineDrama sent it (M4A or MP3)	So, wie PineDrama ihn liefert (M4A oder MP3)
 Couldn't add the caption. Saving without it.	Beschreibung fehlt. Video wird ohne gespeichert.
-Importing new history ended Undo for the earlier clear. You can clear the imported history.	Durch den Import ist das Rückgängigmachen des früheren Löschens beendet. Du kannst den importierten Verlauf löschen.
 %1$d setting in that file can't be restored here and was skipped	%1$d Einstellung in der Datei kann hier nicht wiederhergestellt werden und wurde übersprungen
 %1$d settings in that file can't be restored here and were skipped	%1$d Einstellungen in der Datei können hier nicht wiederhergestellt werden und wurden übersprungen
-Import watch history	Wiedergabeverlauf importieren
 Keep the language picked in PineDrama	In PineDrama gewählte Sprache behalten
 Nothing is playing to speed up	Es läuft gerade nichts zum Beschleunigen
 One language code, like en or es. Comments and captions PineDrama translates come out in this language instead of the app's. Leave it empty to keep PineDrama's choice.	Ein Sprachcode, zum Beispiel en oder es. Kommentare und Beschreibungen, die PineDrama übersetzt, erscheinen in dieser Sprache statt in der Sprache der App. Lass das Feld leer, um PineDramas Wahl zu behalten.
@@ -25,30 +23,13 @@ Translate button in comments	Übersetzen-Schaltfläche in Kommentaren
 Adds PineDrama's translate button next to the comment count. One tap translates every comment, and another shows the originals again.	Fügt PineDramas Übersetzen-Schaltfläche neben der Kommentaranzahl hinzu. Ein Tippen übersetzt alle Kommentare, ein weiteres zeigt wieder die Originale.
 Translate into	Übersetzen in
 Type one language code here, like en.	Gib hier einen Sprachcode ein, zum Beispiel en.
-Use this account's PineDrama JSON export, up to %1$s MB and %2$s entries. Dates without a time zone use this phone's time zone.	Wähle den PineDrama-JSON-Export dieses Kontos mit höchstens %1$s MB und %2$s Einträgen. Datumsangaben ohne Zeitzone verwenden die Zeitzone dieses Telefons.
-Sign in to PineDrama before importing watch history.	Melde dich bei PineDrama an, bevor du den Wiedergabeverlauf importierst.
 When PineDrama starts and decides the phone's language changed, it forgets the language you picked in its settings and follows the phone. With this on, your pick stays. Counts from PineDrama's next start.	Wenn PineDrama startet und meint, die Sprache des Handys habe sich geändert, verwirft es die Sprache, die du in seinen Einstellungen gewählt hast, und folgt dem Handy. Ist das an, bleibt deine Wahl. Gilt ab dem nächsten Start von PineDrama.
 Write the username and caption on the video	Benutzernamen und Beschreibung ins Video schreiben
 Writing the caption on the video	Beschreibung wird ins Video geschrieben
 Writing the caption on the video: %1$s	Beschreibung wird ins Video geschrieben: %1$s
-Your PineDrama account changed. Choose the file again for this account.	Dein PineDrama-Konto hat sich geändert. Wähle die Datei für dieses Konto erneut.
-Reading watch history	Wiedergabeverlauf wird gelesen
-Importing watch history	Wiedergabeverlauf wird importiert
 Reopen HushPine settings, then choose the file	Öffne die HushPine-Einstellungen erneut und wähle dann die Datei
 Couldn't start the import. Try again in a moment.	Der Import konnte nicht gestartet werden. Versuche es gleich noch einmal.
-Your seen history changed before the import finished. Choose the file again.	Dein Verlauf hat sich vor Abschluss des Imports geändert. Wähle die Datei erneut.
-Couldn't import watch history. Your saved history is unchanged.	Der Wiedergabeverlauf konnte nicht importiert werden. Dein gespeicherter Verlauf ist unverändert.
-%1$s watched video added.	%1$s angesehenes Video hinzugefügt.
-%1$s watched videos added.	%1$s angesehene Videos hinzugefügt.
-%1$s entry skipped.	%1$s Eintrag übersprungen.
-%1$s entries skipped.	%1$s Einträge übersprungen.
-Skipped entries are invalid, expired, already recorded, or older than the newest %1$s videos.	Übersprungene Einträge sind ungültig, abgelaufen, bereits gespeichert oder älter als die neuesten %1$s Videos.
-Watch history was imported for the account that chose the file. Switch back to see it.	Der Wiedergabeverlauf wurde für das Konto importiert, das die Datei gewählt hat. Wechsle zurück, um ihn zu sehen.
 Couldn't read that file. Choose it again.	Die Datei konnte nicht gelesen werden. Wähle sie erneut.
-That file is larger than %1$s MB. Choose a smaller watch-history export.	Die Datei ist größer als %1$s MB. Wähle einen kleineren Export des Wiedergabeverlaufs.
-That file has more than %1$s watch-history entries.	Die Datei enthält mehr als %1$s Einträge im Wiedergabeverlauf.
-That JSON file doesn't contain the supported PineDrama watch history.	Diese JSON-Datei enthält keinen unterstützten PineDrama-Wiedergabeverlauf.
-That watch-history file is damaged. Nothing was imported.	Die Datei mit dem Wiedergabeverlauf ist beschädigt. Es wurde nichts importiert.
 # Settings text, English on the left, German on the right, one entry per line, tab separated.
 # Keep %s and %d placeholders, {tokens} and product names as they are.
 # scripts/gen-l10n.py turns this into L10nTranslationsDe.java.
@@ -173,6 +154,19 @@ All	Alle
 All events	Alle Ereignisse
 All loaded tabs	Alle geladenen Tabs
 Allow Duet and Stitch anyway	Duett und Stitch trotzdem erlauben
+Hide sharing apps	Apps zum Teilen ausblenden
+Hide the Share via row.	Die Zeile „Teilen über“ ausblenden.
+# context: Share sheet page: a switch under Hide sharing apps that keeps PineDrama's Repost button in the hidden Share via row (#622)
+Keep Repost	Repost behalten
+With Hide sharing apps on, Repost stays in the Share via row and only the apps go.	Wenn Apps zum Teilen ausblenden an ist, bleibt Repost in der Zeile „Teilen über“ und nur die Apps verschwinden.
+Hide video actions	Videoaktionen ausblenden
+Hide the actions row of the share sheet.	Die Aktionszeile des Teilen-Menüs ausblenden.
+# context: Share sheet settings row; hides PineDrama's Not interested button from the share sheet's actions row (#580). Not interested is PineDrama's label on that button
+Hide Not interested	„Kein Interesse“ ausblenden
+# context: Summary of Hide Not interested; For You is PineDrama's main feed tab
+Removes Not interested from the share sheet, so a stray press can't change what the feed shows you.	Entfernt „Kein Interesse“ aus dem Teilen-Menü, damit ein versehentlicher Tipp nicht ändert, was dir der Feed zeigt.
+Hide the Send to row	Zeile „Senden an“ ausblenden
+Hide the row of friends at the top of the share sheet.	Die Freundesreihe oben im Teilen-Menü ausblenden.
 Allow Add to Story anyway	Zur Story hinzufügen trotzdem erlauben
 Allow screenshots and Circle to Search	Screenshots und Circle to Search erlauben
 Allow storage for PineDrama to save profile pictures	Erlaube PineDrama Speicher für Profilbilder
@@ -550,6 +544,12 @@ Hide the plus button under the creator's picture in the right column.	Blendet da
 Hide the rewards button on your profile, if PineDrama shows you one.	Die Belohnungs-Schaltfläche in deinem Profil ausblenden, falls PineDrama dir eine zeigt.
 Hide the rewards shortcut	Belohnungs-Schaltfläche ausblenden
 Hide the save button in the right column.	Den Speichern-Button in der rechten Spalte ausblenden.
+Remove story rings	Story-Ringe entfernen
+Take the story ring off the creator's picture in the feed's right column. Tapping the picture opens the profile instead of the story.	Den Story-Ring vom Bild des Creators in der rechten Spalte des Feeds entfernen. Ein Tipp auf das Bild öffnet dann das Profil statt der Story.
+Remove the LIVE ring	LIVE-Ring entfernen
+Take the pulsing LIVE ring off the creator's picture in the feed's right column. Tapping the picture of a creator who's live opens their profile instead of the LIVE.	Den pulsierenden LIVE-Ring vom Bild des Creators in der rechten Spalte des Feeds entfernen. Ein Tipp auf das Bild einer Person, die gerade live ist, öffnet ihr Profil statt des LIVE.
+Open the Story when a creator is LIVE	Story öffnen, wenn jemand LIVE ist
+When a creator who's LIVE also has a Story, tapping the picture at the top of their profile opens the Story. Tap the picture again to join the LIVE.	Hat jemand, der gerade LIVE ist, auch eine Story, öffnet ein Tipp auf das Bild oben in seinem Profil die Story. Tippe noch einmal auf das Bild, um dem LIVE beizutreten.
 Hide the magnifying glass at the top right of the feed. Search in Inbox and suggestions above comments stay unchanged.	Blende die Lupe oben rechts im Feed aus. Die Suche im Posteingang und die Vorschläge über Kommentaren bleiben unverändert.
 Hide the magnifying glass at the top of Inbox. Search on the feed and in comments is unchanged.	Die Lupe oben im Posteingang ausblenden. Die Suche im Feed und in Kommentaren bleibt unverändert.
 Hide recommended searches before you type on PineDrama's search page. Your search history stays. This doesn't hide suggestions above comments.	Blende empfohlene Suchen auf PineDramas Suchseite aus, bevor du etwas eingibst. Dein Suchverlauf bleibt erhalten. Vorschläge über Kommentaren werden dadurch nicht ausgeblendet.
@@ -925,6 +925,19 @@ Show the whole Activity and New followers lists instead of stopping at a View al
 Show the whole video instead of cropping it to the window. Nothing changes on a tall phone, where it already fits. On a folding phone opened up, a squarer screen or a split view the sides or the ends stop being cut off. Photo slideshows get the same treatment on a squarer screen.	Das ganze Video zeigen, statt es auf das Fenster zuzuschneiden. Auf einem hohen Telefon ändert sich nichts, dort passt es bereits. Auf einem aufgeklappten Falttelefon, einem quadratischeren Bildschirm oder im geteilten Bildschirm werden die Seiten oder die Enden nicht mehr abgeschnitten. Fotoserien werden auf einem quadratischeren Bildschirm genauso angepasst.
 Show what is left of the budget	Restliches Budget anzeigen
 Show when the camera or microphone is in use	Anzeigen, wenn Kamera oder Mikrofon benutzt werden
+App lock	App-Sperre
+Lock PineDrama	PineDrama sperren
+Ask for the unlock your phone uses, like a fingerprint or a PIN, when PineDrama starts and when you come back to it. A link you open from another app still goes to its video once you unlock. While this is on, PineDrama's preview in recent apps stays blank. Needs a screen lock on the phone.	Beim Start von PineDrama und wenn du zurückkommst, wird die Entsperrung deines Handys abgefragt, etwa Fingerabdruck oder PIN. Ein Link, den du aus einer anderen App öffnest, führt nach dem Entsperren trotzdem zu seinem Video. Solange das an ist, bleibt die Vorschau von PineDrama in den letzten Apps leer. Braucht eine Displaysperre auf dem Handy.
+Lock again after	Erneut sperren nach
+Right away	Sofort
+After 1 minute	Nach 1 Minute
+After 5 minutes	Nach 5 Minuten
+After 15 minutes	Nach 15 Minuten
+Unlock PineDrama	PineDrama entsperren
+PineDrama is locked	PineDrama ist gesperrt
+Unlock	Entsperren
+Use screen lock	Displaysperre verwenden
+PineDrama can't lock without a phone screen lock	PineDrama lässt sich ohne Displaysperre nicht sperren
 Show commenters' handles	@Namen der Kommentierenden zeigen
 Show each commenter's @username instead of the display name they chose. A reply to a reply names the person it answers the same way once their own comment has loaded.	Zeigt den @Benutzernamen der Kommentierenden statt des Anzeigenamens, den sie gewählt haben. Eine Antwort auf eine Antwort nennt die Person, der sie antwortet, genauso, sobald deren eigener Kommentar geladen ist.
 Show where commenters are from	Herkunftsland der Kommentierenden anzeigen
@@ -932,6 +945,12 @@ Show the country a commenter's account is set to after the comment's time. Comme
 Showing %1$s again	%1$s wieder anzeigen
 Hide videos with blocked sounds	Videos mit gesperrten Sounds ausblenden
 Skip content warnings	Inhaltswarnungen überspringen
+Block popups	Pop-ups blockieren
+Pick the popups to stop. The list holds the ones PineDrama has tried to show on this phone, so a popup appears here after its first showing. CAPTCHA, verification, sign-in, age, ban and legal consent screens are never listed or blocked.	Wähle die Pop-ups, die wegbleiben sollen. Die Liste enthält die, die PineDrama auf diesem Telefon zeigen wollte. Ein Pop-up erscheint hier also nach seinem ersten Auftritt. CAPTCHA-, Bestätigungs-, Anmelde-, Alters-, Sperr- und gesetzlich nötige Einwilligungsbildschirme werden nie aufgelistet oder blockiert.
+No popups have been seen yet	Noch keine Pop-ups gesehen
+Use PineDrama for a while. A popup shows up here after PineDrama first tries to show it.	Nutze PineDrama eine Weile. Ein Pop-up erscheint hier, sobald PineDrama es zum ersten Mal zeigen will.
+Hide PineDrama's wind-down screens	Die Wind-down-Bildschirme von PineDrama ausblenden
+Stops the bedtime wind-down, the breathing exercise and the daily limit screen PineDrama puts over the feed. Works only on accounts PineDrama knows belong to adults. Teen accounts, and ones a parent links with Family Pairing, keep them. With Leave when PineDrama says time is up on, the daily limit screen still shows so that switch can work.	Stoppt die Einschlaf-Erinnerung, die Atemübung und den Tageslimit-Bildschirm, die PineDrama über den Feed legt. Funktioniert nur bei Konten, von denen PineDrama weiß, dass sie Erwachsenen gehören. Teen-Konten und solche, die Eltern per Family Pairing verknüpft haben, behalten sie. Bei eingeschaltetem „Die App verlassen, wenn PineDrama sagt, die Zeit ist um“ erscheint der Tageslimit-Bildschirm trotzdem, damit dieser Schalter arbeiten kann.
 Hide recorded LIVE broadcasts from the feed.	Aufgezeichnete LIVE-Übertragungen aus dem Feed ausblenden.
 Hide videos marked as using promotional music.	Videos ausblenden, die als Werbemusik gekennzeichnet sind.
 Hide videos that use a sound named or listed below.	Videos ausblenden, deren Sound unten genannt oder aufgeführt ist.
@@ -1120,6 +1139,27 @@ Use PineDrama's own hold, pull down and release gesture to keep playing at the h
 Use a default playback speed	Standardgeschwindigkeit verwenden
 Use non-personalized search	Nicht personalisierte Suche verwenden
 Use system font	Systemschrift verwenden
+Layout	Layout
+Comments beside the video	Kommentare neben dem Video
+Use the split layout on wider screens. Restart PineDrama to apply this. If the old layout is still there, unfold again.	Auf breiteren Bildschirmen das geteilte Layout verwenden. PineDrama neu starten, damit das gilt. Ist das alte Layout noch da, klapp erneut auf.
+Split comment minimum width	Mindestbreite für geteilte Kommentare
+Window width needed to enable the layout. Restart PineDrama to apply this.	Fensterbreite, ab der das Layout gilt. PineDrama neu starten, damit das gilt.
+%1$s dp	%1$s dp
+# context: Settings > App, a picker under Comments beside the video: which side of the window the comments panel sits on while it's beside the video
+Comment panel side	Seite der Kommentare
+# context: A choice of Comment panel side: the comments sit on the right of the window
+Right	Rechts
+# context: A choice of Comment panel side: the comments sit on the left of the window
+Left	Links
+# context: Summary of the row above
+Where the comments sit while they're beside the video.	Wo die Kommentare stehen, während sie neben dem Video sind.
+# context: Settings > App, a number under Comments beside the video: the comments panel's share of the window's width, in percent
+Comment panel width	Breite der Kommentare
+# context: Summary of the row above
+How much of the window's width the comments take while they're beside the video. Use 0 for PineDrama's width, or %1$d to %2$d percent. Restart PineDrama to apply this.	Wie viel der Fensterbreite die Kommentare einnehmen, während sie neben dem Video sind. Mit 0 gilt die Breite von PineDrama, sonst %1$d bis %2$d Prozent. PineDrama neu starten, damit das gilt.
+%1$s%%	%1$s %%
+# context: What Comment panel width shows when it's 0: PineDrama picks the panel's width itself
+PineDrama's width	Breite von PineDrama
 Use the preset for the region PineDrama reports for your account and its shop too. May affect search.	Die Vorlage auch für die Region verwenden, die PineDrama für dein Konto und seinen Shop meldet. Kann die Suche beeinflussen.
 Makes PineDrama see the country and carrier you pick as your SIM. Your IP address, account history and language don't change, and any one of them can make PineDrama keep your current region. Restart PineDrama to see the change.	Lässt PineDrama das gewählte Land und den gewählten Anbieter als deine SIM sehen. Deine IP-Adresse, dein Kontoverlauf und deine Sprache ändern sich nicht, und jedes davon kann dazu führen, dass PineDrama deine bisherige Region behält. Starte PineDrama neu, um die Änderung zu sehen.
 Makes PineDrama see the country you pick as your SIM. Your IP address, account history and language don't change, and any one of them can make PineDrama keep your current region. Restart PineDrama to see the change.	Lässt PineDrama das gewählte Land als deine SIM sehen. Deine IP-Adresse, dein Kontoverlauf und deine Sprache ändern sich nicht, und jedes davon kann dazu führen, dass PineDrama deine bisherige Region behält. Starte PineDrama neu, um die Änderung zu sehen.
@@ -1207,7 +1247,7 @@ The file hushpine-safe-mode couldn't be removed. Delete it from PineDrama's fold
 Hide TikTok Shop in search	TikTok Shop in der Suche ausblenden
 Hide the Products block and product cards in search results.	Den Produkte-Block und Produktkarten in den Suchergebnissen ausblenden.
 Hide PineDrama's Auto scroll button	PineDramas Auto-Scroll-Schaltfläche ausblenden
-Takes PineDrama's own Auto scroll action out of the video panel and the Auto scroll switch beside videos on tablets and unfolded foldables. Works with Auto-advance off too.	Entfernt PineDramas eigene Auto-Scroll-Aktion aus dem Videomenü und den Auto-Scroll-Schalter neben dem Video auf Tablets und aufgeklappten Foldables. Funktioniert auch bei ausgeschaltetem automatischem Weiterschalten.
+Takes PineDrama's own Auto scroll action out of the video panel, the round Auto scroll button over videos, and the Auto scroll switch beside videos on tablets and unfolded foldables. Works with Auto-advance off too.	Entfernt PineDramas eigene Auto-Scroll-Aktion aus dem Videomenü, die runde Auto-Scroll-Taste über Videos und den Auto-Scroll-Schalter neben Videos auf Tablets und aufgeklappten Foldables. Funktioniert auch bei ausgeschaltetem automatischem Weiterschalten.
 Hide the unread badges on the bottom tabs	Ungelesen-Abzeichen auf den unteren Tabs ausblenden
 Hide the red counts and dots on every bottom tab, Inbox and Profile included, and the bubble over Inbox that counts new likes, followers, comments and who's LIVE. The inbox itself still shows what came in.	Blendet die roten Zähler und Punkte auf allen unteren Tabs aus, Posteingang und Profil eingeschlossen, dazu die Blase über dem Posteingang, die neue Likes, Follower, Kommentare und laufende LIVEs zählt. Der Posteingang selbst zeigt weiterhin, was angekommen ist.
 Speed while you hold the video	Geschwindigkeit, solange du das Video gedrückt hältst
@@ -1544,40 +1584,6 @@ Sleep timer off	Einschlaf-Timer aus
 Keep offline videos out of the feed	Offline-Videos aus dem Feed heraushalten
 PineDrama slips the videos it saved for offline viewing back into the feed when it can't load enough new ones. This takes them all out. Your offline list stays as it is.	PineDrama schiebt die Videos, die es zum Offline-Ansehen gespeichert hat, wieder in den Feed, wenn es nicht genug neue laden kann. Das nimmt sie alle heraus. Deine Offline-Liste bleibt, wie sie ist.
 About %1$s of storage at this limit	Etwa %1$s Speicher bei diesem Limit
-Save seen history to a file	Gesehene Videos in einer Datei sichern
-Restore seen history from a file	Gesehene Videos aus einer Datei wiederherstellen
-Save the videos @%1$s has seen, and when, to a JSON file. Anyone who opens the file can see that viewing history.	Die Videos, die @%1$s gesehen hat, samt Zeitpunkt in einer JSON-Datei sichern. Wer die Datei öffnet, sieht diesen Wiedergabeverlauf.
-Save this account's seen videos, and when they were watched, to a JSON file. Anyone who opens the file can see that viewing history.	Die gesehenen Videos dieses Kontos samt Zeitpunkt in einer JSON-Datei sichern. Wer die Datei öffnet, sieht diesen Wiedergabeverlauf.
-Add a seen-history file saved by HushPine to the videos @%1$s has seen. A video in both keeps the newer date.	Eine von HushPine gesicherte Verlaufsdatei zu den Videos hinzufügen, die @%1$s gesehen hat. Ein Video, das in beiden steht, behält das neuere Datum.
-Add a seen-history file saved by HushPine to this account's seen videos. A video in both keeps the newer date.	Eine von HushPine gesicherte Verlaufsdatei zu den gesehenen Videos dieses Kontos hinzufügen. Ein Video, das in beiden steht, behält das neuere Datum.
-Sign in to PineDrama before saving or restoring seen history.	Melde dich bei PineDrama an, bevor du gesehene Videos sicherst oder wiederherstellst.
-Saving seen history	Gesehene Videos werden gesichert
-Reading the seen-history file	Verlaufsdatei wird gelesen
-Restoring seen history	Gesehene Videos werden wiederhergestellt
-Saved 1 seen video to the file	1 gesehenes Video in der Datei gesichert
-Saved %1$s seen videos to the file	%1$s gesehene Videos in der Datei gesichert
-Couldn't save the seen-history file. Try again.	Die Verlaufsdatei konnte nicht gesichert werden. Versuch es noch einmal.
-Couldn't start the export. Try again in a moment.	Der Export konnte nicht starten. Versuch es gleich noch einmal.
-Added 1 seen video	1 gesehenes Video hinzugefügt
-Added %1$s seen videos	%1$s gesehene Videos hinzugefügt
-Added 1 seen video.	1 gesehenes Video hinzugefügt.
-Added %1$s seen videos.	%1$s gesehene Videos hinzugefügt.
-%1$s video was already recorded.	%1$s Video war schon erfasst.
-%1$s videos were already recorded.	%1$s Videos waren schon erfasst.
-%1$s video was older than Forget seen videos after allows.	%1$s Video war älter, als Gesehene Videos vergessen nach erlaubt.
-%1$s videos were older than Forget seen videos after allows.	%1$s Videos waren älter, als Gesehene Videos vergessen nach erlaubt.
-%1$s video had a date later than this phone's clock.	%1$s Video hatte ein Datum nach der Uhrzeit dieses Handys.
-%1$s videos had dates later than this phone's clock.	%1$s Videos hatten ein Datum nach der Uhrzeit dieses Handys.
-%1$s video didn't fit in the newest %2$s.	%1$s Video passte nicht mehr in die neuesten %2$s.
-%1$s videos didn't fit in the newest %2$s.	%1$s Videos passten nicht mehr in die neuesten %2$s.
-%1$s older seen video was dropped to keep the newest %2$s.	%1$s älteres gesehenes Video wurde entfernt, damit die neuesten %2$s bleiben.
-%1$s older seen videos were dropped to keep the newest %2$s.	%1$s ältere gesehene Videos wurden entfernt, damit die neuesten %2$s bleiben.
-Couldn't restore seen history. Your saved history is unchanged.	Gesehene Videos konnten nicht wiederhergestellt werden. Dein gespeicherter Verlauf ist unverändert.
-That file is larger than %1$s MB. Choose a seen-history file saved by HushPine.	Die Datei ist größer als %1$s MB. Wähle eine von HushPine gesicherte Verlaufsdatei.
-That file lists more than %1$s videos. Nothing was restored.	Die Datei enthält mehr als %1$s Videos. Es wurde nichts wiederhergestellt.
-That isn't a seen-history file saved by HushPine. For PineDrama's own data export, use Import watch history.	Das ist keine von HushPine gesicherte Verlaufsdatei. Für PineDramas eigenen Datenexport nimm Wiedergabeverlauf importieren.
-That file was saved by a newer HushPine. Update HushPine, then try again.	Die Datei stammt von einer neueren HushPine-Version. Aktualisiere HushPine und versuch es dann noch einmal.
-That seen-history file is damaged or was edited. Nothing was restored.	Die Verlaufsdatei ist beschädigt oder wurde bearbeitet. Es wurde nichts wiederhergestellt.
 Turn off haptics	Haptisches Feedback ausschalten
 Stop the short vibrations PineDrama plays on its own taps and gestures. Your keyboard and your phone's own haptics stay as they are.	Stoppt die kurzen Vibrationen, die PineDrama bei seinen eigenen Tippern und Gesten abspielt. Deine Tastatur und die eigene Haptik deines Handys bleiben, wie sie sind.
 Turn off screen transitions	Bildschirmübergänge ausschalten
@@ -1766,6 +1772,30 @@ Puts your time zone after the time to the second, like EDT.	Setzt deine Zeitzone
 Short date	Kurzes Datum
 Writes the date before the time to the second the short way your language does, like 10/7/25.	Schreibt das Datum vor der sekundengenauen Uhrzeit so kurz, wie deine Sprache es tut, etwa 07.10.25.
 Color commenter names	Namen von Kommentierenden einfärben
+Search within comments	In Kommentaren suchen
+Adds a search box that finds comments already loaded on this video, by words or username. It doesn't search all of PineDrama.	Fügt ein Suchfeld hinzu, das bereits geladene Kommentare dieses Videos nach Wörtern oder Benutzernamen findet. Es durchsucht nicht ganz PineDrama.
+Fold the search into a button	Suche in einen Knopf falten
+Shows a search button at the top left of the comments instead of the box, so the comments get that room back. Tap it to search, and tap it again to put the box away. Search within comments must be on.	Zeigt oben links in den Kommentaren einen Suchknopf statt des Felds, damit die Kommentare den Platz zurückbekommen. Tippe ihn zum Suchen an und noch einmal, um das Feld wegzuräumen. „In Kommentaren suchen“ muss an sein.
+Export comments	Kommentare exportieren
+Adds Export CSV and Export JSON buttons under the search box, so Search within comments must be on. They save the comments loaded so far to a file you pick, and load every reply under them first.	Fügt unter dem Suchfeld die Schaltflächen Export CSV und Export JSON hinzu, daher muss „In Kommentaren suchen“ an sein. Sie speichern die bisher geladenen Kommentare in einer Datei deiner Wahl und laden vorher alle Antworten darunter.
+Links in comments open	Links in Kommentaren lassen sich öffnen
+A web address someone left in a comment can be tapped instead of copied out by hand. Tapping anywhere else in the comment still does what it did.	Eine Webadresse in einem Kommentar lässt sich antippen, statt sie von Hand herauszukopieren. Ein Tippen an anderer Stelle im Kommentar tut weiterhin das, was es vorher tat.
+Filter comments by keyword	Kommentare nach Stichwort filtern
+Hide comments that contain any of the words below, or that come from the accounts below.	Kommentare ausblenden, die eines der Wörter unten enthalten oder von den Konten unten stammen.
+Blocked comment words	Gesperrte Wörter in Kommentaren
+Separate words with commas. A comment is hidden if it contains any of them. Capital letters don't matter. Write "a" & "b" to need both phrases, or "a" !& "b" to need the first without the second.	Trenne Wörter mit Kommas. Ein Kommentar wird ausgeblendet, wenn er eines davon enthält. Groß- und Kleinschreibung spielt keine Rolle. Schreibe "a" & "b", wenn beide Ausdrücke vorkommen müssen, oder "a" !& "b", wenn der erste ohne den zweiten vorkommen muss.
+Hidden commenters	Ausgeblendete Kommentierende
+Separate usernames or display names with commas. Their comments are hidden.	Trenne Benutzernamen oder Anzeigenamen mit Kommas. Ihre Kommentare werden ausgeblendet.
+Hide picture comments	Bild-Kommentare ausblenden
+Hide comments made of an image or a sticker instead of words.	Kommentare ausblenden, die aus einem Bild oder Sticker statt aus Worten bestehen.
+Hide spam comments	Spam-Kommentare ausblenden
+Hide comments that send you to a profile, a bio link, a website or a messenger, or offer free followers. Your own comments stay, and so do the creator's and the ones they pinned or liked.	Kommentare ausblenden, die dich zu einem Profil, einem Bio-Link, einer Website oder einem Messenger schicken oder kostenlose Follower anbieten. Deine eigenen Kommentare bleiben, ebenso die des Erstellers und die, die er angeheftet oder geliked hat.
+Hide comment polls	Kommentarumfragen ausblenden
+Hide voting cards and poll results above the comments, including polls that have ended.	Blende Abstimmungen und ihre Ergebnisse über den Kommentaren aus, auch wenn die Abstimmung bereits beendet ist.
+Hide reply previews	Antwortvorschauen ausblenden
+Don't open a reply under each comment. View replies still shows all of them.	Unter Kommentaren keine Antwort aufgeklappt zeigen. Antworten ansehen zeigt weiterhin alle.
+Thumbs down blocks the commenter	Daumen runter blockiert den Kommentierenden
+The thumbs down on each comment blocks the commenter instead of disliking. Their comments leave the list right away and an undo banner follows.	Der Daumen runter bei jedem Kommentar blockiert den Kommentierenden statt zu disliken. Seine Kommentare verschwinden sofort aus der Liste und ein Rückgängig-Banner folgt.
 Give each commenter's name a color of its own, the same one every time you see that account, so a long thread is easier to follow.	Gibt dem Namen jeder kommentierenden Person eine eigene Farbe, für dieses Konto jedes Mal dieselbe, damit man langen Threads leichter folgen kann.
 # context: a switch on the Comments page. Language, Settings and privacy and App language are PineDrama's own labels: its language page, the menu that page sits in, and the page's first row
 Bring back PineDrama's translation	PineDramas Übersetzung zurückholen
@@ -1812,6 +1842,8 @@ Recording this LIVE's screen	Der Bildschirm dieses LIVE wird aufgenommen
 Tap Stop or leave the room to save it.	Tippe auf Stopp oder verlasse den Raum, um die Aufnahme zu speichern.
 Allow photo comments	Fotokommentare erlauben
 Show the gallery tab in the comment box, so you can add a photo to a comment. PineDrama turns it off for everyone, and its server still decides whether your account can post one.	Zeigt den Galerie-Tab im Kommentarfeld, damit du ein Foto an einen Kommentar anhängen kannst. PineDrama schaltet ihn für alle aus, und ob dein Konto eins posten darf, entscheidet weiterhin sein Server.
+Lift text length limits	Längenbegrenzungen für Text aufheben
+Let comments, repost notes and your bio run past the length PineDrama's app stops at. PineDrama's servers can still turn down a long text.	Kommentare, Repost-Notizen und deine Bio dürfen länger werden, als die PineDrama-App sonst erlaubt. Die Server von PineDrama können einen langen Text trotzdem ablehnen.
 This screen recording has no sound	Diese Bildschirmaufnahme hat keinen Ton
 Export recording files	Aufnahmedateien exportieren
 Delete recording files	Aufnahmedateien löschen
@@ -1952,4 +1984,99 @@ Hide the share prompt after a like	Die Teilen-Aufforderung nach einem Like ausbl
 Stop the bubble that asks you to share a video with friends after you like it.	Stoppt die Blase, die dich auffordert, ein Video nach dem Liken mit Freunden zu teilen.
 # context: Playback, Player: the switch that clears PineDrama's full screen viewer and clear display (PineDrama's own Clear display mode, named as each table already names it)
 Clean full screen	Vollbild ohne Einblendungen
-In full screen, hides the countdown to the next video and the title over each new episode. In clear display, the bottom bar shows only after a tap on the video, and Android's status and navigation bars hide.	Blendet im Vollbild den Countdown zum nächsten Video und den Titel über jeder neuen Episode aus. In der freien Ansicht erscheint die untere Leiste erst nach einem Tipp auf das Video, und Androids Status- und Navigationsleiste werden ausgeblendet.
+In full screen, hides the countdown to the next video and the title over each new episode. In clear display, the bottom bar and the progress bar show only after a tap on the video, Android's status and navigation bars hide, and the whole video fits the screen.	Blendet im Vollbild den Countdown zum nächsten Video und den Titel über jeder neuen Episode aus. In der freien Ansicht erscheinen die untere Leiste und die Fortschrittsleiste erst nach einem Tipp auf das Video, Androids Status- und Navigationsleiste werden ausgeblendet und das ganze Video passt auf den Bildschirm.
+Captions	Untertitel
+Caption text size	Textgröße der Untertitel
+Use 0 for PineDrama's size, or %1$d to %2$d. Applies to the next caption.	0 für PineDramas Größe, sonst %1$d bis %2$d. Gilt ab dem nächsten Untertitel.
+PineDrama's size	PineDramas Groesse
+%1$s point	%1$s Punkt
+%1$s points	%1$s Punkte
+Caption height	Untertitelhöhe
+Lifts spoken captions above PineDrama's spot while the phone is upright. Use 0 for PineDrama's spot, or up to %1$d.	Hebt gesprochene Untertitel über PineDramas Stelle, solange das Handy aufrecht ist. 0 für PineDramas Stelle, oder bis zu %1$d.
+Caption height in landscape	Untertitelhöhe im Querformat
+Lifts spoken captions above PineDrama's spot while the phone is sideways. Use 0 for PineDrama's spot, or up to %1$d.	Hebt gesprochene Untertitel über PineDramas Stelle, solange das Handy quer liegt. 0 für PineDramas Stelle, oder bis zu %1$d.
+Caption boldness	Schriftstärke der Untertitel
+Light	Leicht
+Normal	Normal
+Medium	Mittel
+Semi-bold	Halbfett
+Bold	Fett
+Extra bold	Extrafett
+Caption background	Untertitel-Hintergrund
+Transparent	Transparent
+Dark	Dunkel
+Black	Schwarz
+Copy bio and IDs	Bio und IDs kopieren
+Bio copied	Bio kopiert
+Username copied	Nutzername kopiert
+User ID copied	Nutzer-ID kopiert
+Video ID copied	Video-ID kopiert
+Name copied	Name kopiert
+Copy name	Namen kopieren
+Copy username	Nutzernamen kopieren
+Copy user ID	Nutzer-ID kopieren
+Copy video ID	Video-ID kopieren
+Long-press a bio to copy it. A profile's share sheet gets buttons that copy its name, username and user ID, and a video's share sheet one that copies the video ID.	Halte eine Bio gedrückt, um sie zu kopieren. Das Teilen-Menü eines Profils bekommt Schaltflächen, die den Namen, den Nutzernamen und die Nutzer-ID kopieren, das eines Videos eine, die die Video-ID kopiert.
+Show exact counts	Genaue Zahlen anzeigen
+Show counts as full numbers, like 1,234,567 instead of 1.2M.	Zeigt Zahlen vollständig an, etwa 1.234.567 statt 1.2M.
+# context: Feed screen, Video info: the switches that add the creator's country and @username to the name beside a video
+Show where a video was posted	Herkunftsland anzeigen
+Show the country a video was posted from next to the creator's name.	Das Land, aus dem ein Video veröffentlicht wurde, neben dem Namen des Creators anzeigen.
+Show the country as a flag	Land als Flagge anzeigen
+Shows the country's flag in place of its two letters, by the creator's name and by a commenter's time.	Zeigt die Flagge des Landes statt seiner zwei Buchstaben, neben dem Namen des Creators und neben der Zeit eines Kommentars.
+Show the handle instead of the name	@Namen statt Anzeigenamen zeigen
+Show @username beside a video instead of the display name the creator chose.	Zeigt @Benutzername neben einem Video statt des Anzeigenamens, den die Person gewählt hat.
+# context: Feed screen, Video info: the switch that adds likes, comments, shares and saves as a percentage of views beside the creator's name and on profile grids
+Show engagement rate	Interaktionsrate anzeigen
+Show likes, comments, shares and saves as a percentage of views, next to the creator's name and after the view count on profile grids.	Likes, Kommentare, geteilte und gespeicherte Videos als Prozentsatz der Aufrufe anzeigen, neben dem Namen des Creators und hinter der Aufrufzahl im Profilraster.
+# context: App, Profile: the switch that labels whether a profile follows you back, and the two labels it shows under the @username and in follower and following lists
+Show follow status	Folgestatus anzeigen
+Under the @username on a profile, say whether it follows you or doesn't follow you back. Follower and following lists mark the accounts you follow that don't follow you back.	Unter dem @Nutzernamen eines Profils anzeigen, ob es dir folgt oder dir nicht zurückfolgt. Follower- und Gefolgt-Listen markieren Konten, denen du folgst, die dir aber nicht zurückfolgen.
+Follows you	Folgt dir
+Doesn't follow you back	Folgt dir nicht zurück
+# context: Follow diagnostics: toasts when PineDrama turns down a follow or a like, with its code or reason. A hidden CAPTCHA is a check popup that never showed
+PineDrama refused the follow: %1$s	PineDrama hat das Folgen abgelehnt: %1$s
+PineDrama refused the follow with code %1$s	PineDrama hat das Folgen mit Code %1$s abgelehnt
+Follow refused, code %1$s. Maybe a hidden CAPTCHA.	Folgen abgelehnt (%1$s). Evtl. CAPTCHA ausgeblendet.
+Follow refused (%1$s). Maybe a hidden CAPTCHA.	Folgen abgelehnt (%1$s). Evtl. CAPTCHA ausgeblendet.
+PineDrama refused the like: %1$s	PineDrama hat das Like abgelehnt: %1$s
+PineDrama refused the like with code %1$s	PineDrama hat das Like mit Code %1$s abgelehnt
+# context: Feed screen > Buttons on videos, Block author button's rows
+Buttons on videos	Schaltflächen auf Videos
+Show the block button on videos	Blockieren-Schaltfläche auf Videos anzeigen
+Block the creator in one tap. Once PineDrama confirms, skip to the next video. A small Unblock button appears at the top left for two seconds. You can also unblock them later from their profile.	Blockiere den Creator mit einem Tippen. Sobald PineDrama bestätigt, geht es zum nächsten Video. Oben links erscheint zwei Sekunden lang eine kleine Schaltfläche zum Entblocken. Die Blockierung kannst du später auch auf seinem Profil aufheben.
+Show the hide button on videos	Ausblenden-Schaltfläche auf Videos anzeigen
+Add a button that hides the current creator on this phone without blocking them.	Eine Schaltfläche hinzufügen, die den aktuellen Creator auf diesem Gerät ausblendet, ohne ihn zu blockieren.
+Show the block sound button	Die Schaltfläche zum Blockieren des Sounds anzeigen
+Add a separate button that skips videos using the current sound.	Eine separate Schaltfläche hinzufügen, die Videos mit dem aktuellen Sound überspringt.
+# context: Mute feed videos rows (Playback and Buttons on videos)
+Play feed videos without sound and leave the phone's volume alone. Music from another app keeps playing while it's on.	Feed-Videos ohne Ton abspielen und die Lautstärke des Telefons unverändert lassen. Musik aus einer anderen App läuft weiter, solange das an ist.
+Show the mute button on videos	Stummschalt-Schaltfläche auf Videos anzeigen
+Add a button beside the block control that turns the feed's sound off and on.	Neben der Blockieren-Schaltfläche eine Schaltfläche hinzufügen, die den Ton des Feeds aus- und einschaltet.
+# context: Switch in HushPine settings > App > Appearance
+AMOLED dark mode	AMOLED-Dunkelmodus
+# context: Summary under the AMOLED dark mode switch
+Fills dark mode with the color picked while patching, pure black unless another was chosen. Turn it off for PineDrama's own dark grays. Light mode doesn't change. Restart PineDrama to see the change.	Füllt den Dunkelmodus mit der beim Patchen gewählten Farbe, reines Schwarz, sofern keine andere gewählt wurde. Schalte es aus, um PineDramas eigene dunkle Grautöne zu bekommen. Der helle Modus ändert sich nicht. Starte PineDrama neu, um die Änderung zu sehen.
+Show the Not interested button	„Kein Interesse“-Schaltfläche anzeigen
+Add a button beside the block control to send feedback about the current video.	Neben der Blockieren-Schaltfläche eine Schaltfläche hinzufügen, um Feedback zum aktuellen Video zu senden.
+Hide videos you have already seen	Bereits gesehene Videos ausblenden
+Keep a local record of what you have watched and hide those videos when the feed sends them again.	Lokal festhalten, was du gesehen hast, und diese Videos ausblenden, wenn der Feed sie noch einmal schickt.
+Forget seen videos after	Gesehene Videos vergessen nach
+Days to remember a video. Zero removes the age limit. History keeps at most %1$s videos.	Tage, die ein Video gemerkt wird. Null hebt die Altersgrenze auf. Der Verlauf behält höchstens %1$s Videos.
+Count a video as seen after	Video als gesehen zählen nach
+How much of a video you watch before it's hidden next time. Zero counts it after a few seconds.	Wie viel eines Videos du ansiehst, bevor es beim nächsten Mal ausgeblendet wird. Bei null zählt es nach wenigen Sekunden.
+A few seconds	Wenige Sekunden
+Keep watching in a small window	In einem kleinen Fenster weiterschauen
+When you leave PineDrama while a video plays, it keeps playing in a small window over your other apps, with a button to pause it. Works in the feed and on videos you open from a profile or search. Needs Android 8 or later.	Wenn du PineDrama verlässt, während ein Video läuft, läuft es in einem kleinen Fenster über deinen anderen Apps weiter, mit einer Taste zum Pausieren. Funktioniert im Feed und bei Videos, die du über ein Profil oder die Suche öffnest. Erfordert Android 8 oder neuer.
+Description text size	Textgröße der Beschreibung
+Use 0 for PineDrama's size, or %1$d to %2$d. Sizes the description below the author's name and keeps Android's font scaling.	Mit 0 gilt PineDramas Größe, sonst %1$d bis %2$d. Ändert die Beschreibung unter dem Creatornamen und behält die Schriftvergrößerung von Android bei.
+Author text size	Textgröße des Creatornamens
+Use 0 for PineDrama's size, or %1$d to %2$d. Sizes the author's name and the post date next to it, and keeps Android's font scaling.	Mit 0 gilt PineDramas Größe, sonst %1$d bis %2$d. Ändert die Größe des Creatornamens und des Datums daneben und behält die Schriftvergrößerung von Android bei.
+Hide the Full screen button	Vollbild-Schaltfläche ausblenden
+Hide the Full screen button over videos. Playback and automatic rotation keep working as before.	Blende die Vollbild-Schaltfläche über Videos aus. Wiedergabe und automatische Drehung funktionieren wie bisher.
+Hide the Report button on videos	Melden-Schaltfläche auf Videos ausblenden
+Hide the flag button PineDrama puts above the creator's picture in some regions. You can still report a video from the share menu.	Blendet die Flaggen-Schaltfläche aus, die PineDrama in manchen Regionen über dem Bild des Creators zeigt. Melden kannst du ein Video weiterhin über das Teilen-Menü.
+Hide location labels	Ortsangaben ausblenden
+Hide place badges on videos. Videos and your location permissions stay unchanged.	Blende Ortsangaben in Videos aus. Videos und deine Standortberechtigungen bleiben unverändert.
+Keep the search button	Suchschaltfläche behalten
+PineDrama can take search off the feed and Discover for some accounts. Turn this on to put it back. PineDrama may still turn down the searches themselves.	PineDrama kann die Suche bei manchen Konten aus dem Feed und aus Entdecken entfernen. Schalte dies ein, um sie zurückzuholen. PineDrama kann die Suchanfragen selbst trotzdem ablehnen.

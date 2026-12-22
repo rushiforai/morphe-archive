@@ -13,6 +13,7 @@
  *
  * Modified by lavinhoque33, 2026-11-13
  * Modified by lavinhoque33, 2026-11-19.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.shared.spoof;
@@ -32,6 +33,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
+import app.morphe.extension.shared.innertube.utils.AuthUtils;
 import app.morphe.extension.shared.requests.Route;
 import app.morphe.extension.shared.patches.PatchStatus;
 import app.morphe.extension.shared.settings.AppLanguage;
@@ -161,6 +163,19 @@ public class SpoofVideoStreamsPatch {
     }
 
     public static volatile Map<String, String> currentVideoRequestHeader;
+
+    /**
+     * @return Headers for {@link StreamOrDetailsDataRequest#fetchDownloadStream}, which are empty if signed out.
+     */
+    public static Map<String, String> getDownloadRequestHeaders() {
+        Map<String, String> headers = currentVideoRequestHeader;
+        // AuthUtils retains headers across incognito changes. Do not revive a signed-in session there.
+        if ((headers == null || headers.isEmpty()) && !AuthUtils.isNotLoggedIn()) {
+            headers = AuthUtils.getRequestHeader();
+        }
+        return headers == null ? Map.of() : headers;
+    }
+
     public static String pageIDHeaderValue = "";
 
     public static final class SpoofVideoStreamsAvailability implements Setting.Availability {

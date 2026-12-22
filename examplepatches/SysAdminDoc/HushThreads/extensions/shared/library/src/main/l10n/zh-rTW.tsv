@@ -485,3 +485,6 @@ Swiping from your feed into Search	從動態消息滑動進入搜尋
 # context: the Posts heading's line on the main page. Copy text is always there; post times and the buttons under a post (Hide post buttons, Hold to repost) only when patched in.
 Copy text, post times and post buttons	複製文字、發文時間與貼文按鈕
 Copy text and the buttons on posts	複製文字與貼文按鈕
+Hide live chats	隱藏即時聊天
+Live Chats cards come out of your feed before Threads shows them, leaving ordinary posts untouched.	在 Threads 顯示前從動態移除即時聊天卡片，一般貼文維持不變。
+Live Chats cards in your feed	動態中的即時聊天卡片

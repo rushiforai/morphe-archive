@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-18T19:40:37",
-  "description": "## [1.8.1](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.8.0...v1.8.1) (2026-12-18)\n\n### 🐛 Bug Fixes\n\n* **tovo:** speedSeconds is seconds per integer m/s, and device wins the merge when it has as many drives ([b8e0f36](https://github.com/Parideboy/morphe-patch-bundle/commit/b8e0f363291be2578a135c9435b58654c9e88a44))",
-  "download_url": "https://github.com/Parideboy/morphe-patch-bundle/releases/download/v1.8.1/patches-1.8.1.mpp",
+  "created_at": "2026-12-22T02:30:29",
+  "description": "## [1.10.1](https://github.com/Parideboy/morphe-patch-bundle/compare/v1.10.0...v1.10.1) (2026-12-22)\n\n### 🚀 Updated App Support\n\n* **macrofactor:** support 5.8.17 ([de6e43e](https://github.com/Parideboy/morphe-patch-bundle/commit/de6e43e92e36df42daeab5a36cca0fa5326b45b6))",
+  "download_url": "https://github.com/Parideboy/morphe-patch-bundle/releases/download/v1.10.1/patches-1.10.1.mpp",
   "signature_download_url": "",
-  "version": "1.8.1"
+  "version": "1.10.1"
 }

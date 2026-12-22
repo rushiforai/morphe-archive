@@ -1,10 +1,11 @@
 package me.toidicakhia.patches.universalcopy
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import app.morphe.util.indexOfFirstInstructionOrThrow
@@ -17,7 +18,7 @@ import me.toidicakhia.patches.shared.Constants.UNIVERSAL_COPY_APKM_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.UNIVERSAL_COPY_COMPATIBILITY
 
 @Suppress("unused")
-val unlockPlusPatch = bytecodePatch(name = "Unlock Plus", description = "Unlocks Plus.", default = true) {
+val unlockPlusPatch = patch(name = "Unlock Plus", description = "Unlocks Plus.", default = true) {
     compatibleWith(UNIVERSAL_COPY_COMPATIBILITY, UNIVERSAL_COPY_APKM_COMPATIBILITY)
     // The repacked app only starts with the PairIP license check bypassed,
     // so Unlock Plus always pulls it in.

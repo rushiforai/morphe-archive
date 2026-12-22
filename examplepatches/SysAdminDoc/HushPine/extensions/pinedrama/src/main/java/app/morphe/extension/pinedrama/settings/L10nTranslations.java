@@ -6,7 +6,14 @@
  */
 package app.morphe.extension.pinedrama.settings;
 
+import java.io.ByteArrayInputStream;
+import java.io.DataInputStream;
+import java.io.IOException;
+import java.lang.ref.SoftReference;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.zip.GZIPInputStream;
 
 /**
  * The settings text in every language the bundle carries.
@@ -16,10 +23,13 @@ import java.util.Map;
  *
  * The translations live here rather than in PineDrama's resources because merging them into
  * a resource table of 74,765 strings costs more patching memory than Morphe Manager gives
- * by default. Each language's table is its own generated class beside this one, since one
- * file holding all of them grew past the 2,500 KB Android Lint reads.
+ * by default. The shared English keys and each language's values are stored as deterministic
+ * gzip+Base64 blobs and decoded on demand, keeping the extension DEX compact and well below
+ * Android Lint's per-file size limit.
  */
 public final class L10nTranslations {
+    private static volatile SoftReference<String[]> cachedKeys;
+
     private L10nTranslations() {
     }
 
@@ -34,26 +44,121 @@ public final class L10nTranslations {
     static Map<String, String> of(String language) {
         switch (language) {
             case "az":
-                return L10nTranslationsAz.build();
+                return decodeTable(L10nTranslationsAz.GZIP_BASE64);
             case "de":
-                return L10nTranslationsDe.build();
+                return decodeTable(L10nTranslationsDe.GZIP_BASE64);
             case "es":
-                return L10nTranslationsEs.build();
+                return decodeTable(L10nTranslationsEs.GZIP_BASE64);
             case "in":
             case "id":
-                return L10nTranslationsIn.build();
+                return decodeTable(L10nTranslationsIn.GZIP_BASE64);
             case "it":
-                return L10nTranslationsIt.build();
+                return decodeTable(L10nTranslationsIt.GZIP_BASE64);
             case "pt-rbr":
-                return L10nTranslationsPt_rBR.build();
+                return decodeTable(L10nTranslationsPt_rBR.GZIP_BASE64);
             case "ru":
-                return L10nTranslationsRu.build();
+                return decodeTable(L10nTranslationsRu.GZIP_BASE64);
             case "tr":
-                return L10nTranslationsTr.build();
+                return decodeTable(L10nTranslationsTr.GZIP_BASE64);
             case "zh-hans":
-                return L10nTranslationsZh_Hans.build();
+                return decodeTable(L10nTranslationsZh_Hans.GZIP_BASE64);
             default:
                 return null;
         }
+    }
+
+    private static String[] keys() {
+        SoftReference<String[]> ref = cachedKeys;
+        String[] loaded = ref != null ? ref.get() : null;
+        if (loaded != null) {
+            return loaded;
+        }
+        try (DataInputStream in = openStream(L10nTranslationsKeys.GZIP_BASE64)) {
+            int count = in.readInt();
+            String[] result = new String[count];
+            for (int i = 0; i < count; i++) {
+                result[i] = readString(in);
+            }
+            cachedKeys = new SoftReference<>(result);
+            return result;
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to decode L10n key table", e);
+        }
+    }
+
+    private static Map<String, String> decodeTable(String[] chunks) {
+        String[] allKeys = keys();
+        try (DataInputStream in = openStream(chunks)) {
+            int count = in.readInt();
+            Map<String, String> table = new HashMap<>((int) (count / 0.75f) + 1);
+            for (int i = 0; i < count; i++) {
+                int keyIndex = in.readInt();
+                table.put(allKeys[keyIndex], readString(in));
+            }
+            return table;
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to decode L10n translation table", e);
+        }
+    }
+
+    private static DataInputStream openStream(String[] chunks) throws IOException {
+        return new DataInputStream(new GZIPInputStream(new ByteArrayInputStream(decodeBase64(chunks))));
+    }
+
+    private static String readString(DataInputStream in) throws IOException {
+        int len = in.readInt();
+        byte[] bytes = new byte[len];
+        in.readFully(bytes);
+        return new String(bytes, StandardCharsets.UTF_8);
+    }
+
+    /** Pure-Java Base64 decoder so L10n works on API 23+ and in JVM static initializers. */
+    private static byte[] decodeBase64(String[] chunks) {
+        int totalChars = 0;
+        for (String chunk : chunks) {
+            totalChars += chunk.length();
+        }
+        int pad = 0;
+        if (totalChars >= 2) {
+            String last = chunks[chunks.length - 1];
+            if (!last.isEmpty() && last.charAt(last.length() - 1) == '=') {
+                pad++;
+                if (last.length() >= 2 && last.charAt(last.length() - 2) == '=') {
+                    pad++;
+                }
+            }
+        }
+        byte[] out = new byte[(totalChars / 4) * 3 - pad];
+        int outPos = 0;
+        int acc = 0;
+        int bits = 0;
+        for (String chunk : chunks) {
+            for (int i = 0, len = chunk.length(); i < len; i++) {
+                char c = chunk.charAt(i);
+                if (c == '=') {
+                    break;
+                }
+                int val = base64Value(c);
+                if (val < 0) {
+                    continue;
+                }
+                acc = (acc << 6) | val;
+                bits += 6;
+                if (bits >= 8) {
+                    bits -= 8;
+                    out[outPos++] = (byte) ((acc >> bits) & 0xFF);
+                }
+            }
+        }
+        return out;
+    }
+
+    private static int base64Value(char c) {
+        if (c >= 'A' && c <= 'Z') return c - 'A';
+        if (c >= 'a' && c <= 'z') return c - 'a' + 26;
+        if (c >= '0' && c <= '9') return c - '0' + 52;
+        if (c == '+') return 62;
+        if (c == '/') return 63;
+        return -1;
     }
 }

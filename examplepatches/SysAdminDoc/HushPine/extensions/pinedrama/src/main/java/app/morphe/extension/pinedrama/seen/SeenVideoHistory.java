@@ -361,6 +361,15 @@ public final class SeenVideoHistory {
         ensureLoaded();
     }
 
+    /**
+     * Keeps the video playing now in the feed through a rebuild of the feed activity. The
+     * filter lets it through until playback reaches another video; a refreshed page still
+     * drops it, as {@link #shouldHide} always has, once the user has moved on.
+     */
+    public static void keepThroughRebuild() {
+        keptAid = callbackAid;
+    }
+
     /** Forgets the signed-in account's record. Other accounts' records and unowned rows stay. */
     public static void clear() {
         clear(null);

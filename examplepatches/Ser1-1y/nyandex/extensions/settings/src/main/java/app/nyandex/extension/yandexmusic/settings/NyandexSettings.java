@@ -50,6 +50,10 @@ public final class NyandexSettings {
     static final String HAPTICS_LONG_PRESS_KEY = "haptics_long_press";
     static final String HAPTICS_REFRESH_KEY = "haptics_refresh";
 
+    /** The cover glow extension (CoverGlow) and the key it reads. */
+    static final String GLOW_CLASS = "app.nyandex.extension.yandexmusic.glow.CoverGlow";
+    static final String COVER_GLOW_KEY = "cover_glow";
+
     /** The Discord status extension (DiscordRpc); it keeps its own settings and login. */
     static final String DISCORD_CLASS = "app.nyandex.extension.yandexmusic.discord.DiscordRpc";
 
@@ -170,6 +174,11 @@ public final class NyandexSettings {
         } catch (Throwable ignored) {
             return false;
         }
+    }
+
+    /** Whether the «Пульсация под бит» patch is applied (its extension class is in the app). */
+    static boolean glowAvailable() {
+        return classPresent(GLOW_CLASS);
     }
 
     /** Whether the F_ckCensor patch is applied (its extension class is in the app). */

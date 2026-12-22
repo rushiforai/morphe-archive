@@ -6,6 +6,7 @@
  */
 package app.czyeru.extension.tiktok.privacy;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Application;
 import android.app.Fragment;
@@ -427,6 +428,7 @@ public final class AppLock {
     /** Kept apart so no API 28 type is loaded on an older phone. */
     @RequiresApi(28)
     private static final class Prompt {
+        @SuppressLint("MissingPermission") // TikTok declares USE_BIOMETRIC.
         static void show(Activity activity) {
             Executor main = activity.getMainExecutor();
             WeakReference<Activity> owner = new WeakReference<>(activity);

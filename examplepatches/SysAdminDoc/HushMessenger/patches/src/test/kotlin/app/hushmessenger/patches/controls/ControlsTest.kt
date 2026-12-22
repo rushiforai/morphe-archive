@@ -607,6 +607,34 @@ class ControlsTest {
         }
     }
 
+    /**
+     * The list the handler publishes has to still be the one it loaded. Here a long written to v2 takes v3, where the list
+     * sits, as its high half, and a check that only compared the first register of each write took the load as the last.
+     */
+    @Test fun aPeopleTabListOverwrittenByAWideWriteFailsBeforeEditing() {
+        fun body(clobber: String) = fixtureMethod(PEOPLE_TAB_HOOK, """
+            iget-object v1, v4, LX/JZ6;->A08:LX/QIc;
+            iget-object v3, v4, LX/JZ6;->A09:$IMMUTABLE_LIST
+            iget-object v0, v4, LX/JZ6;->A0C:Ljava/util/concurrent/ConcurrentHashMap;
+            invoke-static {v0}, LX/4Vm;->A0E(Ljava/util/Map;)Ljava/util/Map;
+            move-result-object v0
+            invoke-static {v3}, LX/ZGV;->A10(Ljava/lang/Object;)V
+            invoke-static {v0}, LX/ZGV;->A11(Ljava/lang/Object;)V
+            iget-object v1, v1, LX/QIc;->A0C:LX/Bwq;
+            $clobber
+            invoke-static {v3, v0}, LX/030;->A00(Ljava/lang/Object;Ljava/lang/Object;)LX/030;
+            move-result-object v0
+            invoke-static {v1, v0}, LX/BiH;->A1X(Ljava/lang/Object;Ljava/lang/Object;)V
+            return-void
+        """.trimIndent(), registers = 5, flags = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
+        // The same body with a narrow write next to the list still passes, so the refusal below is the wide write's.
+        body("const/4 v2, 0x0").validatePeopleTab()
+        val changed = body("const-wide/16 v2, 0x0")
+        val before = changed.implementation!!.instructions.toList()
+        assertFailsWith<PatchException> { changed.injectPeopleTab() }
+        assertEquals(before, changed.implementation!!.instructions.toList())
+    }
+
     @Test fun changedPeopleTabPublishFailsBeforeEditing() {
         for (changed in listOf(
             peopleTabMethod(flags = AccessFlags.PUBLIC.value),

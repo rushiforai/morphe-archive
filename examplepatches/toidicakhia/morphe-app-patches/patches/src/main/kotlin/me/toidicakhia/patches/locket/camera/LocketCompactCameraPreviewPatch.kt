@@ -1,11 +1,12 @@
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
@@ -68,7 +69,7 @@ private const val COVER_RAIL = "Lme/toidicakhia/extension/locket/camera/LocketCo
  * Disabling the patch restores the stock layout.
  */
 @Suppress("unused")
-val locketCompactCameraPreviewPatch = bytecodePatch(
+val locketCompactCameraPreviewPatch = patch(
     name = "Compact camera layout for cover screens",
     description = "Adapts the camera screen to short cover-screen viewports: the preview " +
         "moves to the left and the capture buttons stack in a side rail so they stay " +
@@ -268,22 +269,7 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
         // deprecated startActivityForResult because the activity
         // result library classes are obfuscated) into the captured
         // stock pick callbacks.
-        val activityResultMethod = LocketActivityResultFingerprint.matchSingle().method
-        requireLocalRegisters(activityResultMethod, 2, "Lp93;->onActivityResult")
-        activityResultMethod.addInstructions(
-            0,
-            """
-                const v0, 0xc0de
-                move/from16 v1, p1
-                if-ne v1, v0, :cover_picker_stock
-                invoke-static/range {p1 .. p3}, $COVER_RAIL->handlePickerResult(IILandroid/content/Intent;)Z
-                move-result v0
-                if-eqz v0, :cover_picker_stock
-                return-void
-                :cover_picker_stock
-                nop
-            """.trimIndent(),
-        )
+        hookActivityResultPicker(LocketActivityResultFingerprint.matchSingle().method)
 
         // Capture footer alignment: start -> end on cover screens. The
         // sget loading the Start alignment sits right before the footer
@@ -781,6 +767,26 @@ val locketCompactCameraPreviewPatch = bytecodePatch(
             """.trimIndent(),
         )
     }
+}
+
+internal fun hookActivityResultPicker(method: MutableMethod) {
+    // Locket 2.6.2+ keeps only one local (v0) in Lp93.onActivityResult;
+    // compare the request code against p1 directly instead of copying it
+    // into a second local register.
+    requireLocalRegisters(method, 1, "Lp93;->onActivityResult")
+    method.addInstructions(
+        0,
+        """
+            const v0, 0xc0de
+            if-ne p1, v0, :cover_picker_stock
+            invoke-static/range {p1 .. p3}, $COVER_RAIL->handlePickerResult(IILandroid/content/Intent;)Z
+            move-result v0
+            if-eqz v0, :cover_picker_stock
+            return-void
+            :cover_picker_stock
+            nop
+        """.trimIndent(),
+    )
 }
 
 internal fun hookMainActivityOnCreate(method: MutableMethod) {

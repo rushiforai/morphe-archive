@@ -22,10 +22,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -83,7 +86,29 @@ public final class AppFont {
     @Nullable
     static volatile int[] interfaceFontIds;
 
-    private static final Map<Integer, Typeface> FACES = new ConcurrentHashMap<>();
+    /** Favorit's faces as Android loads them, in the order of {@link #INTERFACE_FONTS}, loaded once. */
+    @Nullable
+    private static volatile Typeface[] interfaceFaces;
+
+    /**
+     * The chosen file as it was found for one saved {@link TextSettings#APP_FONT_FILE}, and the faces
+     * made from it. Another saved value, a placed file or a forgotten one makes a new one, so a face is
+     * never made from a file that's no longer the choice, and the disk isn't asked on every text.
+     */
+    private static final class Chosen {
+        final String saved;
+        @Nullable
+        final File file;
+        final Map<Integer, Typeface> faces = new ConcurrentHashMap<>();
+
+        Chosen(String saved, @Nullable File file) {
+            this.saved = saved;
+            this.file = file;
+        }
+    }
+
+    @Nullable
+    private static volatile Chosen chosen;
 
     /** Why a chosen file wasn't taken. Its message is the toast, and never names the file. */
     public static final class Refused extends Exception {
@@ -152,12 +177,7 @@ public final class AppFont {
             HookStatus.invoked(FamilyNames.APP_FONT);
             if (!Settings.APP_FONT.get() || row == null) return;
             Context context = row.getContext();
-            int[] ids = interfaceFontIds(context);
-            Typeface[] tumblrs = new Typeface[ids.length];
-            for (int at = 0; at < ids.length; at++) {
-                if (ids[at] != 0) tumblrs[at] = context.getResources().getFont(ids[at]);
-            }
-            restyle(row, tumblrs, context);
+            restyle(row, interfaceFaces(context), context);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.APP_FONT, "inflated row", failure);
         }
@@ -242,7 +262,14 @@ public final class AppFont {
     /** Puts the staged file in place of the one in use, in one step. */
     public static void place(Context context) throws IOException {
         File folder = new File(context.getFilesDir(), FOLDER);
-        Files.move(new File(folder, INCOMING).toPath(), new File(folder, FILE).toPath(), StandardCopyOption.ATOMIC_MOVE);
+        Path incoming = new File(folder, INCOMING).toPath(), target = new File(folder, FILE).toPath();
+        try {
+            Files.move(incoming, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException notOneStep) {
+            Files.move(incoming, target, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            chosen = null;
+        }
     }
 
     /** Deletes a staged file. Does nothing once it's in place. */
@@ -255,6 +282,7 @@ public final class AppFont {
     public static void forget(Context context) {
         //noinspection ResultOfMethodCallIgnored
         new File(new File(context.getFilesDir(), FOLDER), FILE).delete();
+        chosen = null;
     }
 
     /** The name in a value {@link #install} answered, or an empty string when no file is chosen. */
@@ -301,7 +329,7 @@ public final class AppFont {
         }
         byte[] hash = digest.digest();
         StringBuilder hex = new StringBuilder();
-        for (int at = 0; at < HASH_BYTES; at++) hex.append(String.format("%02x", hash[at]));
+        for (int at = 0; at < HASH_BYTES; at++) hex.append(String.format(Locale.ROOT, "%02x", hash[at]));
         return hex.toString();
     }
 
@@ -374,25 +402,51 @@ public final class AppFont {
         return known;
     }
 
+    /** Favorit's faces, loaded from Tumblr's resources the first time a row asks. */
+    private static Typeface[] interfaceFaces(Context context) {
+        Typeface[] known = interfaceFaces;
+        if (known != null) return known;
+        int[] ids = interfaceFontIds(context);
+        known = new Typeface[ids.length];
+        for (int at = 0; at < ids.length; at++) {
+            if (ids[at] != 0) known[at] = context.getResources().getFont(ids[at]);
+        }
+        interfaceFaces = known;
+        return known;
+    }
+
+    /** The choice as it stands for the saved value, looked up on disk once per value. */
+    private static Chosen chosen(Context context) {
+        String saved = TextSettings.APP_FONT_FILE.get();
+        Chosen known = chosen;
+        if (known != null && known.saved.equals(saved)) return known;
+        File file = null;
+        if (!saved.isEmpty()) {
+            File at = new File(new File(context.getFilesDir(), FOLDER), FILE);
+            if (at.isFile()) file = at;
+        }
+        known = new Chosen(saved, file);
+        chosen = known;
+        return known;
+    }
+
     /** The chosen file, or null when none is chosen or it's gone. */
     @Nullable
     private static File chosenFile(Context context) {
-        if (TextSettings.APP_FONT_FILE.get().isEmpty()) return null;
-        File file = new File(new File(context.getFilesDir(), FOLDER), FILE);
-        return file.isFile() ? file : null;
+        return chosen(context).file;
     }
 
     private static Typeface face(Context context, int weight) {
-        Typeface known = FACES.get(weight);
+        Chosen now = chosen(context);
+        Typeface known = now.faces.get(weight);
         if (known != null) return known;
-        Typeface made = atWeight(base(context), weight);
-        FACES.put(weight, made);
+        Typeface made = atWeight(base(now.file), weight);
+        now.faces.put(weight, made);
         return made;
     }
 
-    /** The chosen file's face, or the phone's when there's no file or it stopped opening. */
-    private static Typeface base(Context context) {
-        File file = chosenFile(context);
+    /** The chosen [file]'s face, or the phone's when there's no file or it stopped opening. */
+    private static Typeface base(@Nullable File file) {
         if (file == null) return Typeface.DEFAULT;
         try {
             Typeface read = Typeface.createFromFile(file);
@@ -417,7 +471,8 @@ public final class AppFont {
 
     /** Forgets every face made so far, as a restart of Tumblr would. */
     static void clearForTests() {
-        FACES.clear();
+        chosen = null;
+        interfaceFaces = null;
         interfaceFontIds = null;
     }
 }

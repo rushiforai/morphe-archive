@@ -4,10 +4,10 @@
  */
 package me.toidicakhia.patches.claude.network
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.AccessFlags
 import me.toidicakhia.patches.shared.Constants.CLAUDE_COMPATIBILITY
 
@@ -42,7 +42,6 @@ private fun forceInternalFlagSmali(delegateField: String, label: String): String
  * [delegateField] is the holder field owning that flag's delegate
  * (`N` forceOkHttp, `Q` internalSettingsBubbleEnabled, etc.).
  */
-context(_: BytecodePatchContext)
 internal fun forceInternalFlag(delegateField: String, label: String) {
     InternalSettingsFlagValueFingerprint.match().method.addInstructions(0, forceInternalFlagSmali(delegateField, label))
 }
@@ -55,7 +54,7 @@ internal fun forceInternalFlag(delegateField: String, label: String) {
  * security config patched by "Trust user certificates".
  */
 @Suppress("unused")
-val claudeForceOkHttpPatch = bytecodePatch(
+val claudeForceOkHttpPatch = patch(
     name = "Force OkHttp engine",
     description = "Skips the Cronet engine and uses OkHttp for all traffic, so user " +
             "certificates from the network security config are honoured. Trade-off: " +

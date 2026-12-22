@@ -20,16 +20,16 @@
 
 package me.toidicakhia.patches.locket.fixes
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 import org.w3c.dom.Element
 
 private const val TILE_CLASS = "me.toidicakhia.extension.locket.tile.LocketSnapTile"
 
-private val quickSettingsTileResourcePatch = resourcePatch {
+private val quickSettingsTileResourcePatch = patch {
     execute {
         document("AndroidManifest.xml").use { manifest ->
             val application = manifest.getElementsByTagName("application").item(0)
@@ -60,7 +60,7 @@ private val quickSettingsTileResourcePatch = resourcePatch {
 }
 
 @Suppress("unused")
-val locketQuickSettingsTilePatch = bytecodePatch(name = "Quick Settings tile",
+val locketQuickSettingsTilePatch = patch(name = "Quick Settings tile",
     description = "Registers a Quick Settings 'Locket Snap' tile that opens the camera.", default = true) {
     compatibleWith(LOCKET_COMPATIBILITY)
     category(LocketCategories.SYSTEM)

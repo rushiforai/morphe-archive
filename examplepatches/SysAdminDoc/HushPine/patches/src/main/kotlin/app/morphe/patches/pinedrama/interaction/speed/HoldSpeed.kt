@@ -4,12 +4,14 @@
  */
 package app.morphe.patches.pinedrama.interaction.speed
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -143,7 +145,7 @@ internal fun MutableMethod.hideHoldLockBannerOnShow() {
  * what the id gave. The id register carries the text across, so it has to be one nothing
  * reads again.
  */
-internal fun BytecodePatchContext.rewordHoldSpeedToasts(release: MutableMethod) {
+internal fun rewordHoldSpeedToasts(release: MutableMethod) {
     val calls = release.implementation!!.instructions.withIndex().mapNotNull { (index, instruction) ->
         if (instruction.opcode != Opcode.INVOKE_VIRTUAL) return@mapNotNull null
         val reference = instruction.getReference<MethodReference>() ?: return@mapNotNull null
@@ -196,7 +198,7 @@ private fun ClassDef.textSetter(): String? = methods.singleOrNull {
  * gesture's own. The plain banner builds its label once, so it is reworded as it is shown and
  * hidden. Returns the lock banner's show method, for [hideHoldLockBannerOnShow].
  */
-internal fun BytecodePatchContext.rewordHoldSpeedBanners(receiver: Method): MutableMethod {
+internal fun rewordHoldSpeedBanners(receiver: Method): MutableMethod {
     val calls = receiver.implementation!!.instructions.mapNotNull { instruction ->
         instruction.getReference<MethodReference>()?.let { instruction.opcode to it }
     }

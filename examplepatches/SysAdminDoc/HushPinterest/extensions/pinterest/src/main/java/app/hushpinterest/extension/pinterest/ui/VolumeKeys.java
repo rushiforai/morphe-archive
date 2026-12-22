@@ -68,7 +68,11 @@ public final class VolumeKeys {
             HELD.remove(code);
             if (!on()) return code;
             PinPageArrows.Arrows front = PinPageArrows.inFront(activity);
-            if (front == null) return code;
+            if (front == null) {
+                // #67: tells a press that found no pin page from one with the switch off.
+                HookStatus.counted(FAMILY, "volume button found no pin page");
+                return code;
+            }
             HELD.add(code);
             front.step(direction);
             HookStatus.counted(FAMILY, "volume button changed the pin");

@@ -1,8 +1,8 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/ui/CustomizeNavigationBarPatch.kt
 package me.toidicakhia.patches.w3schools.misc.ui
 
-import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
@@ -117,7 +117,7 @@ internal fun customizeNavigationBarRules(hideClashAndQuests: Boolean = true,
 }
 
 @Suppress("unused")
-val customizeNavigationBarPatch = rawResourcePatch(
+val customizeNavigationBarPatch = patch(
     name = PATCH_NAME,
     description = "Hides selected competitive and promotional navigation items (Code Clash, Weekly Quests, Leaderboard / League, and Certificates) across the bottom tab bar and tablet side navigation. Off by default; enable and choose tabs in Settings -> W3Schools patches.",
     default = true,

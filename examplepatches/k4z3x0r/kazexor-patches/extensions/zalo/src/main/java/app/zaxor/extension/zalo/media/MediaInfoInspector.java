@@ -81,11 +81,11 @@ public final class MediaInfoInspector {
     public static String bakedMessageAttachField() { return "F1"; }
 
     public static boolean isEnabled(Context context) {
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.MEDIA_INFO_ENABLED, true);
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.MEDIA_INFO_ENABLED, false);
     }
 
     public static boolean isViewerBadgeEnabled(Context context) {
-        return isEnabled(context) && ZaxorPrefs.bool(context, ZaxorPrefs.MEDIA_INFO_VIEWER_BADGE, true);
+        return isEnabled(context) && ZaxorPrefs.bool(context, ZaxorPrefs.MEDIA_INFO_VIEWER_BADGE, false);
     }
 
     public static final class MediaReport {

@@ -58,13 +58,16 @@ internal const val COMMENT_MODEL = "Lcom/ss/android/ugc/aweme/comment/model/Comm
 /**
  * The comment list's like and dislike view (TikTok's log calls it LikeAndHateView), a
  * FrameLayout of its own. Its like handler takes where the like came from: click_button for a
- * tap on the heart, double_tap for a double tap on the comment.
+ * tap on the heart, double_tap for a double tap on the comment. On 48.3.2 it takes nothing
+ * (`LX/0vQz;->LJFF()V`); the hook reads only the view.
  */
 internal object CommentLikeClickFingerprint : Fingerprint(
     returnType = "V",
-    parameters = listOf("Ljava/lang/String;"),
     strings = listOf(COMMENT_LIKE_LOG),
-    custom = { _, classDef -> classDef.superclass == "Landroid/widget/FrameLayout;" },
+    custom = { method, classDef ->
+        classDef.superclass == "Landroid/widget/FrameLayout;" &&
+            method.parameterTypes.map(CharSequence::toString) in listOf(listOf(), listOf("Ljava/lang/String;"))
+    },
 )
 
 /**

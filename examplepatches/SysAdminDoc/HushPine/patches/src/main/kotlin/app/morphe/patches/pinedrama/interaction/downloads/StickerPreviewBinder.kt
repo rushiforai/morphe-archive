@@ -6,8 +6,10 @@
  */
 package app.morphe.patches.pinedrama.interaction.downloads
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.extendsClass
 import app.morphe.util.findMutableMethodOf
@@ -41,7 +43,7 @@ internal fun MethodReference.isStickerPreviewBind() =
 /**
  * The row that shows a sticker in the message sheet, found by what it is built from.
  *
- * <p>It was `LX/0Qnb;` with its payload `LX/0Qna;`, and the patch named both, along with two more
+ * <p>It was `LX/0DZC;` with its payload `LX/0DZB;`, and the patch named both, along with two more
  * obfuscated classes it happens to call. It is `LX/0WTz;` on 46.7.3 and `LX/0m0P;` on 46.8.3.
  *
  * <p>What holds is that it is a LinearLayout holding a `SmartImageView` and a `TuxTextView`, which
@@ -49,7 +51,7 @@ internal fun MethodReference.isStickerPreviewBind() =
  * carrying a `UrlModel`. Exactly one class matches on all three builds, and it is the one the
  * literal named.
  */
-internal fun BytecodePatchContext.resolveStickerPreviewBind(): MutableMethod {
+internal fun resolveStickerPreviewBind(): MutableMethod {
     val found = mutableListOf<Pair<ClassDef, Method>>()
     classDefForEach { classDef ->
         // The field check first: it reads the class alone, where the superclass walk looks up
@@ -80,5 +82,5 @@ internal fun BytecodePatchContext.resolveStickerPreviewBind(): MutableMethod {
     return mutableClassDefBy(classDef).findMutableMethodOf(bind)
 }
 
-private fun BytecodePatchContext.extendsLinearLayout(classDef: ClassDef): Boolean =
+private fun extendsLinearLayout(classDef: ClassDef): Boolean =
     extendsClass(classDef.type, LINEAR_LAYOUT, MAX_SUPERCLASS_DEPTH)

@@ -123,16 +123,17 @@ public final class SessionPlaybackHold {
     }
 
     /**
-     * What the hold calls on PineDrama's player: the video a PlayerController has on screen, and its
-     * player manager's pause and resume. PineDrama renames all three with every build (the pause was
-     * LIZ on 46.2.3 and is LJJLIIIJJI on 47.0.3, where LIZ reads a number instead), and naming
-     * them here left the hold covering a video that played on. So nothing here names them: the
-     * Block author patch reads them off PlayerController.pauseVideo and the For You feed's
-     * space-key toggle and writes these three bodies. Unpatched, as in the tests, they go to
-     * {@link #nativeForTests}.
+     * What the hold calls on PineDrama's player: the video a PlayerController has on screen, its
+     * player manager, and that manager's pause and resume. Every build renames them (the pause was
+     * LIZ on 46.2.3 and is LJJLIIIJJI on 47.0.3, and PineDrama 48.2.3 calls TikTok's
+     * getPlayerManager LJIILJJIL), and naming them here left the hold covering a video that played
+     * on. So nothing here names them: the session playback bridge reads them off
+     * PlayerController.pauseVideo and the feed's space-key toggle and writes these four bodies.
+     * Unpatched, as in the tests, they go to {@link #nativeForTests}.
      */
     interface NativeControls {
         Object currentAweme(Object controller);
+        Object manager(Object controller);
         void pause(Object manager);
         void resume(Object manager);
     }
@@ -142,6 +143,21 @@ public final class SessionPlaybackHold {
     static Object currentAweme(Object controller) {
         NativeControls controls = nativeForTests;
         return controls == null ? null : controls.currentAweme(controller);
+    }
+
+    static Object playerManager(Object controller) {
+        NativeControls controls = nativeForTests;
+        return controls == null ? null : controls.manager(controller);
+    }
+
+    /** The controller's player manager, or null for no controller or something that isn't one. */
+    private static Object managerOf(Object controller) {
+        if (controller == null) return null;
+        try {
+            return playerManager(controller);
+        } catch (RuntimeException notAController) {
+            return null;
+        }
     }
 
     static boolean pauseNative(Object manager) {
@@ -175,7 +191,7 @@ public final class SessionPlaybackHold {
         if (!SessionBudget.isLocked()) {
             Target waiting = waitingForFocus;
             if (waiting != null && waiting == current) {
-                Object manager = Reflect.invoke(controller, "getPlayerManager");
+                Object manager = managerOf(controller);
                 boolean pauseWasObserved = heldPauseObserved;
                 boolean playing = Boolean.TRUE.equals(Reflect.invoke(manager, "isPlaying"));
                 if ((playing && pauseWasObserved)
@@ -238,7 +254,7 @@ public final class SessionPlaybackHold {
         try {
             aweme = currentAweme(controller);
             aid = Reflect.invoke(aweme, "getAid");
-            manager = Reflect.invoke(controller, "getPlayerManager");
+            manager = managerOf(controller);
         } catch (RuntimeException notAController) {
             return;
         }
@@ -257,7 +273,7 @@ public final class SessionPlaybackHold {
         Object controller = frame.controller.get();
         Object manager = frameManager.get();
         if (controller == null || manager == null || !frame.isCurrentCell(controller)
-                || Reflect.invoke(controller, "getPlayerManager") != manager
+                || managerOf(controller) != manager
                 || !Boolean.TRUE.equals(Reflect.invoke(manager, "isPlaying"))) {
             return;
         }
@@ -369,7 +385,7 @@ public final class SessionPlaybackHold {
         if (target == null) return null;
         Object controller = target.controller.get();
         if (controller == null || !target.isCurrentCell(controller)) return null;
-        Object playing = Reflect.invoke(Reflect.invoke(controller, "getPlayerManager"), "isPlaying");
+        Object playing = Reflect.invoke(managerOf(controller), "isPlaying");
         return playing instanceof Boolean ? (Boolean) playing : null;
     }
 
@@ -387,7 +403,7 @@ public final class SessionPlaybackHold {
         if (target == null) return false;
         Object controller = target.controller.get();
         if (controller == null || !target.isCurrentCell(controller)) return false;
-        return control(Reflect.invoke(controller, "getPlayerManager"), !play);
+        return control(managerOf(controller), !play);
     }
 
     /** The post the player of the last reported video has on screen, or null. */
@@ -408,7 +424,7 @@ public final class SessionPlaybackHold {
         if (target == null) return;
         Object controller = target.controller.get();
         if (!target.isCurrentCell(controller)) return;
-        Object manager = Reflect.invoke(controller, "getPlayerManager");
+        Object manager = managerOf(controller);
         if (!Boolean.TRUE.equals(Reflect.invoke(manager, "isPlaying"))) return;
         // PineDrama's feed play/pause control uses this same manager pair. Pause is queued by the
         // native engine, so successful intent is owned without requiring an immediate state flip.
@@ -446,6 +462,24 @@ public final class SessionPlaybackHold {
         handBackSwitchPause(resume);
     }
 
+    /**
+     * The app lock is up: the video on screen stops now if it is playing, and again on any report
+     * of it playing, until {@link #releaseForLock}. The cover hides the feed but not its sound.
+     * Main thread.
+     */
+    public static void pauseForLock() {
+        lockWanted = true;
+        if (pauseForSwitchIfPlaying()) log("paused the video for the app lock");
+    }
+
+    /** The lock lifted. With {@code resume} the video it stopped plays on. Main thread. */
+    public static void releaseForLock(boolean resume) {
+        lockWanted = false;
+        // A pause switch still wants the video stopped, and hands it back itself.
+        if (switchWanted) return;
+        handBackSwitchPause(resume);
+    }
+
     /** A newly created pager can hydrate the scope while its original player is unchanged. */
     public static boolean switchPlayerNotReplaced() {
         Target owner = switchHeld;
@@ -460,7 +494,7 @@ public final class SessionPlaybackHold {
         if (!resume || owner == null || manager == null || SessionBudget.isLocked()) return;
         Object controller = owner.controller.get();
         if (current != owner || !owner.isCurrentCell(controller)
-                || Reflect.invoke(controller, "getPlayerManager") != manager) return;
+                || managerOf(controller) != manager) return;
         // As in release: playing can still be the state before the queued pause, and the resume
         // queues behind it.
         if (!Boolean.TRUE.equals(Reflect.invoke(manager, "isPlaying"))
@@ -477,7 +511,7 @@ public final class SessionPlaybackHold {
         if (target == null) return false;
         Object controller = target.controller.get();
         if (!target.isCurrentCell(controller)) return false;
-        Object manager = Reflect.invoke(controller, "getPlayerManager");
+        Object manager = managerOf(controller);
         if (!Boolean.TRUE.equals(Reflect.invoke(manager, "isPlaying"))) return false;
         if (!control(manager, true)) return false;
         switchHeld = target;
@@ -514,7 +548,7 @@ public final class SessionPlaybackHold {
         }
         Object controller = owner.controller.get();
         if (current != owner || !owner.isCurrentCell(controller)
-                || manager == null || Reflect.invoke(controller, "getPlayerManager") != manager) {
+                || manager == null || managerOf(controller) != manager) {
             forgetHeld();
             return;
         }

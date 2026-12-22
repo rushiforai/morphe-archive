@@ -10,7 +10,6 @@ import {
   sampleRate,
   type Decoder,
   type DecoderFactory,
-  type DurationProbe,
   type StreamInput,
 } from "./decoder.ts";
 
@@ -48,10 +47,8 @@ class Deck {
   endedSent = false;
   errorSent = false;
   stalledSent = false;
-  /** The file's own length, once probed. */
+  /** The file's own length, once decoded. */
   duration: number | undefined;
-  /** Stops the duration probe when the deck goes. */
-  readonly probing = new AbortController();
   /** What its loudness is turned by, apart from fades. */
   private trim: Ramp = { from: 1, to: 1, start: 0, length: 0 };
 
@@ -103,6 +100,16 @@ class Deck {
     return fade.direction === "in" ? Math.sin(angle) : Math.cos(angle);
   }
 
+  /** At unity the first deck can decode straight into the cleared mix. */
+  unscaled(at: number) {
+    return (
+      !this.fade &&
+      this.level === 1 &&
+      this.trim.to === 1 &&
+      at >= this.trim.start + this.trim.length
+    );
+  }
+
   setLevel(level: number) {
     this.fade = undefined;
     this.level = level;
@@ -122,7 +129,6 @@ class Deck {
 
   close() {
     this.decoder.close();
-    this.probing.abort();
   }
 }
 
@@ -150,7 +156,7 @@ export class AudioEngine {
   private nextEntry: NextEntry | undefined;
   private currentOutro: number | undefined;
   private currentFadeOut = 0;
-  /** The length the coordinator listed, until the file has been probed. */
+  /** The length the coordinator listed, until the decoder opens the file. */
   private listedDuration: number | undefined;
   private transitionMode: TransitionMode = "none";
   private transitioning = false;
@@ -171,7 +177,6 @@ export class AudioEngine {
   constructor(
     private decoderFactory: DecoderFactory,
     private emit: MediaEmit,
-    private probe: DurationProbe = async () => undefined,
   ) {}
 
   /** Handles one coordinator media message. Returns false when unhandled. */
@@ -232,6 +237,9 @@ export class AudioEngine {
 
   /** Like the page's `audio.duration`: the file's, once it is known. */
   private durationOf(deck: Deck) {
+    // ffmpeg reports the file length when opening it. Keep it across seeks.
+    // A stream can describe just one segment, so keep its listed duration.
+    if (!deck.input) deck.duration ??= deck.decoder.duration;
     return deck.duration ?? this.listedDuration;
   }
 
@@ -355,14 +363,6 @@ export class AudioEngine {
       input,
     );
     this.decks.set(entryId, deck);
-    // A stream is not probed: the probe would reach it without the proxy,
-    // and its length is listed, or it has none.
-    if (!input)
-      this.probe(url, deck.probing.signal)
-        .then((seconds) => {
-          if (seconds && seconds > 0) deck.duration = seconds;
-        })
-        .catch(() => {});
     return deck;
   }
 
@@ -619,10 +619,13 @@ export class AudioEngine {
     return this.rested;
   }
 
-  /** Renders the next `frames` stereo frames and advances the clock. */
-  render(frames: number) {
+  /** Renders stereo frames, optionally into the pacer's reusable buffer. */
+  render(frames: number, buffer?: Float32Array) {
     this.runSchedule();
-    const out = new Float32Array(frames * 2);
+    const out =
+      buffer?.length === frames * 2
+        ? buffer.fill(0)
+        : new Float32Array(frames * 2);
     // Paused or idle, once the limiter has let go: what follows would only
     // work out zeros, which `out` already is.
     this.rested = !this.tone && this.compressor.resting && !this.anyPlaying();
@@ -631,9 +634,12 @@ export class AudioEngine {
       this.clock += frames;
       return out;
     }
-    if (this.scratch.length < frames * 2)
-      this.scratch = new Float32Array(frames * 2);
-    for (const deck of this.decks.values()) this.renderDeck(deck, out, frames);
+    let first = true;
+    for (const deck of this.decks.values()) {
+      if (!deck.playing) continue;
+      this.renderDeck(deck, out, frames, first);
+      first = false;
+    }
     for (const deck of this.decks.values()) this.reportLoad(deck);
     if (this.tone) {
       const step = (2 * Math.PI * this.tone.frequency) / sampleRate;
@@ -644,10 +650,16 @@ export class AudioEngine {
         out[index * 2 + 1] = out[index * 2 + 1]! + value;
       }
     }
-    for (let index = 0; index < frames; index++) {
-      const gain = this.master * this.duckAt(this.clock + index);
-      out[index * 2] = out[index * 2]! * gain;
-      out[index * 2 + 1] = out[index * 2 + 1]! * gain;
+    if (this.clock >= this.duck.start + this.duck.length) {
+      const gain = this.master * this.duck.to;
+      if (gain !== 1)
+        for (let i = 0; i < out.length; i++) out[i] = out[i]! * gain;
+    } else {
+      for (let index = 0; index < frames; index++) {
+        const gain = this.master * this.duckAt(this.clock + index);
+        out[index * 2] = out[index * 2]! * gain;
+        out[index * 2 + 1] = out[index * 2 + 1]! * gain;
+      }
     }
     this.compressor.process(out);
     this.clock += frames;
@@ -659,8 +671,12 @@ export class AudioEngine {
     return false;
   }
 
-  private renderDeck(deck: Deck, out: Float32Array, frames: number) {
-    if (!deck.playing) return;
+  private renderDeck(
+    deck: Deck,
+    out: Float32Array,
+    frames: number,
+    first: boolean,
+  ) {
     const isCurrent = deck.entryId === this.currentId;
     const decoder = deck.decoder;
     if (decoder.error) {
@@ -674,14 +690,18 @@ export class AudioEngine {
       }
       return;
     }
-    const read = decoder.read(this.scratch, frames);
-    for (let index = 0; index < read; index++) {
-      const sample = this.clock + index;
-      const gain = deck.gainAt(sample) * deck.trimAt(sample);
-      out[index * 2] = out[index * 2]! + this.scratch[index * 2]! * gain;
-      out[index * 2 + 1] =
-        out[index * 2 + 1]! + this.scratch[index * 2 + 1]! * gain;
-    }
+    const direct = first && deck.unscaled(this.clock);
+    if (!direct && this.scratch.length < frames * 2)
+      this.scratch = new Float32Array(frames * 2);
+    const read = decoder.read(direct ? out : this.scratch, frames);
+    if (!direct)
+      for (let index = 0; index < read; index++) {
+        const sample = this.clock + index;
+        const gain = deck.gainAt(sample) * deck.trimAt(sample);
+        out[index * 2] = out[index * 2]! + this.scratch[index * 2]! * gain;
+        out[index * 2 + 1] =
+          out[index * 2 + 1]! + this.scratch[index * 2 + 1]! * gain;
+      }
     if (read) {
       deck.position += read / sampleRate;
       this.reportPosition(deck);

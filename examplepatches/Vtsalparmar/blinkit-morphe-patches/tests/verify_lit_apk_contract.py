@@ -94,3 +94,32 @@ field("com.blinkit.commonwidgetized.ui.ui.viewmodel.CwViewModel","u1",params)
 field("com.blinkit.commons.core.models.Pagination","nextApiParams",params)
 field("com.blinkit.commons.core.models.Pagination","nextUrl","Ljava/lang/String;")
 print(f"Verified {len(literals)} Lit class literals and critical cart/history/navigation reflection contracts against {len(classes)} DEX classes.")
+
+# Exact active tracking bind and native response fields.
+v2="com.blinkit.commons.ui.ui.snippets.crystalMapSnippetV2."
+field(v2+"CrystalMapSnippetV2VH","d","F")
+field(v2+"CrystalMapSnippetV2Data","mapData",descriptor("com.blinkit.commons.ui.base.data.MapData"))
+for name in ("bCarouselData","mediaCarousel","mediaContent","expanded"):
+    assert any(f[0]==name for f in classes[descriptor(v2+"CrystalMapSnippetV2Data")]["fields"]),name
+for name in ("items","headerItems"):
+    field("com.blinkit.commons.ui.base.data.CrystalResponseV2",name,"Ljava/util/List;")
+assert any(m[0]=="setData" and m[1]=="V" and m[2]==[descriptor(v2+"CrystalMapSnippetV2Data")] for m in classes[descriptor(v2+"CrystalMapSnippetV2VH")]["methods"])
+print("Tracking model and map binding contracts verified")
+
+# Standalone tracking masthead: verify actual field types in the APK.
+pager="com.blinkit.commons.ui.ui.customviews.qdzviewpagerv2.BViewPagerData"
+monet="com.blinkit.commons.ui.ui.crystal.monetCarousel.CrystalCarouselData"
+card="com.blinkit.commons.ui.ui.snippets.type68.BVImageTextSnippetType68Data"
+for owner in (pager,monet): field(owner,"items","Ljava/util/List;")
+field(card,"overlayBadgesData","Ljava/util/Map;")
+field(card,"bottomOverlayButton",descriptor("com.zomato.ui.atomiclib.data.button.ButtonData"))
+field(card,"mediaContent",descriptor("com.zomato.ui.lib.data.media.Media"))
+field("com.blinkit.commons.ui.models.OverlayBadgeData","text",descriptor("com.zomato.ui.atomiclib.data.text.TextData"))
+field("com.blinkit.commonwidgetized.core.models.snippet.CwBaseSnippetModel","data",descriptor("com.zomato.ui.atomiclib.utils.rv.data.UniversalRvData"))
+field("com.blinkit.commonwidgetized.ui.models.page.response.CwPageResponse","response",descriptor("com.blinkit.commonwidgetized.ui.models.response.CwResponse"))
+field("com.blinkit.commonwidgetized.ui.models.response.CwResponse","snippets","Ljava/util/List;")
+field("com.blinkit.commonwidgetized.core.models.page.response.pagelevel.sticky.CwPageLevelStickyDetails","stickyHeaderSnippets","Ljava/util/List;")
+vm="com.blinkit.commonwidgetized.ui.ui.viewmodel.CwViewModel"
+track="com.blinkit.quickdelivery.quickDeliveryCrystalPage.view.cwtrackorder.viewmodel.CwTrackOrderViewModel"
+assert classes[descriptor(track)]["super"]==descriptor(vm)
+print("Verified standalone tracking ad card and CW response contracts")

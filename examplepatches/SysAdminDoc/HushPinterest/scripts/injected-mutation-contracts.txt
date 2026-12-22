@@ -40,14 +40,14 @@ family|keepHomeFeed|Keep Home feed|homeFeed,homeBack,refreshPill
 family|disableAnalytics|Disable analytics|analyticsTasks,analyticsUploads
 family|stripLinkTracking|Strip link tracking|linkTracking,plainPinLinks
 family|hideAdvertisingId|Hide advertising ID|advertisingId,browserId
-family|likeCommentHistory|Like and comment history|likeHistory,commentHistory
+family|likeCommentHistory|Like and comment history|likeHistory,earlierLikes,commentHistory,historyReturn
 family|removeAdTrackingPermissions|Remove ad tracking permissions|
 family|spoofSignature|Spoof signature for Google sign-in|
 family|gmsCoreSupport|GmsCore support|signInFailure
 family|changePackageName|Change package name|
-family|downloadPins|Download pins|pinDownloads,copyImage,shareImage,saveAndDownload
+family|downloadPins|Download pins|pinDownloads,copyImage,shareImage,saveAndDownload,downloadReturn
 family|downloadBoard|Download board|boardMenu,boardPins
-family|longPressDownload|Long-press download|longPressMenu,longPressChoices,longPressView,longPressStays
+family|longPressDownload|Long-press download|longPressMenu,longPressChoices,longPressView,longPressCopy,longPressStays,longPressSeeMore,longPressList
 family|externalBrowser|Open links in your browser|visitLinks
 family|systemShare|System share sheet|pinShare
 family|hideScreenshotShare|No screenshot share menu|screenshotShare
@@ -69,14 +69,14 @@ family|hideCreatorName|Hide creator name on pins|creatorName
 family|hidePinAuthor|Hide pin author|pinAuthor
 family|hidePinDescription|Hide pin title and description|pinDescription,gridTitles,gridMenuButton
 family|showImageSize|Show image size|imageSize
-family|swipeToClosePins|Swipe down to close pins|pullToDismiss,pinPageArrows,volumeKeys
+family|swipeToClosePins|Swipe down to close pins|pullToDismiss,pinPageArrows,volumeKeys,loadAhead,swipeBetweenPins,pinPageFullScreen
 family|fullSizeProfilePhotos|Full-size profile photos|profilePhotoSheet
 family|bestVideoQuality|Best video quality|videoSizeCap
 family|hideHighlightRing|Hide blue highlight ring|highlightRing
 family|hideVisualSearchThumbnails|Hide visual search thumbnails|visualSearchThumbnails
 family|foldRelatedPins|Fold related pins|relatedPinsFold
 family|letScreenSleep|Let the screen sleep|screenSleep
-family|customSaveSound|Custom save sound|saveSound,boardSaveSound
+family|customSaveSound|Custom save sound|saveSound,boardSaveSound,silentSaveTaps
 family|customSplashLogo|Custom splash logo|
 family|customFont|Custom font|
 family|boardTabs|Customize board tabs|boardTabHeader,boardTabCovers
@@ -107,11 +107,13 @@ mutation|advertisingId|answers|Lcom/google/android/gms/ads/identifier/Advertisin
 mutation|browserId|browserId|Lapp/hushpinterest/extension/pinterest/privacy/AdvertisingId;->skipBrowserId(Ljava/lang/String;)Z|Lapp/hushpinterest/extension/pinterest/privacy/AdvertisingId;->saveBrowserId(Ljava/lang/Object;Ljava/lang/String;[BLjava/lang/Object;)Ljava/lang/Object;
 mutation|likeHistory|likeHistory|Lapp/hushpinterest/extension/pinterest/privacy/ActivityHistory;->likeSent(Ljava/lang/Object;Ljava/lang/String;I)V|Lapp/hushpinterest/extension/pinterest/privacy/ActivityHistory;->likeRemoved(Ljava/lang/String;)V
 mutation|commentHistory|commentHistory|Lapp/hushpinterest/extension/pinterest/privacy/ActivityHistory;->commentPosted(Ljava/lang/String;Ljava/lang/String;)V|Lapp/hushpinterest/extension/pinterest/privacy/ActivityHistory;->replyPosted(Ljava/lang/String;Ljava/lang/String;)V
+mutation|earlierLikes|earlierLikes|Lapp/hushpinterest/extension/pinterest/privacy/ActivityHistory;->pinOpened(Ljava/lang/Object;)V
 mutation|pinDownloads,copyImage,shareImage|downloads|Lapp/hushpinterest/extension/pinterest/actions/PinDownloads;->attach(Ljava/lang/Object;)V|Lcom/pinterest/feature/gridactions/modal/view/PinOverflowMenuModalImpl;
 mutation|boardMenu|boardMenu|Lapp/hushpinterest/extension/pinterest/actions/BoardDownloads;->menu(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 mutation|longPressMenu|longPress|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->show(Ljava/lang/Object;Ljava/lang/Object;)V|Lcom/pinterest/ui/menu/ContextMenuView;|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->composeItems(Ljava/util/ArrayList;Ljava/lang/Object;)Ljava/util/ArrayList;|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->composeClick(Ljava/lang/Object;Ljava/lang/Object;)Z
 mutation|longPressChoices|longPressChoices|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->buttonKind(Ljava/lang/Object;)I
 mutation|longPressView|longPressView|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->viewItem(Landroid/content/Context;I)Landroid/view/View;|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->composeViewIconAndLabel(I)Ljava/lang/Object;
+mutation|longPressCopy|longPressCopy|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->copyItem(Landroid/content/Context;I)Landroid/view/View;|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->composeCopyIconAndLabel(I)Ljava/lang/Object;
 mutation|longPressStays|longPressStays|Lapp/hushpinterest/extension/pinterest/actions/LongPressDownload;->menuTouch(Ljava/lang/Object;Landroid/view/MotionEvent;)I|Lcom/pinterest/ui/menu/ContextMenuView;
 mutation|visitLinks|guard|Lapp/hushpinterest/extension/pinterest/actions/ExternalBrowser;->open(Ljava/lang/String;Ljava/lang/Object;)Z|visit|Lapp/hushpinterest/extension/pinterest/actions/ExternalBrowser;->openProfile(Ljava/lang/String;)Z|profileWebsite
 mutation|pinShare|guard|Lapp/hushpinterest/extension/pinterest/actions/SystemShare;->open(Ljava/lang/Object;Ljava/lang/Object;)Z|share|Lapp/hushpinterest/extension/pinterest/actions/SystemShare;->openSendable(Ljava/lang/Object;Ljava/lang/Object;)Z|shareCloseup
@@ -173,6 +175,7 @@ mutation|screenSleep|screenSleep|Lapp/hushpinterest/extension/pinterest/ui/UiHoo
 mutation|relatedPinsFold|relatedPinsFold|Lapp/hushpinterest/extension/pinterest/ui/RelatedPinsFold;->folded()Z|Lapp/hushpinterest/extension/pinterest/ui/RelatedPinsFold;->bind(Ljava/lang/Object;)V|Lapp/hushpinterest/extension/pinterest/ui/RelatedPinsFold;->module(Landroid/view/View;I)I
 mutation|saveSound|saveSound|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->saveSound(Landroid/content/Context;I)Landroid/media/MediaPlayer;|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->saveTapSound(Landroid/content/Context;I)Landroid/media/MediaPlayer;
 mutation|boardSaveSound|boardSaveSound|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->boardSaveSound(ILandroid/content/Context;)I|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->quickSaveSound(I)V|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->boardPickSound(ILandroid/content/Context;)V|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->savePickerOpening()V
+mutation|silentSaveTaps|silentSaveTaps|Lapp/hushpinterest/extension/pinterest/ui/SilentSaves;->saveButton(Landroid/view/View;)V|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->boardTabSaveSound(I)V|Lapp/hushpinterest/extension/pinterest/ui/SilentSaves;->sheet(Landroid/view/View;)V
 mutation|saveToasts|guard|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->hideSaveToast(Ljava/lang/Object;)Z|saveToast|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->androidToast(Landroid/content/Context;Ljava/lang/CharSequence;I)Landroid/widget/Toast;|androidToast|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->androidToast(Landroid/content/Context;II)Landroid/widget/Toast;|androidToast
 mutation|imageChooser|imageOrder|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->originalImages()Z
 mutation|closeupImage|closeupImage|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->imageSizes(Ljava/util/Set;)V|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->closeupImage(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;|Lapp/hushpinterest/extension/pinterest/ui/UiHooks;->requestFields(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
@@ -201,9 +204,12 @@ mutation|blackSettingsCard|blackSettingsCard|Lapp/hushpinterest/extension/pinter
 mutation|blackSearchBubbles|blackSearchBubbles|Lapp/hushpinterest/extension/pinterest/ui/AmoledBlack;->searchBubble(Landroid/view/View;)V
 mutation|homeTabs|homeTabs|Lapp/hushpinterest/extension/pinterest/ui/InterfaceControls;->homeTabsHeight(Landroid/view/View;II)I
 mutation|searchLanding|searchLanding|Lapp/hushpinterest/extension/pinterest/ui/InterfaceControls;->searchLanding(Landroid/view/View;)V|Lapp/hushpinterest/extension/pinterest/ui/InterfaceControls;->searchBarBelow(I)I
-mutation|pullToDismiss,profilePhotoSheet,videoSizeCap,transparentGestureBar|experimentGroup|Lapp/hushpinterest/extension/pinterest/ui/Experiments;->group(Ljava/lang/String;)Ljava/lang/String;
+mutation|pullToDismiss,profilePhotoSheet,videoSizeCap,transparentGestureBar,longPressSeeMore,longPressList|experimentGroup|Lapp/hushpinterest/extension/pinterest/ui/Experiments;->group(Ljava/lang/String;)Ljava/lang/String;
 mutation|pinPageArrows|pinPageArrows|Lapp/hushpinterest/extension/pinterest/ui/PinPageArrows;->pager(Landroid/view/View;)V|Lcom/pinterest/closeup/screens/PinFeatureLocation$PIN_PAGER;
 mutation|volumeKeys|volumeKeys|Lapp/hushpinterest/extension/pinterest/ui/VolumeKeys;->down(Landroid/app/Activity;ILandroid/view/KeyEvent;)I|Lapp/hushpinterest/extension/pinterest/ui/VolumeKeys;->up(Landroid/app/Activity;ILandroid/view/KeyEvent;)I|Lcom/pinterest/activityLibrary/activity/task/activity/MainActivity;
+mutation|loadAhead|loadAhead|Lapp/hushpinterest/extension/pinterest/ui/LoadAhead;->limit(Landroid/view/View;I)I|Landroidx/viewpager/widget/ViewPager;|Lcom/pinterest/closeup/screens/PinFeatureLocation$PIN_PAGER;
+mutation|swipeBetweenPins|swipeBetweenPins|Lapp/hushpinterest/extension/pinterest/ui/SwipePins;->keep(I)Z|android_sba_pin_swipe_fragment|_no_swipe
+mutation|pinPageFullScreen|pinPageFullScreen|Lcom/pinterest/closeup/screens/PinFeatureLocation$PIN_PAGER;|Lcom/pinterest/feature/pin/closeup/view/OrganicPinCloseupFragment;
 mutation|searchSuggestions|searchSuggestions|Lapp/hushpinterest/extension/pinterest/ui/SearchSuggestions;->drop(Ljava/lang/Object;)Z
 mutation|searchKeyboard|searchKeyboard|Lapp/hushpinterest/extension/pinterest/ui/InterfaceControls;->searchTabPress(Landroid/view/View;Landroid/view/View;)I
 mutation|pinMenuRows|pinMenuRows|Lapp/hushpinterest/extension/pinterest/ui/InterfaceControls;->pinMenuRows(Landroid/view/View;)V|Lapp/hushpinterest/extension/pinterest/ui/InterfaceControls;->pinMenuSheet(Landroid/view/View;)V
@@ -236,3 +242,7 @@ mutation|landingTab|landingTab|Lapp/hushpinterest/extension/pinterest/ui/Landing
 # code that shows an experience asks decline() first. Hide Save button hint rides the same two hooks,
 # so its flag is expected only where the experience enum names ANDROID_SABR_SAVE_FOR_LATER_TOOLTIP.
 mutation|tips,saveButtonHint|tips|Lapp/hushpinterest/extension/pinterest/ui/EducationTips;->kept(Ljava/lang/Object;)Ljava/lang/Object;|Lapp/hushpinterest/extension/pinterest/ui/EducationTips;->decline(Ljava/lang/Object;)Z
+# Back from a pin to the list that opened it hands Pinterest's keeper of the open screens to the
+# extension right before its Back button and its close by place take the last one off. Like and
+# comment history and Download pins share it, so it's there once with either.
+mutation|historyReturn,downloadReturn|historyReturn|Lapp/hushpinterest/extension/pinterest/settings/HistoryReturn;->closing(Ljava/lang/Object;)V|PinterestScreenManager.add re-entrancy guard (BUG-301877)|Lcom/pinterest/framework/screens/ScreenDescription;|Lcom/pinterest/navigation/Navigation;

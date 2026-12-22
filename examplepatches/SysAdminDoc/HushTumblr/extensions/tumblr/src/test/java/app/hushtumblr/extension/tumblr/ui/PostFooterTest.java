@@ -11,6 +11,8 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.res.Resources;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -27,6 +29,7 @@ import org.robolectric.annotation.Config;
 import java.util.EnumSet;
 
 import app.hushtumblr.extension.shared.SettingsContextRule;
+import app.hushtumblr.extension.shared.Utils;
 import app.hushtumblr.extension.shared.diagnostics.HookStatus;
 import app.hushtumblr.extension.shared.settings.HushTumblrPause;
 import app.hushtumblr.extension.shared.settings.PauseForTests;
@@ -53,6 +56,7 @@ public class PostFooterTest {
         PatchFamilyForTests.inBuild(null);
         PatchFamilyForTests.capabilities(null);
         Settings.HIDE_NOTE_COUNTS.resetToDefault();
+        Settings.ONE_NOTES_COUNT.resetToDefault();
         Settings.HIDE_LIKE_BUTTON.resetToDefault();
         Settings.HIDE_REBLOG_BUTTON.resetToDefault();
         Settings.HIDE_COMMENT_BUTTON.resetToDefault();
@@ -204,6 +208,17 @@ public class PostFooterTest {
         PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.LIKE_BUTTON));
         assertEquals("4 comments", PostFooter.communityCommentsText("4 comments"));
         assertEquals("its hook isn't in this build", "4", PostFooter.textCount("4"));
+    }
+
+    @Test
+    public void aSwappedTextBlanksOnlyTheOneCountBoldedRightAfterIt() {
+        Settings.HIDE_NOTE_COUNTS.save(true);
+        assertEquals("Comments", PostFooter.communityCommentsText("1,234 comments"));
+        assertEquals("", PostFooter.textCount("1,234"));
+        assertEquals("the next count bolded on this thread is its own", "7", PostFooter.textCount("7"));
+
+        assertEquals("Notes", PostFooter.notesTitle("12 notes"));
+        assertEquals("a notes title has no bolded count to blank", "3", PostFooter.textCount("3"));
     }
 
     @Test
@@ -390,6 +405,167 @@ public class PostFooterTest {
         Settings.HIDE_NOTE_COUNTS.save(true);
         PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.LIKE_BUTTON));
         assertEquals("its hook isn't in this build", "4 comments", PostFooter.communityCommentsText("4 comments"));
+    }
+
+    @Test
+    public void oneNotesCountPutsThePostsNotesOnTheCommentButtonAndBlanksTheOtherTwo() {
+        PostFooter.footerNotes(new Object(), null);
+        assertEquals("its switch is off", "12", PostFooter.commentCountText("12"));
+
+        Settings.ONE_NOTES_COUNT.save(true);
+        PostFooter.footerNotes(new Object(), null);
+        assertEquals("the getters aren't written in, so there's no total", "12", PostFooter.commentCountText("12"));
+        assertEquals("3", PostFooter.reblogCountText("3"));
+
+        PostFooter.keepTotal(1234);
+        String marked = PostFooter.commentCountText("12");
+        assertEquals("+1234", marked);
+        assertEquals("Tumblr's footer still reads it as a number", 1234, Integer.parseInt(marked));
+        assertEquals("", PostFooter.reblogCountText("3"));
+        assertEquals("", PostFooter.likeCountText("1219"));
+        assertNull("nothing to change", PostFooter.likeCountText(null));
+
+        PostFooter.keepTotal(0);
+        assertEquals("no notes, no count, as Tumblr shows it", "", PostFooter.commentCountText(""));
+
+        PostFooter.keepTotal(1234);
+        Settings.ONE_NOTES_COUNT.save(false);
+        assertEquals("read each time", "12", PostFooter.commentCountText("12"));
+        PostFooter.footerNotes(new Object(), null);
+        Settings.ONE_NOTES_COUNT.save(true);
+        assertEquals("the next footer with the switch off kept nothing", "3", PostFooter.reblogCountText("3"));
+
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains("notes count shown 2"));
+        assertTrue(report, report.contains("count folded into the notes count 2"));
+    }
+
+    @Test
+    public void hideNoteCountsWinsOverOneNotesCount() {
+        Settings.ONE_NOTES_COUNT.save(true);
+        Settings.HIDE_NOTE_COUNTS.save(true);
+        PostFooter.keepTotal(467);
+
+        assertEquals("the formatter already left it blank", "", PostFooter.commentCountText(""));
+        assertEquals("12", PostFooter.commentCountText("12"));
+        assertEquals("3", PostFooter.reblogCountText("3"));
+
+        PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.NOTES_TOTAL));
+        assertEquals("without the counts hooks, Hide note counts changes nothing to win with",
+                "+467", PostFooter.commentCountText("12"));
+    }
+
+    @Test
+    public void theNotesCountMovesToTheNextButtonShownWhenTheCommentButtonIsHidden() {
+        Settings.ONE_NOTES_COUNT.save(true);
+        Settings.HIDE_COMMENT_BUTTON.save(true);
+        PostFooter.keepTotal(56);
+
+        assertEquals("", PostFooter.commentCountText("2"));
+        assertEquals("+56", PostFooter.reblogCountText("40"));
+        assertEquals("", PostFooter.likeCountText("14"));
+        assertTrue("the same answer the comment button gets", PostFooter.hideCommentButton());
+
+        PostFooter.forgetAnswersForTests();
+        Settings.HIDE_REBLOG_BUTTON.save(true);
+        PostFooter.keepTotal(56);
+        assertEquals("", PostFooter.reblogCountText("40"));
+        assertEquals("+56", PostFooter.likeCountText("14"));
+
+        PostFooter.forgetAnswersForTests();
+        Settings.HIDE_LIKE_BUTTON.save(true);
+        PostFooter.keepTotal(56);
+        assertEquals("no button left to show it", "", PostFooter.likeCountText("14"));
+
+        PostFooter.forgetAnswersForTests();
+        PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.NOTES_TOTAL));
+        PostFooter.keepTotal(56);
+        assertEquals("the button hooks aren't in this build, so every button shows", "+56",
+                PostFooter.commentCountText("2"));
+    }
+
+    @Test
+    public void pauseABuildWithoutTheHookOrAColdStartLeavesTheCountsSplit() {
+        Settings.ONE_NOTES_COUNT.save(true);
+
+        PauseForTests.pause(HushTumblrPause.Reason.SWITCH);
+        PostFooter.keepTotal(9);
+        assertEquals("4", PostFooter.commentCountText("4"));
+        PostFooter.footerNotes(new Object(), null);
+        PauseForTests.resume();
+        assertEquals("a paused footer kept no total", "4", PostFooter.commentCountText("4"));
+
+        PostFooter.keepTotal(9);
+        SettingsContextRule.withoutContext(() -> assertEquals("4", PostFooter.commentCountText("4")));
+        SettingsContextRule.withoutContext(() -> PostFooter.footerNotes(new Object(), null));
+        assertEquals("a footer built before the settings were ready kept no total", "4",
+                PostFooter.commentCountText("4"));
+
+        PostFooter.keepTotal(9);
+        PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.NOTE_COUNTS));
+        PostFooter.footerNotes(new Object(), null);
+        assertEquals("its hook isn't in this build", "4", PostFooter.commentCountText("4"));
+    }
+
+    @Test
+    public void theNotesCountIsWrittenWithTumblrsOwnPlural() {
+        Context context = new TumblrPlurals(RuntimeEnvironment.getApplication());
+        assertEquals("1.2K notes", PostFooter.notesText(context, 1234, "1.2K"));
+        assertEquals("1 note", PostFooter.notesText(context, 1, "1"));
+        assertEquals("a build without the plural gets the count alone", "1.2K",
+                PostFooter.notesText(RuntimeEnvironment.getApplication(), 1234, "1.2K"));
+        assertEquals("1.2K", PostFooter.notesText(null, 1234, "1.2K"));
+    }
+
+    @Test
+    public void onlyTheMarkedCountIsWrittenAsNotes() {
+        Utils.setContext(new TumblrPlurals(RuntimeEnvironment.getApplication()));
+        assertEquals("Tumblr's short number in its plural", "1.2K notes", PostFooter.engagementCount("1.2K", "+1234"));
+        assertEquals("467 notes", PostFooter.engagementCount("467", "+467"));
+        assertEquals("1 note", PostFooter.engagementCount("1", "+1"));
+        assertEquals("a count Tumblr wrote", "1.2K", PostFooter.engagementCount("1.2K", "1234"));
+        assertEquals("", PostFooter.engagementCount("", ""));
+        assertNull(PostFooter.engagementCount(null, "+5"));
+        assertEquals("5", PostFooter.engagementCount("5", null));
+        String report = String.join("\n", HookStatus.report());
+        assertTrue(report, report.contains("notes count written 3"));
+
+        assertEquals("not a count after all, so Tumblr's text", "+", PostFooter.engagementCount("+", "+x"));
+        assertTrue(String.join("\n", HookStatus.report()).contains("notes count text"));
+
+        PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.NOTE_COUNTS));
+        assertEquals("its hook isn't in this build", "467", PostFooter.engagementCount("467", "+467"));
+        PatchFamilyForTests.capabilities(EnumSet.allOf(PatchFamily.Capability.class));
+        SettingsContextRule.withoutContext(
+                () -> assertEquals("a cold start", "467", PostFooter.engagementCount("467", "+467")));
+    }
+
+    /** A Tumblr with its "12 notes" plural, under the name the notes screen reads it by. */
+    private static final class TumblrPlurals extends ContextWrapper {
+        private static final int NOTES = 0x7f12001b;
+        private final Resources resources;
+
+        TumblrPlurals(Context base) {
+            super(base);
+            Resources own = base.getResources();
+            resources = new Resources(own.getAssets(), own.getDisplayMetrics(), own.getConfiguration()) {
+                @Override
+                public int getIdentifier(String name, String type, String packageName) {
+                    return PostFooter.NOTES_PLURAL.equals(name) && "plurals".equals(type) ? NOTES : 0;
+                }
+
+                @Override
+                public String getQuantityString(int id, int quantity, Object... formatArgs) {
+                    if (id != NOTES) throw new NotFoundException("no plural " + id);
+                    return String.format(quantity == 1 ? "%s note" : "%s notes", formatArgs);
+                }
+            };
+        }
+
+        @Override
+        public Resources getResources() {
+            return resources;
+        }
     }
 
     /**

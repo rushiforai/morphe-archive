@@ -33,6 +33,7 @@ public final class WazeModDataService extends Service {
     private static final int GET_SNAPSHOT = IBinder.FIRST_CALL_TRANSACTION + 2;
     private static final int REGISTER_LISTENER = IBinder.FIRST_CALL_TRANSACTION + 3;
     private static final int UNREGISTER_LISTENER = IBinder.FIRST_CALL_TRANSACTION + 4;
+    private static final int SYNC_BACKGROUND_SESSION = IBinder.FIRST_CALL_TRANSACTION + 5;
     private static final int ON_UPDATE = IBinder.FIRST_CALL_TRANSACTION + 1;
     private static final int ON_REVOKED = IBinder.FIRST_CALL_TRANSACTION + 2;
     private static final long UPDATE_INTERVAL_MS = 200L;   // at most 5 updates per second
@@ -80,7 +81,7 @@ public final class WazeModDataService extends Service {
     private final Binder binder = new Binder() {
         @Override protected boolean onTransact(int code, Parcel data, Parcel reply, int flags)
                 throws RemoteException {
-            if (code < GET_API_VERSION || code > UNREGISTER_LISTENER)
+            if (code < GET_API_VERSION || code > SYNC_BACKGROUND_SESSION)
                 return super.onTransact(code, data, reply, flags);
             data.enforceInterface(DESCRIPTOR);
             int uid = Binder.getCallingUid();
@@ -95,6 +96,7 @@ public final class WazeModDataService extends Service {
                     return true;
                 case GET_SNAPSHOT:
                     Bundle snapshot = snapshot(HudCanonicalState.capture(WazeModDataService.this));
+                    snapshot.putBoolean("background_allowed", DataApiGrants.canControlUid(WazeModDataService.this, uid));
                     reply.writeNoException();
                     reply.writeInt(1);
                     snapshot.writeToParcel(reply, Parcelable.PARCELABLE_WRITE_RETURN_VALUE);
@@ -108,12 +110,35 @@ public final class WazeModDataService extends Service {
                     reply.writeNoException();
                     return true;
                 }
-                default: {                             // UNREGISTER_LISTENER
+                case UNREGISTER_LISTENER: {
                     IBinder listener = data.readStrongBinder();
                     if (listener != null) listeners.unregister(new Listener(listener));
                     reply.writeNoException();
                     return true;
                 }
+                case SYNC_BACKGROUND_SESSION: {
+                    int protocol = data.readInt();
+                    boolean mute = data.readInt() != 0;
+                    boolean requestStart = data.readInt() != 0;
+                    Bundle status;
+                    if (protocol != 2) {
+                        status = new Bundle();
+                        status.putInt("version", 2);
+                        status.putString("state", "incompatible");
+                    } else {
+                        long identity = Binder.clearCallingIdentity();
+                        try {
+                            status = BackgroundSession.heartbeat(WazeModDataService.this, uid, mute, requestStart);
+                        } finally {
+                            Binder.restoreCallingIdentity(identity);
+                        }
+                    }
+                    reply.writeNoException();
+                    reply.writeInt(1);
+                    status.writeToParcel(reply, Parcelable.PARCELABLE_WRITE_RETURN_VALUE);
+                    return true;
+                }
+                default: return super.onTransact(code, data, reply, flags);
             }
         }
     };
@@ -144,7 +169,10 @@ public final class WazeModDataService extends Service {
 
     /** Settings "Thu hồi": forget the grant and disconnect that app's listeners now. */
     static void revoke(Context context, String pkg) {
-        DataApiGrants.revoke(context, pkg);
+        synchronized (BackgroundSession.class) {
+            DataApiGrants.revoke(context, pkg);
+            BackgroundSession.checkGrant(context);
+        }
         final WazeModDataService service = instance;
         if (service == null) return;
         service.handler.post(new Runnable() {

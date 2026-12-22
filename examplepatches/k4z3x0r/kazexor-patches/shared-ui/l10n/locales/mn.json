@@ -116,7 +116,7 @@
   "about_installed": "Суусан",
   "about_changelog_heading": "Нэгдсэн өөрчлөлтийн түүх",
   "about_oss_heading": "Нээлттэй эхийн талархал",
-  "about_oss_body": "Morphe Patcher (GPL-3.0) дээр бүтээгдсэн. Aurora X0R Design System нь 100% Root шаардахгүй эх UI хөдөлгүүр юм. Сан: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · GitHub төсөл ба хувилбарууд: %1$s",
   "lang_title": "Хэл ба бүс нутаг",
   "lang_subtitle": "%1$d баталгаажсан хэл • RTL дэмжинэ",
   "lang_search_hint": "Хэл, бичиг эсвэл код хайх...",

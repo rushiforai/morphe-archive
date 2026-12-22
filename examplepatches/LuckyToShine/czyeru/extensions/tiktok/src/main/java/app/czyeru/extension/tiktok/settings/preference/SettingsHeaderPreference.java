@@ -4,6 +4,7 @@
  */
 package app.czyeru.extension.tiktok.settings.preference;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
@@ -11,9 +12,13 @@ import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.Drawable;
 import android.preference.Preference;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.inputmethod.EditorInfo;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -26,19 +31,30 @@ public final class SettingsHeaderPreference extends Preference {
         CAPTION
     }
 
+    /** Called with the search field's text each time it changes. */
+    public interface SearchListener {
+        void onSearch(String query);
+    }
+
     private final Kind kind;
     private final String heading;
     private final String detail;
     private final Runnable backAction;
+    private SearchListener searchListener;
+    private String query = "";
+    /** The master header is kept, so the search field keeps its focus while the list changes. */
+    private View masterView;
 
-    public static SettingsHeaderPreference master(Context context, Runnable backAction) {
-        return new SettingsHeaderPreference(
+    public static SettingsHeaderPreference master(Context context, Runnable backAction, SearchListener searchListener) {
+        SettingsHeaderPreference header = new SettingsHeaderPreference(
                 context,
                 Kind.MASTER,
                 "Settings",
                 null,
                 backAction
         );
+        header.searchListener = searchListener;
+        return header;
     }
 
     public static SettingsHeaderPreference section(Context context, String title, Runnable backAction) {
@@ -66,6 +82,20 @@ public final class SettingsHeaderPreference extends Preference {
     }
 
     @Override
+    public View getView(View convertView, ViewGroup parent) {
+        if (kind != Kind.MASTER) {
+            return super.getView(convertView, parent);
+        }
+        // A view left in a list that was torn down (after Back) can't move to the new one.
+        if (masterView == null || (masterView.getParent() != null && masterView.getParent() != parent)) {
+            masterView = super.getView(null, parent);
+        }
+        return masterView;
+    }
+
+    @Override
+    // The view is built in code; super would inflate the stock layout only to discard it.
+    @SuppressLint("MissingSuperCall")
     protected View onCreateView(ViewGroup parent) {
         if (kind == Kind.MASTER) {
             return createMasterHeader();
@@ -116,12 +146,38 @@ public final class SettingsHeaderPreference extends Preference {
         titleParams.topMargin = SettingsUi.dp(context, 2);
         container.addView(title, titleParams);
 
-        TextView menuLabel = SettingsUi.text(context, "MENUS", 13, SettingsUi.textSecondary(), 0);
-        menuLabel.setTypeface(SettingsUi.hostFont(context, "Medium"));
-        LinearLayout.LayoutParams menuLabelParams = new LinearLayout.LayoutParams(-1, -2);
-        menuLabelParams.leftMargin = SettingsUi.dp(context, 8);
-        menuLabelParams.topMargin = SettingsUi.dp(context, 18);
-        container.addView(menuLabel, menuLabelParams);
+        EditText search = new EditText(context);
+        search.setSingleLine(true);
+        search.setHint("Search settings");
+        search.setContentDescription("Search settings");
+        search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        search.setTextColor(SettingsUi.textPrimary());
+        search.setHintTextColor(SettingsUi.textSecondary());
+        search.setPadding(SettingsUi.dp(context, 12), 0, SettingsUi.dp(context, 12), 0);
+        search.setText(query);
+        search.setSelection(search.length());
+        search.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence text, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence text, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable text) {
+                String value = text.toString();
+                if (value.equals(query)) return;
+                query = value;
+                if (searchListener != null) searchListener.onSearch(value);
+            }
+        });
+        search.setBackground(SettingsUi.borderedSurface(context, 12, false));
+        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(-1, SettingsUi.dp(context, 44));
+        searchParams.leftMargin = SettingsUi.dp(context, 8);
+        searchParams.topMargin = SettingsUi.dp(context, 16);
+        container.addView(search, searchParams);
         return container;
     }
 

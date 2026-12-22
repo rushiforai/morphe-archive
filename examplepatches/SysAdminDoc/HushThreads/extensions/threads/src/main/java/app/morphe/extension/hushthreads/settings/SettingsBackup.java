@@ -23,6 +23,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -34,7 +35,14 @@ import java.util.Map;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import app.morphe.extension.hushthreads.comments.CommentSettings;
+import app.morphe.extension.hushthreads.download.DownloadQuality;
+import app.morphe.extension.hushthreads.download.FileNameTemplate;
+import app.morphe.extension.hushthreads.download.SaveFolder;
+import app.morphe.extension.hushthreads.download.SaveSettings;
+import app.morphe.extension.hushthreads.misc.SimRegions;
 import app.morphe.extension.shared.settings.BooleanSetting;
+import app.morphe.extension.shared.settings.IntegerSetting;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.SettingsJson;
 
@@ -57,11 +65,13 @@ import app.morphe.extension.shared.settings.SettingsJson;
  * <p>Call the file and preference work on a worker thread.
  */
 public final class SettingsBackup {
-    /** Far more than a settings file needs: one is a few hundred bytes. */
+    /** Far more than a settings file needs: one is a few hundred bytes, plus any comment filter list. */
     public static final int MAX_BYTES = 64 * 1024;
+    /** Longest comment-filter pattern list accepted in a settings file, in UTF-8 bytes. */
+    static final int MAX_PATTERNS_BYTES = 16 * 1024;
     public static final String FORMAT = "hushthreads-settings";
     /** The file shape this build writes and the newest it reads. A file declaring more is refused. */
-    static final int SCHEMA = 1;
+    static final int SCHEMA = 2;
 
     static final String FORMAT_NAME = "format";
     static final String SCHEMA_NAME = "schema";
@@ -78,6 +88,7 @@ public final class SettingsBackup {
             Settings.HIDE_SEARCH_SUGGESTIONS,
             Settings.HIDE_SUGGESTED_THREADS,
             Settings.HIDE_INTEREST_PROMPTS,
+            Settings.HIDE_LIVE_CHATS,
             Settings.BLOCK_RETURN_REFRESH,
             Settings.RETURN_REFRESH_NO_LIMIT,
             Settings.DISABLE_VIDEO_AUTOPLAY,
@@ -119,10 +130,32 @@ public final class SettingsBackup {
             Settings.COPY_TEXT));
 
     /**
-     * Bounds for the parser, well past anything this class writes, so a file built to be
-     * expensive to read is refused before it is.
+     * Non-boolean user preferences carried in schema 2 files. ReleaseCheck, Pause, Safe Mode,
+     * diagnostics and internal navigation state stay strictly out.
      */
-    private static final SettingsJson.Limits LIMITS = new SettingsJson.Limits(8, 1024, 1024, 256, MAX_BYTES);
+    static final List<Setting<?>> VALUE_ALLOWLIST = Collections.unmodifiableList(Arrays.<Setting<?>>asList(
+            CommentSettings.FILTER_COMMENT_PATTERNS,
+            SaveSettings.DOWNLOAD_QUALITY,
+            SaveSettings.SAVE_FOLDER,
+            SaveSettings.FILENAME_TEMPLATE,
+            SaveSettings.REPLY_LIMIT,
+            SaveSettings.REPLY_DEPTH,
+            SimRegions.REGION));
+
+    /** Every setting a schema 2 file carries, switches first then value preferences. */
+    static List<Setting<?>> allAllowlisted() {
+        List<Setting<?>> all = new ArrayList<>(ALLOWLIST.size() + VALUE_ALLOWLIST.size());
+        all.addAll(ALLOWLIST);
+        all.addAll(VALUE_ALLOWLIST);
+        return Collections.unmodifiableList(all);
+    }
+
+    /**
+     * Bounds for the parser, well past anything this class writes, so a file built to be
+     * expensive to read is refused before it is. Individual string settings enforce tighter
+     * per-setting bounds in {@link #parseValue}.
+     */
+    private static final SettingsJson.Limits LIMITS = new SettingsJson.Limits(8, 1024, MAX_BYTES, 256, MAX_BYTES);
 
     /** Written by some editors at the start of a UTF-8 file. It isn't part of the JSON. */
     private static final String BYTE_ORDER_MARK = String.valueOf((char) 0xFEFF);
@@ -174,28 +207,29 @@ public final class SettingsBackup {
         }
     }
 
-    /** What a file says: a value for each switch it names, and how many other names it holds. */
+    /** What a file says: a value for each allowlisted setting it names, and how many other names it holds. */
     public static final class Snapshot {
         private static final String SWITCHES = "switches";
+        private static final String PREFERENCES = "preferences";
         private static final String UNKNOWN = "unknown";
 
-        /** In {@link #ALLOWLIST} order, and only the switches the file named. */
-        final Map<BooleanSetting, Boolean> values;
+        /** In allowlist order, and only the settings the file named. */
+        final Map<Setting<?>, Object> values;
         /** Names the file holds that aren't settings this build knows. They're left out. */
         final int unknown;
 
-        Snapshot(Map<BooleanSetting, Boolean> values, int unknown) {
+        Snapshot(Map<Setting<?>, Object> values, int unknown) {
             this.values = Collections.unmodifiableMap(values);
             this.unknown = unknown;
         }
 
         /**
-         * The switches whose saved value this file changes. Saved, not what a paused Threads is
+         * The settings whose saved value this file changes. Saved, not what a paused Threads is
          * answered: a file holds what the person chose.
          */
         Map<Setting<?>, Object> changes() {
             Map<Setting<?>, Object> changes = new LinkedHashMap<>();
-            for (Map.Entry<BooleanSetting, Boolean> entry : values.entrySet()) {
+            for (Map.Entry<Setting<?>, Object> entry : values.entrySet()) {
                 if (!entry.getValue().equals(entry.getKey().savedValue())) {
                     changes.put(entry.getKey(), entry.getValue());
                 }
@@ -203,7 +237,7 @@ public final class SettingsBackup {
             return changes;
         }
 
-        /** How many switches this file changes, the number the preview and the toast give. */
+        /** How many settings this file changes, the number the preview and the toast give. */
         int switchChanges() {
             return changes().size();
         }
@@ -211,18 +245,30 @@ public final class SettingsBackup {
         /** For the settings page's saved state, so a preview outlives the page being rebuilt. */
         Bundle toBundle() {
             Bundle switches = new Bundle();
-            for (Map.Entry<BooleanSetting, Boolean> entry : values.entrySet()) {
-                switches.putBoolean(entry.getKey().key, entry.getValue());
+            Bundle preferences = new Bundle();
+            for (Map.Entry<Setting<?>, Object> entry : values.entrySet()) {
+                Setting<?> setting = entry.getKey();
+                Object value = entry.getValue();
+                if (setting instanceof BooleanSetting) {
+                    switches.putBoolean(setting.key, (Boolean) value);
+                } else if (value instanceof Integer) {
+                    preferences.putInt(setting.key, (Integer) value);
+                } else if (value instanceof DownloadQuality) {
+                    preferences.putString(setting.key, ((DownloadQuality) value).fileValue);
+                } else if (value instanceof String) {
+                    preferences.putString(setting.key, (String) value);
+                }
             }
             Bundle state = new Bundle();
             state.putBundle(SWITCHES, switches);
+            state.putBundle(PREFERENCES, preferences);
             state.putInt(UNKNOWN, unknown);
             return state;
         }
 
         /**
-         * The snapshot a page saved, or null when there's none or it isn't one. Only switches on
-         * the list come back, whatever the bundle holds.
+         * The snapshot a page saved, or null when there's none or it isn't one. Only allowlisted
+         * settings with valid values come back, whatever the bundle holds.
          */
         @Nullable
         @SuppressWarnings("deprecation") // Bundle.get is how a value's type is checked below API 33.
@@ -231,29 +277,140 @@ public final class SettingsBackup {
             Bundle switches = state.getBundle(SWITCHES);
             int unknown = state.getInt(UNKNOWN, -1);
             if (switches == null || unknown < 0) return null;
-            Map<BooleanSetting, Boolean> values = new LinkedHashMap<>();
+            Map<Setting<?>, Object> values = new LinkedHashMap<>();
             for (BooleanSetting setting : ALLOWLIST) {
                 Object value = switches.get(setting.key);
-                if (value instanceof Boolean) values.put(setting, (Boolean) value);
+                if (value instanceof Boolean) values.put(setting, value);
+            }
+            Bundle preferences = state.getBundle(PREFERENCES);
+            if (preferences != null) {
+                for (Setting<?> setting : VALUE_ALLOWLIST) {
+                    if (!preferences.containsKey(setting.key)) continue;
+                    Object raw = preferences.get(setting.key);
+                    try {
+                        values.put(setting, parseValue(setting, raw));
+                    } catch (Rejected ignored) {
+                        // A tampered saved-state entry is dropped like an unknown one.
+                    }
+                }
             }
             return new Snapshot(values, unknown);
         }
     }
 
     /**
-     * The file for the switches as they're saved now. Saved rather than what a paused Threads is
-     * answered, so exporting while paused keeps what the person chose.
+     * The file for the allowlisted settings as they're saved now. Saved rather than what a paused
+     * Threads is answered, so exporting while paused keeps what the person chose.
      */
     public static String create() throws JSONException {
-        JSONObject switches = new JSONObject();
+        JSONObject settings = new JSONObject();
         for (BooleanSetting setting : ALLOWLIST) {
-            switches.put(setting.key, setting.savedValue().booleanValue());
+            settings.put(setting.key, setting.savedValue().booleanValue());
+        }
+        for (Setting<?> setting : VALUE_ALLOWLIST) {
+            settings.put(setting.key, encodeValue(setting));
         }
         return new JSONObject()
                 .put(FORMAT_NAME, FORMAT)
                 .put(SCHEMA_NAME, SCHEMA)
-                .put(SETTINGS_NAME, switches)
+                .put(SETTINGS_NAME, settings)
                 .toString(2);
+    }
+
+    private static Object encodeValue(Setting<?> setting) {
+        Object saved = setting.savedValue();
+        if (saved instanceof DownloadQuality) return ((DownloadQuality) saved).fileValue;
+        if (setting == CommentSettings.FILTER_COMMENT_PATTERNS && saved instanceof String) {
+            return boundPatterns((String) saved);
+        }
+        if (setting == SaveSettings.SAVE_FOLDER && saved instanceof String) {
+            return SaveFolder.isImportable((String) saved) ? saved : SaveFolder.sanitize((String) saved);
+        }
+        if (setting == SaveSettings.FILENAME_TEMPLATE && saved instanceof String) {
+            return FileNameTemplate.isImportable((String) saved) ? saved : FileNameTemplate.sanitize((String) saved);
+        }
+        if (setting == SimRegions.REGION && saved instanceof String) {
+            SimRegions.Region region = SimRegions.find((String) saved);
+            return region != null ? region.iso : SimRegions.REGION.defaultValue;
+        }
+        return saved;
+    }
+
+    /** Removes NULs and truncates [text] to at most {@link #MAX_PATTERNS_BYTES} UTF-8 bytes on a code-point boundary. */
+    private static String boundPatterns(String text) {
+        if (text.indexOf('\0') >= 0) text = text.replace("\0", "");
+        if (text.getBytes(StandardCharsets.UTF_8).length <= MAX_PATTERNS_BYTES) return text;
+        int bytes = 0;
+        int end = 0;
+        for (int i = 0; i < text.length(); ) {
+            int cp = text.codePointAt(i);
+            int size = cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+            if (bytes + size > MAX_PATTERNS_BYTES) break;
+            bytes += size;
+            i += Character.charCount(cp);
+            end = i;
+        }
+        return text.substring(0, end);
+    }
+
+    private static Object parseValue(Setting<?> setting, @Nullable Object raw) throws Rejected {
+        if (setting instanceof BooleanSetting) {
+            if (!(raw instanceof Boolean)) {
+                throw new Rejected(Reason.VALUE, "Not true or false: " + setting.key);
+            }
+            return raw;
+        }
+        if (setting == CommentSettings.FILTER_COMMENT_PATTERNS) {
+            if (!(raw instanceof String)) {
+                throw new Rejected(Reason.VALUE, "Not text: " + setting.key);
+            }
+            String text = (String) raw;
+            if (text.getBytes(StandardCharsets.UTF_8).length > MAX_PATTERNS_BYTES || text.indexOf('\0') >= 0) {
+                throw new Rejected(Reason.VALUE, "Pattern list too long or invalid: " + setting.key);
+            }
+            return text;
+        }
+        if (setting == SaveSettings.DOWNLOAD_QUALITY) {
+            DownloadQuality quality = DownloadQuality.fromFile(raw);
+            if (quality == null) {
+                throw new Rejected(Reason.VALUE, "Unknown download quality: " + setting.key);
+            }
+            return quality;
+        }
+        if (setting == SaveSettings.SAVE_FOLDER) {
+            if (!(raw instanceof String) || !SaveFolder.isImportable((String) raw)) {
+                throw new Rejected(Reason.VALUE, "Invalid save folder: " + setting.key);
+            }
+            return raw;
+        }
+        if (setting == SaveSettings.FILENAME_TEMPLATE) {
+            if (!(raw instanceof String) || !FileNameTemplate.isImportable((String) raw)) {
+                throw new Rejected(Reason.VALUE, "Invalid filename template: " + setting.key);
+            }
+            return raw;
+        }
+        if (setting instanceof IntegerSetting) {
+            if (!(raw instanceof Integer)) {
+                throw new Rejected(Reason.VALUE, "Not an integer: " + setting.key);
+            }
+            int number = (Integer) raw;
+            IntegerSetting intSetting = (IntegerSetting) setting;
+            if (number < intSetting.minimum() || number > intSetting.maximum()) {
+                throw new Rejected(Reason.VALUE, "Integer out of range: " + setting.key);
+            }
+            return number;
+        }
+        if (setting == SimRegions.REGION) {
+            if (!(raw instanceof String)) {
+                throw new Rejected(Reason.VALUE, "Not a region code: " + setting.key);
+            }
+            SimRegions.Region region = SimRegions.find((String) raw);
+            if (region == null || !region.iso.equals(raw)) {
+                throw new Rejected(Reason.VALUE, "Unknown region code: " + setting.key);
+            }
+            return raw;
+        }
+        throw new Rejected(Reason.VALUE, "Unsupported setting: " + setting.key);
     }
 
     /**
@@ -323,6 +480,7 @@ public final class SettingsBackup {
             throw new Rejected(Reason.FORMAT, "No settings");
         }
 
+        int schemaVersion = (Integer) schema;
         int unknown = 0;
         for (Iterator<String> names = root.keys(); names.hasNext(); ) {
             String name = names.next();
@@ -330,28 +488,25 @@ public final class SettingsBackup {
                 unknown++;
             }
         }
-        Map<String, BooleanSetting> known = new HashMap<>();
-        for (BooleanSetting setting : ALLOWLIST) known.put(setting.key, setting);
-        Map<BooleanSetting, Boolean> found = new HashMap<>();
+        List<Setting<?>> accepted = schemaVersion >= 2 ? allAllowlisted() : Collections.<Setting<?>>unmodifiableList(ALLOWLIST);
+        Map<String, Setting<?>> known = new HashMap<>();
+        for (Setting<?> setting : accepted) known.put(setting.key, setting);
+        Map<Setting<?>, Object> found = new HashMap<>();
         JSONObject values = (JSONObject) settings;
         for (Iterator<String> names = values.keys(); names.hasNext(); ) {
             String name = names.next();
-            BooleanSetting setting = known.get(name);
+            Setting<?> setting = known.get(name);
             if (setting == null) {
-                // A name this build doesn't know, Pause and the debug settings included: left
-                // out and counted, so the preview can say so.
+                // A name this schema/build doesn't know, Pause and the debug settings included:
+                // left out and counted, so the preview can say so.
                 unknown++;
                 continue;
             }
-            Object value = values.opt(name);
-            if (!(value instanceof Boolean)) {
-                throw new Rejected(Reason.VALUE, "Not true or false: " + name);
-            }
-            found.put(setting, (Boolean) value);
+            found.put(setting, parseValue(setting, values.opt(name)));
         }
-        Map<BooleanSetting, Boolean> ordered = new LinkedHashMap<>();
-        for (BooleanSetting setting : ALLOWLIST) {
-            Boolean value = found.get(setting);
+        Map<Setting<?>, Object> ordered = new LinkedHashMap<>();
+        for (Setting<?> setting : accepted) {
+            Object value = found.get(setting);
             if (value != null) ordered.put(setting, value);
         }
         return new Snapshot(ordered, unknown);

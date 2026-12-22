@@ -34,6 +34,7 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 
@@ -69,32 +70,45 @@ public class SectionJumpTest {
         HushPinterestPreferenceFragment page = page(dialog);
         ListView list = laidOut(dialog);
 
-        // Quick setups sits between the status card and the sections.
-        assertEquals(SettingsNavigation.QUICK_SETUPS, ((Preference) list.getItemAtPosition(1)).getKey());
-        assertEquals("Browse settings", ((Preference) list.getItemAtPosition(2)).getTitle());
-        // More settings is a heading on the same page, after the four feature pages, and its
-        // pages follow it: every section is one row on the home page, in the page's own order.
+        // With nothing to say, there's no status card: the page starts with its first group's name,
+        // and every section is one row under its group's name, each group in turn.
+        assertTrue(list.getItemAtPosition(0) instanceof SettingsNavigation.GroupLabel);
         List<String> titles = new ArrayList<>();
-        int more = -1;
-        for (int i = 3; i < list.getCount() - 2; i++) {
+        List<String> labels = new ArrayList<>();
+        int i = 0;
+        for (; i < list.getCount(); i++) {
             Preference row = (Preference) list.getItemAtPosition(i);
-            if (row instanceof android.preference.PreferenceCategory) {
-                assertEquals("More settings", row.getTitle());
-                assertEquals("a second heading among the page rows", -1, more);
-                more = i;
+            if (SettingsNavigation.REPORT.equals(row.getKey())) break;
+            if (row instanceof SettingsNavigation.GroupLabel) {
+                labels.add(row.getTitle().toString());
                 continue;
             }
             assertNotNull(row.getTitle() + " opens nothing", row.getOnPreferenceClickListener());
             titles.add(row.getTitle().toString());
         }
-        assertEquals(7, more);
-        assertEquals(HushPinterestPreferenceFragment.SUPPORT, ((Preference) list.getItemAtPosition(list.getCount() - 1)).getKey());
-        assertEquals(SettingsNavigation.REPORT, ((Preference) list.getItemAtPosition(list.getCount() - 2)).getKey());
+        List<String> expectedLabels = new ArrayList<>();
         List<String> expected = new ArrayList<>();
-        for (Preference section : page.sections()) expected.add(section.getTitle().toString());
+        for (int group = 0; group < CategoryTiles.GROUPS; group++) {
+            boolean named = false;
+            for (Preference section : page.sections()) {
+                String id = section.getTitle().toString();
+                if (CategoryTiles.groupOf(id) != group) continue;
+                if (!named) expectedLabels.add(CategoryTiles.groupTitle(group));
+                named = true;
+                expected.add(id);
+            }
+        }
+        assertEquals(expectedLabels, labels);
         assertEquals(expected, titles);
+        assertEquals(page.sections().size(), titles.size());
         assertTrue(titles.contains("Updates"));
         assertTrue(titles.contains("Links"));
+        // Then the bottom rows, in their order, and Support HushPinterest last.
+        List<String> bottom = new ArrayList<>();
+        for (; i < list.getCount(); i++) bottom.add(((Preference) list.getItemAtPosition(i)).getKey());
+        assertEquals(Arrays.asList(SettingsNavigation.REPORT, SettingsNavigation.LIST_TOGGLE,
+                SettingsNavigation.GRID_TOGGLE, "action_export_settings", "action_import_settings",
+                SettingsNavigation.SUSPENDED, HushPinterestPreferenceFragment.SUPPORT), bottom);
     }
 
     @Test
@@ -107,15 +121,20 @@ public class SectionJumpTest {
         Preference privacy = sectionTitled(page, "Feed");
         assertTrue(page.jumpTo(privacy));
         relayout(list);
-        assertEquals(((android.preference.PreferenceCategory) privacy).getPreferenceCount(), list.getCount());
-        assertEquals(privacy, ((Preference) list.getItemAtPosition(0)).getParent());
+        // The page's name on top, its rows, then Reset to defaults.
+        int rows = ((android.preference.PreferenceCategory) privacy).getPreferenceCount();
+        assertEquals(rows + 2, list.getCount());
+        assertTrue(list.getItemAtPosition(0) instanceof SettingsNavigation.Hero);
+        assertEquals("the page doesn't open at its name", 0, list.getFirstVisiblePosition());
+        for (int row = 1; row <= rows; row++) {
+            assertEquals(privacy, ((Preference) list.getItemAtPosition(row)).getParent());
+        }
+        assertEquals(SettingsNavigation.RESET, ((Preference) list.getItemAtPosition(rows + 1)).getKey());
 
         dialog.getDialog().onBackPressed();
         relayout(list);
         assertTrue("Back closed the page instead of going back", dialog.getDialog().isShowing());
-        // The status card at 0 can't be selected while HushPinterest is on, so outside touch mode
-        // the same rule lands on the row under it, Quick setups.
-        assertTrue("Back didn't return to the top: " + list.getFirstVisiblePosition(), list.getFirstVisiblePosition() <= 1);
+        assertEquals("Back didn't return to the top", 0, list.getFirstVisiblePosition());
 
         dialog.getDialog().onBackPressed();
         assertFalse("a second Back should close the page", dialog.getDialog().isShowing());

@@ -57,6 +57,10 @@ public final class NezumiSettings {
         NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_BUSINESS_BOX);
     }
 
+    public static void attachMeTabPromotions(View root, View anchor) {
+        NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_ME_TAB);
+    }
+
     public static void attachOAMessages(View root, View anchor) {
         NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_OA_MESSAGES);
     }
@@ -154,6 +158,10 @@ public final class NezumiSettings {
         NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_BACKUP_FREQUENCY);
     }
 
+    public static void attachCollapseChatHeaderButtons(View root, View anchor) {
+        NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_COLLAPSE_CHAT_HEADER);
+    }
+
     public static void attachLockedChats(View root, View anchor) {
         NezumiSettingsPage.attach(root, anchor, NezumiSettingsPage.FEATURE_LOCKED_CHATS);
     }
@@ -182,6 +190,7 @@ public final class NezumiSettings {
             case "attachGroupNotificationsByConversation": return NezumiSettingsPage.FEATURE_GROUP_NOTIFICATIONS;
             case "attachMediaBox": return NezumiSettingsPage.FEATURE_MEDIA_BOX;
             case "attachBusinessBox": return NezumiSettingsPage.FEATURE_BUSINESS_BOX;
+            case "attachMeTabPromotions": return NezumiSettingsPage.FEATURE_ME_TAB;
             case "attachOAMessages": return NezumiSettingsPage.FEATURE_OA_MESSAGES;
             case "attachMuteMentionAll": return NezumiSettingsPage.FEATURE_MUTE_MENTION_ALL;
             case "attachNotificationKeywordFilter": return NezumiSettingsPage.FEATURE_NOTIFICATION_KEYWORD_FILTER;
@@ -205,6 +214,7 @@ public final class NezumiSettings {
             case "attachCameraCapture": return NezumiSettingsPage.FEATURE_CAMERA_CAPTURE;
             case "attachBugLog": return NezumiSettingsPage.FEATURE_BUG_LOG;
             case "attachBackupFrequency": return NezumiSettingsPage.FEATURE_BACKUP_FREQUENCY;
+            case "attachCollapseChatHeaderButtons": return NezumiSettingsPage.FEATURE_COLLAPSE_CHAT_HEADER;
             case "attachLockedChats": return NezumiSettingsPage.FEATURE_LOCKED_CHATS;
             case "attachZVault": return NezumiSettingsPage.FEATURE_ZVAULT;
             default: return 0;

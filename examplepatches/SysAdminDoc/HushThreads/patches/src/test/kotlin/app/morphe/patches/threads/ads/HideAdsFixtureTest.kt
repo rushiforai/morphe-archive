@@ -56,6 +56,7 @@ class HideAdsFixtureTest {
 
     private fun applyAds(context: BytecodePatchContext) {
         feedPageFilterPatch.execute(context)
+        feedUnitTypePatch.execute(context)
         hideAdsPatch.execute(context)
     }
 

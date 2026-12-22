@@ -15,19 +15,36 @@ A regular Stremio addon can't do this, because addons have no access to the play
 A second, separate plugin, `subtitles.plugin.js`. It adds an **Add subtitles** button to the player bar, which works even when the stream has no subtitles:
 
 - **Open file from PC:** `.srt`, `.vtt`, `.ass` or `.ssa`. You can also drop the file on the player. Files Stremio would normally refuse (odd numbering, old encodings) are repaired first.
-- **Search online:** subtitles from OpenSubtitles, with the ones that best match your file first. No account needed. It works for videos with an IMDb or Kitsu id.
+- **Search online:** subtitles from OpenSubtitles, grouped by language, with the ones that best match your file first. No account needed. It works for videos with an IMDb or Kitsu id.
 
 What you choose turns on straight away and is listed in Stremio's own subtitles menu, where you can change its size and delay.
 
 **Automatic timing:** the plugin listens to the video's audio through Stremio's own local server and moves the subtitle to match the speech. It usually takes a second or two, fixes shifts and wrong playback speeds, and checks again every 5 minutes as you watch. If it isn't sure, it leaves the subtitle alone and says so. Nothing is uploaded. Turn it off with **Match timing to the audio** in the panel.
 
-The Windows installer below installs both plugins. If you installed Skip Intro before this plugin existed, run the installer again to get it. To turn one off or on without affecting the other:
+## Audio in another language (Windows)
+
+A third, separate plugin, `audio.plugin.js`. It adds an **Add audio** button to the player bar, which plays your film or episode with the audio of another release:
+
+- **Pick a language:** one click. The plugin looks at the other releases your own stream addons offer for the same video, checks which of them are really available, and uses the first one that works. If one is dead, too slow or lacks the language, it moves on to the next.
+- **Open file from PC:** an audio file, or a video file whose audio you want.
+
+When it's found, the film reloads at the same spot with the new audio on. The original audio stays in Stremio's own audio menu, and one button brings it back.
+
+**What it downloads:** a second copy of the film, as you watch, often 1 to 3 GB. Audio and video are stored mixed together, so the audio can't be downloaded alone. Files your connection couldn't carry beside the film are left out. On a connection with a data limit, that counts on top of the film itself.
+
+**Automatic matching:** versions in different languages share the same music and effects, so the plugin compares the two recordings, shifts the new audio to fit, and checks again every 5 minutes. It also corrects the small speed difference between 24 and 23.976 frames per second. If it isn't sure, it says so, and you can move the audio by hand. The comparing happens on your PC.
+
+**Limits:** for less popular films, many listed releases aren't shared by anyone any more, so a language can fail even though it's listed. The panel says why. Audio that runs 4% faster or slower (some TV versions) is refused.
+
+## Turning a plugin on or off (Windows)
+
+The Windows installer below installs all three plugins. If you installed before one of them existed, run the installer again to get it. To turn one off or on without affecting the others:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\StremioSkipIntro\launcher\Set-StremioPlugin.ps1" subtitles off
 ```
 
-Use `on` to bring it back, and `skip-intro` for the other plugin.
+Use `on` to bring it back, and `skip-intro` or `audio` for the other plugins.
 
 ## Install: normal Stremio (Windows)
 

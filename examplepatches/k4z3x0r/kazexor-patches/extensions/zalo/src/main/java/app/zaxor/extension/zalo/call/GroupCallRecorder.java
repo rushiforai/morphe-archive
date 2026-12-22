@@ -122,10 +122,10 @@ public final class GroupCallRecorder {
         try {
             Context context = ZaloEnv.appContext(Patch.CALL_RECORDING);
             if (context == null) return true;
-            boolean buttonOn = ZaxorPrefs.bool(context, ZaxorPrefs.CALL_RECORDING, true);
+            boolean buttonOn = ZaxorPrefs.bool(context, ZaxorPrefs.CALL_RECORDING, false);
             boolean autoOn = ZaxorPrefs.bool(context, ZaxorPrefs.CALL_RECORDING_AUTO, false);
-            boolean autoVoice = ZaxorPrefs.bool(context, ZaxorPrefs.CALL_RECORDING_AUTO_VOICE, true);
-            boolean autoVideo = ZaxorPrefs.bool(context, ZaxorPrefs.CALL_RECORDING_AUTO_VIDEO, true);
+            boolean autoVoice = ZaxorPrefs.bool(context, ZaxorPrefs.CALL_RECORDING_AUTO_VOICE, false);
+            boolean autoVideo = ZaxorPrefs.bool(context, ZaxorPrefs.CALL_RECORDING_AUTO_VIDEO, false);
             boolean autoGroup = ZaxorPrefs.bool(context, ZaxorPrefs.CALL_RECORDING_AUTO_GROUP, false);
             return shouldForceJavaAudio(groupCall, buttonOn, autoOn, autoVoice, autoVideo, autoGroup);
         } catch (Throwable failure) {
@@ -320,7 +320,7 @@ public final class GroupCallRecorder {
         try {
             CallScreen.ensureRegistered(app);
             if (!GroupVideoScene.isListening()) listenForVideo(true); // connected hook missed
-            boolean videoOption = ZaxorPrefs.bool(app, ZaxorPrefs.CALL_RECORDING_VIDEO, true);
+            boolean videoOption = ZaxorPrefs.bool(app, ZaxorPrefs.CALL_RECORDING_VIDEO, false);
             started = new Session(newWav(app), JavaAudioCaptureSession.currentPlayoutRate(),
                 groupName(), groupConvId(), groupOutgoing());
             started.begin();

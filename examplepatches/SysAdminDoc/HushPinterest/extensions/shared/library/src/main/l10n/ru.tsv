@@ -1,7 +1,7 @@
 # Russian for HushPinterest: the English key, a tab, the translation. One row per string.
 # Counts take Russian's few and many forms as extra rows: the other form's key, a bar and the form's name.
 # A |one row carries the count for 21, 31 and the like, where the one form's own row says one in words.
-# After editing, run python scripts/gen-l10n.py from the repository root.
+# The build writes these rows into the extension and stops on one it can't use.
 %1$d item in that file isn't a setting this version of HushPinterest knows, so it'll be left out.	%1$d элемент в этом файле не является настройкой, известной этой версии HushPinterest, поэтому он будет пропущен.
 %1$d items in that file aren't settings this version of HushPinterest knows, so they'll be left out.	%1$d элемента в этом файле не являются настройками, известными этой версии HushPinterest, поэтому они будут пропущены.
 %1$d items in that file aren't settings this version of HushPinterest knows, so they'll be left out.|few	%1$d элемента в этом файле не являются настройками, известными этой версии HushPinterest, поэтому они будут пропущены.
@@ -42,7 +42,7 @@ Export diagnostic report	Экспортировать диагностическ
 Export settings	Экспорт настроек
 Turns off every HushPinterest switch except Debug logging the next time Pinterest starts. What you chose when you patched stays, and your choices are saved.	Отключает все переключатели HushPinterest, кроме журнала отладки, при следующем запуске Pinterest. Выбранное при патчинге остаётся, а ваши настройки сохраняются.
 Hide ads	Скрывать рекламу
-Save your switches to a file. They cover all the accounts in this Pinterest app. Pause and Debug logging aren't included, and neither is the release check.	Сохраните переключатели в файл. Они распространяются на все аккаунты в этом приложении Pinterest. Пауза, журнал отладки и проверка новых версий в файл не входят.
+Save your switches and list choices to a file, with your muted words and colors. They cover all the accounts in this Pinterest app. Pause, Debug logging and the release check aren't included, and neither is anything picked from this phone, like a sound or the download folder.	Сохраните переключатели и выбор в списках в файл вместе со скрытыми словами и цветами. Они распространяются на все аккаунты в этом приложении Pinterest. Пауза, журнал отладки и проверка новых версий в файл не входят, как и всё, что выбрано на этом телефоне, например звук или папка загрузок.
 Settings exported, but the app holding it blocked the check.	Настройки экспортированы, но приложение, где лежит файл, не дало его проверить.
 The file's app is too slow. Nothing was changed.	Приложение с файлом отвечает слишком медленно. Ничего не изменено.
 The app with the last settings file hasn't answered. Try later.	Приложение с последним файлом настроек не отвечает. Попробуйте позже.
@@ -104,7 +104,7 @@ This phone has no file picker, so a file can't be chosen.	На этом теле
 Version	Версия
 Record patch activity and show errors for a bug report. Leave off during normal use.	Записывать работу патчей и показывать ошибки для отчета о проблеме. При обычном использовании держите выключенным.
 You paused HushPinterest.	Вы приостановили HushPinterest.
-Your switches already match that file, so nothing will change.	Ваши переключатели уже совпадают с этим файлом, поэтому ничего не изменится.
+Your settings already match that file, so nothing will change.	Ваши настройки уже совпадают с этим файлом, поэтому ничего не изменится.
 Copy a short report to the clipboard.	Скопировать краткий отчет в буфер обмена.
 Settings imported.	Настройки импортированы.
 No app can open %1$s.	Нет приложения, которое может открыть %1$s.
@@ -112,8 +112,6 @@ Pause, backup and diagnostics	Приостановка, резервное ко�
 Updates	Обновления
 Jump to a section	Перейти к разделу
 Go straight to one group of settings. Back returns to where you were.	Открывает сразу нужную группу настроек. Кнопка «Назад» возвращает на прежнюю страницу.
-Browse settings	Обзор настроек
-More settings	Другие настройки
 # context: title of the last row on the settings home page; a tap opens the maintainer's Ko-fi page in a browser
 Support HushPinterest	Поддержать HushPinterest
 No matching settings	Нет подходящих настроек
@@ -295,6 +293,9 @@ Save sound follows	Какой громкости следует звук сох�
 %s. Which of your phone's volumes the sounds you pick follow.	%s. Какой громкости телефона следуют выбранные звуки.
 Media volume	Громкость мультимедиа
 Notification volume	Громкость уведомлений
+# context: No tap sound when saving sits under the save sound rows on the Interface page. The soft tap is the short click heard as you tap Save on a pin, or a board in the list you save to. The sound picked above is the one from Pick a save sound or Pick a board save sound.
+No tap sound when saving	Без звука нажатия при сохранении
+Turns off the soft tap you hear when you tap Save on a pin or pick a board to save it to. A sound you picked above still plays. The change shows on the next pins and boards that load.	Убирает тихий щелчок, который слышен, когда вы нажимаете «Сохранить» на пине или выбираете доску для него. Звук, выбранный выше, играет как прежде. Изменение действует на пины и доски, которые загрузятся после этого.
 Custom splash logo	Свой логотип заставки
 Shows the logo picked when patching on the screen you see while Pinterest starts, instead of Pinterest's. Android 13 and newer. It shows from the next start.	Показывает логотип, выбранный при патчинге, на экране запуска Pinterest вместо логотипа Pinterest. Android 13 и новее. Появится со следующего запуска.
 Disable update nag	Отключить напоминания об обновлении
@@ -394,9 +395,9 @@ Undo ended because a saved setting changed.	Отмена прервана, по�
 There's no import to undo.	Нет импорта, который можно отменить.
 Couldn't undo the import. Your imported switches are unchanged.	Не удалось отменить импорт. Импортированные переключатели не изменились.
 Couldn't undo the import or restore it. Check the switches here.	Импорт не отменён и не восстановлен. Проверьте переключатели здесь.
-Restore the switches from before the last import. Editing a switch or restarting Pinterest ends Undo.	Возвращает переключатели к состоянию до последнего импорта. Изменение переключателя или перезапуск Pinterest завершает возможность отмены.
+Restore your settings from before the last import. Changing one of them or restarting Pinterest ends Undo.	Возвращает настройки к состоянию до последнего импорта. Изменение одной из них или перезапуск Pinterest завершает возможность отмены.
 Undo import	Отменить импорт
-Choose a settings file. Review each switch's name and old and new values before importing. Your choices apply to all accounts in this Pinterest app.	Выберите файл настроек. Перед импортом проверьте название каждого переключателя, его прежнее и новое значение. Ваш выбор распространяется на все аккаунты в этом приложении Pinterest.
+Choose a settings file. Review each setting's name and old and new values before importing. They apply to all accounts in this Pinterest app.	Выберите файл настроек. Перед импортом проверьте название каждой настройки, её прежнее и новое значение. Настройки распространяются на все аккаунты в этом приложении Pinterest.
 On	Включено
 Off	Выключено
 Copy a quick report or save the full one to %1$s. Links, IDs, cookies and sign-in tokens are left out. Check it for other private text before you share it.	Скопируйте краткий отчёт или сохраните полный в папку %1$s. Ссылки, идентификаторы, файлы cookie и токены входа в него не попадают. Прежде чем делиться, проверьте, нет ли в нём другого личного текста.
@@ -519,6 +520,10 @@ Arrows in View	Стрелки в просмотре
 Adds arrow buttons to View's full-screen picture for the pins before and after it in the grid. Swiping sideways works either way.	Добавляет к полноэкранной картинке «Просмотра» кнопки-стрелки для пинов до и после неё в сетке. Листать вбок можно и так, и так.
 Previous pin	Предыдущий пин
 Next pin	Следующий пин
+# context: Long-press copy, a Copy button in the menu a held grid pin opens, after Download and View (Pinterest's own word for it: Копировать), and its switch on the Pin actions page. It puts the pin's full-size picture on the clipboard. The third line names this part of the patch in a coverage summary.
+Long-press copy	Копирование долгим нажатием
+Adds Copy to a grid pin's long-press menu. It puts the full-size picture on the clipboard, ready to paste into other apps. Videos don't get it.	Добавляет «Копировать» в меню долгого нажатия на пин в сетке. Картинка в полном размере попадает в буфер обмена, и её можно вставить в другие приложения. У видео этой кнопки нет.
+Copy in the long-press menu	«Копировать» в меню долгого нажатия
 # context: Keep the long-press menu open, a switch on the Pin actions page. With it on, lifting the finger off the round menu a held grid pin opens, without landing on a button, leaves the menu open so a button can be tapped. Back is the phone's Back button or gesture.
 Keep the long-press menu open	Не закрывать меню долгого нажатия
 Lifting your finger off a grid pin's long-press menu without choosing leaves it open, so you can tap a button. Tap outside it or press Back to close it.	Если отпустить палец с меню долгого нажатия на пин в сетке, ничего не выбрав, меню останется открытым и можно будет нажать кнопку. Чтобы закрыть его, нажмите за его пределами или «Назад».
@@ -609,7 +614,7 @@ Queued means Android's download manager took the download, not that the file fin
 HushPinterest closed, so the batch results are gone.	HushPinterest закрылся, поэтому результаты пакета пропали.
 # context: toast after a tap on Save results in an older progress dialog, when a newer batch has started since
 A newer batch replaced these results.	Эти результаты заменил более новый пакет.
-Use Download again	Снова использовать «Скачать»
+Use Download again	Снова сохранять в папку Download
 Media details	Сведения о медиа
 Width: %s	Ширина: %s
 Height: %s	Высота: %s
@@ -690,58 +695,14 @@ Restart Pinterest to apply %1$d changes	Перезапустите Pinterest, ч
 Restart Pinterest to apply %1$d changes|one	Перезапустите Pinterest, чтобы применить %1$d изменение
 Restart Pinterest to apply %1$d changes|few	Перезапустите Pinterest, чтобы применить %1$d изменения
 Restart Pinterest to apply %1$d changes|many	Перезапустите Pinterest, чтобы применить %1$d изменений
-# context: the restart row's summary; the settings screen comes back on the page it was on
-Pinterest closes and reopens on this page.	Pinterest закроется и откроется снова на этой странице.
 # context: home page row just above Support; a tap opens a new bug report on GitHub in a browser
 Report a problem	Сообщить о проблеме
 # context: that row's summary
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Открывает отчёт на GitHub, где уже указаны ваши версии и настройки. Добавьте, что произошло.
-# context: home page row under the status card, and the title of the dialog it opens
-Quick setups	Быстрая настройка
-# context: that row's summary
-Turn on a set of switches in one tap, or put every switch back the way it started. Press and hold to hide this row.	Включайте набор переключателей одним нажатием или возвращайте все переключатели в исходное положение. Нажмите и удерживайте, чтобы скрыть эту строку.
-# context: toast after a long press hides the Quick setups row; names the page whose row brings it back
-Quick setups hidden. Show it from Pause, backup and diagnostics.	Быстрая настройка скрыта. Вернуть её можно в разделе диагностики.
-# context: Quick setups choice that turns on the switches that hide ads, suggestions and nags
-Quiet	Тишина
-# context: what Quiet does, under its name
-Hides ads, suggestions, nags and pop-ups.	Скрывает рекламу, рекомендации, напоминания и всплывающие окна.
-# context: what the Privacy choice does, under its name
-Strips tracking from links and stops usage reports and the ad ID.	Убирает отслеживание из ссылок и отключает отчёты об использовании и рекламный ID.
-# context: Quick setups choice that puts every feature switch back to its starting value
-Back to defaults	По умолчанию
-# context: what Back to defaults does, under its name
-Puts every feature switch back the way it started.	Возвращает все переключатели функций в исходное состояние.
-# context: toast after a Quick setups choice changed exactly one switch
-Changed %1$d setting	Изменена %1$d настройка
-# context: the same toast for any other count, zero included; %1$d is how many
-Changed %1$d settings	Изменено настроек: %1$d
-Changed %1$d settings|few	Изменены %1$d настройки
-Changed %1$d settings|many	Изменено %1$d настроек
 # context: row on the Pause, backup and diagnostics page, and the title of its list of choices: the language HushPinterest's own pages, menus and messages use. Pinterest's language isn't changed
 HushPinterest language	Язык HushPinterest
-# context: row on the Pause, backup and diagnostics page that shows or hides the Quick setups row on the settings home page
-Quick setups on the home page	Быстрая настройка на главной странице
-# context: that row's summary while the Quick setups row is on the home page
-Shown. Tap to hide it.	Показана. Нажмите, чтобы скрыть.
-# context: that row's summary while the Quick setups row is hidden
-Hidden. Tap to show it again.	Скрыта. Нажмите, чтобы снова показать.
-# context: the first language choice and the row's line while it's in force: HushPinterest uses whatever language Pinterest is in
+# context: the first language choice and the row's line while it's in force: HushPinterest uses whatever language Pinterest is in. The other choices are languages by their own names
 Same as Pinterest	Как в Pinterest
-# context: the second language choice and the row's line while it's in force: the English language, by its name in this language
-English	English
-# context: the whole toast after a Quick setups choice when exactly one switch didn't take its new value and still shows the value it had; %1$d is how many switches changed, %2$d how many didn't. A toast holds two lines, so keep it short
-%1$d changed. %2$d setting is still on its saved value.	Изменено: %1$d. %2$d настройка осталась с сохранённым значением.
-# context: the same toast when any other number of switches didn't change
-%1$d changed. %2$d settings are still on their saved values.	Изменено: %1$d. Настроек с сохранённым значением: %2$d.
-%1$d changed. %2$d settings are still on their saved values.|few	Изменено: %1$d. %2$d настройки остались с сохранёнными значениями.
-%1$d changed. %2$d settings are still on their saved values.|many	Изменено: %1$d. %2$d настроек осталось с сохранёнными значениями.
-# context: the whole toast after a Quick setups choice when exactly one switch didn't change and the page may not show what's saved for it until the settings are opened again; %1$d is how many switches changed, %2$d how many didn't. A toast holds two lines, so keep it short
-%1$d changed. %2$d setting didn't. Reopen settings and try again.	Изменено: %1$d. Не изменилась %2$d настройка. Откройте настройки и повторите.
-# context: the same toast when any other number of switches didn't change
-%1$d changed. %2$d settings didn't. Reopen settings and try again.	Изменено: %1$d. Не изменилось: %2$d. Откройте настройки и повторите.
-%1$d changed. %2$d settings didn't. Reopen settings and try again.|few	Изменено: %1$d. Не изменились %2$d настройки. Откройте настройки и повторите.
-%1$d changed. %2$d settings didn't. Reopen settings and try again.|many	Изменено: %1$d. Не изменилось %2$d настроек. Откройте настройки и повторите.
 The app with the last pin list hasn't answered. Try later.	Приложение с последним списком пинов не отвечает. Попробуйте позже.
 # context: a Feed row under Hide video pins, from the Filter feed patch. A tap opens a box where the person types words and phrases, and pins whose title or description holds one leave the feed. Also the name of that part of the patch in the build report and in the settings import preview
 Muted words	Скрытые слова
@@ -985,7 +946,7 @@ Removes the creator's whole row, picture and name included, from under a pin you
 Hide pin title and description	Скрыть название и описание пина
 Removes the title and description under a pin you open. The likes and comments bar stays, and so do the posted date and image size when they're on. The change shows on the next pin you open.	Убирает название и описание под открытым пином. Панель отметок «Нравится» и комментариев остаётся, как и дата публикации и размер изображения, если они включены. Изменение появится на следующем открытом пине.
 Show image size	Показывать размер изображения
-Shows a picture's size under it when you open a pin, beside the posted date when that's on. Pick width and height, file size or both in the next row. It reads the largest copy Pinterest sends the app, which can be smaller than the original upload. Videos show nothing. The change shows on the next pin you open.	Показывает размер картинки под ней, когда вы открываете пин, рядом с датой публикации, если она включена. В следующей строке выберите ширину и высоту, размер файла или и то, и другое. Берётся самая большая копия, которую Pinterest отправляет приложению, а она может быть меньше исходной загрузки. Для видео ничего не показывается. Изменение появится на следующем открытом пине.
+Shows a picture's size under it when you open a pin, beside the posted date when that's on. Pick what it shows in the next row. It reads the largest copy Pinterest sends the app, which can be smaller than the original upload, unless you pick the original a download saves. Videos show nothing. The change shows on the next pin you open.	Показывает размер картинки под ней, когда вы открываете пин, рядом с датой публикации, если она включена. Что показывать, выберите в следующей строке. Берётся самая большая копия, которую Pinterest отправляет приложению, а она может быть меньше исходной загрузки, если только вы не выберете оригинал, который сохраняет скачивание. Для видео ничего не показывается. Изменение появится на следующем открытом пине.
 Hide blue highlight ring	Скрыть синее кольцо подсветки
 # context: Pin page switch. Save is Pinterest's own Save button, under its label in this language.
 Stops the thick blue ring Pinterest draws over buttons such as Save to point out a feature.	Убирает толстое синее кольцо, которым Pinterest обводит кнопки вроде «Сохранить», чтобы обратить внимание на функцию.
@@ -1011,7 +972,7 @@ Arrows on pin pages	Стрелки на страницах пинов
 Adds arrow buttons to a pin you opened for the pins before and after it, where a sideways swipe would take you. Swiping works either way. Drag an arrow to move it anywhere, and it stays there on every pin. The change shows on the next pin you open.	Добавляет к открытому пину кнопки-стрелки для пинов до и после него, туда, куда привело бы пролистывание вбок. Листать можно и так, и так. Перетащите стрелку, чтобы переместить её в любое место, и она останется там на каждом пине. Изменение появится на следующем открытом пине.
 # context: Plain arrows and Put the arrows back sit under Arrows on pin pages. An arrow can be dragged anywhere over the pin and stays there; Plain arrows draws them without the dark circle behind each one; Put the arrows back moves both back to the left and right edges. The last four are its toasts and summaries.
 Plain arrows	Простые стрелки
-Draws the arrows on pin pages without their dark circle, with a soft shadow so they still show on a white picture.	Рисует стрелки на страницах пинов без тёмного круга, с мягкой тенью, чтобы их было видно и на белой картинке.
+Draws the arrows on pin pages and in View without their dark circle, with a soft shadow so they still show on a white picture.	Рисует стрелки на страницах пинов и в просмотре без тёмного круга, с мягкой тенью, чтобы их было видно и на белой картинке.
 Put the arrows back	Вернуть стрелки на место
 The arrows are back at the sides.	Стрелки снова по бокам.
 The arrows are already at the sides.	Стрелки уже по бокам.
@@ -1020,6 +981,23 @@ Both arrows sit at the sides of the pin. Drag one on a pin page to move it.	Об
 # context: Volume buttons change pins, a switch under the arrows rows on the Interface page. With it on, volume down shows the next pin and volume up the one before, on a pin page and in View (the long-press full-screen picture); the phone's volume doesn't change there.
 Volume buttons change pins	Кнопки громкости листают пины
 On a pin you opened, and in View, volume down goes to the next pin and volume up to the one before. While it's on, the volume buttons don't change the volume there, videos included. Everywhere else they work as always.	На открытом пине и в просмотре кнопка тише показывает следующий пин, а громче предыдущий. Пока это включено, кнопки громкости там не меняют громкость, и в видео тоже. Везде в остальном они работают как обычно.
+# context: Load pins ahead and Pins loaded ahead sit under Volume buttons change pins on the Interface page. Pinterest builds only the pin on each side of the open one; with the switch on it keeps 2, 3 or 5 ready on each side, picked in the second row, whose summary starts with the count ("2 pins on each side").
+Load pins ahead	Загружать пины заранее
+A pin you opened keeps more pins ready before and after it, so quick swipes don't wait for each one to load. Pinterest keeps one. Pick how many in the next row. The change shows on the next pin you open.	Открытый пин держит наготове больше пинов до и после него, чтобы при быстрой прокрутке не ждать загрузки каждого. Pinterest держит один. Сколько, выберите в следующей строке. Изменение будет видно на следующем открытом пине.
+Pins loaded ahead	Пины, загружаемые заранее
+%1$s. More means quicker swipes and more memory and data while a pin is open.	%1$s. Больше значит быстрее листать, но больше памяти и трафика, пока пин открыт.
+%1$d pin on each side	%1$d пин с каждой стороны
+%1$d pins on each side	Пинов с каждой стороны: %1$d
+%1$d pins on each side|one	%1$d пин с каждой стороны
+%1$d pins on each side|few	%1$d пина с каждой стороны
+%1$d pins on each side|many	%1$d пинов с каждой стороны
+# context: Swipe between pins sits under Pins loaded ahead on the Interface page. For some accounts Pinterest opens a pin on a page of its own with nothing to swipe to; the switch brings the pins before and after it back. The arrows are Arrows on pin pages, the volume buttons Volume buttons change pins.
+Swipe between pins	Листать пины вбок
+Swipe sideways on a pin you opened to go to the next pin or the one before. Pinterest takes that away from new accounts, ones back after a long break and some others. The arrows, the full screen button and the volume buttons need it, so they turn it on too. The change shows on the next pin you open.	Проведите вбок по открытому пину, чтобы перейти к следующему или предыдущему. Pinterest убирает это у новых аккаунтов, у вернувшихся после долгого перерыва и у некоторых других. Стрелкам, кнопке «Весь экран» и кнопкам громкости это нужно, поэтому они тоже это включают. Изменение будет видно на следующем открытом пине.
+# context: Full screen button on pin pages sits under Swipe between pins on the Interface page. It adds a round button to an opened pin, just under the arrow to the next pin (Arrows on pin pages), that shows the picture full screen. The second line is a toast for a tap on a video, so keep it short.
+Full screen button on pin pages	Кнопка «Весь экран» на страницах пинов
+Full screen shows pictures only, not videos.	На весь экран видны только картинки, не видео.
+Adds a button to the side of a pin you opened that shows its picture full screen. It sits just under the next arrow and moves with it. In full screen, swipe sideways for the pins before and after it, and swipe up or down or press Back to leave on the last pin you saw. Videos are skipped. The change shows on the next pin you open.	Добавляет сбоку на открытом пине кнопку, которая показывает его картинку на весь экран. Она находится прямо под стрелкой к следующему пину и перемещается вместе с ней. На полном экране проведите вбок, чтобы увидеть пины до и после него. Проведите вверх или вниз либо нажмите «Назад», чтобы выйти на последнем просмотренном пине. Видео пропускаются. Изменение будет видно на следующем открытом пине.
 Full-size profile photos	Фото профиля в полном размере
 Tap someone's profile photo on their profile to see it full size. Pinterest already does this for some accounts. The change shows on the next profile you open.	Нажмите на фото профиля в чужом профиле, чтобы увидеть его в полном размере. У некоторых аккаунтов Pinterest уже так делает. Изменение появится в следующем открытом профиле.
 Best video quality	Лучшее качество видео
@@ -1044,6 +1022,8 @@ All	Все
 Likes	Лайки
 Comments	Комментарии
 Liked	Понравилось
+# context: under a pin in Your likes and comments, in place of Liked and the date. It's a pin you liked before the list started, so there's no date.
+Liked earlier	Понравилось раньше
 Commented	Прокомментировано
 Replied	Ответ
 One entry. Tap it to open its pin.	Одна запись. Нажмите на неё, чтобы открыть её пин.
@@ -1059,7 +1039,9 @@ Couldn't open the list. Try again.	Не удалось открыть списо
 Cleared your likes and comments.	Ваши отметки и комментарии удалены.
 Couldn't clear the list. Try again.	Не удалось очистить список. Попробуйте ещё раз.
 likes	отметки «Нравится»
+likes from before	более ранние отметки «Нравится»
 comments and replies	комментарии и ответы
+Back from a pin to the list	Возврат от пина к списку
 # context: the name of a part of the AMOLED black patch in the build report and patch status, under the Black buttons switch. In dark mode it paints the gray chips over search results, such as Filter and the suggested searches, black.
 Black search filters	Чёрные фильтры поиска
 # context: a Feed switch from the Filter feed patch, under Hide Home suggestions. It takes the lists Pinterest puts between search results under its own "Refine your search" heading (rows of suggested searches, each with a picture) out of the results. Use the words Pinterest shows for that heading in this language. The title is also the name of that part of the patch in the build report.
@@ -1197,3 +1179,107 @@ A Save that Pinterest would send straight to your profile opens the Save to shee
 # context: a switch on the Feed page under Hide pins from people you've blocked, from the Filter feed patch. Pinterest's board tabs are "Make it yours" or "More ideas" (Pinterest's suggested pins) and "All saves" (the pins in the board). A per-board Pinterest option, "Show recommendations first", opens a board on the suggestions tab; with this on, boards open on All saves. "All saves" and "Show recommendations first" are Pinterest's own labels (board_tabs_saves_tab_title, board_options_default_tab_setting_title). The title also names this part of the patch in a build report and the settings import preview.
 Open boards on All saves	Открывать доски на «Все сохранения»
 Boards open on All saves even when Pinterest's "Show recommendations first" is on for them, so its suggestions don't come first. The ideas tab is still one tap away, and nothing changes on your account. The change shows the next time you open a board.	Доски открываются на вкладке «Все сохранения», даже если для них включено «Сначала показывать рекомендации» Pinterest, так что его предложения не идут первыми. Вкладка идей по-прежнему в одном касании, а в вашем аккаунте ничего не меняется. Изменение появится, когда вы снова откроете доску.
+# context: the name over a group of categories on the settings main page, over Feed and Links: what the feed and links show
+Content	Контент
+# context: the name over a group of categories on the settings main page, over Pin actions: saving, downloading and sharing pins
+Media and storage	Медиа и хранилище
+# context: the name over a group of categories on the settings main page, over Interface: how the app looks
+Look	Внешний вид
+# context: the name over the last group of categories on the settings main page: notifications, updates, Pause and backup, and About
+App	Приложение
+# context: the line under HushPinterest's name at the top of the settings main page; %1$s is HushPinterest's version, %2$s Pinterest's
+Version %1$s for Pinterest %2$s	Версия %1$s для Pinterest %2$s
+# context: the title of the notice at the top of the settings main page about what Pinterest can see and the risk to the account
+About your account	О вашем аккаунте
+# context: the text of the About your account notice. The red ! is the mark beside some switches
+Pinterest doesn't allow changed versions of its app. So far we haven't seen any reports of Pinterest accounts being banned for using these patches. Switches with a red ! change what the app tells Pinterest, so Pinterest can see when they're on. Leave those off if you'd rather keep that private.	Pinterest не разрешает изменённые версии своего приложения. Пока мы не видели сообщений о блокировке аккаунтов Pinterest из-за этих патчей. Переключатели с красным ! меняют то, что приложение сообщает Pinterest, поэтому Pinterest видит, когда они включены. Оставьте их выключенными, если хотите сохранить это в тайне.
+# context: the button that puts away the About your account notice for good
+Got it	Понятно
+# context: the red line under a switch that changes what the app tells Pinterest, beside the red ! mark
+Pinterest can see this.	Pinterest может это видеть.
+# context: a row near the bottom of the main page that shows every category's rows on one page
+Show all settings as a list	Показать все настройки списком
+# context: the button under search while that list shows, back to the category cards
+Show settings by category	Показать настройки по категориям
+# context: a row on the main page's small card, under Show all settings as a list, that shows the categories as tiles
+Show categories as a grid	Показать категории сеткой
+# context: the same row while the tiles show, back to one row per category on the group cards
+Show categories as rows	Показать категории строками
+# context: a row near the bottom of the main page that opens in place to show what to do when Pinterest turns the account off
+If your account gets suspended	Если ваш аккаунт заблокируют
+# context: the line under If your account gets suspended
+What to do and how to appeal	Что делать и как подать апелляцию
+# context: what a screen reader says about the If your account gets suspended row while its steps show
+Expanded	Развернуто
+# context: what a screen reader says about the If your account gets suspended row while its steps are hidden
+Collapsed	Свернуто
+# context: the first step under If your account gets suspended
+Try to log in. Pinterest shows a notice that says why it turned your account off.	Попробуйте войти. Pinterest покажет уведомление о том, почему он отключил ваш аккаунт.
+# context: the second step under If your account gets suspended; the help page is the next row, Open Pinterest's help page
+Appeal from Pinterest's help page below, using the email on your account. Pinterest looks at it and gets back to you.	Подайте апелляцию на странице справки Pinterest ниже, указав почту вашего аккаунта. Pinterest рассмотрит её и ответит вам.
+# context: the third step under If your account gets suspended
+Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Не создавайте новый аккаунт, пока ждёте, и не слушайте тех, кто предлагает вернуть аккаунт за деньги.
+# context: the last step under If your account gets suspended; the red ! is the mark beside some switches
+When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	Когда вернётесь в аккаунт, выключите переключатели с красным !, если не хотите рисковать снова.
+# context: the row under the steps that opens Pinterest's help page on a turned off account in a browser
+Open Pinterest's help page	Открыть справку Pinterest
+# context: the last row on a category page, which puts that page's switches and picks back the way they started, then what it says after, with Undo, and after Undo
+Reset to defaults	Вернуть значения по умолчанию
+This page is already at its defaults.	На этой странице уже значения по умолчанию.
+This page is back to its defaults.	На этой странице снова значения по умолчанию.
+Settings restored.	Настройки восстановлены.
+# context: the screen reader action on a switch row that opens the sheet with its description, the same sheet the ? button opens
+Show description	Показать описание
+# context: the green button pinned under the settings while a change waits for Pinterest to restart; a tap restarts Pinterest and comes back to the same page
+Tap to apply changes	Нажмите, чтобы применить изменения
+# context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
+Picture: %1$s, %2$s, then %3$s	Изображение: %1$s, %2$s, затем %3$s
+# context: Settings help sheet: the label under the second small phone picture for the Save button color and Notifications dot color rows, the one painted in a color the user picked (the first is labeled Pinterest's red).
+Your color	Ваш цвет
+# context: two switches on the Pin actions page under Long-press download (#69). See more is Pinterest's heart button and See less its crossed-out eye button in the round long-press menu; the list is Pinterest's other long-press menu, a column of buttons with names.
+Hide See more and See less in the long-press menu	Скрыть «Больше такого» и «Меньше такого» в меню долгого нажатия
+Takes the heart and the crossed-out eye out of a grid pin's long-press menu.	Убирает сердечко и перечёркнутый глаз из меню долгого нажатия на пин в сетке.
+Long-press menu as a list	Меню долгого нажатия списком
+Long-pressing a grid pin opens Pinterest's list of named buttons instead of the round menu. Keep the long-press menu open works only on the round one.	Долгое нажатие на пин в сетке открывает список кнопок Pinterest с подписями вместо круглого меню. «Не закрывать меню долгого нажатия» работает только в круглом.
+# context: names of two parts of the Long-press download patch (#69), dropped into "This build doesn't include the parts that handle %1$s." and "It's missing the parts for %2$s." Lowercase noun phrases, like the other part names. See more and See less are Pinterest's heart and crossed-out eye buttons in the round long-press menu; the list is its other long-press menu.
+hiding See more and See less in the long-press menu	скрытие «Больше такого» и «Меньше такого» в меню долгого нажатия
+the long-press menu as a list	меню долгого нажатия списком
+# context: heading of the settings import preview when the file changes no switch and only list choices (settings picked from a list, such as Opening tab or AI label); %1$d is how many, here exactly one
+%1$d choice will change.	Будет изменен %1$d параметр.
+# context: the same for any other number
+%1$d choices will change.	Будут изменены параметры: %1$d.
+%1$d choices will change.|few	Будут изменены %1$d параметра.
+%1$d choices will change.|many	Будет изменено %1$d параметров.
+# context: heading of the settings import preview when the file changes no switch but changes list choices along with the muted words or a color
+Your settings will change.	Ваши настройки изменятся.
+# context: in the import preview line that reads like Pick pin menu rows (none to 2 rows): how many pin menu rows are hidden when it is exactly one; %1$d is the number
+%1$d row	%1$d пункт
+# context: the same for any other number
+%1$d rows	%1$d пункта
+%1$d rows|few	%1$d пункта
+%1$d rows|many	%1$d пунктов
+# context: in the settings import preview, the name of the arrow on a pin page that goes to the previous pin; the user can drag it to a new spot
+Previous pin arrow	Стрелка к предыдущему пину
+# context: the same for the arrow that goes to the next pin
+Next pin arrow	Стрелка к следующему пину
+# context: in that preview line, where an arrow sits when it was never dragged: its usual place at the side of the pin page
+At the side	Сбоку
+# context: in that preview line, where a dragged arrow sits: %1$d is how far across the pin page it is from the left edge and %2$d how far down from the top, each a percentage; %% is the percent sign
+%1$d%% across, %2$d%% down	%1$d%% слева, %2$d%% сверху
+# context: Show image size (#67): the size line under a pin starts with this word when it describes the original upload; %s is the width, height, megapixels and file size
+Original %s	Оригинал %s
+# context: a choice in Image size shows: the size of the file Download pin saves, the original upload when Pinterest's image server has it
+The original a download saves	Оригинал, который сохраняет скачивание
+%s. HushPinterest reads the start of the file a download would save, the original when Pinterest's image server has it, once per pin.	%s. HushPinterest один раз для каждого пина читает начало файла, который сохранило бы скачивание, то есть оригинал, если он есть на сервере изображений Pinterest.
+# context: Board cover dimming (#67), a choice under Choose board tab covers: how dark the shade Pinterest draws over the picture at the top of a board tab on Home is
+Board cover dimming	Затемнение обложек досок
+%s. How dark the shade over the picture at the top of a board tab on Home is. The change shows the next time the tab opens.	%s. Насколько тёмная тень лежит на картинке вверху вкладки доски на главной. Изменение появится при следующем открытии вкладки.
+Pinterest's shade	Тень Pinterest
+Light shade	Лёгкая тень
+No shade	Без тени
+# context: Opening board (#67), a row under Opening tab: the board tab at the top of Home that Pinterest opens on, typed by its name. All is Pinterest's first Home tab
+Opening board	Доска при запуске
+All, as Pinterest opens Home. Type a board's name to open Home on its tab when you start Pinterest from its icon.	«Все», как Pinterest открывает главную. Введите название доски, чтобы главная открывалась на её вкладке, когда вы запускаете Pinterest со значка.
+%s. Home opens on this board's tab when you start Pinterest from its icon and the opening tab is Home. Clear the name for All.	%s. Главная открывается на вкладке этой доски, когда вы запускаете Pinterest со значка, а вкладкой при запуске выбрана главная. Сотрите название, чтобы вернуть «Все».
+Type the board's name the way its tab at the top of Home shows it. Leave it empty for All.	Введите название доски так, как его показывает вкладка вверху главной. Оставьте поле пустым для «Все».
+Couldn't open the name box. Try again.	Не удалось открыть поле для названия. Попробуйте ещё раз.

@@ -6,9 +6,10 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
 import app.morphe.patches.pinterest.misc.extension.freeLocalsAt
@@ -53,7 +54,7 @@ internal class CreatorRow(val method: Method, val at: Int, val view: Int, val av
  * by its shape, since the collector's own class is renamed every build, and it is checked to be the
  * only one. The row's constructor pads the same layout from locals, not the row's fields.
  */
-internal fun BytecodePatchContext.creatorRow(): CreatorRow {
+internal fun creatorRow(): CreatorRow {
     val row = classDefByOrNull(CREATOR_ATTRIBUTION) ?: throw PatchException("$PATCH: $CREATOR_ATTRIBUTION is missing")
     val avatar = row.fields.filter { it.type == GESTALT_AVATAR }.one("$PATCH: the creator row's avatar field")
     val sites = mutableListOf<Pair<Method, Int>>()
@@ -105,7 +106,7 @@ private fun padsRow(body: List<Instruction>, at: Int): Boolean {
 }
 
 @Suppress("unused")
-val hideCreatorNamePatch = bytecodePatch(
+val hideCreatorNamePatch = patch(
     name = PATCH,
     description = "Hides the creator's name and badge under a pin you open and keeps their picture, which still opens " +
         "their profile. Starts off. Turn it on in HushPinterest settings > Interface.",

@@ -116,7 +116,7 @@
   "about_installed": "Орнотулган",
   "about_changelog_heading": "Бириктирилген өзгөрүүлөр тизмеси",
   "about_oss_heading": "Ачык булак укуктары",
-  "about_oss_body": "Morphe Patcher (GPL-3.0) негизинде курулган. Aurora X0R Design System — түпнуска 100% Root-суз UI кыймылдаткычы. Репозиторий: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · GitHub долбоору жана чыгарылыштар: %1$s",
   "lang_title": "Тил жана аймак",
   "lang_subtitle": "%1$d текшерилген тил • RTL колдоосу бар",
   "lang_search_hint": "Тилди, жазууну же кодду издөө...",

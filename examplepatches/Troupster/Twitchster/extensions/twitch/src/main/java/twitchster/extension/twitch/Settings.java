@@ -22,6 +22,12 @@ final class Settings {
     static final String HIDE_HEADERS = "hide_headers";
     static final String HIDE_NAV = "hide_nav";
     static final String SORT_VIEWERS = "sort_viewers";
+    static final String DECLINE_ADS = "decline_ads";
+    static final String EXO_BACKEND = "exo_backend";
+    static final String ANONYMOUS_STREAM = "anonymous_stream";
+    static final String PLAYER_SWIPES = "player_swipes";
+    static final String QUALITY_PER_NETWORK = "quality_per_network";
+    static final String CHAT_ABOVE_KEYBOARD = "chat_above_keyboard";
     static final String COLUMNS = "columns";
 
     /** Cards across the Following tab in landscape. The list is a grid of 6 units, hence these. */
@@ -57,6 +63,10 @@ final class Settings {
         VALUES.put(key, value);
         SharedPreferences store = preferences;
         if (store != null) store.edit().putBoolean(key, value).apply();
+    }
+
+    static SharedPreferences store() {
+        return preferences;
     }
 
     static int columns() {

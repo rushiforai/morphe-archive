@@ -68,6 +68,7 @@ public class TimelineFilterTest {
         PatchFamilyForTests.capabilities(null);
         Settings.HIDE_ADS.resetToDefault();
         Settings.KEEP_BLAZE_POSTS.resetToDefault();
+        Settings.HIDE_REBLOGS.resetToDefault();
         Settings.HIDE_TEXT_POSTS.resetToDefault();
         Settings.HIDE_POSTS_WITH_WORDS.resetToDefault();
         TextSettings.HIDDEN_WORDS.resetToDefault();
@@ -408,6 +409,35 @@ public class TimelineFilterTest {
         List<Object> featured = Arrays.asList(query, TimelineItems.post(), afterABlank);
         assertEquals(Collections.singletonList(featured.get(1)), TimelineItems.onTheDashboard(featured));
         assertFalse(String.join("\n", HookStatus.report("")).contains("timeline item"));
+    }
+
+    /**
+     * With every switch that reads an item on, each item's payload is still read once a page, the
+     * heading check after the switches included. A dismiss menu's getters and a banner's missing
+     * sponsor getter are looked up once per class, and the missing one still keeps the banner.
+     */
+    @Test
+    public void eachItemIsReadOnceAPageHoweverManySwitchesAreOn() {
+        Settings.KEEP_BLAZE_POSTS.save(true);
+        Settings.HIDE_FEATURED_POSTS.save(true);
+        Settings.HIDE_SUGGESTED_BLOGS.save(true);
+        Settings.HIDE_WATCH_IT_ROWS.save(true);
+        Settings.HIDE_POSTS_WITH_WORDS.save(true);
+        TextSettings.HIDDEN_WORDS.save(TimelineItems.PROBE_WORD);
+        List<TimelineObject> page = Arrays.asList(TimelineItems.post(),
+                TimelineItems.servedWithHeader("blaze", DisplayType.SPONSORED, new TextBlock("kept")),
+                TimelineItems.featuredPost("sparkle", "/v2/user/dismiss/post"),
+                TimelineItems.of(TimelineObjectType.BANNER),
+                TimelineItems.of(TimelineObjectType.TITLE), TimelineItems.post());
+        assertSame(page, TimelineItems.onTheDashboard(page));
+        for (TimelineObject item : page) assertEquals(1, item.dataReadsForTests());
+
+        int getters = TimelineFilter.gettersForTests();
+        List<TimelineObject> again = Arrays.asList(TimelineItems.featuredPost("sparkle", "/v2/user/dismiss/post"),
+                TimelineItems.of(TimelineObjectType.BANNER), TimelineItems.post());
+        assertSame(again, TimelineItems.onTheDashboard(again));
+        assertEquals(getters, TimelineFilter.gettersForTests());
+        assertTrue(String.join("\n", HookStatus.report("")).contains("timeline item"));
     }
 
     /** A heading before a featured post stays, as it does before any post a post switch takes out. */
@@ -1194,6 +1224,60 @@ public class TimelineFilterTest {
         assertEquals(TimelinePaging.STOCK, TimelinePaging.onPage(null, Load.PAGINATION, next, true));
         assertEquals(TimelinePaging.STOCK, TimelinePaging.onPage(new Object(), null, next, true));
         assertEquals(TimelinePaging.STOCK, TimelinePaging.onPage(new Object(), "PAGINATION", next, true));
+    }
+
+    @Test
+    public void blogCommentsTabKeepsCommentedPostsAndStillRemovesAds() {
+        Settings.HIDE_ADS.save(true);
+        Settings.HIDE_REBLOGS.save(true);
+        Settings.HIDE_TEXT_POSTS.save(true);
+        Settings.HIDE_FEATURED_POSTS.save(true);
+
+        TimelineObject commentedReblog = new TimelineObject(new TimelineItems.Post(
+                Collections.singletonList(new TextBlock("commented text")),
+                Collections.singletonList((HushTrail) () -> Collections.singletonList(new TextBlock("orig"))),
+                null, null, "100") {
+            @Override public Object hushReplyPreview() { return new Object(); }
+        }, false);
+        TimelineObject ad = TimelineItems.of(TimelineObjectType.GEMINI_AD);
+
+        List<?> shown = TimelineItems.onBlogComments(Arrays.asList(commentedReblog, ad));
+        assertEquals(Collections.singletonList(commentedReblog), shown);
+    }
+
+    @Test
+    public void blogTagSearchHandlesMixedAdsAllAdsAndNullElementsWithHideAdsOn() {
+        Settings.HIDE_ADS.save(true);
+        TimelineObject firstPost = TimelineItems.post();
+        TimelineObject secondPost = TimelineItems.post();
+        TimelineObject geminiAd = TimelineItems.of(TimelineObjectType.GEMINI_AD);
+        TimelineObject singleLineCta = TimelineItems.of(TimelineObjectType.SINGLE_LINE_CTA);
+        TimelineObject sponsored = TimelineItems.sponsoredPost();
+        TimelineObject nullPayload = new TimelineObject(null, false);
+
+        // Mixed blog-tag search response including null elements and null-payload wrappers.
+        List<Object> mixed = Arrays.asList(firstPost, geminiAd, null, singleLineCta, secondPost, sponsored, nullPayload);
+        List<?> kept = TimelineItems.inBlogSearch(mixed);
+        assertEquals(Arrays.asList(firstPost, null, secondPost, nullPayload), kept);
+        assertFalse("no filter errors on mixed blog-tag search",
+                String.join("\n", HookStatus.report("")).contains("error"));
+
+        // Global tag page and search results with null elements stay crash-free too.
+        assertEquals(Arrays.asList(firstPost, null, secondPost),
+                TimelineItems.onATagPage(Arrays.asList(firstPost, geminiAd, null, singleLineCta, secondPost)));
+        assertEquals(Arrays.asList(firstPost, null, secondPost),
+                TimelineItems.inSearchResults(Arrays.asList(firstPost, geminiAd, null, singleLineCta, secondPost)));
+
+        // All-ads blog-tag search page empties cleanly and triggers pagination instead of throwing.
+        TimelinePaging.resetForTests();
+        List<?> allAds = TimelineItems.inBlogSearch(Arrays.asList(geminiAd, singleLineCta, sponsored));
+        assertEquals(Collections.emptyList(), allAds);
+        assertEquals(TimelinePaging.NEXT, TimelinePaging.onPage(new Object(), Load.PAGINATION, new Object(), true));
+
+        // Null and empty lists pass through untouched.
+        assertNull(TimelineItems.inBlogSearch(null));
+        assertEquals(Collections.emptyList(), TimelineItems.inBlogSearch(Collections.emptyList()));
+        assertEquals(Collections.singletonList(null), TimelineItems.inBlogSearch(Collections.singletonList(null)));
     }
 
     /**

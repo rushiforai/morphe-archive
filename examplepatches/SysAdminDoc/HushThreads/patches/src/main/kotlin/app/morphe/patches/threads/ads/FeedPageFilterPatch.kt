@@ -37,8 +37,8 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 internal const val FEED_ADS = "$EXTENSION_PACKAGE/ads/FeedAds;"
-// The shared hook fails for whichever feed patch was selected, so its messages name both.
-private const val PATCH = "Feed filter (Hide ads, Hide suggested users)"
+// The shared hook fails for whichever feed patch was selected, so its messages name all of them.
+private const val PATCH = "Feed filter (Hide ads, Hide suggested users, Hide live chats)"
 
 /** The pre-cache page boundaries (the feed cache's merge and For You's other writes, whole and one item), shared by independently selected feed patches. */
 internal val feedPageFilterPatch = bytecodePatch {
@@ -115,6 +115,32 @@ internal val feedPageFilterPatch = bytecodePatch {
                 ExternalLabel("write", write.getInstruction(0)),
             )
         }
+    }
+}
+
+/**
+ * Writes {@code FeedAds.itemUnitType(Object)} once for every feed patch that filters by feed unit
+ * type (Hide ads, Hide live chats), so selecting either patch on its own still wires the field read.
+ */
+internal val feedUnitTypePatch = bytecodePatch {
+    dependsOn(feedPageFilterPatch)
+    execute {
+        val post = postModel(PATCH).type
+        val item = FeedPageMergeFingerprint.method.itemMediaGetter(post).definingClass
+        val unitType = feedUnitTypeField(item)
+        writeStub(
+            FEED_ADS, "itemUnitType", 2,
+            """
+                instance-of v0, p0, $item
+                if-eqz v0, :none
+                check-cast p0, $item
+                iget-object v0, p0, $unitType
+                return-object v0
+                :none
+                const/4 v0, 0x0
+                return-object v0
+            """,
+        )
     }
 }
 

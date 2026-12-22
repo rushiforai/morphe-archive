@@ -6,6 +6,8 @@ package app.hushtelegram.extension.telegram.misc;
 
 import android.content.Context;
 import android.util.SparseArray;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Toast;
 import app.hushtelegram.extension.shared.L10n;
 import app.hushtelegram.extension.shared.Utils;
@@ -16,7 +18,9 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * Select between: an item in a chat's selection bar that selects every message between the first
@@ -35,9 +39,39 @@ public final class SelectBetween {
 
     /** The bar item's number, far past Telegram's own, and what Telegram's click handler is told instead once it's taken. */
     static final int ITEM = 0x48544d20;
+    /** Kept view-once/timed media selection bar actions (#120). */
+    static final int TIMED_SAVE_ITEM = 0x48544d24;
+    static final int TIMED_OPENED_ITEM = 0x48544d25;
     static final int TAKEN = 0x48544d2f;
     /** Telegram's limit on selected messages. */
     static final int LIMIT = 100;
+
+    /** The selection bar buttons added for kept view-once/timed media, shown only when one is selected. */
+    private static final class TimedButtons {
+        final WeakReference<View> save;
+        final WeakReference<View> opened;
+
+        TimedButtons(View save, View opened) {
+            this.save = new WeakReference<>(save);
+            this.opened = new WeakReference<>(opened);
+        }
+
+        boolean attachedTo(Object menu) {
+            View s = save.get();
+            View o = opened.get();
+            return s != null && o != null && s.getParent() == menu && o.getParent() == menu;
+        }
+
+        void setVisible(boolean showSave, boolean showOpened) {
+            View s = save.get();
+            if (s != null) s.setVisibility(showSave ? View.VISIBLE : View.GONE);
+            View o = opened.get();
+            if (o != null) o.setVisibility(showOpened ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    /** Per-chat selection bar views for kept view-once/timed media. */
+    private static final Map<Object, TimedButtons> TIMED_BARS = new WeakHashMap<>();
 
     /** What a request came to. */
     enum Outcome { SELECTED, TOO_FEW, NOT_LOADED, NOTHING, LIMIT }
@@ -127,7 +161,7 @@ public final class SelectBetween {
         if (plan.pick.isEmpty()) plan.outcome = Outcome.NOTHING;
     }
 
-    /** Asked as Telegram finishes the selection bar's buttons. Select all, Screenshot and Hide for me go in here too. */
+    /** Asked as Telegram finishes the selection bar's buttons. Select all, Screenshot, Hide for me and kept timed-media actions go in here too. */
     public static void addItem(Object chat) {
         HookStatus.invoked(FamilyNames.MESSAGE_MENU_REPEAT);
         try {
@@ -135,7 +169,8 @@ public final class SelectBetween {
             boolean all = SelectAll.inChats();
             boolean screenshot = SelectionScreenshot.on();
             boolean hide = HiddenMessages.inSelection();
-            if (!between && !all && !screenshot && !hide) return;
+            boolean timed = KeepTimedMedia.on();
+            if (!between && !all && !screenshot && !hide && !timed) return;
             Object menu = menu(chat);
             if (menu == null) return;
             int width = Math.round(48 * Utils.getContext().getResources().getDisplayMetrics().density);
@@ -155,6 +190,10 @@ public final class SelectBetween {
                 addMenuItem(menu, HiddenMessages.SELECTION_ITEM, HiddenMessages.icon(), L10n.t("Hide for me"), width);
                 HookStatus.counted(FamilyNames.MESSAGE_MENU_REPEAT, "selection hide offered");
             }
+            if (timed) {
+                attachTimedItems(chat, menu, width);
+                syncTimedSelection(chat);
+            }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.MESSAGE_MENU_REPEAT, "select between item", failure);
         }
@@ -165,6 +204,8 @@ public final class SelectBetween {
         if (id == SelectionScreenshot.ITEM) return SelectionScreenshot.clicked(chat);
         if (id == SelectAll.ITEM) return all(chat);
         if (id == HiddenMessages.SELECTION_ITEM) return HiddenMessages.hideSelected(chat);
+        if (id == TIMED_SAVE_ITEM) return saveTimed(chat);
+        if (id == TIMED_OPENED_ITEM) return markTimedOpened(chat);
         if (id != ITEM) return id;
         try {
             if (!on()) return id;
@@ -179,6 +220,10 @@ public final class SelectBetween {
 
     /** Asked before Telegram toggles a message's selection. A message past the range pulls the gap in with it. */
     public static void selecting(Object chat, Object message) {
+        if (!busy && chat != null && (KeepTimedMedia.on() || TIMED_BARS.containsKey(chat))) {
+            WeakReference<Object> held = new WeakReference<>(chat);
+            Utils.runOnMainThread(() -> syncTimedSelection(held.get()));
+        }
         if (busy || armed.get() != chat || message == null) return;
         try {
             if (!on()) return;
@@ -238,6 +283,7 @@ public final class SelectBetween {
         } finally {
             busy = false;
         }
+        if (!plan.pick.isEmpty() && TIMED_BARS.containsKey(chat)) syncTimedSelection(chat);
         if (plan.outcome == Outcome.LIMIT) toast(L10n.t("Stopped at 100 messages"));
         else if (plan.outcome == Outcome.NOT_LOADED) toast(L10n.t("Those messages aren't all loaded"));
         else if (said && plan.outcome == Outcome.TOO_FEW) toast(L10n.t("Select two messages first"));
@@ -293,6 +339,90 @@ public final class SelectBetween {
             }
         }
         return messages;
+    }
+
+    private static void attachTimedItems(Object chat, Object menu, int width) {
+        if (!(menu instanceof ViewGroup)) return;
+        TimedButtons existing = TIMED_BARS.get(chat);
+        if (existing != null && existing.attachedTo(menu)) return;
+        int saveIcon = MessageMenuTools.saveIcon();
+        if (saveIcon == 0) saveIcon = MessageMenu.copyIcon();
+        int openedIcon = MessageMenuTools.openedIcon();
+        View saveView = addTrackedMenuItem((ViewGroup) menu, TIMED_SAVE_ITEM, saveIcon, L10n.t("Save to Downloads"), width);
+        View openedView = addTrackedMenuItem((ViewGroup) menu, TIMED_OPENED_ITEM, openedIcon, L10n.t("Mark as opened"), width);
+        TimedButtons buttons = new TimedButtons(saveView, openedView);
+        buttons.setVisible(false, false);
+        TIMED_BARS.put(chat, buttons);
+    }
+
+    private static View addTrackedMenuItem(ViewGroup bar, int id, int icon, String text, int width) {
+        int before = bar.getChildCount();
+        addMenuItem(bar, id, icon, text, width);
+        if (bar.getChildCount() <= before) return null;
+        return bar.getChildAt(bar.getChildCount() - 1);
+    }
+
+    /** Shows Save to Downloads / Mark as opened on the selection bar only while 1 kept view-once/timed media is selected (#120). */
+    static void syncTimedSelection(Object chat) {
+        if (chat == null) return;
+        try {
+            boolean keep = KeepTimedMedia.on();
+            if (keep) {
+                TimedButtons current = TIMED_BARS.get(chat);
+                Object menu = menu(chat);
+                if (menu instanceof ViewGroup && (current == null || !current.attachedTo(menu))) {
+                    int width = Math.round(48 * Utils.getContext().getResources().getDisplayMetrics().density);
+                    attachTimedItems(chat, menu, width);
+                }
+            }
+            TimedButtons buttons = TIMED_BARS.get(chat);
+            if (buttons == null) return;
+            Object single = keep ? singleSelected(chat) : null;
+            boolean showSave = single != null && MessageMenu.keptSaving(single);
+            boolean showOpened = single != null && OpenedMark.offered(single);
+            buttons.setVisible(showSave, showOpened);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.MESSAGE_MENU_REPEAT, "selection timed visibility", failure);
+        }
+    }
+
+    private static Object singleSelected(Object chat) {
+        List<Object> picked = selectedMessages(chat);
+        return picked.size() == 1 ? picked.get(0) : null;
+    }
+
+    private static int saveTimed(Object chat) {
+        try {
+            if (!KeepTimedMedia.on()) return TAKEN;
+            Object single = singleSelected(chat);
+            if (single == null || !MessageMenu.keptSaving(single)) return TAKEN;
+            MessageMenu.saveKeptFromSelection(chat, single);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.MESSAGE_MENU_REPEAT, "selection timed save", failure);
+            toast(L10n.t("Couldn't save that. Try again."));
+        }
+        return TAKEN;
+    }
+
+    private static int markTimedOpened(Object chat) {
+        try {
+            if (!KeepTimedMedia.on()) return TAKEN;
+            Object single = singleSelected(chat);
+            if (single == null || !OpenedMark.offered(single)) return TAKEN;
+            Context context = MessageMenu.activity(chat);
+            if (context == null) context = Utils.getContext();
+            OpenedMark.mark(context, single);
+            syncTimedSelection(chat);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.MESSAGE_MENU_REPEAT, "selection mark opened", failure);
+            toast(L10n.t("Couldn't complete that action. Try again."));
+        }
+        return TAKEN;
+    }
+
+    /** Clears tracked selection bar buttons; for tests. */
+    static void forgetTimedBars() {
+        TIMED_BARS.clear();
     }
 
     private static void toast(String text) {

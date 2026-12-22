@@ -54,17 +54,36 @@
       "PROFILE_GRID_SORT",
       "LIKED_GRID_SORT"
     ],
+    "AMOLED dark theme": [
+      "AMOLED_DARK_MODE"
+    ],
+    "App lock": [
+      "APP_LOCK",
+      "APP_LOCK_TIMEOUT"
+    ],
     "Automatic video advance": [
       "AUTO_ADVANCE",
       "AUTO_ADVANCE_LIMIT",
       "AUTO_ADVANCE_HIDE_PANEL_ACTION",
       "AUTO_ADVANCE_SEARCH"
     ],
+    "Block author button": [
+      "BLOCK_AUTHOR_BUTTON",
+      "BLOCK_AUTHOR_BUTTON_POSITION",
+      "LOCAL_HIDE_BUTTON",
+      "LOCAL_HIDE_BUTTON_POSITION",
+      "BLOCK_SOUND_BUTTON",
+      "BLOCK_SOUND_BUTTON_POSITION"
+    ],
     "Block contact list access": [
       "BLOCK_CONTACT_LIST"
     ],
     "Block installed app scanning": [
       "BLOCK_INSTALLED_APPS"
+    ],
+    "Block popups": [
+      "POPUP_LABEL_PICKS",
+      "HIDE_WIND_DOWN_SCREENS"
     ],
     "Block suggested video notifications": [
       "BLOCK_SUGGESTED_VIDEO_NOTIFICATIONS"
@@ -78,10 +97,27 @@
     "Comment sort controls": [
       "COMMENT_SORT_CONTROLS"
     ],
+    "Comment tools": [
+      "COMMENT_SEARCH",
+      "COMMENT_SEARCH_FOLDED",
+      "COMMENT_EXPORT",
+      "COMMENT_LINKS",
+      "COMMENT_KEYWORD_FILTER",
+      "COMMENT_BLOCKED_KEYWORDS",
+      "COMMENT_BLOCKED_USERS",
+      "HIDE_COMMENT_MEDIA",
+      "HIDE_SPAM_COMMENTS",
+      "HIDE_COMMENT_POLLS",
+      "HIDE_COMMENT_REPLY_PREVIEWS",
+      "BLOCK_FROM_COMMENT"
+    ],
     "Confirm feed interactions": [
       "CONFIRM_FOLLOW",
       "CONFIRM_LIKE",
       "CONFIRM_COMMENT_LIKE"
+    ],
+    "Copy bio and IDs": [
+      "COPY_IDS"
     ],
     "Copy comments without username": [
       "COPY_COMMENTS_WITHOUT_USERNAME"
@@ -185,6 +221,7 @@
       "BLOCKED_SOUND_NAMES",
       "HIDE_PAID_PARTNERSHIP",
       "FILTER_LOCATION_VIDEOS",
+      "HIDE_TAKO_AI",
       "HIDE_AI_GENERATED",
       "HIDE_VERIFIED",
       "HIDE_SERIES",
@@ -205,13 +242,28 @@
       "LIVE_MIN_MAX_FOLLOWERS",
       "HIDE_AI_CAST"
     ],
+    "Feed text sizes": [
+      "FEED_DESCRIPTION_TEXT_SIZE",
+      "FEED_AUTHOR_TEXT_SIZE"
+    ],
     "Fit the video to the screen": [
       "FIT_VIDEO_TO_SCREEN",
       "FILL_VIDEO_TO_SCREEN"
     ],
+    "Foldable split comment view": [
+      "FOLDABLE_SPLIT_VIEW",
+      "FOLDABLE_SPLIT_VIEW_MIN_WIDTH_DP",
+      "FOLDABLE_SPLIT_VIEW_PANEL_SIDE",
+      "FOLDABLE_SPLIT_VIEW_PANEL_WIDTH"
+    ],
     "Ghost mode": [
       "GHOST_MODE",
       "GHOST_HIDE_ONLINE_STATUS"
+    ],
+    "Hide already seen videos": [
+      "HIDE_SEEN_VIDEOS",
+      "SEEN_VIDEO_RETENTION_DAYS",
+      "SEEN_VIDEO_MARK_PERCENT"
     ],
     "Hide CAPTCHA popups": [
       "HIDE_CAPTCHA_POPUPS"
@@ -230,6 +282,9 @@
     ],
     "Hide feed search button": [
       "HIDE_FEED_SEARCH_BUTTON"
+    ],
+    "Keep the search button": [
+      "KEEP_SEARCH_BUTTON"
     ],
     "Hide floating promotions": [
       "HIDE_HOMEPAGE_COIN",
@@ -273,6 +328,11 @@
     "Hide the launcher shortcuts": [
       "HIDE_LAUNCHER_SHORTCUTS"
     ],
+    "Hide video overlays": [
+      "HIDE_FULLSCREEN_BUTTON",
+      "HIDE_FEED_REPORT_BUTTON",
+      "HIDE_LOCATION_LABELS"
+    ],
     "Hold-and-slide 2x lock": [
       "ENABLE_LONG_PRESS_SPEED_LOCK"
     ],
@@ -302,6 +362,9 @@
     "Keep the screen's refresh rate": [
       "UNCAP_REFRESH_RATE"
     ],
+    "Lift text length limits": [
+      "LIFT_LENGTH_LIMITS"
+    ],
     "Limit background traffic": [
       "LIMIT_BACKGROUND_TRAFFIC"
     ],
@@ -318,6 +381,11 @@
       "STORE_IDENTITY",
       "STORE_IDENTITY_INSTALLER"
     ],
+    "Mute feed videos": [
+      "FEED_MUTED",
+      "FEED_MUTE_BUTTON",
+      "FEED_MUTE_BUTTON_POSITION"
+    ],
     "Network proxy": [
       "NETWORK_PROXY",
       "NETWORK_PROXY_TYPE",
@@ -325,6 +393,10 @@
       "NETWORK_PROXY_PORT",
       "NETWORK_PROXY_USER",
       "NETWORK_PROXY_PASSWORD"
+    ],
+    "Not interested button": [
+      "NOT_INTERESTED_BUTTON",
+      "NOT_INTERESTED_BUTTON_POSITION"
     ],
     "Notification controls": [
       "HIDE_FOLLOWER_NOTIFICATIONS",
@@ -339,6 +411,9 @@
     ],
     "Open the comments at full height": [
       "COMMENTS_FULL_HEIGHT"
+    ],
+    "Picture-in-picture": [
+      "PICTURE_IN_PICTURE"
     ],
     "Play SDR instead of HDR": [
       "PLAY_SDR"
@@ -378,6 +453,11 @@
       "REMEMBER_CLEAR_DISPLAY_ON_SCROLL",
       "CLEAR_DISPLAY"
     ],
+    "Remove avatar rings": [
+      "HIDE_STORY_RINGS",
+      "HIDE_LIVE_RING",
+      "OPEN_STORY_OVER_LIVE"
+    ],
     "Resource and battery governor": [
       "BLOCK_MOTION_SENSORS",
       "STOP_BENCHMARK_RUNS"
@@ -396,11 +476,32 @@
       "HIDE_SETTINGS_ROW",
       "SETTINGS_AS_LIST"
     ],
+    "Share sheet tools": [
+      "HIDE_SHARE_CHANNELS",
+      "KEEP_SHARE_REPOST",
+      "HIDE_SHARE_ACTIONS",
+      "HIDE_SHARE_NOT_INTERESTED",
+      "HIDE_SHARE_CONTACTS"
+    ],
+    "Show author region": [
+      "SHOW_AUTHOR_REGION",
+      "REGION_AS_FLAG",
+      "SHOW_AUTHOR_HANDLE"
+    ],
     "Show commenter handle and region": [
       "REGION_AS_FLAG",
       "SHOW_COMMENTER_HANDLE",
       "SHOW_COMMENTER_REGION",
       "COLOR_COMMENTER_NAMES"
+    ],
+    "Show engagement rate": [
+      "SHOW_ENGAGEMENT_RATE"
+    ],
+    "Show exact counts": [
+      "SHOW_EXACT_COUNTS"
+    ],
+    "Show follow status": [
+      "SHOW_FOLLOW_STATUS"
     ],
     "Show LIVE search": [
       "ENABLE_LIVE_SEARCH"
@@ -458,6 +559,13 @@
     ],
     "Stop video looping": [
       "STOP_VIDEO_LOOPING"
+    ],
+    "Subtitle tools": [
+      "CAPTION_TEXT_SIZE",
+      "CAPTION_BOTTOM_OFFSET",
+      "CAPTION_LANDSCAPE_OFFSET",
+      "CAPTION_FONT_WEIGHT",
+      "CAPTION_BACKGROUND"
     ],
     "Translate comments": [
       "COMMENT_BATCH_TRANSLATION",
@@ -521,6 +629,7 @@
     "SESSION_BUDGET_PENDING": "Runtime state or legacy migration data; not a configurable feature default.",
     "SESSION_BUDGET_STATE": "Runtime state or legacy migration data; not a configurable feature default.",
     "PROFILE_SHORTCUT_CATALOG": "Runtime state or legacy migration data; not a configurable feature default.",
+    "POPUP_LABEL_CATALOG": "Runtime state or legacy migration data; not a configurable feature default.",
     "DIAGNOSTIC_REPORT_SALT": "Runtime state or legacy migration data; not a configurable feature default.",
     "DEBUG_CAPTURE": "Runtime state or legacy migration data; not a configurable feature default.",
     "CHECK_ENVIRONMENT_WARNINGS_ISSUED": "Runtime state or legacy migration data; not a configurable feature default.",
@@ -528,47 +637,19 @@
     "EXPERIMENTAL_APP_CONFIRMED": "Runtime state or legacy migration data; not a configurable feature default.",
     "PAUSED": "Runtime state or legacy migration data; not a configurable feature default.",
     "SAFE_MODE": "Runtime state or legacy migration data; not a configurable feature default.",
-    "BLOCK_AUTHOR_BUTTON": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "BLOCK_AUTHOR_BUTTON_POSITION": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "BLOCK_FROM_COMMENT": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "BLOCK_SOUND_BUTTON_POSITION": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "BOTTOM_NAVIGATION": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "BOTTOM_NAVIGATION_BLOCK_NEW_TABS": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "BOTTOM_NAVIGATION_TABS": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "CAPTION_BACKGROUND": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "CAPTION_BOTTOM_OFFSET": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "CAPTION_CLEAR_DISPLAY_OFFSET": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "CAPTION_FONT_WEIGHT": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "CAPTION_LANDSCAPE_OFFSET": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "CAPTION_TEXT_SIZE": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "COMMENT_BLOCKED_KEYWORDS": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "COMMENT_BLOCKED_USERS": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "COMMENT_EXPORT": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "COMMENT_KEYWORD_FILTER": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "COMMENT_LINKS": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "COMMENT_SEARCH": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "COMMENT_SEARCH_FOLDED": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "COMPACT_COMMENT_HEADER": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "FEED_AUTHOR_TEXT_SIZE": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "FEED_DESCRIPTION_TEXT_SIZE": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "FEED_LOCK": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "FEED_LOCK_HOURS": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "FEED_MUTED": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "FEED_MUTE_BUTTON": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "FEED_MUTE_BUTTON_POSITION": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "FEED_NAVIGATION": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "FEED_NAVIGATION_BLOCK_NEW_TABS": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "FEED_NAVIGATION_TABS": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "FOCUS_WAITS_FOR_VIDEO": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "FRIENDS_MUTUALS_ONLY": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "HIDE_COMMENT_MEDIA": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "HIDE_COMMENT_POLLS": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "HIDE_COMMENT_REPLY_PREVIEWS": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "HIDE_FEED_TAB_STRIP": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "HIDE_SEEN_VIDEOS": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "HIDE_SPAM_COMMENTS": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "HIDE_TAB_BADGES": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "HIDE_TAKO_AI": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "IDLE_LEAVE_MINUTES": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "KEEP_CAPTIONS_CLEAR_DISPLAY": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "KEEP_FOR_YOU_ON_PULL_DOWN": "No patch offers this on PineDrama. Only code that stays off reads it.",
@@ -576,14 +657,8 @@
     "KEEP_PAUSED_ON_RETURN": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "LARGER_COMMENT_LIKE_TARGET": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "LEAVE_ON_REST_REMINDER": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "LOCAL_HIDE_BUTTON_POSITION": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "NOT_INTERESTED_BUTTON": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "NOT_INTERESTED_BUTTON_POSITION": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "NO_RESUME_ON_FOREGROUND": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "PAUSE_FIRST_VIDEO": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "PICTURE_IN_PICTURE": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "SEEN_VIDEO_MARK_PERCENT": "No patch offers this on PineDrama. Only code that stays off reads it.",
-    "SEEN_VIDEO_RETENTION_DAYS": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "SESSION_BUDGET_CUE": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "SESSION_BUDGET_FINISH_VIDEO": "No patch offers this on PineDrama. Only code that stays off reads it.",
     "SESSION_BUDGET_LOCK": "No patch offers this on PineDrama. Only code that stays off reads it.",

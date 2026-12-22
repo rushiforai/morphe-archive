@@ -10,6 +10,7 @@ import dev.jason.gboardpatches.patches.gboard.features.bluetoothmicrophone.gboar
 import dev.jason.gboardpatches.patches.gboard.features.clipboardcontentlimit.gboardClipboardContentLimitFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.closeproactivesuggestions.gboardCloseProactiveSuggestionsFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.disablegifsstickers.gboardDisableGifsStickersFlagValuePatch
+import dev.jason.gboardpatches.patches.gboard.features.emojikitchenbrowse.gboardEmojiKitchenBrowseFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardDeviceIntelligenceFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardGrammarCheckerFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardInlineSuggestionsFlagValuePatch
@@ -180,18 +181,18 @@ class GboardPortProductCatalogContractTest {
                 .map { contribution -> feature["feature_id"].asString to contribution }
         }.sortedBy { (_, contribution) -> contribution["order"].asInt }
 
-        assertEquals(15, flagContributions.size)
+        assertEquals(16, flagContributions.size)
         assertEquals(
             listOf(
                 5, 10, 20, 30, 40, 200, 300,
-                500, 800, 900, 1000, 1050, 1300, 1400, 1700,
+                500, 800, 900, 1000, 1050, 1300, 1400, 1600, 1700,
             ),
             flagContributions.map { (_, contribution) -> contribution["order"].asInt },
         )
         val runtimeCalls = flagContributions.map { (_, contribution) ->
             contribution.getAsJsonArray("runtime_calls").first().asString
         }
-        assertEquals(15, runtimeCalls.distinct().size)
+        assertEquals(16, runtimeCalls.distinct().size)
         assertFalse("FEATURE_FLAGS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE" in runtimeCalls)
         flagContributions.forEach { (featureId, contribution) ->
             assertEquals(
@@ -592,6 +593,7 @@ class GboardPortProductCatalogContractTest {
             "disable_gifs_stickers" to "version-sensitive",
             "disable_play_store_updates" to "generic",
             "editing_access_points" to "version-sensitive",
+            "emoji_kitchen_browse" to "version-sensitive",
             "emojis_stickers_gifs_tab_order" to "version-sensitive",
             "enable_inline_autofill_suggestions" to "version-sensitive",
             "enable_ocr_scan_text" to "version-sensitive",
@@ -686,6 +688,14 @@ class GboardPortProductCatalogContractTest {
                     "GboardCloseProactiveSuggestionsFlagValuePatch.kt",
                 FEATURE_ROOT + "closeproactivesuggestions/" +
                     "GboardCloseProactiveSuggestionsFeatureMarkerPatch.kt",
+            ),
+            FlagFeatureContract(
+                "emoji_kitchen_browse",
+                GboardFlagFamilyFeature.EMOJI_KITCHEN_BROWSE,
+                gboardEmojiKitchenBrowseFlagValuePatch,
+                "gboardEmojiKitchenBrowseFlagValuePatch",
+                FEATURE_ROOT + "emojikitchenbrowse/GboardEmojiKitchenBrowseFlagValuePatch.kt",
+                FEATURE_ROOT + "emojikitchenbrowse/GboardEmojiKitchenBrowseFeatureMarkerPatch.kt",
             ),
             FlagFeatureContract(
                 "disable_gifs_stickers",
@@ -812,3 +822,4 @@ class GboardPortProductCatalogContractTest {
         )
     }
 }
+

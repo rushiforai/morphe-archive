@@ -43,6 +43,14 @@ public final class InboxRenderedModels {
         if (adapter == null) throw invalid("adapter missing");
         // The probe has a different loader. Resolve all native owners from the captured adapter.
         ClassLoader loader = adapter.getClass().getClassLoader();
+        // 48.3.2's owners on that build.
+        if ("48.3.2".equals(BuildNames.runningBuild())) {
+            return read(adapter, new Schema(type("com.bytedance.ies.powerlist.PowerAdapter", loader),
+                    type("X.091w", loader), type("X.091s", loader),
+                    type("com.bytedance.ies.powerlist.PowerStub", loader), type("X.091O", loader),
+                    type("X.091P", loader), type("X.091V", loader), type("X.091g", loader),
+                    type("X.0JPM", loader), type("X.091e", loader)));
+        }
         // 48.1.3's owners (from Hushfeed 86bd6623e) on that build, else 48.0.2's.
         boolean on4813 = "48.1.3".equals(BuildNames.runningBuild());
         return read(adapter, new Schema(type("com.bytedance.ies.powerlist.PowerAdapter", loader),
@@ -108,16 +116,18 @@ public final class InboxRenderedModels {
             this.adapter = adapter; this.stub = stub; refreshState = refresh; emptyState = empty;
             // 48.1.3's field names (from Hushfeed 86bd6623e) on that build, else 48.0.2's.
             boolean on4813 = "48.1.3".equals(BuildNames.runningBuild());
-            this.diff = field(adapter, on4813 ? "LLJZIJLIL" : "LLLII", diff, false);
-            cached = field(diff, on4813 ? "LJII" : "LJIIJJI", List.class, false);
-            this.config = field(adapter, on4813 ? "LLLF" : "LLLIIIIL", config, false);
+            // 48.3.2's names on that build.
+            boolean on4832 = "48.3.2".equals(BuildNames.runningBuild());
+            this.diff = field(adapter, on4832 ? "LLLFFI" : on4813 ? "LLJZIJLIL" : "LLLII", diff, false);
+            cached = field(diff, on4832 || on4813 ? "LJII" : "LJIIJJI", List.class, false);
+            this.config = field(adapter, on4832 ? "LLLI" : on4813 ? "LLLF" : "LLLIIIIL", config, false);
             useCache = field(config, "LJ", boolean.class, false);
-            primary = field(adapter, on4813 ? "LLJJIJI" : "LLJJJJLIIL", stub, false);
-            extras = field(adapter, on4813 ? "LLJJIJIIJIL" : "LLJJL", List.class, false);
-            stubModels = field(stub, on4813 ? "LLJZ" : "LLL", List.class, false);
-            loadingClass = field(adapter, on4813 ? "LLLFFI" : "LLLIIL", Class.class, false);
-            this.loading = field(adapter, on4813 ? "LLJJL" : "LLJLLL", loading, false);
-            loadingModel = field(loading, "LLJJIJIIJIL", model, false);
+            primary = field(adapter, on4832 ? "LLJJJIL" : on4813 ? "LLJJIJI" : "LLJJJJLIIL", stub, false);
+            extras = field(adapter, on4832 ? "LLJJJJ" : on4813 ? "LLJJIJIIJIL" : "LLJJL", List.class, false);
+            stubModels = field(stub, on4832 ? "LLLFF" : on4813 ? "LLJZ" : "LLL", List.class, false);
+            loadingClass = field(adapter, on4832 ? "LLLIIII" : on4813 ? "LLLFFI" : "LLLIIL", Class.class, false);
+            this.loading = field(adapter, on4832 ? "LLJLILLLLZIIL" : on4813 ? "LLJJL" : "LLJLLL", loading, false);
+            loadingModel = field(loading, on4832 ? "LLJJJJ" : "LLJJIJIIJIL", model, false);
             loadingState = field(model, "LIZIZ", state, false);
             this.phase = field(state, "LIZIZ", phase, false);
             // Validate the enum schema without reading a static value or initializing a class.

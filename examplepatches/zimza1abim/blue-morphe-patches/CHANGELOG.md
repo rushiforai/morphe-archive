@@ -1,3 +1,10 @@
+## [0.7.2](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.7.1...v0.7.2) (2026-12-21)
+
+### ✨ New Features
+
+* Brave external downloader picker and handoff rework
+
+
 ## [0.7.1](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.7.0...v0.7.1) (2026-12-20)
 
 ### 🚀 Updated App Support

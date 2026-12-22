@@ -7,7 +7,11 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 
 /** One stable order projected onto the destinations present on each native surface. */
@@ -57,12 +61,17 @@ final class ProfileTabOrder {
     }
 
     static boolean search(JSONObject nav, List<String> order) throws JSONException {
+        return search(nav, order, Collections.emptySet());
+    }
+
+    static boolean search(JSONObject nav, List<String> order, Set<String> hidden) throws JSONException {
         final JSONObject presentation = nav.optJSONObject("listPresentation");
         final JSONArray items = presentation == null ? null : presentation.optJSONArray("items");
         final JSONArray actions = nav.optJSONArray("behaviors");
         if (items == null || actions == null) return false;
         final List<JSONObject> tabs = new ArrayList<>();
         final List<Integer> actionSlots = new ArrayList<>();
+        final Map<JSONObject, Integer> slotByTab = new HashMap<>();
         for (int i = 0; i < items.length(); i++) {
             final JSONObject tab = items.optJSONObject(i);
             if (tab == null || tab.optString("id").isEmpty()) return false;
@@ -77,19 +86,46 @@ final class ProfileTabOrder {
             }
             if (slot < 0 || actionSlots.contains(slot)) return false;
             actionSlots.add(slot);
+            slotByTab.put(tab, slot);
         }
-        final List<JSONObject> original = new ArrayList<>(tabs);
-        arrange(tabs, order, tab -> searchKey(tab.optString("id")));
-        if (tabs.equals(original)) return false;
+
+        final List<JSONObject> keptOriginal = new ArrayList<>(tabs.size());
+        final Set<Integer> droppedSlots = new HashSet<>();
+        if (hidden != null && !hidden.isEmpty()) {
+            for (JSONObject tab : tabs) {
+                final boolean isHidden = hidden.contains(searchKey(tab.optString("id")));
+                if (isHidden && !tab.optBoolean("isSelected", false)) {
+                    droppedSlots.add(slotByTab.get(tab));
+                } else {
+                    keptOriginal.add(tab);
+                }
+            }
+            if (keptOriginal.isEmpty()) {
+                keptOriginal.addAll(tabs);
+                droppedSlots.clear();
+            }
+        } else {
+            keptOriginal.addAll(tabs);
+        }
+
+        final List<JSONObject> reordered = new ArrayList<>(keptOriginal);
+        arrange(reordered, order, tab -> searchKey(tab.optString("id")));
+        final boolean removed = keptOriginal.size() != tabs.size();
+        if (!removed && reordered.equals(keptOriginal)) return false;
+
+        final Set<Integer> keptSlotSet = new HashSet<>();
+        for (JSONObject tab : keptOriginal) keptSlotSet.add(slotByTab.get(tab));
         final JSONArray paired = new JSONArray();
-        for (int i = 0; i < actions.length(); i++) paired.put(actions.get(i));
-        final List<Integer> destinations = new ArrayList<>(actionSlots);
-        Collections.sort(destinations);
-        for (int i = 0; i < tabs.size(); i++) {
-            final int old = original.indexOf(tabs.get(i));
-            paired.put(destinations.get(i), actions.get(actionSlots.get(old)));
+        int nextTab = 0;
+        for (int j = 0; j < actions.length(); j++) {
+            if (droppedSlots.contains(j)) continue;
+            if (keptSlotSet.contains(j)) {
+                paired.put(actions.get(slotByTab.get(reordered.get(nextTab++))));
+            } else {
+                paired.put(actions.get(j));
+            }
         }
-        presentation.put("items", new JSONArray(tabs));
+        presentation.put("items", new JSONArray(reordered));
         nav.put("behaviors", paired);
         return true;
     }

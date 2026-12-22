@@ -267,10 +267,12 @@ public final class LocketUsernameLookup {
         public final String friendshipStatus;
         public final String profilePictureUrl;
         public final String error;
+        public final String errorId;
+        public final String errorArg;
 
         private FriendProfile(boolean ok, String displayName, String username, String uid, String badge,
                 String goldStatus, Boolean temporaryAccount, String friendshipStatus,
-                String profilePictureUrl, String error) {
+                String profilePictureUrl, String error, String errorId, String errorArg) {
             this.ok = ok;
             this.displayName = displayName != null ? displayName : "";
             this.username = username != null ? username : "";
@@ -281,10 +283,19 @@ public final class LocketUsernameLookup {
             this.friendshipStatus = friendshipStatus != null ? friendshipStatus : "";
             this.profilePictureUrl = profilePictureUrl != null ? profilePictureUrl : "";
             this.error = error;
+            this.errorId = errorId;
+            this.errorArg = errorArg;
         }
 
-        static FriendProfile error(String message) {
-            return new FriendProfile(false, "", "", "", "", "", null, "", "", message);
+        static FriendProfile error(String message, String errorId, String errorArg) {
+            return new FriendProfile(false, "", "", "", "", "", null, "", "", message, errorId, errorArg);
+        }
+
+        public String localizedError() {
+            if (errorId == null) {
+                return error != null ? error : me.toidicakhia.extension.locket.LocketStrings.t("locket.couldn_t_look_up_this_user");
+            }
+            return me.toidicakhia.extension.locket.LocketStrings.t(errorId, errorArg == null ? "" : errorArg);
         }
 
         static FriendProfile fromUserJson(String uid, JSONObject user) {
@@ -299,7 +310,7 @@ public final class LocketUsernameLookup {
             String friendship = formatFriendshipStatus(user.optString("friendship_status", ""));
             String pictureUrl = unescapeHtmlEntities(user.optString("profile_picture_url", "")).trim();
             return new FriendProfile(true, displayName, username, uid, badge, goldStatus, temp, friendship,
-                    pictureUrl, null);
+                    pictureUrl, null, null, null);
         }
 
         public String formatSummary() {
@@ -334,40 +345,47 @@ public final class LocketUsernameLookup {
         try {
             String query = input == null ? "" : input.trim().replaceFirst("^@", "");
             if (query.isEmpty()) {
-                return FriendProfile.error("Enter a username or user ID first.");
+                return FriendProfile.error("Enter a username or user ID first.",
+                        "locket.enter_a_username_or_user_id_first", null);
             }
             List<String> candidates = new ArrayList<>();
             if (query.matches("[A-Za-z0-9_-]{20,}")) {
                 candidates.add(query);
             } else {
                 if (!HANDLE.matcher(query).matches()) {
-                    return FriendProfile.error("Enter a valid @username or user ID.");
+                    return FriendProfile.error("Enter a valid @username or user ID.",
+                            "locket.enter_a_valid_username_or_user_id", null);
                 }
                 candidates.addAll(resolveUidCandidates(query));
             }
             if (Thread.currentThread().isInterrupted()) {
-                return FriendProfile.error("Lookup cancelled.");
+                return FriendProfile.error("Lookup cancelled.", "locket.lookup_cancelled", null);
             }
             if (candidates.isEmpty()) {
-                return FriendProfile.error("No Locket user found for @" + query + ".");
+                return FriendProfile.error("No Locket user found for @" + query + ".",
+                        "locket.no_locket_user_found_for_s", query);
             }
             if (System.nanoTime() - deadlineNs > 0L) {
-                return FriendProfile.error("Lookup timed out. Check your connection and try again.");
+                return FriendProfile.error("Lookup timed out. Check your connection and try again.",
+                            "locket.lookup_timed_out_check_your_connection_and_try_again", null);
             }
             if (TextUtils.isEmpty(authToken())) {
-                return FriendProfile.error("Sign in to Locket first, then try again.");
+                return FriendProfile.error("Sign in to Locket first, then try again.",
+                            "locket.sign_in_to_locket_first_then_try_again", null);
             }
             for (String uid : candidates) {
                 if (Thread.currentThread().isInterrupted()) {
-                    return FriendProfile.error("Lookup cancelled.");
+                    return FriendProfile.error("Lookup cancelled.", "locket.lookup_cancelled", null);
                 }
                 if (System.nanoTime() - deadlineNs > 0L) {
                     LocketLogger.w(TAG, "Friend info lookup deadline exceeded for " + query);
-                    return FriendProfile.error("Lookup timed out. Check your connection and try again.");
+                    return FriendProfile.error("Lookup timed out. Check your connection and try again.",
+                            "locket.lookup_timed_out_check_your_connection_and_try_again", null);
                 }
                 JSONObject response = fetchUserV2("{\"data\":{\"user_uid\":\"" + uid + "\"}}");
                 if (response == null) {
-                    return FriendProfile.error("Sign in to Locket first, then try again.");
+                    return FriendProfile.error("Sign in to Locket first, then try again.",
+                            "locket.sign_in_to_locket_first_then_try_again", null);
                 }
                 JSONObject result = response.optJSONObject("result");
                 JSONObject user = result == null ? null : result.optJSONObject("data");
@@ -376,13 +394,14 @@ public final class LocketUsernameLookup {
                 }
                 return FriendProfile.fromUserJson(uid, user);
             }
-            return FriendProfile.error("No user profile found for " + query + ".");
+            return FriendProfile.error("No user profile found for " + query + ".",
+                    "locket.no_user_profile_found_for_s", query);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            return FriendProfile.error("Lookup cancelled.");
+            return FriendProfile.error("Lookup cancelled.", "locket.lookup_cancelled", null);
         } catch (Exception error) {
             LocketLogger.w(TAG, "Friend info lookup failed", error);
-            return FriendProfile.error(formatLookupError(error));
+            return FriendProfile.error(formatLookupError(error), lookupErrorId(error), null);
         }
     }
 
@@ -428,6 +447,19 @@ public final class LocketUsernameLookup {
             default:
                 return humanizeToken(normalized);
         }
+    }
+
+    private static String lookupErrorId(Throwable error) {
+        if (error instanceof InterruptedException) {
+            return "locket.lookup_cancelled";
+        }
+        if (error instanceof SocketTimeoutException) {
+            return "locket.request_timed_out_check_your_connection_and_try_again";
+        }
+        if (error instanceof UnknownHostException || error instanceof IOException) {
+            return "locket.couldn_t_reach_locket_check_your_connection_and_try_again";
+        }
+        return "locket.couldn_t_look_up_this_user_right_now_please_try_again";
     }
 
     public static String formatLookupError(Throwable error) {

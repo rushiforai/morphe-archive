@@ -306,6 +306,41 @@ public class AsyncToggleTest {
         assertFalse(row(Settings.HIDE_ADS.key).isChecked());
     }
 
+    @Test public void fontPickerRequestCodeDoesNotClashWithBackupActions() {
+        assertTrue(HushTumblrPreferenceFragment.FONT_FILE != SettingsBackupPreference.EXPORT);
+        assertTrue(HushTumblrPreferenceFragment.FONT_FILE != SettingsBackupPreference.IMPORT);
+        assertTrue(HushTumblrPreferenceFragment.FONT_FILE != SettingsBackupPreference.UNDO);
+    }
+
+    @Test public void rejectedSavedChangeRefreshStopsAtRetryCap() {
+        HushTumblrPreferenceFragment.editWorkerForTests = task -> { throw new RejectedExecutionException(); };
+        HushTumblrPreferenceFragment.scheduleSavedChangeRefresh();
+        for (int i = 0; i < HushTumblrPreferenceFragment.MAX_SAVED_REFRESH_RETRIES; i++) {
+            assertTrue("retry " + i + " should stay scheduled", HushTumblrPreferenceFragment.hasPendingEdits());
+            // A concurrent saved-change notification while a retry is already scheduled must not reset the counter.
+            HushTumblrPreferenceFragment.scheduleSavedChangeRefresh();
+            ShadowLooper.idleMainLooper(250, TimeUnit.MILLISECONDS);
+        }
+        ShadowLooper.idleMainLooper();
+        assertFalse("refresh retry loop should stop at cap", HushTumblrPreferenceFragment.hasPendingEdits());
+        assertTrue("backup export row must re-enable after retry cap",
+                page.findPreference("action_export_settings").isEnabled());
+    }
+
+    @Test public void descriptionInfoReplacesPriorSheetAndDismissesOnPageClose() {
+        android.app.AlertDialog first = DescriptionInfo.show(controller.get(), "First", "First description");
+        assertTrue(first != null && first.isShowing());
+        android.app.AlertDialog second = DescriptionInfo.show(controller.get(), "Second", "Second description");
+        assertFalse("second sheet should replace the first", first.isShowing());
+        assertTrue(second != null && second.isShowing());
+        page.closeOwnedDialogs();
+        assertFalse("closing owned dialogs should dismiss DescriptionInfo", second.isShowing());
+
+        controller.get().finish();
+        assertNull("finishing activity should not open DescriptionInfo",
+                DescriptionInfo.show(controller.get(), "After finish", "Skipped"));
+    }
+
     /**
      * Runs what the worker has queued. A write to the store, a test's own or a failed save's
      * rollback, queues a refresh ahead of the next switch's save, which would run in its place.

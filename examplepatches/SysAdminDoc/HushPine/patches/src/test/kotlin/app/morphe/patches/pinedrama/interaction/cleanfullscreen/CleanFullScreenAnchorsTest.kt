@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.util.MethodUtil
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -124,6 +125,38 @@ class CleanFullScreenAnchorsTest {
                 it.opcode == Opcode.SGET_OBJECT && it.getReference<FieldReference>()?.name == TITLE_CLEAN
             }
             assertTrue("$version: the title's value is read before the question", title > next)
+        }
+    }
+
+    @Test
+    fun `every clean mode goes through one setter with room for the swap`() {
+        Fixtures.forEachDeclared { apk ->
+            val version = Fixtures.versionOf(apk)
+            val classes = classesOf(apk)
+            val cleanMode = classes.getValue(LANDSCAPE_CLEAN_MODE)
+            val start = cleanMode.methods.single { LandscapeEpisodeStartFingerprint.takes(it, cleanMode) }
+            val found = cleanModeSetterOf(start)
+            val viewModel = classes[found.definingClass]
+            assertNotNull("$version: no ${found.definingClass}", viewModel)
+            val setter = viewModel!!.methods.single { MethodUtil.methodSignaturesMatch(it, found) }
+            val mode = setter.parameterTypes.single().toString()
+
+            // The swap reads the mode's fully clean value, keeps its answer in a local and writes p1.
+            assertTrue(
+                "$version: $mode has no $FULL_CLEAN",
+                classes.getValue(mode).staticFields.any { it.name == FULL_CLEAN && it.type == mode },
+            )
+            assertFalse("$version: the setter is static", AccessFlags.STATIC.isSet(setter.accessFlags))
+            val body = setter.implementation!!
+            assertTrue("$version: the setter has no local for the hook's answer", body.registerCount - 2 >= 1)
+
+            // Only the setter hands the view model a new state, so nothing goes around the swap.
+            val setsState = viewModel.methods.filter { method ->
+                method.implementation?.instructions?.any {
+                    it.getReference<MethodReference>()?.name == "setState"
+                } == true
+            }
+            assertEquals("$version: state setters ${setsState.map { it.name }}", listOf(setter.name), setsState.map { it.name })
         }
     }
 

@@ -19,11 +19,12 @@
  */
 package me.toidicakhia.patches.shopee
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.Constants
 
 @Suppress("unused")
-val shopeeDailyFarmSchedulePatch = resourcePatch(
+val shopeeDailyFarmSchedulePatch = patch(
     name = "Daily Farm schedule",
     description = "Enable opt-in once-daily foreground Shopee Farm execution and reminders in Vietnam time (Asia/Ho_Chi_Minh, default 09:00). Based on Nity Mods (AGPL-3.0-or-later).",
     default = true,
@@ -32,7 +33,7 @@ val shopeeDailyFarmSchedulePatch = resourcePatch(
     dependsOn(shopeeFarmAssistantPatch)
 
     execute {
-        get("assets/shopee-farm/daily-enabled", copy = false).apply {
+        resourceFile("assets/shopee-farm/daily-enabled", copy = false).apply {
             parentFile?.mkdirs()
             writeText("1")
         }

@@ -14,8 +14,8 @@ private object UpdateResources
 @Suppress("unused")
 val updatePromptPatch = patch(
     name = "Hide app update prompts",
-    description = "Stops Reddit from opening Google Play's full-screen update page when the app starts.",
-    default = false,
+    description = "Stops Reddit from opening Google Play's full-screen update prompt on startup.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_REDDIT)
     extendWith("extensions/reddit.mpe")

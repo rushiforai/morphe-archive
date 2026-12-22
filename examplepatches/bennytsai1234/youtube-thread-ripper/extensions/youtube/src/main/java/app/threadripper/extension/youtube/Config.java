@@ -21,6 +21,8 @@ import java.lang.reflect.Method;
  * threads        tr_download_threads                     8      concurrent requests per range
  * chunk_kib      -                                       1024   chunk size
  * min_split_kib  -                                       1024   smaller ranges stay with the app
+ * early_retry_ms -                                       1500   one early retry for a blocked read
+ *                                                               with later data arriving, 0 = off
  * log            -                                       false  per-request log lines (info level)
  * preload_s      tr_preload_enabled + tr_preload_seconds 900    keep loading until this much video
  *                (seconds of media time) is buffered; 0 leaves the app's LoadControl decision
@@ -46,6 +48,7 @@ final class Config {
     final int threads;
     final int chunkBytes;
     final long minSplitBytes;
+    final int earlyRetryMs;
     final boolean log;
     final long preloadUs;
     final long preloadCapBytes;
@@ -62,6 +65,8 @@ final class Config {
         threads = clamp(integer("threads", p, "tr_download_threads", 8), 1, 32);
         chunkBytes = clamp(integer("chunk_kib", null, null, 1024), 64, 65536) * 1024;
         minSplitBytes = clamp(integer("min_split_kib", null, null, 1024), 0, 1 << 20) * 1024L;
+        int early = integer("early_retry_ms", null, null, 1500);
+        earlyRetryMs = early <= 0 ? 0 : clamp(early, 250, 5000);
         log = bool("log", null, null, false);
         int preloadS = bool(null, p, "tr_preload_enabled", true) ? integer(null, p, "tr_preload_seconds", 900) : 0;
         preloadUs = clamp(integer("preload_s", null, null, preloadS), 0, 3600) * 1_000_000L;
@@ -98,7 +103,7 @@ final class Config {
         if (!(o instanceof Config)) return false;
         Config c = (Config) o;
         return enabled == c.enabled && threads == c.threads && chunkBytes == c.chunkBytes
-                && minSplitBytes == c.minSplitBytes && log == c.log
+                && minSplitBytes == c.minSplitBytes && earlyRetryMs == c.earlyRetryMs && log == c.log
                 && preloadUs == c.preloadUs && preloadCapBytes == c.preloadCapBytes
                 && rebufferUs == c.rebufferUs && warp == c.warp;
     }
@@ -111,7 +116,7 @@ final class Config {
     @Override
     public String toString() {
         return "enabled=" + enabled + " threads=" + threads + " chunk=" + (chunkBytes / 1024)
-                + "KiB minSplit=" + (minSplitBytes / 1024) + "KiB log=" + log
+                + "KiB minSplit=" + (minSplitBytes / 1024) + "KiB earlyRetry=" + earlyRetryMs + "ms log=" + log
                 + " preload=" + (preloadUs / 1_000_000) + "s/" + (preloadCapBytes >> 20) + "MiB"
                 + " rebuffer=" + (rebufferUs / 1000) + "ms warp=" + warp;
     }

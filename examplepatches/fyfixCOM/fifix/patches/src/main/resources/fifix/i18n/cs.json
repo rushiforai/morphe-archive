@@ -4119,6 +4119,17 @@
     "Reset dashboard background": "Reset dashboard background",
     "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.": "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.",
     "Fifix storage is unavailable; background changes may not persist.": "Fifix storage is unavailable; background changes may not persist.",
-    "Selected": "Selected"
+    "Selected": "Selected",
+    "Sharp emoji corners": "Ostré rohy emotikonů",
+    "Draws custom and animated (Nitro) emojis in chat with sharp corners instead of rounded ones. Thanks to @itserenx for the report (#23).": "Kreslí vlastní a animované (Nitro) emotikony v chatu s ostrými rohy místo zaoblených. Díky @itserenx za hlášení (#23).",
+    "Animated emojis only": "Pouze animované emotikony",
+    "Leaves non-animated custom emojis rounded, the way Discord draws them.": "Neanimované vlastní emotikony zůstávají zaoblené, jak je kreslí Discord.",
+    "Applies to": "Platí pro",
+    "Changes only how this phone draws emojis in chat. Server emoji images are never modified.": "Mění jen to, jak tento telefon kreslí emotikony v chatu. Obrázky emotikonů se nikdy nemění.",
+    "Tools": "Nástroje",
+    "Copy settings snapshot (JSON)": "Zkopírovat snímek nastavení (JSON)",
+    "Copies exactly what this viewer shows: roles, permissions, cached members and the overview. No tokens, no account data.": "Zkopíruje přesně to, co tento prohlížeč zobrazuje: role, oprávnění, členy v mezipaměti a přehled. Žádné tokeny, žádné údaje účtu.",
+    "Copying is unavailable here": "Kopírování zde není k dispozici",
+    "Snapshot copied: {n} roles": "Snímek zkopírován: {n} rolí"
   }
 }

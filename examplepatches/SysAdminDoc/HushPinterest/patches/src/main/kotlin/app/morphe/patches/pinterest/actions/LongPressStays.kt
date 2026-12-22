@@ -7,8 +7,8 @@
 package app.morphe.patches.pinterest.actions
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.freeLocalsAt
 import app.morphe.patches.pinterest.misc.extension.parameterRegister
@@ -65,7 +65,7 @@ internal class LongPressStays(
  * The round menu's touch handling, found by shape, or null where the shape differs. A build without it
  * gets no hook and no switch, and the rest of Long-press download goes in as before.
  */
-internal fun BytecodePatchContext.longPressStays(): LongPressStays? {
+internal fun longPressStays(): LongPressStays? {
     val menu = classDefByOrNull(CONTEXT_MENU) ?: return null
     fun instance(method: Method) = !AccessFlags.STATIC.isSet(method.accessFlags) &&
         AccessFlags.PUBLIC.isSet(method.accessFlags) && method.implementation != null
@@ -109,7 +109,7 @@ internal fun BytecodePatchContext.longPressStays(): LongPressStays? {
  * The stubs, and the hook after the menu's cast: when the extension answers 1 it took the touch and
  * the listener returns true, the touch handled. On 0 Pinterest's own handling runs as it always did.
  */
-internal fun BytecodePatchContext.applyLongPressStays(found: LongPressStays) {
+internal fun applyLongPressStays(found: LongPressStays) {
     writeStub(LONG_PRESS, "menuChoice", 4, """
         check-cast p0, $CONTEXT_MENU
         invoke-virtual { p0, p1, p2 }, ${found.choose.signature()}

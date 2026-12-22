@@ -10,33 +10,46 @@ extensions.configure<com.android.build.api.dsl.ApplicationExtension> {
         sourceSets.getByName("main").java.srcDir(behaviour.resolve("src/main/java"))
         sourceSets.getByName("test").java.srcDir(behaviour.resolve("src/test/java"))
     }
-}
-
-// Real OkHttp for the tests, which need it ahead of the stub's okhttp3 stand-ins. It needs kotlin-stdlib.
-val okhttp = configurations.create("okhttp") { isCanBeConsumed = false }
-
-// AGP's built-in Kotlin adds kotlin-stdlib to every Android module; this one is plain Java.
-configurations.matching { it != okhttp }.configureEach {
-    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
-}
-
-// AGP sets the test tasks' classpaths when it creates them, after this script.
-afterEvaluate {
-    tasks.withType<JavaCompile>().matching { "UnitTest" in it.name }.configureEach {
-        classpath = okhttp + classpath
+    // Shared Android runtime, compiled in from runtime/ with its tests. Smali calls only this extension's classes,
+    // so R8 keeps the runtime classes they use.
+    val runtimeLeaves = listOf(
+        "net/http",
+        "reddit/api",
+        "reddit/media",
+        "redgifs/api",
+        "syncforreddit/links",
+        "syncforreddit/mlkit",
+        "syncforreddit/imageserver",
+        "syncforreddit/tenor",
+        "syncforreddit/websitepreviews",
+        // Tests only (no main sources): ImageClientTest, the image client as both editions' hooks build it.
+        "syncforreddit/imageclient",
+    )
+    for (leaf in runtimeLeaves) {
+        val runtime = rootDir.resolve("../../runtime/$leaf")
+        sourceSets.getByName("main").java.srcDir(runtime.resolve("src/main/java"))
+        sourceSets.getByName("test").java.srcDir(runtime.resolve("src/test/java"))
     }
-    tasks.withType<Test>().configureEach {
-        classpath = okhttp + classpath
+}
+
+// Keep the Java extension's DEX free of Kotlin. Excluding kotlin-stdlib only from the variants' runtime classpaths
+// leaves it on the compile, test and Android lint classpaths, where OkHttp's signatures need it. Extension code must
+// not use kotlin.* itself: Sync's own Kotlin is shrunk, so such a reference would fail at runtime.
+extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsExtension> {
+    onVariants { variant ->
+        variant.runtimeConfiguration.exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib")
     }
 }
 
 dependencies {
     compileOnly(project(":extensions:syncforreddit:stub"))
+    // Sync bundles OkHttp, so the extension calls the app's copy.
+    compileOnly(libs.okhttp)
     // Lets tests load extension classes that implement the app's types; they never call the stubs.
     testImplementation(project(":extensions:syncforreddit:stub"))
     testImplementation(libs.junit)
     testImplementation(libs.org.json)
-    okhttp(libs.okhttp)
+    testImplementation(libs.okhttp)
 }
 
 extension {

@@ -39,6 +39,7 @@ MARKERS = {
     "Sparkle TV": "Lse/hedekonsult/sparkle/",
     "Chess.com": "Lcom/chess/",
     "Notesnook": "Lcom/streetwriters/notesnook/",
+    "IMDb": "Lcom/imdb/",
 }
 
 # App -> (class descriptor, method name) -> (return type, required, patch, description)
@@ -337,18 +338,18 @@ TARGETS = {
             ("V", True, "Unlock Premium", "licence re-check writer"),
     },
     # Solid Explorer:
-    #   lc4.<init>(LicenseState, String, Long, Long, String, int)V
+    #   ff4.<init>(LicenseState, String, Long, Long, String, int)V
     #                          LicenseDetails R8-renamed into the default package (its
     #                          toString still prints "LicenseDetails(...)"); the immutable
     #                          licence record and the one place the state is written. The
     #                          trailing int is the merged default-argument mask. The patch
     #                          rewrites the state to PREMIUM_PRO when isPro() is false, and
     #                          reads the state field's name from that iput.
-    #   lc4.b()Z             LicenseDetails.isPro(): ordinal() == 5 || ordinal() == 6
+    #   ff4.b()Z             LicenseDetails.isPro(): ordinal() == 5 || ordinal() == 6
     #                          ({SUBSCRIBER, PREMIUM_PRO}); the hook's condition and the same
     #                          predicate FeatureGate uses. The fingerprint pins the ordinal
     #                          call + literals, not the letter.
-    #   SEApp.p(Z)V          setAnalyticsEnabled renamed; public static, writes the static
+    #   SEApp.q(Z)V          setAnalyticsEnabled renamed; public static, writes the static
     #                          boolean analyticsEnabled field and starts/stops the tracker
     #                          and crash service. The telemetry hook overwrites p0.
     #   licensing.k.d(...)   LicensingManager.initialize(...); its sole sput-boolean writes
@@ -358,15 +359,15 @@ TARGETS = {
     #                          starts (upstream issue 83) stay listed.
     #   licensing.k.<clinit> seeds the licence StateFlow; the preset is appended here.
     "Solid Explorer": {
-        ("Llc4;", "<init>"):
+        ("Lff4;", "<init>"):
             ("V", True, "Enable Pro", "licence record; state field rewritten"),
-        ("Llc4;", "b"):
+        ("Lff4;", "b"):
             ("Z", True, "Enable Pro", "hook condition (subscriber/trial/unresolved states)"),
         ("Lpl/solidexplorer/licensing/k;", "d"):
             ("Ljava/lang/Object;", True, "Enable Pro", "licensing manager start; isInitialized write"),
         ("Lpl/solidexplorer/licensing/k;", "<clinit>"):
             ("V", True, "Enable Pro", "licensing manager <clinit>; isInitialized preset appended"),
-        ("Lpl/solidexplorer/SEApp;", "p"):
+        ("Lpl/solidexplorer/SEApp;", "q"):
             ("V", True, "Disable telemetry", "analytics/Crashlytics switch forced off"),
     },
     # nzb360:
@@ -539,6 +540,49 @@ TARGETS = {
             ("Z", True, "Material You theme", "MMKV module init; injects after the nativeInstall call"),
         ("Lcom/ammarahmed/mmkv/RNMMKVModule;", "nativeInstall"):
             ("V", True, "Material You theme", "the MMKV JSI binding the hook follows"),
+    },
+    # IMDb:
+    #   IMDb keeps its own class and method names (com.imdb.*), so the fingerprints pin
+    #   those class/method anchors directly and fail loudly if a future build renames one.
+    #   The Play services availability check is the exception: its class/method are
+    #   Minified GMS internals, so GmsCore support anchors it on the public static
+    #   (Context, int)I signature plus a unique log string; STRINGS below checks that
+    #   literal.
+    "IMDb": {
+        ("Lcom/imdb/advertising/AmazonAdInitter;", "init"):
+            ("V", True, "Hide ads", "ad-network init entry: Amazon Publisher Services and Google Mobile Ads"),
+        ("Lcom/imdb/advertising/amazonpublisherservice/AmazonPublisherServiceCoordinator;", "updateThirdPartyAdsEligibility"):
+            ("V", True, "Hide ads", "server-gated third-party ad eligibility writer, pinned false"),
+        ("Lcom/imdb/advertising/network/ConsumerIMDbAdsZukoDataService;", "displayAdsForApp"):
+            ("Lkotlinx/coroutines/flow/Flow;", True, "Hide ads", "IMDb's own DisplayAdsForApp query, answered with emptyFlow"),
+        ("Lcom/imdb/advertising/network/IMDbAdsDataService;", "videoPlayback"):
+            ("Lkotlinx/coroutines/flow/Flow;", True, "Hide ads", "video ad request before trailers, showPreroll forced false"),
+        ("Lcom/imdb/mobile/metrics/Comscore;", "notifyStart"):
+            ("V", True, "Block tracking", "comScore Analytics.start(context) entry"),
+        ("Lcom/imdb/mobile/metrics/BranchInjectable;", "initSessionWhenSafe"):
+            ("Ljava/lang/Object;", True, "Block tracking", "Branch session init (suspend), forced to Unit"),
+        ("Lcom/imdb/mobile/notifications/PinpointCoordinator;", "isActive"):
+            ("Z", True, "Block tracking", "AWS Pinpoint on/off gate, forced false"),
+        ("Lcom/imdb/mobile/notifications/PinpointCoordinator;", "getPinpointManager"):
+            ("Lcom/amazonaws/mobileconnectors/pinpoint/PinpointManager;", True, "Block tracking", "lazy Pinpoint manager getter, forced null"),
+        ("Lcom/imdb/mobile/notifications/PinpointEventCoordinator;", "firstLaunch"):
+            ("V", True, "Block tracking", "first-launch Pinpoint analytics event"),
+        ("Lcom/imdb/mobile/notifications/PinpointCoordinator;", "reportSubscriptionMetrics"):
+            ("V", True, "Block tracking", "Amazon Pmet subscription metrics report"),
+        ("Lcom/imdb/mobile/metrics/ClickStreamBufferImpl;", "add"):
+            ("V", True, "Block tracking", "Amazon clickstream buffer writer"),
+        ("Lcom/imdb/mobile/imdbloggingsystem/tr/ClickstreamTimer;", "start"):
+            ("V", True, "Block tracking", "Amazon clickstream periodic timer"),
+        ("Lcom/imdb/mobile/metrics/InstallReferrerRetriever;", "retrieve"):
+            ("V", True, "Block tracking", "Play install-referrer lookup"),
+        ("Lcom/imdb/mobile/user/privacy/UserPrivacy;", "isBrazeAllowed"):
+            ("Z", True, "Disable Braze", "Braze start gate; forced false"),
+        ("Lcom/imdb/mobile/rateapp/RateAppDialog;", "shouldAlwaysShow"):
+            ("Z", True, "Hide rating prompt", "startup rating dialog, always-show check"),
+        ("Lcom/imdb/mobile/rateapp/RateAppDialog;", "wantToShow"):
+            ("Z", True, "Hide rating prompt", "startup rating dialog, scheduling check"),
+        ("Lcom/imdb/mobile/IMDbApplication;", "onCreate"):
+            ("V", True, "GmsCore support", "application start hook: MicroG-RE presence check"),
     },
 }
 
@@ -800,7 +844,7 @@ REQUIRED_PARAMS = {
         ("Lcom/spocky/projengmenu/PTApplication;", "d"): [["Z"]],
     },
     "Solid Explorer": {
-        ("Llc4;", "<init>"): [
+        ("Lff4;", "<init>"): [
             [
                 "Lpl/solidexplorer/licensing/LicenseState;",
                 "Ljava/lang/String;",
@@ -810,18 +854,9 @@ REQUIRED_PARAMS = {
                 "I",
             ],
         ],
-        ("Llc4;", "b"): [[]],
-        ("Lpl/solidexplorer/licensing/k;", "d"): [
-            [
-                "Landroid/app/Application;",
-                "Loa3;",
-                "Z",
-                "I",
-                "Lw61;",
-            ],
-        ],
+        ("Lff4;", "b"): [[]],
         ("Lpl/solidexplorer/licensing/k;", "<clinit>"): [[]],
-        ("Lpl/solidexplorer/SEApp;", "p"): [["Z"]],
+        ("Lpl/solidexplorer/SEApp;", "q"): [["Z"]],
     },
     "nzb360": {
         ("Lcom/kevinforeman/nzb360/helpers/NZB360LicenseHelper;", "isAASubscriptionActive"): [[]],
@@ -852,6 +887,52 @@ REQUIRED_PARAMS = {
         ("Lse/hedekonsult/utils/LibUtils;", "p"): [["Landroid/content/Context;"]],
         ("Lse/hedekonsult/utils/LibUtils;", "q"): [["Landroid/content/Context;"]],
         ("Li9/d0;", "a"): [[]],
+    },
+    "IMDb": {
+        ("Lcom/imdb/advertising/AmazonAdInitter;", "init"): [[]],
+        ("Lcom/imdb/advertising/amazonpublisherservice/AmazonPublisherServiceCoordinator;", "updateThirdPartyAdsEligibility"): [
+            ["Ljava/lang/Boolean;"],
+        ],
+        ("Lcom/imdb/advertising/network/ConsumerIMDbAdsZukoDataService;", "displayAdsForApp"): [
+            [
+                "Lcom/imdb/advertising/InlineAdLayout;",
+                "Ljava/lang/String;",
+                "Ljava/lang/String;",
+                "Ljava/lang/String;",
+                "Lcom/imdb/mobile/consts/Identifier;",
+                "Ljava/util/List;",
+                "Ljava/lang/String;",
+            ],
+        ],
+        ("Lcom/imdb/advertising/network/IMDbAdsDataService;", "videoPlayback"): [
+            [
+                "Ljava/lang/String;",
+                "Ltype/AdParametersApp;",
+                "Z",
+                "Z",
+                "Z",
+            ],
+        ],
+        ("Lcom/imdb/mobile/metrics/Comscore;", "notifyStart"): [[]],
+        ("Lcom/imdb/mobile/metrics/BranchInjectable;", "initSessionWhenSafe"): [
+            [
+                "Lkotlinx/coroutines/CoroutineScope;",
+                "Lkotlin/coroutines/Continuation;",
+            ],
+        ],
+        ("Lcom/imdb/mobile/notifications/PinpointCoordinator;", "isActive"): [[]],
+        ("Lcom/imdb/mobile/notifications/PinpointCoordinator;", "getPinpointManager"): [[]],
+        ("Lcom/imdb/mobile/notifications/PinpointEventCoordinator;", "firstLaunch"): [[]],
+        ("Lcom/imdb/mobile/notifications/PinpointCoordinator;", "reportSubscriptionMetrics"): [[]],
+        ("Lcom/imdb/mobile/metrics/ClickStreamBufferImpl;", "add"): [
+            ["Lcom/imdb/mobile/metrics/ClickStreamInfo;"],
+        ],
+        ("Lcom/imdb/mobile/imdbloggingsystem/tr/ClickstreamTimer;", "start"): [[]],
+        ("Lcom/imdb/mobile/metrics/InstallReferrerRetriever;", "retrieve"): [[]],
+        ("Lcom/imdb/mobile/user/privacy/UserPrivacy;", "isBrazeAllowed"): [[]],
+        ("Lcom/imdb/mobile/rateapp/RateAppDialog;", "shouldAlwaysShow"): [[]],
+        ("Lcom/imdb/mobile/rateapp/RateAppDialog;", "wantToShow"): [[]],
+        ("Lcom/imdb/mobile/IMDbApplication;", "onCreate"): [[]],
     },
     "Trakt": {
         ("Lmrk;", "g"): [
@@ -945,6 +1026,10 @@ STRINGS = {
             "Disable telemetry: Novalytics raw-data upload anchor",
         "https://api.novalauncher.com/mediationconfig.json":
             "Disable telemetry: ad-mediation config fetch anchor",
+    },
+    "IMDb": {
+        "The Google Play services resources were not found. Check your project configuration to ensure that the resources are included.":
+            "GmsCore support: GooglePlayServicesAvailableFingerprint signature + log-string anchor",
     },
 }
 

@@ -1,0 +1,9 @@
+Hi Morphe team,
+
+The dev catalog contains 200 patches across four apps. Zalo has 65, Locket Widget 50, Google Photos 35, and Netflix 50.
+
+We preserved Morphe’s §7(c) Project Name Restriction verbatim and added no KazeXor-specific restrictions. The source headers, provenance registry, and bundled notices credit the upstream projects. The Google Photos author granted permission to use their work with attribution.
+
+The audit identifies 215 upstream-derived files and distinguishes inherited code from KazeXor changes. It does not establish independent authorship or substantial improvements for every patch.
+
+Tú

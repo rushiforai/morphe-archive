@@ -72,7 +72,7 @@ public final class MessageTranslator {
     private MessageTranslator() { }
 
     public static boolean isEnabled(Context context) {
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.INLINE_TRANSLATOR, true);
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.INLINE_TRANSLATOR, false);
     }
 
     public static String normalizeLang(String code) {
@@ -175,9 +175,32 @@ public final class MessageTranslator {
             public boolean handleClick(int itemId, Object menuView, Context context, Object message, Object chatSession) {
                 if (itemId != MENU_ITEM_ID) return false;
                 String text = MessageMenuRegistry.extractText(message);
-                if (context != null && isTranslatableText(text)) {
+                Context safeCtx = context != null ? context : ZaloEnv.topActivity(null);
+                if (safeCtx == null) safeCtx = ZaloEnv.appContext(Patch.INLINE_MESSAGE_TRANSLATOR);
+                if (safeCtx != null && isTranslatableText(text)) {
                     Hits.inlineMessageTranslator();
-                    showDialog(context, text);
+                    final Context dialogCtx = safeCtx;
+                    final String dialogText = text;
+                    Runnable open = () -> showDialog(dialogCtx, dialogText);
+                    if (Looper.myLooper() == Looper.getMainLooper()) {
+                        open.run();
+                    } else {
+                        new Handler(Looper.getMainLooper()).post(open);
+                    }
+                } else if (safeCtx != null) {
+                    ZaxorLog.swallowedOnce(
+                        Patch.INLINE_MESSAGE_TRANSLATOR,
+                        TAG,
+                        "translate click had empty text (msg=" + (message == null ? "null" : message.getClass().getName()) + ")",
+                        new IllegalStateException("empty message text")
+                    );
+                    final Context toastCtx = safeCtx;
+                    final boolean vi = ZaloEnv.isVietnamese(Patch.INLINE_MESSAGE_TRANSLATOR, toastCtx);
+                    new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(
+                        toastCtx,
+                        vi ? "Không đọc được nội dung tin nhắn để dịch" : "Could not read message text to translate",
+                        Toast.LENGTH_SHORT
+                    ).show());
                 }
                 return true;
             }

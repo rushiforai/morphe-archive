@@ -249,7 +249,7 @@ public final class MessageReminders {
     }
 
     public static boolean isEnabled(Context context) {
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.LOCAL_MESSAGE_REMINDERS, true);
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.LOCAL_MESSAGE_REMINDERS, false);
     }
 
     /** Strict reminder ID validator for exported launcher intents and broadcast extras. */

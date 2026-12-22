@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package app.edbfi.runtime.reddit.media;
+
+import android.util.Log;
+import app.edbfi.behaviour.reddit.media.GalleryRepair;
+import app.edbfi.runtime.net.http.Http;
+import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Asks i.redd.it whether a gallery image exists: 200 for one that does, 404 and a placeholder for one that doesn't. A
+ * rate limit or server error says nothing about the image, so it fails the lookup and {@link GalleryRepair} leaves the
+ * gallery for a later repair to try again.
+ *
+ * <p>A remembering probe keeps the images found, the most recently used {@link #REMEMBERED} of them, for an app that
+ * repairs the same cached gallery each time it opens. "Not found" isn't kept, since Reddit may still finish an
+ * unprocessed image; nor are failed lookups.
+ */
+public final class ImageProbe implements GalleryRepair.Probe {
+    static final int REMEMBERED = 256;
+    private static final String TAG = "edbfi";
+    // The answer to a HEAD has no body.
+    private static final int MAX_BYTES = 64 * 1024;
+
+    private final GalleryRepair.Probe network;
+    // Null for a probe that remembers nothing.
+    private final Map<String, Boolean> answers;
+
+    /** A probe over the network, waiting {@code timeoutMs} to connect and for the answer. */
+    public ImageProbe(int timeoutMs, boolean remember) {
+        this(Http.NETWORK, timeoutMs, remember);
+    }
+
+    ImageProbe(final Http.Transport transport, final int timeoutMs, boolean remember) {
+        this(new GalleryRepair.Probe() {
+            @Override
+            public boolean exists(String url) throws IOException {
+                return head(transport, url, timeoutMs);
+            }
+        }, remember);
+    }
+
+    /** A remembering probe that asks {@code network}. */
+    ImageProbe(GalleryRepair.Probe network) {
+        this(network, true);
+    }
+
+    private ImageProbe(GalleryRepair.Probe network, boolean remember) {
+        this.network = network;
+        this.answers = !remember ? null : new LinkedHashMap<String, Boolean>(16, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<String, Boolean> eldest) {
+                return size() > REMEMBERED;
+            }
+        };
+    }
+
+    @Override
+    public boolean exists(String url) throws IOException {
+        if (answers != null) {
+            synchronized (answers) {
+                Boolean answer = answers.get(url);
+                if (answer != null) return answer;
+            }
+        }
+        boolean answer = network.exists(url);
+        if (answer && answers != null) {
+            synchronized (answers) {
+                answers.put(url, true);
+            }
+        }
+        return answer;
+    }
+
+    static boolean head(Http.Transport transport, String url, int timeoutMs) throws IOException {
+        Map<String, String> headers = new LinkedHashMap<>();
+        headers.put("User-Agent", Http.systemUserAgent());
+        headers.put("Accept", "image/*");
+        try {
+            int status = transport.send("HEAD", url, headers, null, false, timeoutMs, MAX_BYTES).status;
+            if (status == 429 || status >= 500) throw new IOException("HTTP " + status);
+            return status == 200;
+        } catch (IOException error) {
+            Log.w(TAG, "Gallery image lookup failed: " + url, error);
+            throw error;
+        }
+    }
+}

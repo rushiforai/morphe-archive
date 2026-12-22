@@ -65,6 +65,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 import me.toidicakhia.extension.BuildConfig;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
 
@@ -444,7 +445,7 @@ public final class LocketLogger {
             return;
         }
         final Context app = activity.getApplicationContext();
-        Toast.makeText(activity, "Preparing log report\u2026", Toast.LENGTH_SHORT).show();
+        Toast.makeText(activity, LocketStrings.t("locket.preparing_log_report"), Toast.LENGTH_SHORT).show();
 
         try {
             Thread export = new Thread(
@@ -481,16 +482,20 @@ public final class LocketLogger {
                                     try {
                                         Intent share = new Intent(Intent.ACTION_SEND);
                                         share.setType("text/plain");
-                                        share.putExtra(Intent.EXTRA_SUBJECT, "Locket Extra logs");
+                                        share.putExtra(Intent.EXTRA_SUBJECT,
+                                                LocketStrings.t("locket.locket_extra_logs"));
                                         if (finalUri != null) {
                                             share.putExtra(Intent.EXTRA_STREAM, finalUri);
                                             share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                                         } else {
                                             share.putExtra(Intent.EXTRA_TEXT, truncate(report));
                                         }
-                                        activity.startActivity(Intent.createChooser(share, "Share Locket logs"));
+                                        activity.startActivity(Intent.createChooser(share,
+                                                LocketStrings.t("locket.share_locket_logs")));
                                         if (finalHint != null) {
-                                            Toast.makeText(activity, "Saved to " + finalHint, Toast.LENGTH_LONG)
+                                            Toast.makeText(activity,
+                                                    LocketStrings.t("locket.saved_to_s", finalHint),
+                                                    Toast.LENGTH_LONG)
                                                     .show();
                                         }
                                     } catch (RuntimeException error) {
@@ -810,11 +815,12 @@ public final class LocketLogger {
                 clipboard.setPrimaryClip(ClipData.newPlainText("Locket Extra logs", truncate(report)));
                 if (savedHint != null) {
                     String message = LocketUiKit.shouldShowClipboardToast()
-                            ? "Saved to " + savedHint + " and copied to clipboard"
-                            : "Saved to " + savedHint;
+                            ? LocketStrings.t("locket.saved_to_s_and_copied_to_clipboard", savedHint)
+                            : LocketStrings.t("locket.saved_to_s", savedHint);
                     Toast.makeText(activity, message, Toast.LENGTH_LONG).show();
                 } else if (LocketUiKit.shouldShowClipboardToast()) {
-                    Toast.makeText(activity, "Log report copied to clipboard", Toast.LENGTH_LONG).show();
+                    Toast.makeText(activity, LocketStrings.t("locket.log_report_copied_to_clipboard"),
+                            Toast.LENGTH_LONG).show();
                 }
             }
         } catch (RuntimeException ignored) {

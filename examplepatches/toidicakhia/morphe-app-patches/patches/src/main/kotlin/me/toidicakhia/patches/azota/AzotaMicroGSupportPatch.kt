@@ -1,7 +1,8 @@
 package me.toidicakhia.patches.azota
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import me.toidicakhia.patches.shared.gms.applyStandardMicroGHooks
 import me.toidicakhia.patches.shared.gms.isValidSha1Hex
 import me.toidicakhia.patches.shared.gms.microGAvailability
@@ -17,7 +18,7 @@ import me.toidicakhia.patches.shared.gms.microGResourcePatch
  * [azotaPairIpBypassPatch] with no dependency edge between them.
  */
 @Suppress("unused")
-val azotaMicroGSupportPatch = bytecodePatch(
+val azotaMicroGSupportPatch = patch(
     name = "MicroG-RE support",
     description = "Redirects Google Play Services and Credential Manager to MicroG-RE (or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed builds without Google Play services. Requires a MicroG provider app to be installed. Applied at APK build time (not runtime-toggleable).",
     default = false,

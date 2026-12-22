@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "patches": [
     {
       "name": "AMOLED theme targets",
@@ -516,6 +516,96 @@
     {
       "name": "Explicit mark as read",
       "description": "すべて既読、長押しの既読、通知の既読を、手動の既読操作として識別します。",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.naver.line.android",
+          "name": "LINE",
+          "description": null,
+          "apkFileType": "APKM_REQUIRED",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.19.2",
+              "versionCodes": {
+                "ARM64_V8A": 261920183
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Font settings CMS popup",
+      "description": "フォント設定に入ったときの新着フォントの紹介を非表示にできるようにします。",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.naver.line.android",
+          "name": "LINE",
+          "description": null,
+          "apkFileType": "APKM_REQUIRED",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.19.2",
+              "versionCodes": {
+                "ARM64_V8A": 261920183
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Font settings entry",
+      "description": "LINE の公式フォント画面の末尾に Linimal のフォント設定への入口を追加します。",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.naver.line.android",
+          "name": "LINE",
+          "description": null,
+          "apkFileType": "APKM_REQUIRED",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.19.2",
+              "versionCodes": {
+                "ARM64_V8A": 261920183
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Font subscription dialog",
+      "description": "限定フォントの加入案内を利用条件の短い通知に置き換えます。",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -1504,6 +1594,36 @@
     {
       "name": "Premium in settings",
       "description": "LINE の設定画面にある LINE Premium の行を、実行時設定で非表示にできるようにします。",
+      "default": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "jp.naver.line.android",
+          "name": "LINE",
+          "description": null,
+          "apkFileType": "APKM_REQUIRED",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.19.2",
+              "versionCodes": {
+                "ARM64_V8A": 261920183
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Premium promotion in font settings",
+      "description": "公式フォント画面の限定フォントへの加入案内だけを非表示にできるようにします。",
       "default": true,
       "dependencies": [
         "BytecodePatch"

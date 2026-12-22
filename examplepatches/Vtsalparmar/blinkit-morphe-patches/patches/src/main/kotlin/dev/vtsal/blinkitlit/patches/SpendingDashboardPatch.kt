@@ -129,7 +129,8 @@ val spendingDashboard = patch(
         val paintIndex = floatingCode.indices.single { i ->
             val paint = (floatingCode[i] as? ReferenceInstruction)?.reference as? FieldReference
             floatingCode[i].opcode == Opcode.IGET_OBJECT && paint?.definingClass == INSIGHTS_BAR &&
-                paint.name == "y" && paint.type == "Landroid/graphics/Paint;"
+                paint.name == "y" && paint.type == "Landroid/graphics/Paint;" &&
+                (floatingCode[i] as TwoRegisterInstruction).registerA == 11
         }
         val paintLoad = floatingCode[paintIndex] as TwoRegisterInstruction
         check(paintLoad.registerA == 11 && paintLoad.registerB == 11)

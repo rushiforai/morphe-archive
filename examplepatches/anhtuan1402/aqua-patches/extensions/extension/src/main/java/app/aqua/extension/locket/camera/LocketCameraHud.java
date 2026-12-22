@@ -91,12 +91,15 @@ public final class LocketCameraHud {
     private static final ButtonMetrics METRICS = new ButtonMetrics();
     private static WeakReference<Activity> installedActivity = new WeakReference<>(null);
     private static boolean carouselExpanded;
+    private static boolean carouselAnimating;
     private static boolean refreshScheduled;
     private static int savedCarouselScrollX;
     private static int savedSheetScrollY;
     private static String lastTimerState;
     private static String lastHudState;
     private static String lastFrameOverlayState;
+    private static long lastCameraScreenCheckMs;
+    private static boolean lastCameraScreenActive = true;
 
     // Retro camera body colors for the inline carousel icons (all 31 iOS/Film presets)
     private static final int[] CAMERA_BODY_COLORS = {
@@ -155,6 +158,10 @@ public final class LocketCameraHud {
     public static void collapseCarousel() {
         carouselExpanded = false;
         lastHudState = null;
+    }
+
+    public static boolean isCarouselExpanded() {
+        return carouselExpanded;
     }
 
     static void clipToViewfinderCorners(View view) {
@@ -221,6 +228,10 @@ public final class LocketCameraHud {
 
         content.getLocationInWindow(TMP_CONTENT_LOC);
         preview.getLocationInWindow(TMP_PV_LOC);
+        if (!isCameraScreenActiveFast(activity, content, TMP_PV_LOC[1] + pvH)) {
+            if (hudRoot.getVisibility() != View.GONE) hudRoot.setVisibility(View.GONE);
+            return;
+        }
         int relLeft = TMP_PV_LOC[0] - TMP_CONTENT_LOC[0];
         int relTop = TMP_PV_LOC[1] - TMP_CONTENT_LOC[1];
 
@@ -290,6 +301,15 @@ public final class LocketCameraHud {
                 hudRoot.setVisibility(View.GONE);
                 return;
             }
+
+            if (!hasCameraShutterInCompose(activity, content, pvLoc[1] + pvH)) {
+                lastCameraScreenActive = false;
+                lastCameraScreenCheckMs = android.os.SystemClock.uptimeMillis();
+                hudRoot.setVisibility(View.GONE);
+                return;
+            }
+            lastCameraScreenActive = true;
+            lastCameraScreenCheckMs = android.os.SystemClock.uptimeMillis();
 
             ViewGroup.LayoutParams rawLp = hudRoot.getLayoutParams();
             if (rawLp instanceof FrameLayout.LayoutParams) {
@@ -432,6 +452,82 @@ public final class LocketCameraHud {
         }
     }
 
+    private static boolean isCameraScreenActiveFast(Activity activity, ViewGroup content, int previewBottomScreenY) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - lastCameraScreenCheckMs < 180L) {
+            return lastCameraScreenActive;
+        }
+        lastCameraScreenCheckMs = now;
+        lastCameraScreenActive = hasCameraShutterInCompose(activity, content, previewBottomScreenY);
+        return lastCameraScreenActive;
+    }
+
+    /**
+     * Ensures the Camera HUD only appears on Locket's live camera screen (where the bottom-center
+     * circular shutter button is visible below the viewfinder) and stays hidden on the Photo Viewer
+     * opened from home-screen widgets or History.
+     */
+    private static boolean hasCameraShutterInCompose(
+        Activity activity,
+        ViewGroup content,
+        int previewBottomScreenY
+    ) {
+        try {
+            View composeView = findComposeView(content);
+            if (composeView == null) return true;
+            AccessibilityNodeProvider provider = composeView.getAccessibilityNodeProvider();
+            if (provider == null) return true;
+            AccessibilityNodeInfo root = provider.createAccessibilityNodeInfo(
+                AccessibilityNodeProvider.HOST_VIEW_ID);
+            if (root == null) return true;
+
+            int screenW = activity.getResources().getDisplayMetrics().widthPixels;
+            int minShutter = dp(activity, 52);
+            int maxShutter = dp(activity, 114);
+            int centerTol = dp(activity, 42);
+            int minTopY = previewBottomScreenY - dp(activity, 12);
+
+            List<AccessibilityNodeInfo> queue = new ArrayList<>();
+            queue.add(root);
+            int visited = 0;
+            boolean foundShutter = false;
+            while (!queue.isEmpty() && visited < 120) {
+                AccessibilityNodeInfo node = queue.remove(0);
+                visited++;
+                if (node == null) continue;
+                try {
+                    if (node.isVisibleToUser() && node.isClickable()) {
+                        Rect b = new Rect();
+                        node.getBoundsInScreen(b);
+                        int bw = b.width();
+                        int bh = b.height();
+                        if (bw >= minShutter && bw <= maxShutter
+                                && bh >= minShutter && bh <= maxShutter
+                                && Math.abs(bw - bh) <= dp(activity, 18)
+                                && b.top >= minTopY
+                                && Math.abs(b.centerX() - screenW / 2) <= centerTol) {
+                            foundShutter = true;
+                            break;
+                        }
+                    }
+                    int count = node.getChildCount();
+                    for (int i = 0; i < count && visited + queue.size() < 120; i++) {
+                        AccessibilityNodeInfo child = node.getChild(i);
+                        if (child != null) queue.add(child);
+                    }
+                } finally {
+                    node.recycle();
+                }
+            }
+            for (AccessibilityNodeInfo rem : queue) {
+                if (rem != null) rem.recycle();
+            }
+            return foundShutter;
+        } catch (Throwable ignored) {
+            return true;
+        }
+    }
+
     private static View findComposeView(ViewGroup group) {
         if (group == null || group.getTag() == HUD_ROOT_TAG) return null;
         if (group.getClass().getName().contains("AndroidComposeView")) return group;
@@ -468,6 +564,7 @@ public final class LocketCameraHud {
         hudRoot.setClickable(false);
         hudRoot.setFocusable(false);
         hudRoot.setVisibility(View.GONE);
+        clipToViewfinderCorners(hudRoot);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         lp.gravity = Gravity.TOP | Gravity.START;
@@ -803,24 +900,24 @@ public final class LocketCameraHud {
                 && !LocketFilmStyle.ORIGINAL_ID.equals(activeStyle);
             boolean anyActive = filterActive || frameActive || pbCount > 0;
 
-            TextView fab = new TextView(activity);
+            FrameLayout fab = new FrameLayout(activity);
             fab.setTag(HUD_TAG);
-            fab.setText("✨");
-            fab.setIncludeFontPadding(false);
-            fab.setGravity(Gravity.CENTER);
 
             if (frameActive) {
                 // Slim translucent edge-docked tab on right-center so it NEVER blocks any frame corner/footer
-                fab.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-                fab.setTextColor(0xFFF5F5F7);
-                fab.setAlpha(0.78f);
+                fab.setAlpha(0.82f);
                 GradientDrawable tabBg = new GradientDrawable();
-                tabBg.setColor(0x7A141418);
+                tabBg.setColor(0x88141418);
                 float rad = dp(activity, 14);
                 tabBg.setCornerRadii(new float[]{rad, rad, 0f, 0f, 0f, 0f, rad, rad});
-                tabBg.setStroke(dp(activity, 1), 0x44FFFFFF);
+                tabBg.setStroke(dp(activity, 1), 0x38FFFFFF);
                 fab.setBackground(tabBg);
                 fab.setElevation(dp(activity, 4));
+
+                FilterStackIconView icon = new FilterStackIconView(activity, false);
+                FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams(
+                    dp(activity, 18), dp(activity, 18), Gravity.CENTER);
+                fab.addView(icon, iconLp);
 
                 FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                     dp(activity, 28), dp(activity, 48));
@@ -828,14 +925,17 @@ public final class LocketCameraHud {
                 lp.rightMargin = 0;
                 container.addView(fab, lp);
             } else {
-                fab.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
-                fab.setTextColor(anyActive ? 0xFF111113 : 0xFFF5F5F7);
                 GradientDrawable fabBg = new GradientDrawable();
                 fabBg.setShape(GradientDrawable.OVAL);
-                fabBg.setColor(anyActive ? 0xEEFFB000 : 0x88141417);
-                fabBg.setStroke(dp(activity, 1), anyActive ? 0xFFFFFFFF : 0x44FFFFFF);
+                fabBg.setColor(anyActive ? 0xEEFFB000 : 0x8C18181C);
+                fabBg.setStroke(dp(activity, 1), anyActive ? 0xFFFFFFFF : 0x2EFFFFFF);
                 fab.setBackground(fabBg);
                 fab.setElevation(dp(activity, 4));
+
+                FilterStackIconView icon = new FilterStackIconView(activity, anyActive);
+                FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams(
+                    dp(activity, 22), dp(activity, 22), Gravity.CENTER);
+                fab.addView(icon, iconLp);
 
                 FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(fabSize, fabSize);
                 lp.gravity = Gravity.BOTTOM | Gravity.END;
@@ -845,7 +945,9 @@ public final class LocketCameraHud {
             }
 
             fab.setOnClickListener(v -> {
+                if (carouselAnimating) return;
                 carouselExpanded = true;
+                lastHudState = null;
                 refreshHud(activity);
             });
             fab.setOnLongClickListener(v -> {
@@ -855,8 +957,8 @@ public final class LocketCameraHud {
             return;
         }
 
-        // Expanded opaque inline camera carousel: [ ✕ ]  [ cam1 cam2 cam3 ... ]  [ 🎞 ]
-        // Sized & positioned to cleanly cover/hide Locket's bottom-left Photo/Video toggle while open.
+        // Expanded floating frosted-glass camera capsule: [ ✕ | cam1 cam2 cam3 ... | filter ]
+        // Opaque enough (0xF4141418) to cleanly cover Locket's bottom Compose buttons without bleed-through.
         LinearLayout bar = new LinearLayout(activity);
         bar.setTag(HUD_TAG);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -864,25 +966,43 @@ public final class LocketCameraHud {
         bar.setClickable(true);
         bar.setFocusable(true);
         bar.setElevation(dp(activity, 8));
-        bar.setMinimumHeight(Math.max(dp(activity, 54), fabSize + dp(activity, 12)));
-        bar.setPadding(dp(activity, 10), dp(activity, 7), dp(activity, 10), dp(activity, 7));
+        bar.setClipChildren(true);
+        bar.setClipToPadding(true);
+        int circleSize = Math.max(dp(activity, 36), Math.min(dp(activity, 40), fabSize));
+        bar.setPadding(dp(activity, 8), dp(activity, 6), dp(activity, 8), dp(activity, 6));
         GradientDrawable barBg = new GradientDrawable();
-        barBg.setColor(0xFA121216);
+        barBg.setColor(0xF4141418);
         barBg.setCornerRadius(dp(activity, 26));
-        barBg.setStroke(dp(activity, 1), 0x38FFFFFF);
+        barBg.setStroke(dp(activity, 1), 0x2EFFFFFF);
         bar.setBackground(barBg);
 
-        // Left close button (✕)
+        // Left circular close button (✕)
         TextView closeBtn = circleIconBtn(activity, "✕", false);
+        closeBtn.setElevation(dp(activity, 4));
         closeBtn.setOnClickListener(v -> {
-            carouselExpanded = false;
-            refreshHud(activity);
+            if (carouselAnimating) return;
+            carouselAnimating = true;
+            bar.animate()
+                .alpha(0f)
+                .translationX(dp(activity, 44))
+                .setDuration(200L)
+                .setInterpolator(new android.view.animation.AccelerateInterpolator(1.4f))
+                .withEndAction(() -> {
+                    carouselAnimating = false;
+                    carouselExpanded = false;
+                    lastHudState = null;
+                    refreshHud(activity);
+                })
+                .start();
         });
-        bar.addView(closeBtn, new LinearLayout.LayoutParams(dp(activity, 36), dp(activity, 36)));
+        bar.addView(closeBtn, new LinearLayout.LayoutParams(circleSize, circleSize));
 
-        // Center horizontal retro camera carousel
+        // Center horizontal 3D camera icon carousel (strictly clipped inside scroll bounds so
+        // scrolling icons never overlap the left ✕ button or right filter button)
         HorizontalScrollView scroll = new HorizontalScrollView(activity);
         scroll.setHorizontalScrollBarEnabled(false);
+        scroll.setClipChildren(true);
+        scroll.setClipToPadding(true);
         LinearLayout items = new LinearLayout(activity);
         items.setOrientation(LinearLayout.HORIZONTAL);
         items.setGravity(Gravity.CENTER_VERTICAL);
@@ -896,19 +1016,11 @@ public final class LocketCameraHud {
             LinearLayout cell = new LinearLayout(activity);
             cell.setTag(preset.id);
             cell.setOrientation(LinearLayout.VERTICAL);
-            cell.setGravity(Gravity.CENTER_HORIZONTAL);
-            cell.setPadding(dp(activity, 6), dp(activity, 2), dp(activity, 6), dp(activity, 2));
+            cell.setGravity(Gravity.CENTER);
+            cell.setPadding(dp(activity, 7), dp(activity, 2), dp(activity, 7), dp(activity, 2));
 
-            MiniCameraView cam = new MiniCameraView(activity, bodyColor, selected);
-            cell.addView(cam, new LinearLayout.LayoutParams(dp(activity, 42), dp(activity, 31)));
-
-            TextView lbl = new TextView(activity);
-            lbl.setText(shortName(preset.label));
-            lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f);
-            lbl.setTextColor(selected ? 0xFFFFB000 : 0xDDE4E4E7);
-            lbl.setTypeface(selected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-            lbl.setSingleLine(true);
-            cell.addView(lbl);
+            MiniCameraView cam = new MiniCameraView(activity, preset.id, bodyColor, selected);
+            cell.addView(cam, new LinearLayout.LayoutParams(dp(activity, 46), dp(activity, 36)));
 
             cell.setOnClickListener(v -> {
                 savedCarouselScrollX = scroll.getScrollX();
@@ -934,24 +1046,43 @@ public final class LocketCameraHud {
         }
 
         LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        sLp.leftMargin = dp(activity, 6);
-        sLp.rightMargin = dp(activity, 6);
+        sLp.leftMargin = dp(activity, 8);
+        sLp.rightMargin = dp(activity, 8);
         bar.addView(scroll, sLp);
 
-        // Right Photobooth & Filter Sheet button
-        TextView sheetBtn = circleIconBtn(activity, "🎞", true);
+        // Right circular Filter Drawer button (stacked-cameras icon)
+        FrameLayout sheetBtn = new FrameLayout(activity);
+        GradientDrawable sBtnBg = new GradientDrawable();
+        sBtnBg.setShape(GradientDrawable.OVAL);
+        sBtnBg.setColor(0x8C18181C);
+        sBtnBg.setStroke(dp(activity, 1), 0x2EFFFFFF);
+        sheetBtn.setBackground(sBtnBg);
+        sheetBtn.setElevation(dp(activity, 4));
+        FilterStackIconView stackIcon = new FilterStackIconView(activity, false);
+        sheetBtn.addView(stackIcon, new FrameLayout.LayoutParams(
+            dp(activity, 21), dp(activity, 21), Gravity.CENTER));
         sheetBtn.setOnClickListener(v -> showFilterAndPhotoboothSheet(activity));
-        bar.addView(sheetBtn, new LinearLayout.LayoutParams(dp(activity, 36), dp(activity, 36)));
+        bar.addView(sheetBtn, new LinearLayout.LayoutParams(circleSize, circleSize));
 
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.gravity = Gravity.BOTTOM;
-        int sideInset = Math.max(dp(activity, 10), fabSideM - dp(activity, 6));
-        int botInset = Math.max(dp(activity, 8), fabBotM - dp(activity, 6));
+        int sideInset = Math.max(dp(activity, 10), fabSideM - dp(activity, 4));
+        int botInset = Math.max(dp(activity, 8), fabBotM - dp(activity, 4));
         lp.leftMargin = sideInset;
         lp.rightMargin = sideInset;
         lp.bottomMargin = botInset;
         container.addView(bar, lp);
+
+        // Smoothly glide the filter strip out from the right button
+        bar.setAlpha(0f);
+        bar.setTranslationX(dp(activity, 52));
+        bar.animate()
+            .alpha(1f)
+            .translationX(0f)
+            .setDuration(260L)
+            .setInterpolator(new android.view.animation.PathInterpolator(0.22f, 1f, 0.36f, 1f))
+            .start();
     }
 
     private static void updateCarouselSelectionInPlace(
@@ -970,23 +1101,19 @@ public final class LocketCameraHud {
             if (!(child instanceof LinearLayout)) continue;
             LinearLayout cell = (LinearLayout) child;
             boolean sel = activeStyle != null && activeStyle.equals(cell.getTag());
-            if (cell.getChildCount() >= 2) {
+            if (cell.getChildCount() >= 1) {
                 View camV = cell.getChildAt(0);
-                View lblV = cell.getChildAt(1);
                 if (camV instanceof MiniCameraView) {
                     ((MiniCameraView) camV).setSelectedState(sel);
-                }
-                if (lblV instanceof TextView) {
-                    TextView tv = (TextView) lblV;
-                    tv.setTextColor(sel ? 0xFFFFB000 : 0xDDE4E4E7);
-                    tv.setTypeface(sel ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
                 }
             }
         }
     }
 
     /**
-     * Dark Bottom Sheet drawer ("Kho Filter & Photobooth") matching the iOS reference UI.
+     * Warm dark frosted Bottom Sheet drawer matching the iOS Locket filter picker:
+     * 5-column categorized grid (Kỹ thuật số / Phim / Lấy liền / Đặc biệt) with 3D camera icons,
+     * followed by Khung & Photobooth strips.
      */
     public static void showFilterAndPhotoboothSheet(Activity activity) {
         if (activity == null || activity.isFinishing()) return;
@@ -996,11 +1123,11 @@ public final class LocketCameraHud {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xF5141417);
-        float r = dp(activity, 26);
+        bg.setColor(0xF2201A17);
+        float r = dp(activity, 28);
         bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         root.setBackground(bg);
-        root.setPadding(dp(activity, 16), dp(activity, 10), dp(activity, 16), dp(activity, 18));
+        root.setPadding(dp(activity, 14), dp(activity, 10), dp(activity, 14), dp(activity, 16));
 
         // Drag handle
         View handle = new View(activity);
@@ -1008,32 +1135,25 @@ public final class LocketCameraHud {
         hBg.setColor(0x55FFFFFF);
         hBg.setCornerRadius(dp(activity, 99));
         handle.setBackground(hBg);
-        LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(dp(activity, 40), dp(activity, 4));
+        LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(dp(activity, 38), dp(activity, 4));
         hLp.gravity = Gravity.CENTER_HORIZONTAL;
-        hLp.bottomMargin = dp(activity, 12);
+        hLp.bottomMargin = dp(activity, 8);
         root.addView(handle, hLp);
 
-        // Header row: Title + Aqua Settings shortcut
+        // Minimal top-right Aqua Settings shortcut (keeps top super clean like iOS reference)
         LinearLayout header = new LinearLayout(activity);
         header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = new TextView(activity);
-        title.setText("Kho Filter, Khung & Photobooth ♡");
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
-        title.setTextColor(0xFFF5F5F7);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
+        header.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
         TextView aquaBtn = new TextView(activity);
         aquaBtn.setText("⚙ Aqua");
-        aquaBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        aquaBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         aquaBtn.setTypeface(Typeface.DEFAULT_BOLD);
         aquaBtn.setTextColor(0xFFFFB000);
-        aquaBtn.setPadding(dp(activity, 12), dp(activity, 6), dp(activity, 12), dp(activity, 6));
+        aquaBtn.setPadding(dp(activity, 10), dp(activity, 4), dp(activity, 10), dp(activity, 4));
         GradientDrawable aBg = new GradientDrawable();
-        aBg.setColor(0x22FFB000);
+        aBg.setColor(0x20FFB000);
         aBg.setCornerRadius(dp(activity, 999));
-        aBg.setStroke(1, 0x55FFB000);
+        aBg.setStroke(1, 0x44FFB000);
         aquaBtn.setBackground(aBg);
         aquaBtn.setOnClickListener(v -> {
             dialog.dismiss();
@@ -1046,51 +1166,33 @@ public final class LocketCameraHud {
         vertical.setVerticalScrollBarEnabled(false);
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(0, dp(activity, 12), 0, dp(activity, 8));
+        content.setPadding(0, dp(activity, 2), 0, dp(activity, 10));
 
-        // Section 1: Film & Lens Filters horizontal strip
         if (LocketSettings.cameraPatchRegistered()) {
-            content.addView(sectionHeader(activity, "✨ Filter màu & ống kính"));
-            HorizontalScrollView fScroll = new HorizontalScrollView(activity);
-            fScroll.setHorizontalScrollBarEnabled(false);
-            LinearLayout fRow = new LinearLayout(activity);
-            fRow.setOrientation(LinearLayout.HORIZONTAL);
-
             String activeStyle = LocketSettings.getFilmStyleId();
-            for (LocketFilmStyle.Preset preset : LocketFilmStyle.presets()) {
-                boolean selected = preset.id.equals(activeStyle);
-                LinearLayout card = new LinearLayout(activity);
-                card.setOrientation(LinearLayout.VERTICAL);
-                card.setGravity(Gravity.CENTER_HORIZONTAL);
-                card.setPadding(dp(activity, 4), dp(activity, 4), dp(activity, 4), dp(activity, 4));
+            LocketFilmStyle.Preset[] allPresets = LocketFilmStyle.presets();
 
-                View tile = new View(activity);
-                int[] rgb = LocketFilmStyle.applyToPixel(preset, 210, 165, 130, 50, 50, 100, 100);
-                GradientDrawable tileBg = new GradientDrawable();
-                tileBg.setColor(Color.rgb(rgb[0], rgb[1], rgb[2]));
-                tileBg.setCornerRadius(dp(activity, 14));
-                tileBg.setStroke(dp(activity, selected ? 2 : 1), selected ? 0xFFFFB000 : 0x33FFFFFF);
-                tile.setBackground(tileBg);
-                card.addView(tile, new LinearLayout.LayoutParams(dp(activity, 64), dp(activity, 64)));
+            String[][] groups = {
+                {"Kỹ thuật số", "fisheye", "digicam", "cybershot", "bw_noir", "vhs", "grd", "ccd_y2k", "cool_moody"},
+                {"Phim", "funsaver", "warm_golden_hour", "cpm35", "classic_u", "film_135sr", "fqs_r", "nt16", "kodak_gold", "fuji_classic", "kx_portra400", "kx_cinestill800t", "leica_m6", "super_8", "tokyo_bw"},
+                {"Lấy liền", "polaroid_600", "instax_mini_12", "inst_c"},
+                {"Đặc biệt", "soft_glow", "meitu_pink", "soda_kr", "paris_dream", "cyberpunk", LocketFilmStyle.ORIGINAL_ID}
+            };
 
-                TextView name = new TextView(activity);
-                name.setText(preset.label);
-                name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-                name.setTextColor(selected ? 0xFFFFB000 : 0xFFE4E4E7);
-                name.setGravity(Gravity.CENTER);
-                name.setMaxLines(2);
-                name.setPadding(0, dp(activity, 4), 0, 0);
-                card.addView(name, new LinearLayout.LayoutParams(dp(activity, 70), ViewGroup.LayoutParams.WRAP_CONTENT));
-
-                card.setOnClickListener(v -> {
-                    LocketSettings.setFilmStyleId(preset.id);
-                    dialog.dismiss();
-                    refreshHud(activity);
-                });
-                fRow.addView(card);
+            for (String[] group : groups) {
+                content.addView(sheetCategoryHeader(activity, group[0]));
+                List<LocketFilmStyle.Preset> groupItems = new ArrayList<>();
+                for (int g = 1; g < group.length; g++) {
+                    String id = group[g];
+                    for (LocketFilmStyle.Preset p : allPresets) {
+                        if (id.equals(p.id)) {
+                            groupItems.add(p);
+                            break;
+                        }
+                    }
+                }
+                addCameraGrid5Col(activity, dialog, content, groupItems, allPresets, activeStyle);
             }
-            fScroll.addView(fRow);
-            content.addView(fScroll);
 
             // Section 1.2: ✨ Tính Năng Locket (Live Dynamic Overlays: Thứ, Giờ, Xóa Phông, Quẻ, Tử Vi)
             String activeFrameId = LocketSettings.getCameraFrameId();
@@ -1411,6 +1513,79 @@ public final class LocketCameraHud {
         return card;
     }
 
+    private static TextView sheetCategoryHeader(Context ctx, String text) {
+        TextView tv = new TextView(ctx);
+        tv.setText(text);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        tv.setTypeface(Typeface.DEFAULT_BOLD);
+        tv.setTextColor(0xFFFFFFFF);
+        tv.setPadding(dp(ctx, 4), dp(ctx, 14), dp(ctx, 4), dp(ctx, 8));
+        return tv;
+    }
+
+    private static void addCameraGrid5Col(
+        Activity activity,
+        Dialog dialog,
+        LinearLayout parent,
+        List<LocketFilmStyle.Preset> items,
+        LocketFilmStyle.Preset[] allPresets,
+        String activeStyle
+    ) {
+        final int cols = 5;
+        LinearLayout row = null;
+        for (int i = 0; i < items.size(); i++) {
+            if (i % cols == 0) {
+                row = new LinearLayout(activity);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setPadding(0, dp(activity, 2), 0, dp(activity, 10));
+                parent.addView(row, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
+            LocketFilmStyle.Preset preset = items.get(i);
+            int colorIdx = 0;
+            for (int k = 0; k < allPresets.length; k++) {
+                if (allPresets[k].id.equals(preset.id)) {
+                    colorIdx = k;
+                    break;
+                }
+            }
+            int bodyColor = CAMERA_BODY_COLORS[colorIdx % CAMERA_BODY_COLORS.length];
+            boolean selected = preset.id.equals(activeStyle);
+
+            LinearLayout cell = new LinearLayout(activity);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER_HORIZONTAL);
+            cell.setPadding(dp(activity, 2), dp(activity, 2), dp(activity, 2), dp(activity, 2));
+
+            MiniCameraView cam = new MiniCameraView(activity, preset.id, bodyColor, selected);
+            cell.addView(cam, new LinearLayout.LayoutParams(dp(activity, 48), dp(activity, 38)));
+
+            TextView lbl = new TextView(activity);
+            lbl.setText(preset.label);
+            lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+            lbl.setTextColor(selected ? 0xFFFFB000 : 0xFFE8E8ED);
+            if (selected) lbl.setTypeface(Typeface.DEFAULT_BOLD);
+            lbl.setGravity(Gravity.CENTER);
+            lbl.setMaxLines(2);
+            lbl.setPadding(0, dp(activity, 4), 0, 0);
+            cell.addView(lbl, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            cell.setOnClickListener(v -> {
+                LocketSettings.setFilmStyleId(preset.id);
+                dialog.dismiss();
+                refreshHud(activity);
+            });
+            row.addView(cell, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        int rem = items.size() % cols;
+        if (rem != 0 && row != null) {
+            for (int p = rem; p < cols; p++) {
+                row.addView(new View(activity), new LinearLayout.LayoutParams(0, 1, 1f));
+            }
+        }
+    }
+
     private static TextView sectionHeader(Context ctx, String text) {
         TextView tv = new TextView(ctx);
         tv.setText(text);
@@ -1424,12 +1599,14 @@ public final class LocketCameraHud {
     private static TextView circleIconBtn(Context ctx, String icon, boolean goldAccent) {
         TextView tv = new TextView(ctx);
         tv.setText(icon);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        tv.setTypeface(Typeface.DEFAULT_BOLD);
         tv.setGravity(Gravity.CENTER);
         tv.setTextColor(goldAccent ? 0xFF111113 : 0xFFF5F5F7);
         GradientDrawable bg = new GradientDrawable();
         bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(goldAccent ? 0xEEFFB000 : 0x55FFFFFF);
+        bg.setColor(goldAccent ? 0xEEFFB000 : 0x8C18181C);
+        bg.setStroke(dp(ctx, 1), goldAccent ? 0xFFFFFFFF : 0x2EFFFFFF);
         tv.setBackground(bg);
         return tv;
     }
@@ -1454,17 +1631,76 @@ public final class LocketCameraHud {
     }
 
     /**
-     * Retro mini-camera icon drawn on Canvas for the viewfinder filter carousel.
+     * Stacked-cameras / filter drawer icon drawn on Canvas (matches Screenshot 1 right button).
+     */
+    private static final class FilterStackIconView extends View {
+        private final boolean darkFg;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        FilterStackIconView(Context ctx, boolean darkFg) {
+            super(ctx);
+            this.darkFg = darkFg;
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float w = getWidth();
+            float h = getHeight();
+            int fg = darkFg ? 0xFF111113 : 0xFFFFFFFF;
+            int bg = darkFg ? 0xFFFFB000 : 0xFF2C2C30;
+
+            // Back stacked card outline
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(Math.max(1.5f, w * 0.08f));
+            p.setColor(fg);
+            canvas.save();
+            canvas.rotate(-10f, w * 0.5f, h * 0.5f);
+            canvas.drawRoundRect(new RectF(w * 0.20f, h * 0.14f, w * 0.84f, h * 0.58f), w * 0.10f, w * 0.10f, p);
+            canvas.restore();
+
+            // Front camera card
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(fg);
+            RectF front = new RectF(w * 0.14f, h * 0.34f, w * 0.86f, h * 0.84f);
+            canvas.drawRoundRect(front, w * 0.12f, w * 0.12f, p);
+
+            // Inner lens ring
+            p.setColor(bg);
+            canvas.drawCircle(w * 0.50f, h * 0.59f, Math.min(w, h) * 0.14f, p);
+            p.setColor(fg);
+            canvas.drawCircle(w * 0.50f, h * 0.59f, Math.min(w, h) * 0.07f, p);
+        }
+    }
+
+    /**
+     * 3D-shaded retro camera / camcorder / instant / special device icon drawn on Canvas.
      */
     private static final class MiniCameraView extends View {
+        private static final int SHAPE_COMPACT = 0;
+        private static final int SHAPE_DISPOSABLE = 1;
+        private static final int SHAPE_VHS = 2;
+        private static final int SHAPE_INSTANT = 3;
+        private static final int SHAPE_RETRO = 4;
+
+        private final int shape;
         private final int bodyColor;
         private boolean selected;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        MiniCameraView(Context ctx, int bodyColor, boolean selected) {
+        MiniCameraView(Context ctx, String presetId, int bodyColor, boolean selected) {
             super(ctx);
+            this.shape = resolveShape(presetId);
             this.bodyColor = bodyColor;
             this.selected = selected;
+        }
+
+        private static int resolveShape(String id) {
+            if ("vhs".equals(id) || "super_8".equals(id) || "nt16".equals(id)) return SHAPE_VHS;
+            if ("polaroid_600".equals(id) || "instax_mini_12".equals(id) || "inst_c".equals(id)) return SHAPE_INSTANT;
+            if ("funsaver".equals(id) || "warm_golden_hour".equals(id)) return SHAPE_DISPOSABLE;
+            if ("soft_glow".equals(id) || "cyberpunk".equals(id)) return SHAPE_RETRO;
+            return SHAPE_COMPACT;
         }
 
         void setSelectedState(boolean selected) {
@@ -1479,39 +1715,88 @@ public final class LocketCameraHud {
             super.onDraw(canvas);
             float w = getWidth();
             float h = getHeight();
-            float pad = 3f;
+            float pad = Math.max(2f, w * 0.06f);
 
-            // Top shutter bump
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(bodyColor);
-            canvas.drawRoundRect(new RectF(w * 0.22f, pad, w * 0.44f, h * 0.26f), 4f, 4f, paint);
+            RectF body;
 
-            // Camera body
-            RectF body = new RectF(pad, h * 0.18f, w - pad, h - pad);
-            canvas.drawRoundRect(body, h * 0.22f, h * 0.22f, paint);
+            if (shape == SHAPE_INSTANT) {
+                // Tall Polaroid / Instant camera silhouette
+                body = new RectF(w * 0.16f, pad, w * 0.84f, h - pad);
+                paint.setColor(bodyColor);
+                canvas.drawRoundRect(body, h * 0.16f, h * 0.16f, paint);
+                // Bottom photo slot
+                paint.setColor(0xFF18181B);
+                canvas.drawRoundRect(new RectF(w * 0.24f, h * 0.74f, w * 0.76f, h * 0.84f), 3f, 3f, paint);
+                drawLens(canvas, w * 0.50f, h * 0.44f, Math.min(w, h) * 0.22f);
+                // Red shutter dot
+                paint.setColor(0xFFFF453A);
+                canvas.drawCircle(w * 0.28f, h * 0.54f, w * 0.045f, paint);
+            } else if (shape == SHAPE_VHS) {
+                // Side-profile camcorder with viewfinder bump
+                paint.setColor(0xFF27272A);
+                canvas.drawRoundRect(new RectF(w * 0.14f, pad, w * 0.60f, h * 0.34f), 4f, 4f, paint);
+                body = new RectF(pad, h * 0.22f, w - pad, h - pad);
+                paint.setColor(bodyColor);
+                canvas.drawRoundRect(body, h * 0.18f, h * 0.18f, paint);
+                // Side screen accent
+                paint.setColor(0xFF38BDF8);
+                canvas.drawRoundRect(new RectF(w * 0.18f, h * 0.36f, w * 0.50f, h * 0.74f), 3f, 3f, paint);
+                drawLens(canvas, w * 0.72f, h * 0.56f, Math.min(w, h) * 0.22f);
+            } else if (shape == SHAPE_RETRO) {
+                // Handheld / Laptop-like retro frame
+                body = new RectF(w * 0.18f, pad, w * 0.82f, h - pad);
+                paint.setColor(bodyColor);
+                canvas.drawRoundRect(body, h * 0.16f, h * 0.16f, paint);
+                paint.setColor(0xFF18181B);
+                canvas.drawRoundRect(new RectF(w * 0.26f, h * 0.18f, w * 0.74f, h * 0.56f), 4f, 4f, paint);
+                paint.setColor(0xFF38BDF8);
+                canvas.drawRoundRect(new RectF(w * 0.30f, h * 0.22f, w * 0.70f, h * 0.52f), 2f, 2f, paint);
+                // D-pad / buttons
+                paint.setColor(0xFF27272A);
+                canvas.drawCircle(w * 0.36f, h * 0.74f, w * 0.06f, paint);
+                paint.setColor(0xFFFF453A);
+                canvas.drawCircle(w * 0.64f, h * 0.72f, w * 0.045f, paint);
+            } else {
+                // Compact / Disposable 3D camera silhouette
+                paint.setColor(0xFF27272A);
+                canvas.drawRoundRect(new RectF(w * 0.22f, pad, w * 0.44f, h * 0.28f), 4f, 4f, paint);
+                body = new RectF(pad, h * 0.18f, w - pad, h - pad);
+                paint.setColor(bodyColor);
+                canvas.drawRoundRect(body, h * 0.22f, h * 0.22f, paint);
+                // Top specular highlight strip for 3D depth
+                paint.setColor(0x36FFFFFF);
+                canvas.drawRoundRect(new RectF(pad + 2f, h * 0.20f, w - pad - 2f, h * 0.38f), h * 0.14f, h * 0.14f, paint);
+                if (shape == SHAPE_DISPOSABLE) {
+                    // Bright colored accent band like Kodak/Fuji disposable
+                    paint.setColor(0xCC18181B);
+                    canvas.drawRect(pad, h * 0.44f, w - pad, h * 0.68f, paint);
+                }
+                drawLens(canvas, w * 0.50f, h * 0.55f, Math.min(w, h) * 0.26f);
+                // Flash window
+                paint.setColor(0xEEFFFFFF);
+                canvas.drawRoundRect(new RectF(w * 0.74f, h * 0.28f, w * 0.87f, h * 0.40f), 2f, 2f, paint);
+            }
 
-            // Center lens ring
-            float cx = w * 0.52f;
-            float cy = h * 0.56f;
-            float r = Math.min(w, h) * 0.26f;
-            paint.setColor(0xFF18181B);
-            canvas.drawCircle(cx, cy, r, paint);
-            paint.setColor(0xFF3F3F46);
-            canvas.drawCircle(cx, cy, r * 0.62f, paint);
-            paint.setColor(0xAAFFFFFF);
-            canvas.drawCircle(cx - r * 0.22f, cy - r * 0.22f, r * 0.18f, paint);
-
-            // Small flash window
-            paint.setColor(0xDDFFFFFF);
-            canvas.drawRoundRect(new RectF(w * 0.74f, h * 0.26f, w * 0.88f, h * 0.38f), 2f, 2f, paint);
-
-            // Selection ring
             if (selected) {
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setStrokeWidth(3.5f);
                 paint.setColor(0xFFFFB000);
-                canvas.drawRoundRect(body, h * 0.22f, h * 0.22f, paint);
+                canvas.drawRoundRect(body, h * 0.20f, h * 0.20f, paint);
             }
+        }
+
+        private void drawLens(Canvas canvas, float cx, float cy, float r) {
+            paint.setColor(0xFFF4F4F5);
+            canvas.drawCircle(cx, cy, r * 1.10f, paint);
+            paint.setColor(0xFF18181B);
+            canvas.drawCircle(cx, cy, r * 0.90f, paint);
+            paint.setColor(0xFF27272A);
+            canvas.drawCircle(cx, cy, r * 0.62f, paint);
+            paint.setColor(0xFF1D4ED8);
+            canvas.drawCircle(cx, cy, r * 0.38f, paint);
+            paint.setColor(0xCCFFFFFF);
+            canvas.drawCircle(cx - r * 0.24f, cy - r * 0.24f, r * 0.18f, paint);
         }
     }
 

@@ -1,7 +1,8 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/notifications/DisablePushPromptsPatch.kt
 package me.toidicakhia.patches.w3schools.misc.notifications
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_PRIVACY
@@ -46,7 +47,7 @@ internal fun disablePushPromptsRules(): List<ChunkRule> {
 }
 
 @Suppress("unused")
-val disablePushPromptsPatch = rawResourcePatch(
+val disablePushPromptsPatch = patch(
     name = "Disable push notification prompts",
     description = "Prevents startup push notification permission prompts, device-token registration, and local streak/energy reminder nags on sideloaded builds. Trade-off: push and local reminders will not be received. Can be toggled on/off in Settings -> W3Schools patches.",
     default = true,

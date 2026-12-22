@@ -3,6 +3,7 @@
  * https://github.com/MorpheApp/morphe-patches
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.music.patches.lyrics;
@@ -26,6 +27,8 @@ public final class LyricsDirectories {
 
     public static final String ROMAN_DICT = "romandict";
     public static final String OFFLINE = "offline";
+    /** The lyrics of the songs with a stream copy. Clearing the stored lyrics leaves them alone. */
+    public static final String DOWNLOADED = "downloaded";
 
     private static final String ROOT_NAME = "morphe_lyrics";
 

@@ -11,7 +11,8 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.misc.extension.PatchLogCapture
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
@@ -284,13 +285,13 @@ class PrivacyFixtureTest {
             for (invalid in listOf(bad, misleading)) {
                 for (order in listOf(listOf(valid, invalid), listOf(invalid, valid))) {
                     val before = dexSnapshot(context, ExtensionDex.classes() + classes)
-                    val failure = assertThrows(PatchException::class.java) { context.completedResponseFactories(order) }
+                    val failure = assertThrows(PatchException::class.java) { context.asCurrent { completedResponseFactories(order) } }
                     assertTrue(failure.message, failure.message.orEmpty().contains(invalid.identity()))
                     assertArrayEquals(before, dexSnapshot(context, ExtensionDex.classes() + classes))
                 }
             }
             val bounded = genericMethod(valid, valid.name + "Bounded", "<T:Ljava/lang/Object;>" + validSignature)
-            val completed = context.completedResponseFactories(listOf(valid, bounded))
+            val completed = context.asCurrent { completedResponseFactories(listOf(valid, bounded)) }
             assertEquals(completed[valid.identity()], completed[bounded.identity()])
             val log = classes.flatMap { it.methods }.first { it.telemetryPath() == "log/" }
             val malformed = genericMethod(log, log.name + "Invalid", "()${log.returnType.removeSuffix(";")}<TT;>;")
@@ -301,7 +302,7 @@ class PrivacyFixtureTest {
             for (invalid in listOf(malformed, misleadingLog)) {
                 for (order in listOf(listOf(log, invalid), listOf(invalid, log))) {
                     val before = dexSnapshot(context, ExtensionDex.classes() + classes)
-                    val failure = assertThrows(PatchException::class.java) { context.completedResponseFactories(order) }
+                    val failure = assertThrows(PatchException::class.java) { context.asCurrent { completedResponseFactories(order) } }
                     assertTrue(failure.message, failure.message.orEmpty().contains(invalid.identity()))
                     assertArrayEquals(before, dexSnapshot(context, ExtensionDex.classes() + classes))
                 }
@@ -323,7 +324,7 @@ class PrivacyFixtureTest {
                 it.telemetryPath() != null && it.telemetryPath() != "log/" && it.returnType != "Ljava/lang/Object;"
             }
             assertTrue("${build.name}: no Completable telemetry", services.isNotEmpty())
-            val bodies = context.completedResponseFactories(services).values.toSet()
+            val bodies = context.asCurrent { completedResponseFactories(services) }.values.toSet()
             assertEquals(build.name, 1, bodies.size)
             val read = Regex("""sget-object v0, (L[^;]+;)->(\w+):(L[^;]+;)\s+return-object v0""").matchEntire(bodies.single().trim())
             assertTrue("${build.name}: ${bodies.single()}", read != null)
@@ -339,7 +340,7 @@ class PrivacyFixtureTest {
         }
     }
 
-    private fun dexSnapshot(context: BytecodePatchContext, classes: List<ClassDef>): ByteArray {
+    private fun dexSnapshot(context: TestPatchContext, classes: List<ClassDef>): ByteArray {
         val pool = DexPool(Opcodes.getDefault())
         classes.forEach { pool.internClass(context.mutableClassDefBy(it.type)) }
         val store = MemoryDataStore()
@@ -433,7 +434,7 @@ class PrivacyFixtureTest {
         return selected.values.toList()
     }
 
-    private fun assertFlag(context: BytecodePatchContext, name: String) {
+    private fun assertFlag(context: TestPatchContext, name: String) {
         val first = context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }
             .implementation!!.instructions.first()
         assertEquals(Opcode.CONST_4, first.opcode)

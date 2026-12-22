@@ -5,6 +5,7 @@ import android.app.Dialog;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -34,6 +35,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+import app.aqua.extension.facebook.settings.FacebookPrefs;
 import app.aqua.extension.facebook.shared.FacebookEnv;
 import app.aqua.extension.facebook.shared.FacebookUi;
 
@@ -274,6 +276,77 @@ public final class FacebookAppIconSwitcher {
     }
 
     /**
+     * Stand-in for Facebook's calls to {@code PackageManager.setComponentEnabledSetting}.
+     * Blocks Facebook's component manager from resetting the user's chosen launcher icon alias
+     * back to the default icon.
+     */
+    public static void setComponentEnabledSetting(
+        PackageManager pm,
+        ComponentName component,
+        int newState,
+        int flags
+    ) {
+        if (shouldBlockComponentChange(component, newState)) return;
+        pm.setComponentEnabledSetting(component, newState, flags);
+    }
+
+    /**
+     * Stand-in for Facebook's calls to {@code PackageManager.setComponentEnabledSettings} (API 33+).
+     */
+    public static void setComponentEnabledSettings(
+        PackageManager pm,
+        List<PackageManager.ComponentEnabledSetting> settings
+    ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || settings == null) {
+            return;
+        }
+        List<PackageManager.ComponentEnabledSetting> kept = null;
+        for (int i = 0; i < settings.size(); i++) {
+            PackageManager.ComponentEnabledSetting setting = settings.get(i);
+            boolean block = setting != null
+                && shouldBlockComponentChange(setting.getComponentName(), setting.getEnabledState());
+            if (block && kept == null) {
+                kept = new ArrayList<>(settings.subList(0, i));
+            } else if (!block && kept != null) {
+                kept.add(setting);
+            }
+        }
+        if (kept == null) {
+            pm.setComponentEnabledSettings(settings);
+        } else if (!kept.isEmpty()) {
+            pm.setComponentEnabledSettings(kept);
+        }
+    }
+
+    private static boolean shouldBlockComponentChange(ComponentName component, int newState) {
+        try {
+            if (component == null) return false;
+            String name = component.getClassName();
+            if (name == null) return false;
+            boolean isDefault = DEFAULT_ALIAS.equals(name);
+            boolean isAlias = name.startsWith(ALIAS_PREFIX);
+            if (!isDefault && !isAlias) return false;
+
+            SharedPreferences prefs = FacebookPrefs.of(null);
+            String savedAlias = prefs != null ? prefs.getString(FacebookPrefs.APP_ICON_ALIAS, "") : "";
+            if (savedAlias == null || savedAlias.isEmpty() || DEFAULT_ALIAS.equals(savedAlias)) {
+                return false;
+            }
+            // User chose an alternate icon: block re-enabling default icon or disabling/changing
+            // the chosen alias.
+            if (isDefault) {
+                return newState != PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+            }
+            if (savedAlias.equals(name)) {
+                return newState != PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+            }
+            return newState == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
      * Switches the active launcher icon alias cleanly: enables the chosen component first
      * (with {@code DONT_KILL_APP}) before disabling all other launcher aliases so the app
      * never loses its launcher entry or gets terminated mid-switch.
@@ -281,10 +354,16 @@ public final class FacebookAppIconSwitcher {
     public static boolean applyIcon(Context context, String chosenComponentName) {
         if (context == null || chosenComponentName == null) return false;
         try {
-            PackageManager pm = context.getPackageManager();
+            PackageManager pm = context.getPackageName() != null ? context.getPackageManager() : null;
+            if (pm == null) return false;
             String pkg = context.getPackageName();
             List<String> allAliases = allLauncherAliasNames(context);
             if (!allAliases.contains(chosenComponentName)) return false;
+
+            SharedPreferences prefs = FacebookPrefs.of(context);
+            if (prefs != null) {
+                prefs.edit().putString(FacebookPrefs.APP_ICON_ALIAS, chosenComponentName).apply();
+            }
 
             pm.setComponentEnabledSetting(
                 new ComponentName(pkg, chosenComponentName),

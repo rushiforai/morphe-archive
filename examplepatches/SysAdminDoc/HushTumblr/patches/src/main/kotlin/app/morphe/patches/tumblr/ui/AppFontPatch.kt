@@ -6,7 +6,6 @@
 package app.morphe.patches.tumblr.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -88,23 +87,16 @@ val appFontPatch = bytecodePatch(
         " Fonts a post's author picked stay as they are. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface.",
     default = true,
 ) {
-    category("Interface")
+    category("Appearance")
     dependsOn(settingsPatch, tumblrExtensionPatch)
     compatibleWith(*AppCompatibilities.tumblr())
     execute {
         requireStatusMethod("appFont")
         requireStatusMethod("fontChoice")
         val plan = resolveFontPlan()
-        // The later answer first, so the earlier index still names its instruction.
-        for ((at, register) in plan.answers.sortedByDescending { it.first }) {
-            plan.picker.addInstructions(
-                at,
-                "invoke-static/range { v$register .. v$register }, $FONT_PROVIDED_HOOK\n" +
-                    "move-result-object v$register",
-            )
-        }
+        hookFontAnswers(plan.picker, plan.answers)
         val first = plan.load.getInstruction(0)
-        plan.load.addInstructionsWithLabels(
+        plan.load.addInstructions(
             0,
             """
                 invoke-static { p0, p1 }, $FONT_REPLACEMENT_HOOK
@@ -121,6 +113,21 @@ val appFontPatch = bytecodePatch(
         plan.provider.addInstructionsAtControlFlowLabel(handover, "invoke-static/range { v$row .. v$row }, $FONT_PREINFLATED_HOOK")
         enableCapability("fontChoice")
         enableStatus("appFont")
+    }
+}
+
+/**
+ * Sends each of the picker's Roboto answers through the extension, at the return's own label, so a
+ * branch that jumps straight to the return hands its font through the hook too.
+ */
+internal fun hookFontAnswers(picker: MutableMethod, answers: List<Pair<Int, Int>>) {
+    // The later answer first, so the earlier index still names its instruction.
+    for ((at, register) in answers.sortedByDescending { it.first }) {
+        picker.addInstructionsAtControlFlowLabel(
+            at,
+            "invoke-static/range { v$register .. v$register }, $FONT_PROVIDED_HOOK\n" +
+                "move-result-object v$register",
+        )
     }
 }
 

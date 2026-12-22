@@ -1,0 +1,25 @@
+{
+  // Type-checks every plugin. Nothing is emitted: Rolldown makes the bundles (see build.mjs).
+  // "lib" leaves out "dom" on purpose, so document, localStorage, and the other browser APIs do not
+  // compile. What Hermes and React Native provide is declared in lib/env.d.ts.
+  "compilerOptions": {
+    "target": "es2020",
+    "lib": ["es2020"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": [],
+    "strict": true,
+    "noEmit": true,
+    "noUnusedLocals": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "jsx": "react",
+    "jsxFactory": "h",
+    "jsxFragmentFactory": "Fragment"
+  },
+  "include": ["lib", "*/src"]
+}

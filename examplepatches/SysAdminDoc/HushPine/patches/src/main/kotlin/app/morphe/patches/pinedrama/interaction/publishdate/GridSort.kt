@@ -5,10 +5,10 @@
 package app.morphe.patches.pinedrama.interaction.publishdate
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.pinedrama.misc.settings.SettingsStatusLoadFingerprint
-import app.morphe.patches.pinedrama.shared.declaredVersions
+import app.morphe.patches.pinedrama.shared.isDeclaredBuildVersion
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsAtControlFlowLabel
@@ -119,8 +119,8 @@ internal fun gridTabField(init: Method): FieldReference? {
  * is built and in the two registers nothing reads after. Required on a declared build. On any
  * other the Liked grid follows the profile grids' order as it did before.
  */
-internal fun BytecodePatchContext.hookGridTab(versionName: String): Boolean {
-    val declared = versionName in declaredVersions()
+internal fun hookGridTab(versionName: String): Boolean {
+    val declared = isDeclaredBuildVersion(versionName)
     val init = if (declared) GridAdapterInitFingerprint.method else GridAdapterInitFingerprint.methodOrNull
     val field = init?.let(::gridTabField)
     if (init == null || field == null) {
@@ -148,7 +148,7 @@ internal fun BytecodePatchContext.hookGridTab(versionName: String): Boolean {
 /**
  * The profile grid fragment's cell click (#180), which opens the video page on the fragment's
  * own list. It is the one method of the grid fragment taking the cell, a post and a string that
- * routes to the video page with the profile source. PineDrama 48.2.4 takes the cell first
+ * routes to the video page with the profile source. PineDrama 48.3.3 takes the cell first
  * (`b1(View, Aweme, String)`), where TikTok takes the post first.
  */
 internal object GridCellOpenFingerprint : Fingerprint(
@@ -220,7 +220,7 @@ internal fun gridPageLoaderIn(method: Method): GridPageLoader? {
  * loads within eight rows of the end, which stopped a sorted grid after its third page. Without
  * the loader `loadPage` stays false and the grid keeps using that listener.
  */
-internal fun BytecodePatchContext.fillGridPageLoader(versionName: String): Boolean {
+internal fun fillGridPageLoader(versionName: String): Boolean {
     val loader = GridLoadAfterRefreshFingerprint.methodOrNull?.let(::gridPageLoaderIn)
     if (loader == null) {
         println("[$PATCH] The sorted grid on $versionName loads pages through its footer only: no page loader found.")
@@ -257,7 +257,7 @@ internal fun BytecodePatchContext.fillGridPageLoader(versionName: String): Boole
  * settings row shows only when the hooks went in. Takes the version so a test can stand in for a
  * build that isn't declared.
  */
-internal fun BytecodePatchContext.hookGridSortOn(versionName: String): Boolean {
+internal fun hookGridSortOn(versionName: String): Boolean {
     if (!hookGridSort(versionName)) return false
     fillGridPageLoader(versionName)
     hookGridOpen(versionName)
@@ -280,10 +280,10 @@ internal fun BytecodePatchContext.hookGridSortOn(versionName: String): Boolean {
  * Hands the grid's fragment to the extension as a cell opens its video, so the video page swipes
  * on in the grid's order (#180). Both profile grid fragments get it. The fragment is `p0` at the
  * click's first instruction, and the range form takes it from any register. Both clicks are on
- * 48.2.4, so one that's missing stops the patch rather than leaving a sorted grid whose video
+ * 48.3.3, so one that's missing stops the patch rather than leaving a sorted grid whose video
  * page swipes in PineDrama's order. That holds on every build, since [declaredVersions] is empty.
  */
-internal fun BytecodePatchContext.hookGridOpen(versionName: String) {
+internal fun hookGridOpen(versionName: String) {
     for ((fingerprint, grid) in listOf(GridCellOpenFingerprint to "profile", ProfileTabCellOpenFingerprint to "profile tab")) {
         val open = fingerprint.methodOrNull
             ?: throw PatchException("$PATCH: no $grid grid cell click found on $versionName.")
@@ -297,8 +297,8 @@ internal fun BytecodePatchContext.hookGridOpen(versionName: String) {
  * jumps and `p1` is the list. The page hook also hands over the adapter, which the extension
  * refreshes once PineDrama's call is done, since PineDrama announces a page as cells added at the end.
  */
-internal fun BytecodePatchContext.hookGridSort(versionName: String): Boolean {
-    val declared = versionName in declaredVersions()
+internal fun hookGridSort(versionName: String): Boolean {
+    val declared = isDeclaredBuildVersion(versionName)
     val setData = if (declared) GridAdapterSetDataFingerprint.method else GridAdapterSetDataFingerprint.methodOrNull
     val page = if (declared) GridAdapterPageFingerprint.method else GridAdapterPageFingerprint.methodOrNull
     if (setData == null || page == null) {

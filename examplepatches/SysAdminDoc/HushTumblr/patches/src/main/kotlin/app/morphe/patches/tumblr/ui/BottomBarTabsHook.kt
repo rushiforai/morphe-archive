@@ -22,14 +22,13 @@ import app.morphe.patches.tumblr.lookup.requireShape
 import app.morphe.patches.tumblr.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
 import app.morphe.patches.tumblr.misc.settings.EXTENSION_ROOT
+import app.morphe.util.isJumpTarget
 import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val WHAT = "Bottom bar tabs"
@@ -159,23 +158,3 @@ private fun Instruction.makesBar(controller: String): Boolean =
     (opcode == Opcode.INVOKE_DIRECT || opcode == Opcode.INVOKE_DIRECT_RANGE) && methodRef()?.let { call ->
         call.definingClass == controller && call.name == "<init>" && call.parameterTypes.firstOrNull()?.toString() == VIEW_GROUP
     } == true
-
-/** Whether a branch or a switch case lands on the instruction at [index]. */
-internal fun Method.isJumpTarget(index: Int): Boolean {
-    val body = instructionList()
-    val addresses = body.runningFold(0) { address, instruction -> address + instruction.codeUnits }
-    val indexAt = addresses.withIndex().associate { (at, address) -> address to at }
-    val wanted = addresses[index]
-    return body.withIndex().any { (at, instruction) ->
-        if (instruction !is OffsetInstruction) return@any false
-        val landing = addresses[at] + instruction.codeOffset
-        when (instruction.opcode) {
-            Opcode.PACKED_SWITCH, Opcode.SPARSE_SWITCH -> {
-                val payload = indexAt[landing]?.let { body[it] } as? SwitchPayload
-                payload?.switchElements?.any { addresses[at] + it.offset == wanted } == true
-            }
-            Opcode.FILL_ARRAY_DATA -> false
-            else -> landing == wanted
-        }
-    }
-}

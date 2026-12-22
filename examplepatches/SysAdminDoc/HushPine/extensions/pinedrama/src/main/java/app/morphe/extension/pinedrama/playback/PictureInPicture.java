@@ -15,6 +15,7 @@ import android.content.IntentFilter;
 import android.graphics.Rect;
 import android.graphics.drawable.Icon;
 import android.os.Build;
+import android.os.SystemClock;
 import android.util.Rational;
 import android.view.SurfaceView;
 import android.view.TextureView;
@@ -27,6 +28,7 @@ import androidx.annotation.RequiresApi;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.pinedrama.blockauthor.FeedVisibility;
 import app.morphe.extension.pinedrama.blockauthor.Reflect;
 import app.morphe.extension.pinedrama.settings.L10n;
 import app.morphe.extension.pinedrama.settings.Settings;
@@ -40,15 +42,18 @@ import java.util.List;
 
 /**
  * A video playing in the feed, or in a video opened from a profile, search or a sound, keeps going
- * in a small window when the reader leaves PineDrama. PineDrama has picture-in-picture for LIVE only. Its
- * feed activity already declares support for it (for LIVE), and the patch declares it for the
- * detail pager too, which takes size changes itself like the feed does.
+ * in a small window when the reader leaves PineDrama. PineDrama's own Picture-in-Picture row (the
+ * long press panel's {@code picture_in_picture} action) turns on its floating player instead: a
+ * window drawn over other apps, which needs the "Display over other apps" permission and an
+ * experiment PineDrama's server switches. This is Android's own window and needs neither. The feed
+ * activity already declares support for it on 48.3.3, and the patch declares it for the detail
+ * pager too, which takes size changes itself like the feed does.
  *
  * <p>The patch hands over two moments: leaving (onUserLeaveHint, in the base activity both windows
  * share) and the window opening or closing (ComponentActivity's onPictureInPictureModeChanged).
  * Leaving opens the window only while the player reports the video on screen playing, so a paused
- * video, a profile page or the inbox leave PineDrama as they always did, and PineDrama's own LIVE window
- * is left to PineDrama. In the window, everything but the video is set aside and comes back as it was
+ * video, a profile page or the inbox leave PineDrama as they always did, and a window PineDrama opens
+ * itself (its widget guide's) is left to PineDrama. In the window, everything but the video is set aside and comes back as it was
  * when the window closes or grows back into PineDrama. PineDrama may stop its player as the activity
  * pauses, so the video is started again once the window is up, unless the reader paused it there.
  * Play and pause go through PineDrama's own player controls, the session hold's bridge. Closing the
@@ -77,6 +82,9 @@ public final class PictureInPicture {
     /** How long after the window closes PineDrama has to be back in front, or the reader closed the window. */
     private static final long CLOSED_CHECK_MS = 500;
 
+    /** A second leave right after the first (Android can send two) doesn't open the window again. */
+    private static final long REPEAT_MS = 1000;
+
     // Main thread only, like every entry point here.
     private static WeakReference<Activity> opened = new WeakReference<>(null);
     private static long openedAt;
@@ -101,17 +109,48 @@ public final class PictureInPicture {
     }
 
     static boolean enabled() {
-        return false;
+        return SettingsStatus.pictureInPictureEnabled && Settings.PICTURE_IN_PICTURE.get();
+    }
+
+    /** Called first in the feed windows' shared onUserLeaveHint. */
+    public static void onUserLeaveHint(Activity activity) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        try {
+            open(activity);
+        } catch (RuntimeException failure) {
+            Logger.printException(() -> "Picture-in-picture couldn't open", failure);
+        }
     }
 
     @RequiresApi(26)
     private static void open(Activity activity) {
-        return;
+        if (activity == null || !enabled() || !FeedVisibility.isFeedWindow(activity)) return;
+        if (activity.isInPictureInPictureMode()) return;
+        long now = SystemClock.uptimeMillis();
+        if (opened.get() == activity && now - openedAt < REPEAT_MS) return;
+        if (!Boolean.TRUE.equals(SessionPlaybackHold.currentPlaying())) return;
+        View video = videoView(activity.getWindow().getDecorView());
+        if (video == null) return;
+        readerPaused = false;
+        if (activity.enterPictureInPictureMode(params(activity, video, true))) {
+            opened = new WeakReference<>(activity);
+            openedAt = now;
+        }
+    }
+
+    /** Called first in ComponentActivity's onPictureInPictureModeChanged(boolean, Configuration). */
+    public static void onModeChanged(Activity activity, boolean inWindow) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        try {
+            follow(activity, inWindow);
+        } catch (RuntimeException failure) {
+            Logger.printException(() -> "Picture-in-picture couldn't follow the window", failure);
+        }
     }
 
     @RequiresApi(26)
     private static void follow(Activity activity, boolean inWindow) {
-        // Only the window this class opened: PineDrama's own LIVE window is PineDrama's.
+        // Only the window this class opened: one PineDrama opens itself is PineDrama's.
         if (activity == null || opened.get() != activity) return;
         if (inWindow) {
             keepAsideWhileUp(activity.getWindow().getDecorView());

@@ -20,17 +20,18 @@
 
 package me.toidicakhia.patches.locket
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import me.toidicakhia.patches.shared.Constants.LOCKET_COMPATIBILITY
 
 private const val RUNTIME = "Lme/toidicakhia/extension/locket/LocketRuntime;"
 
-internal val locketConfigConstantsPatch = bytecodePatch(
+internal val locketConfigConstantsPatch = patch(
     description = "Publishes the Locket Extra switch values to the native feature configuration.",
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)

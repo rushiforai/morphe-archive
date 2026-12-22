@@ -4002,6 +4002,17 @@
     "Reset dashboard background": "Reset dashboard background",
     "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.": "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.",
     "Fifix storage is unavailable; background changes may not persist.": "Fifix storage is unavailable; background changes may not persist.",
-    "Selected": "Selected"
+    "Selected": "Selected",
+    "Sharp emoji corners": "Esquinas angulosas de emojis",
+    "Draws custom and animated (Nitro) emojis in chat with sharp corners instead of rounded ones. Thanks to @itserenx for the report (#23).": "Dibuja los emojis personalizados y animados (Nitro) en el chat con esquinas rectas en lugar de redondeadas. Gracias a @itserenx por el informe (#23).",
+    "Animated emojis only": "Solo emojis animados",
+    "Leaves non-animated custom emojis rounded, the way Discord draws them.": "Deja los emojis personalizados no animados redondeados, como los dibuja Discord.",
+    "Applies to": "Se aplica a",
+    "Changes only how this phone draws emojis in chat. Server emoji images are never modified.": "Solo cambia cómo este teléfono dibuja los emojis en el chat. Las imágenes de los emojis nunca se modifican.",
+    "Tools": "Herramientas",
+    "Copy settings snapshot (JSON)": "Copiar instantánea de ajustes (JSON)",
+    "Copies exactly what this viewer shows: roles, permissions, cached members and the overview. No tokens, no account data.": "Copia exactamente lo que muestra este visor: roles, permisos, miembros en caché y la descripción general. Sin tokens ni datos de la cuenta.",
+    "Copying is unavailable here": "Copiar no está disponible aquí",
+    "Snapshot copied: {n} roles": "Instantánea copiada: {n} roles"
   }
 }

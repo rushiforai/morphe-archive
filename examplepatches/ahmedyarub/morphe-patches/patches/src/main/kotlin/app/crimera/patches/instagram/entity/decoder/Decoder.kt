@@ -77,10 +77,11 @@ val decoderEntity =
             // getter and it no longer touches the helper at all.
             //
             // The field is still read elsewhere in the same class, so the whole class is
-            // searched instead, for an int field belonging to some other, obfuscated class.
-            // Fields on the fragment itself and on named framework or Instagram classes are
-            // not candidates, which leaves exactly one.
+            // searched instead, for an int field of the helper: an obfuscated class the fragment
+            // holds in one of its own fields. 460 also reads an int off an obfuscated result
+            // object it gets from an intent, which the fragment does not hold.
             val fragmentClass = classDefBy(EDIT_MEDIA_INFO_FRAGMENT_CLASS)
+            val heldTypes = fragmentClass.fields.map { it.type }.toSet()
 
             CURRENT_MEDIA_FIELD = fragmentClass.methods
                 .asSequence()
@@ -89,7 +90,8 @@ val decoderEntity =
                 .mapNotNull { instruction -> (instruction as? ReferenceInstruction)?.reference as? FieldReference }
                 .distinct()
                 .singleOrNull { field ->
-                    field.definingClass != fragmentClass.type && field.definingClass.isObfuscated()
+                    field.definingClass != fragmentClass.type && field.definingClass.isObfuscated() &&
+                        field.definingClass in heldTypes
                 } ?: throw PatchException("Could not identify the carousel index field")
 
             MEDIA_ADD_INFO_CLASS_NAME = CURRENT_MEDIA_FIELD.definingClass

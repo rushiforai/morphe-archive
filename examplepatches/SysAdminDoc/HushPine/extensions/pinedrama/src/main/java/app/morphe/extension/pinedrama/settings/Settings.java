@@ -92,6 +92,20 @@ public class Settings extends BaseSettings {
                 }
             }
     );
+    public static final BooleanSetting FOLDABLE_SPLIT_VIEW = new BooleanSetting("foldable_split_view", FALSE, true);
+    // The rows under Comments beside the video do nothing while it's off, so they follow it.
+    public static final IntegerSetting FOLDABLE_SPLIT_VIEW_MIN_WIDTH_DP = new IntegerSetting("foldable_split_view_min_width_dp", 600, true,
+            Setting.parent(FOLDABLE_SPLIT_VIEW)).withRange(320, 1600);
+    /** The side the split's comments sit on: PineDrama's own (the end of the reading direction), right or left. */
+    public static final StringSetting FOLDABLE_SPLIT_VIEW_PANEL_SIDE = new StringSetting("foldable_split_view_panel_side", "pinedrama", true,
+            Setting.parent(FOLDABLE_SPLIT_VIEW));
+    /**
+     * The split's comments panel in percent of the window's width. 0 leaves PineDrama's width;
+     * FoldableSplitView.panelShare holds anything else to 35 to 65. The top is written out, since
+     * scripts/gen-patch-defaults.ps1 reads it from this line; it's FoldableSplitView.MOST_PANEL_PERCENT.
+     */
+    public static final IntegerSetting FOLDABLE_SPLIT_VIEW_PANEL_WIDTH = new IntegerSetting("foldable_split_view_panel_width", 0, true,
+            Setting.parent(FOLDABLE_SPLIT_VIEW)).withRange(0, 65);
     public static final IntegerSetting CAPTION_TEXT_SIZE =
             new IntegerSetting("caption_text_size", 0).withRange(0, 48);
     // How far a spoken caption is lifted above PineDrama's spot, in dp, with the phone upright and
@@ -118,6 +132,9 @@ public class Settings extends BaseSettings {
     // Use system font's hook draws TikTok's text in the imported font file while this is on and
     // the file loads; it wins over SYSTEM_FONT. The file itself lives in PineDrama's files, not here.
     public static final BooleanSetting IMPORTED_FONT = new BooleanSetting("imported_font", FALSE, true);
+    // Off by default, so AMOLED dark theme can be one of Morphe's default picks without turning
+    // every dark mode black. Off keeps PineDrama's own dark grays. Read once per process.
+    public static final BooleanSetting AMOLED_DARK_MODE = new BooleanSetting("amoled_dark_mode", FALSE, true);
     // Off by default: both patches are in the default selection, so the switch is the ask.
     public static final BooleanSetting TURN_OFF_HAPTICS = new BooleanSetting("turn_off_haptics", FALSE);
     public static final BooleanSetting TURN_OFF_SCREEN_TRANSITIONS =
@@ -377,8 +394,6 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_PROMOTIONAL_MUSIC = new BooleanSetting("hide_promotional_music", FALSE);
     public static final BooleanSetting HIDE_LIVE_REPLAYS = new BooleanSetting("hide_live_replays", FALSE);
     public static final BooleanSetting HIDE_UNPERSONALIZED_FOR_YOU = new BooleanSetting("hide_unpersonalized_for_you", FALSE);
-    /** Read on every Friends tab response, so it applies from the next page on. */
-    public static final BooleanSetting FRIENDS_MUTUALS_ONLY = new BooleanSetting("friends_mutuals_only", FALSE);
     /** Each batch the Following feed loads plays newest first (#226). Read once per run of the app. */
     public static final BooleanSetting FOLLOWING_LATEST_FIRST = new BooleanSetting("following_latest_first", FALSE, true);
     public static final BooleanSetting REMOVE_ADS = new BooleanSetting("remove_ads", TRUE, true);
@@ -461,6 +476,12 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting SHOW_FEED_BUTTONS = new BooleanSetting("show_feed_buttons", FALSE);
     public static final BooleanSetting HIDE_TAKO_AI = new BooleanSetting("hide_tako_ai", FALSE, true);
     public static final BooleanSetting HIDE_BOTTOM_SEARCH_BAR = new BooleanSetting("hide_bottom_search_bar", FALSE, true);
+    /** Hide video overlays: the Full screen pill, decided as each landscape video's pill is created. */
+    public static final BooleanSetting HIDE_FULLSCREEN_BUTTON = new BooleanSetting("hide_fullscreen_button", FALSE, true);
+    /** Hide video overlays: the regional Report button, read each time PineDrama asks, so no restart. */
+    public static final BooleanSetting HIDE_FEED_REPORT_BUTTON = new BooleanSetting("hide_feed_report_button", FALSE);
+    /** Hide video overlays: place badges, taken out of the list the badge renderer draws. */
+    public static final BooleanSetting HIDE_LOCATION_LABELS = new BooleanSetting("hide_location_labels", FALSE, true);
     public static final BooleanSetting COMMENT_BATCH_TRANSLATION = new BooleanSetting("comment_batch_translation", FALSE);
     /** Languages TikTok's automatic translation leaves alone, added to its own Don't translate list (#121). */
     public static final StringSetting DONT_AUTO_TRANSLATE_LANGUAGES = new StringSetting("dont_auto_translate_languages", "");
@@ -630,8 +651,9 @@ public class Settings extends BaseSettings {
      * Takes TikTok's own Auto scroll action out of the video panel (upstream #116). The patch
      * surfaces that action for accounts outside its rollout; a reader who only wants advance on
      * end has no use for it, and it read as a second, unexplained switch. It also takes the Auto
-     * scroll switch tablets and unfolded foldables show beside the video, and it works with
-     * Auto-advance off (#234).
+     * scroll switch tablets and unfolded foldables show beside the video and the round "Manual
+     * scroll" button phones show over it while a scroll runs, and it works with Auto-advance off
+     * (#234).
      */
     public static final BooleanSetting AUTO_ADVANCE_HIDE_PANEL_ACTION = new BooleanSetting(
             "auto_advance_hide_panel_action", FALSE, true);
@@ -793,6 +815,14 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_CHECK_YOUR_SOURCES = new BooleanSetting("hide_check_your_sources", FALSE);
     /** The country as its flag in place of its two letters, by the creator's name and a comment's time (#157). */
     public static final BooleanSetting REGION_AS_FLAG = new BooleanSetting("region_as_flag", FALSE);
+    /** The country a video was posted from, after the creator's name on the feed. */
+    public static final BooleanSetting SHOW_AUTHOR_REGION = new BooleanSetting("show_author_region", FALSE);
+    /** The creator's @username in place of the display name on the feed. */
+    public static final BooleanSetting SHOW_AUTHOR_HANDLE = new BooleanSetting("show_author_handle", FALSE);
+    /** Likes, comments, shares and saves as a share of views, by the creator's name and on profile grids. */
+    public static final BooleanSetting SHOW_ENGAGEMENT_RATE = new BooleanSetting("show_engagement_rate", FALSE);
+    /** Whether a profile follows you, under its @username, and who doesn't follow back in follow lists. */
+    public static final BooleanSetting SHOW_FOLLOW_STATUS = new BooleanSetting("show_follow_status", FALSE);
     public static final BooleanSetting BLOCK_AUTHOR_BUTTON =
             new BooleanSetting("block_author_button", FALSE, true);
     public static final BooleanSetting LOCAL_HIDE_BUTTON =
@@ -874,6 +904,15 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_INSERTED_CARDS = new BooleanSetting("hide_inserted_cards", FALSE, true);
     /** The share button's prompt to send a video to friends, raised by a like among others. Read at each prompt. */
     public static final BooleanSetting HIDE_SHARE_GUIDE = new BooleanSetting("hide_share_guide", FALSE);
+    // Share sheet tools, read each time the share model is built. Hushfeed's keys.
+    public static final BooleanSetting HIDE_SHARE_CHANNELS = new BooleanSetting("hide_share_channels", FALSE);
+    public static final BooleanSetting KEEP_SHARE_REPOST =
+            new BooleanSetting("keep_share_repost", FALSE, false, Setting.parent(HIDE_SHARE_CHANNELS));
+    public static final BooleanSetting HIDE_SHARE_ACTIONS = new BooleanSetting("hide_share_actions", FALSE);
+    public static final BooleanSetting HIDE_SHARE_NOT_INTERESTED = new BooleanSetting("hide_share_not_interested", FALSE);
+    public static final BooleanSetting HIDE_SHARE_CONTACTS = new BooleanSetting("hide_share_contacts", FALSE);
+    // Copy bio and IDs: a bio's long press and the share sheet's copy buttons, read at each bind.
+    public static final BooleanSetting COPY_IDS = new BooleanSetting("copy_ids", FALSE);
     public static final BooleanSetting HIDE_PLAYLIST_VIDEOS = new BooleanSetting("hide_playlist_videos", FALSE, true);
     // TikTok Subs posts only subscribers can watch (#219), on the feed and on profile grids.
     public static final BooleanSetting HIDE_SUBSCRIBER_ONLY = new BooleanSetting("hide_subscriber_only", FALSE, true);
@@ -934,6 +973,10 @@ public class Settings extends BaseSettings {
     // them, are built on that bridge and stop working without it.
     public static final BooleanSetting BLOCK_WEBVIEW_JS_INTERFACES = new BooleanSetting("block_webview_js_interfaces", FALSE);
     public static final BooleanSetting CAMERA_MIC_INDICATOR = new BooleanSetting("camera_mic_indicator", FALSE);
+    // Off by default: a lock nobody asked for would stand between the reader and PineDrama. Read
+    // on each start and return, so no restart. The minutes, as text, before a return locks again.
+    public static final BooleanSetting APP_LOCK = new BooleanSetting("app_lock", FALSE);
+    public static final StringSetting APP_LOCK_TIMEOUT = new StringSetting("app_lock_timeout", "0", false, Setting.parent(APP_LOCK));
     // On once the patch is picked, which is the opt-in. A restart, because PineDrama works its
     // signature hash out once and keeps it.
     public static final BooleanSetting STORE_IDENTITY = new BooleanSetting("store_identity", TRUE, true);
@@ -955,12 +998,22 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hide_feed_follow_button", FALSE, true);
     public static final BooleanSetting HIDE_FEED_SAVE_BUTTON =
             new BooleanSetting("hide_feed_save_button", FALSE, true);
+    // Remove avatar rings: the story ring and the LIVE ring on the feed's creator picture, each on
+    // its own switch.
+    public static final BooleanSetting HIDE_STORY_RINGS = new BooleanSetting("hide_story_rings", FALSE);
+    public static final BooleanSetting HIDE_LIVE_RING = new BooleanSetting("hide_live_ring", FALSE);
+    // A creator's profile picture opens their Story before their LIVE, the next tap the LIVE.
+    public static final BooleanSetting OPEN_STORY_OVER_LIVE = new BooleanSetting("open_story_over_live", FALSE);
+    // Show exact counts, read each time PineDrama formats a count.
+    public static final BooleanSetting SHOW_EXACT_COUNTS = new BooleanSetting("show_exact_counts", FALSE);
     // Enable voice comments, in the default selection with this off. A restart, since PineDrama may
     // keep the answer for a comment box it has already built.
     public static final BooleanSetting ENABLE_VOICE_COMMENTS = new BooleanSetting("enable_voice_comments", FALSE, true);
     // PineDrama's comment box gallery tab, which PineDrama turns off for everyone (#156). A
     // restart, since the answer is kept per signed-in account.
     public static final BooleanSetting PINEDRAMA_COMMENT_PHOTOS = new BooleanSetting("pinedrama_comment_photos", FALSE, true);
+    // Lift text length limits: comments, repost notes and the bio.
+    public static final BooleanSetting LIFT_LENGTH_LIMITS = new BooleanSetting("lift_length_limits", FALSE);
     public static final BooleanSetting KEEP_FAVORITES_TAB =
             new BooleanSetting("keep_favorites_tab", TRUE, true);
     /** History and Favorites stay where you scrolled (issue #2). Read as each page is built. */
@@ -976,6 +1029,9 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_FEED_TAB_STRIP = new BooleanSetting("hide_feed_tab_strip", FALSE);
     public static final BooleanSetting HIDE_FEED_SEARCH_BUTTON =
             new BooleanSetting("hide_feed_search_button", FALSE, true);
+    /** Search on Home and Discover for an account PineDrama's server took it away from (#16). */
+    public static final BooleanSetting KEEP_SEARCH_BUTTON =
+            new BooleanSetting("keep_search_button", FALSE, true);
     // Each rewards service getter keeps its first answer until TikTok restarts (#21).
     public static final BooleanSetting HIDE_SEARCH_REWARDS = new BooleanSetting("hide_search_rewards", FALSE, true);
     public static final BooleanSetting HIDE_SEARCH_SUGGESTIONS = new BooleanSetting("hide_search_suggestions", FALSE);
@@ -1029,6 +1085,13 @@ public class Settings extends BaseSettings {
     public static final StringSetting HIDDEN_PROFILE_SHORTCUTS = new StringSetting("hidden_profile_shortcuts", "");
     public static final StringSetting PROFILE_SHORTCUT_PICKS = new StringSetting("profile_shortcut_picks", "");
     public static final StringSetting PROFILE_SHORTCUT_CATALOG = new StringSetting("profile_shortcut_catalog", "");
+    // Popup labels (PineDrama's own popup layer): the labels ticked in the checklist, and the ones
+    // PineDrama has tried to show on this phone, which the checklist offers.
+    public static final StringSetting POPUP_LABEL_PICKS = new StringSetting("popup_label_picks", "");
+    // PineDrama's bedtime wind-down, breathing exercise and daily-limit screens over the feed, kept
+    // back only on an account PineDrama treats as an adult's (WindDownScreens).
+    public static final BooleanSetting HIDE_WIND_DOWN_SCREENS = new BooleanSetting("hide_wind_down_screens", FALSE);
+    public static final StringSetting POPUP_LABEL_CATALOG = new StringSetting("popup_label_catalog", "");
     /** The Thoughts bubble above a profile picture (#122). Read when a profile's picture is built. */
     public static final BooleanSetting HIDE_PROFILE_THOUGHTS = new BooleanSetting("hide_profile_thoughts", FALSE, true);
     /** TikTok's two Thoughts gates answer yes (#186). A restart, since TikTok keeps what it built. */
@@ -1084,7 +1147,7 @@ public class Settings extends BaseSettings {
                 REMEMBERED_SPEED, SESSION_BUDGET_STATE, BLOCK_AUTHOR_BUTTON_POSITION,
                 LOCAL_HIDE_BUTTON_POSITION, BLOCK_SOUND_BUTTON_POSITION, NOT_INTERESTED_BUTTON_POSITION,
                 FEED_MUTE_BUTTON_POSITION, COMMENT_TRANSLATE_BUTTON_TURNED_ON,
-                PROFILE_SHORTCUT_CATALOG, DIAGNOSTIC_REPORT_SALT, AUTO_STREAK_STATE,
+                PROFILE_SHORTCUT_CATALOG, POPUP_LABEL_CATALOG, DIAGNOSTIC_REPORT_SALT, AUTO_STREAK_STATE,
                 // The budget's day is worked out from this hour. Paused, the budget counts
                 // nothing and holds nothing, but its record still has to name the right day.
                 SESSION_BUDGET_RESET_HOUR);
@@ -1094,6 +1157,8 @@ public class Settings extends BaseSettings {
         Setting.keepWhenPaused(DOWNLOAD_VIDEO_PATH, DOWNLOAD_PHOTO_PATH, DOWNLOAD_STICKER_PATH,
                 DOWNLOAD_STICKER_FORMAT, DOWNLOAD_VIDEO_FILENAME_TEMPLATE, DOWNLOAD_PHOTO_FILENAME_TEMPLATE,
                 DOWNLOAD_COMMENT_MEDIA_FILENAME_TEMPLATE);
+        // Pausing HushPine is no way past App lock, so the lock keeps the reader's choice.
+        Setting.keepWhenPaused(APP_LOCK, APP_LOCK_TIMEOUT);
 
         if (!DOWNLOAD_PATHS_MIGRATED.savedValue()) {
             String legacyPath = DOWNLOAD_PATH.savedValue();

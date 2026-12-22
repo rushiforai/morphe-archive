@@ -11,9 +11,12 @@ import android.widget.BaseAdapter;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TimeZone;
 
 /** Exact normal-home hooks; the recent-thread popup does not enter these hooks. */
@@ -413,6 +416,10 @@ public final class BrowsingHistory {
     }
     /** Run only after the exact legacy home-sort method has completed. */
     public static void applyLegacy(Object fragment, int mode) {
+        applyLegacy(fragment, mode, null);
+    }
+
+    private static void applyLegacy(Object fragment, int mode, Set<Object> notified) {
         if (fragment == null) return;
         int selectedMode=HomeThreadOrder.mode(fragment);
         if(selectedMode!=0)mode=selectedMode;
@@ -420,7 +427,7 @@ public final class BrowsingHistory {
         try {
             boolean legacy191 = fragment.getClass().getName().equals("o.r8lambdaTb_p0z6z2AqSZIga1YhmAVmiTPk");
             Object adapter = field(fragment, legacy191 ? "e" : "i").get(fragment);
-            if (!(adapter instanceof BaseAdapter)) return;
+            if (!(adapter instanceof BaseAdapter) || (notified != null && !notified.add(adapter))) return;
             boolean repeatProjection = true;
             try{repeatProjection = !filterLegacyAdapter(adapter, mode, true);}
             catch(Exception error){Log.w("Haiagaru","Normal history rows could not be rebuilt after refresh",error);}
@@ -628,15 +635,16 @@ public final class BrowsingHistory {
     }
 
     static void refreshVisible(Activity activity){
+        Set<Object> notified = Collections.newSetFromMap(new IdentityHashMap<>());
         List<Legacy> legacy;synchronized(legacyFragments){legacy=new ArrayList<>(legacyFragments);}
         for(Legacy entry:legacy){
             Object f=entry.fragment.get();if(f==null)continue;
             try{
                 if(Boolean.TRUE.equals(f.getClass().getMethod("isAdded").invoke(f))
-                        &&f.getClass().getMethod("getActivity").invoke(f)==activity)applyLegacy(f,entry.mode);
+                        &&f.getClass().getMethod("getActivity").invoke(f)==activity)applyLegacy(f,entry.mode,notified);
             }catch(Exception error){Log.w("Haiagaru","HOME display refresh unavailable",error);}
         }
-        if(activity!=null&&activity.getWindow()!=null)notifyLists(activity.getWindow().getDecorView());
+        if(activity!=null&&activity.getWindow()!=null)notifyLists(activity.getWindow().getDecorView(), notified);
     }
     /** A heading tap only projects existing ordered rows; no NG/DB checks or sorting. */
     static void refreshCategory(Object fragment,Activity activity,int mode){
@@ -662,7 +670,7 @@ public final class BrowsingHistory {
             }
         }catch(Exception error){Log.w("Haiagaru","HOME heading projection unavailable",error);refreshVisible(activity);}
     }
-    private static void notifyLists(View view){
+    private static void notifyLists(View view, Set<Object> notified){
         try{
             Object adapter=null;
             if(view instanceof AdapterView)adapter=((AdapterView<?>)view).getAdapter();
@@ -670,8 +678,9 @@ public final class BrowsingHistory {
                 adapter=view.getClass().getMethod("getAdapter").invoke(view);break;
             }
             if(adapter instanceof android.widget.WrapperListAdapter)adapter=((android.widget.WrapperListAdapter)adapter).getWrappedAdapter();
-            if(adapter instanceof BaseAdapter)((BaseAdapter)adapter).notifyDataSetChanged();
-            else if(adapter!=null) {
+            if (adapter instanceof BaseAdapter) {
+                if (notified.add(adapter)) ((BaseAdapter) adapter).notifyDataSetChanged();
+            } else if (adapter != null && notified.add(adapter)) {
                 Display display = modernDisplay(adapter, null);
                 if (display != null) {
                     List<?> next = projectModern(display.source, display.mode);
@@ -687,6 +696,6 @@ public final class BrowsingHistory {
                 }
             }
         }catch(Exception error){Log.w("Haiagaru","HOME adapter notification unavailable",error);}
-        if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int i=0;i<group.getChildCount();i++)notifyLists(group.getChildAt(i));}
+        if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int i=0;i<group.getChildCount();i++)notifyLists(group.getChildAt(i), notified);}
     }
 }

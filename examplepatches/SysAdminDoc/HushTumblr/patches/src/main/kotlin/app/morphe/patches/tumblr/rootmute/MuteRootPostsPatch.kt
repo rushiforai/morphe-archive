@@ -17,6 +17,7 @@ import app.morphe.patches.tumblr.lookup.hasShape
 import app.morphe.patches.tumblr.lookup.instructionList
 import app.morphe.patches.tumblr.lookup.isStatic
 import app.morphe.patches.tumblr.lookup.methodRef
+import app.morphe.patches.tumblr.lookup.moshiGetter
 import app.morphe.patches.tumblr.lookup.mutableOf
 import app.morphe.patches.tumblr.lookup.only
 import app.morphe.patches.tumblr.lookup.requireExtensionHook
@@ -34,6 +35,7 @@ import app.morphe.patches.tumblr.misc.extension.writeStub
 import app.morphe.patches.tumblr.misc.settings.settingsPatch
 import app.morphe.patches.tumblr.timeline.POST
 import app.morphe.patches.tumblr.timeline.postJsonPresencePatch
+import app.morphe.patches.tumblr.timeline.postStateBridgePatch
 import app.morphe.patches.tumblr.timeline.timelineListHookPatch
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
@@ -86,8 +88,8 @@ val muteRootPostsPatch = bytecodePatch(
         "On the dashboard the menu can also hide one blog's reblogs or its originals. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed.",
     default = true,
 ) {
-    category("Feed")
-    dependsOn(settingsPatch, tumblrExtensionPatch, timelineListHookPatch, accountIdentityPatch, postJsonPresencePatch, dashboardPagePatch)
+    category("Filtering")
+    dependsOn(settingsPatch, tumblrExtensionPatch, timelineListHookPatch, accountIdentityPatch, postJsonPresencePatch, postStateBridgePatch, dashboardPagePatch)
     compatibleWith(*AppCompatibilities.tumblr())
     execute {
         requireStatusMethod("muteRootPosts")
@@ -377,16 +379,7 @@ private fun requireMenuSources(method: MutableMethod, at: Int, sources: List<Int
 }
 
 private fun BytecodePatchContext.rootGetter(key: String, result: String): String {
-    val adapterType = POST.removeSuffix(";") + "JsonAdapter;"
-    val adapter = classDefByOrNull(adapterType)?.methods?.filter {
-        it.name == "toJson" && it.hasShape(listOf("Lslb;", "Ljava/lang/Object;"), "V")
-    }.orEmpty().only(PATCH, "Moshi Post writer").instructionList()
-    val at = adapter.indices.filter { adapter[it].stringRef() == key }.only(PATCH, "Moshi $key binding")
-    val call = adapter.drop(at + 1).takeWhile { it.stringRef() == null }.firstNotNullOfOrNull {
-        it.methodRef()?.takeIf { method -> it.opcode == Opcode.INVOKE_VIRTUAL && method.definingClass == POST }
-    }
-    requireShape(PATCH, call != null && call.hasShape(emptyList(), result), "the canonical $key getter changed")
-    val getter = rootMethod(POST, call!!.name, emptyList(), result)
+    val getter = rootMethod(POST, moshiGetter(PATCH, POST, key, result).name, emptyList(), result)
     requireDirectRootGetter(getter, result)
     val field = getter.instructionList().first().fieldRef()!!
     requireShape(PATCH, classDefByOrNull(POST)?.fields?.any {

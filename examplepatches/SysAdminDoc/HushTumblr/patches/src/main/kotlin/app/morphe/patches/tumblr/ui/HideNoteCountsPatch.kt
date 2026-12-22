@@ -25,11 +25,14 @@ import app.morphe.patches.tumblr.misc.extension.enableStatus
 import app.morphe.patches.tumblr.misc.extension.parameterRegister
 import app.morphe.patches.tumblr.misc.extension.parameterRegisterNumber
 import app.morphe.patches.tumblr.misc.extension.requireStatusMethod
+import app.morphe.patches.tumblr.misc.extension.requireStub
 import app.morphe.patches.tumblr.misc.extension.requireThisIntact
 import app.morphe.patches.tumblr.misc.extension.returnEarlyWhen
 import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
+import app.morphe.patches.tumblr.misc.extension.writeStub
 import app.morphe.patches.tumblr.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.tumblr.misc.settings.settingsPatch
+import app.morphe.util.isJumpTarget
 import app.morphe.util.namedRegisters
 import app.morphe.util.writesRegister
 import com.android.tools.smali.dexlib2.Opcode
@@ -38,6 +41,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val PATCH = "Hide note counts"
@@ -52,6 +56,25 @@ internal const val COMMENT_COUNT_HOOK = "$POST_FOOTER->commentCount(I)I"
 internal const val COMMENT_REPLIES_DESCRIPTION_HOOK = "$POST_FOOTER->commentRepliesDescription(Landroid/view/View;)V"
 internal const val COMMENT_LIKES_DESCRIPTION_HOOK =
     "$POST_FOOTER->commentLikesDescription(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;"
+internal const val FOOTER_NOTES_HOOK = "$POST_FOOTER->footerNotes(Ljava/lang/Object;Ljava/lang/Object;)V"
+internal const val COMMENT_COUNT_TEXT_HOOK = "$POST_FOOTER->commentCountText(Ljava/lang/String;)Ljava/lang/String;"
+internal const val REBLOG_COUNT_TEXT_HOOK = "$POST_FOOTER->reblogCountText(Ljava/lang/String;)Ljava/lang/String;"
+internal const val LIKE_COUNT_TEXT_HOOK = "$POST_FOOTER->likeCountText(Ljava/lang/String;)Ljava/lang/String;"
+internal const val FOOTER_COUNT_NOTES_HOOK =
+    "$POST_FOOTER->engagementCount(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"
+
+/** How the function that draws a footer button's count reads the count's text back as a number. */
+private const val PARSE_INT = "Ljava/lang/Integer;->parseInt(Ljava/lang/String;)I"
+
+/** The extension's stub the patch fills with the getters Tumblr reads a post's note count with. */
+internal const val NOTE_TOTAL_STUB = "noteTotal"
+
+/**
+ * The audio player's data about a post, a class Tumblr keeps by name. It's built from a post, or
+ * from one entry of the post's reblog trail, with each of its counts: notes, likes, comments and
+ * reblogs.
+ */
+internal const val POST_ACTION_DATA = "Lcom/tumblr/components/audioplayer/DefaultPostActionData;"
 
 /**
  * A comment's reply count and its like count on a post's notes, by the Views Tumblr names in its
@@ -108,6 +131,61 @@ internal class CommentCountSites(
 internal class ReactionTextSite(val method: MutableMethod, val at: Int, val text: Int, val count: Int)
 
 /**
+ * One of the methods that build a footer button's state. Its post is in register [post] and its
+ * reblog trail entry in [trail], both read by the hook that goes first thing. Its count's text is
+ * moved into register [text] right before instruction [at], where [hook] goes on it.
+ */
+internal class FooterStateBuilder(
+    val method: MutableMethod,
+    val post: Int,
+    val trail: Int,
+    val at: Int,
+    val text: Int,
+    val hook: String,
+)
+
+/**
+ * Where the notes count gets its words: in front of instruction [at] of the function that draws a
+ * footer button's count, with the short number it shows in register [shown] and the count's text it
+ * was given in [count].
+ */
+internal class NotesCountSite(val method: MutableMethod, val at: Int, val shown: Int, val count: Int)
+
+/**
+ * The comment, reblog and like state builders, in that order, where the drawn count gets its words
+ * ([drawn]), and what the note count stub calls: [trailGetter] on a reblog trail entry, of type
+ * [trail], when the footer has one, otherwise [accessor] on the post, its answer cast to [model], and
+ * that one's [modelGetter].
+ */
+internal class NotesTotalSites(
+    val builders: List<FooterStateBuilder>,
+    val drawn: NotesCountSite,
+    val trail: String,
+    val trailGetter: String,
+    val accessor: String,
+    val model: String,
+    val modelGetter: String,
+) {
+    /** The body of the extension's [NOTE_TOTAL_STUB], `noteTotal(Object post, Object trail)`. */
+    val stub: String
+        get() = """
+            if-eqz p1, :post
+            check-cast p1, $trail
+            invoke-virtual {p1}, $trailGetter
+            move-result v0
+            return v0
+            :post
+            check-cast p0, ${accessor.substringBefore("->")}
+            invoke-virtual {p0}, $accessor
+            move-result-object v0
+            check-cast v0, $model
+            invoke-virtual {v0}, $modelGetter
+            move-result v0
+            return v0
+        """
+}
+
+/**
  * Hands the method that turns a like, reblog or comment count into the footer's text the count
  * `PostFooter.noteCount` answers, zero while the switch is on. Tumblr shows no count for zero, so
  * the buttons stay and their counts go. The switch is read for each count, so it shows on the next
@@ -135,13 +213,25 @@ internal class ReactionTextSite(val method: MutableMethod, val at: Int, val text
  * time a comment is bound. Both buttons also tell TalkBack their count: the reply button keeps a
  * description it was given for an earlier count, which goes, and the like button's "0 likes" goes
  * to Tumblr's own "Like".
+ *
+ * Its second switch, One notes count (#34), puts the post's notes as one count on the footer in place
+ * of the three ([resolveNotesTotal]). Each of the comment, reblog and like states is built by its own
+ * method from the post and its reblog trail entry, and each hands its count to the formatter. The
+ * post and the trail entry go to the extension first thing in each, which keeps the note count read
+ * from them through the stub the patch writes, and each count's text goes to the extension right
+ * after the formatter writes it, which answers the notes count, marked, for the first button shown
+ * and a blank for the rest. The function that draws each count reads its text back as a number and
+ * shortens it, and the short number goes to the extension with the text it came from, which writes
+ * a marked one as notes ([resolveFooterCount]). Hide note counts wins, and the long presses stay on
+ * the buttons.
  */
 @Suppress("unused")
 val hideNoteCountsPatch = bytecodePatch(
     name = PATCH,
     description = "Takes the like, reblog and comment counts off the footer under posts, community posts" +
         " included, and the counts off a post's notes, from the top and its tabs to each comment's likes and replies." +
-        " The buttons stay and still work. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts.",
+        " The buttons stay and still work. Another switch shows a post's notes as one count beside the comment" +
+        " button instead. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts.",
     default = true,
 ) {
     category("Posts")
@@ -151,8 +241,10 @@ val hideNoteCountsPatch = bytecodePatch(
     execute {
         requireStatusMethod("hideNoteCounts")
         requireStatusMethod("noteCounts")
+        requireStatusMethod("notesTotal")
         // Found and checked before any edit, so a refusal leaves the APK as it was.
         val formatter = resolveCountFormatter()
+        val notesTotal = resolveNotesTotal(formatter)
         val texts = listOf(
             resolveCommunityCommentsText() to COMMUNITY_COMMENTS_TEXT_HOOK,
             resolveNotesTitle() to NOTES_TITLE_HOOK,
@@ -214,10 +306,183 @@ val hideNoteCountsPatch = bytecodePatch(
                 """,
             )
         }
+        for (builder in notesTotal.builders) {
+            // The text's hook first, since the one at the start moves it.
+            builder.method.addInstructions(
+                builder.at,
+                """
+                    invoke-static {v${builder.text}}, ${builder.hook}
+                    move-result-object v${builder.text}
+                """,
+            )
+            builder.method.addInstructions(0, "invoke-static {v${builder.post}, v${builder.trail}}, $FOOTER_NOTES_HOOK")
+        }
+        val drawn = notesTotal.drawn
+        drawn.method.addInstructions(
+            drawn.at,
+            """
+                invoke-static {v${drawn.shown}, v${drawn.count}}, $FOOTER_COUNT_NOTES_HOOK
+                move-result-object v${drawn.shown}
+            """,
+        )
+        writeStub(POST_FOOTER, NOTE_TOTAL_STUB, 3, notesTotal.stub)
         enableCapability("noteCounts")
+        enableCapability("notesTotal")
         enableStatus("hideNoteCounts")
     }
 }
+
+/**
+ * Where One notes count's hooks go and what its note count stub reads, throwing when this build
+ * builds the footer's button states another way.
+ *
+ * The comment, reblog and like states are each built by the one static method of [formatter]'s class
+ * that returns that state (`rmk.c`, `rmk.e` and `rmk.d` in 47.6.0.109). Each takes the post first and
+ * the post's reblog trail entry, the one parameter type all three share besides the post, which is
+ * null for a post with no trail. Each reads its count from the trail entry when there is one and
+ * from the post's model otherwise (`ikh.A()` or `of1.v0()` for comments), the model reached through
+ * a getter on the post and a cast (`wjk.l()` then `of1`), and hands it to the formatter once. Its
+ * text is moved into a register right after, where nothing jumps. Nothing jumps back to the start
+ * of any of them, and every register the hooks name fits a plain call.
+ *
+ * The note count getters are the ones [POST_ACTION_DATA] reads besides those three counts: it reads
+ * the notes, likes, comments and reblogs of a trail entry in one constructor (`u`, `t`, `A`, `x`) and
+ * of a post's model in another (`T`, `R`, `v0`, `k0`), so the getter of each left over is the note
+ * count. Found by reading Tumblr 47.6.0.109 (2026-12-18).
+ */
+internal fun BytecodePatchContext.resolveNotesTotal(formatter: Method): NotesTotalSites {
+    for (hook in listOf(FOOTER_NOTES_HOOK, COMMENT_COUNT_TEXT_HOOK, REBLOG_COUNT_TEXT_HOOK, LIKE_COUNT_TEXT_HOOK)) {
+        requireExtensionHook(PATCH, hook)
+    }
+    requireStub(POST_FOOTER, NOTE_TOTAL_STUB)
+    val owner = classDefByOrNull(formatter.definingClass)
+    requireShape(PATCH, owner != null, "the footer's count formatter has no class")
+    val formats = "${formatter.definingClass}->${formatter.name}(I)$STRING"
+    val made = listOf(
+        COMMENT_CONTROL to COMMENT_COUNT_TEXT_HOOK,
+        REBLOG_CONTROL to REBLOG_COUNT_TEXT_HOOK,
+        LIKE_CONTROL to LIKE_COUNT_TEXT_HOOK,
+    ).map { (control, hook) ->
+        val state = resolveFooterControl(PATCH, control).parameterTypes.first().toString()
+        val builder = owner!!.methods.filter { it.isStatic() && it.returnType == state }
+            .only(PATCH, "the method that builds the footer's $control state")
+        Triple(control, builder, hook)
+    }
+    val post = made.map { (_, builder, _) -> builder.parameterTypes.firstOrNull()?.toString() }.distinct().singleOrNull()
+    requireShape(PATCH, post != null && post.startsWith("L"), "the footer's button states aren't each built from the post")
+    val shared = made
+        .map { (_, builder, _) -> builder.parameterTypes.drop(1).map(CharSequence::toString).toSet() }
+        .reduce { all, next -> all intersect next }
+        .singleOrNull()
+    requireShape(PATCH, shared != null && shared != post && shared.startsWith("L"),
+        "the footer's button states don't share one reblog trail entry")
+    val trail = shared!!
+
+    val accessors = mutableSetOf<Pair<String, String>>()
+    val trailCounts = mutableSetOf<String>()
+    val modelCounts = mutableSetOf<String>()
+    val builders = made.map { (control, builder, hook) ->
+        val parameters = builder.parameterTypes.map(CharSequence::toString)
+        requireShape(PATCH, parameters.count { it == trail } == 1, "the $control state takes more than one trail entry")
+        val postRegister = builder.parameterRegisterNumber(0)
+        val trailRegister = builder.parameterRegisterNumber(parameters.indexOf(trail))
+        val body = builder.instructionList()
+        val formatted = body.indices.filter { body[it].opcode == Opcode.INVOKE_STATIC && body[it].methodRef()?.signature() == formats }
+        requireShape(PATCH, formatted.size == 1, "the $control state doesn't format its one count")
+        val call = formatted.single()
+        val moved = body.getOrNull(call + 1)
+        requireShape(PATCH, moved?.opcode == Opcode.MOVE_RESULT_OBJECT, "the $control count's text isn't moved into a register")
+        val text = (moved as OneRegisterInstruction).registerA
+        val at = call + 2
+        requireShape(PATCH, at < body.size && !builder.isJumpTarget(at), "something jumps past the hook on the $control count's text")
+        requireShape(PATCH, !builder.isJumpTarget(0), "something jumps back to the start of the $control state")
+        requireShape(PATCH, text <= 15 && postRegister <= 15 && trailRegister <= 15,
+            "the $control state's registers are past what the added calls can name")
+        for (k in 0 until call) {
+            val read = body[k]
+            val cast = body.getOrNull(k + 2)
+            if (read.opcode != Opcode.INVOKE_VIRTUAL || read.namedRegisters() != listOf(postRegister)) continue
+            if (body.getOrNull(k + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT || cast?.opcode != Opcode.CHECK_CAST) continue
+            val held = (body[k + 1] as OneRegisterInstruction).registerA
+            if ((cast as OneRegisterInstruction).registerA != held) continue
+            accessors += read.methodRef()!!.signature() to ((cast as ReferenceInstruction).reference as TypeReference).type
+        }
+        val counted = body.take(call)
+        val onTrail = counted.filter { it.readsCount(trail) }.map { it.methodRef()!!.signature() }
+        requireShape(PATCH, onTrail.size == 1, "the $control state doesn't read one count from the trail entry")
+        trailCounts += onTrail
+        FooterStateBuilder(mutableOf(builder), postRegister, trailRegister, at, text, hook) to counted
+    }
+    val reached = accessors.singleOrNull()
+    requireShape(PATCH, reached != null, "the footer's button states don't reach the post's model one way")
+    val (accessor, model) = reached!!
+    for ((builder, counted) in builders) {
+        val onModel = counted.filter { it.readsCount(model) }.map { it.methodRef()!!.signature() }
+        requireShape(PATCH, onModel.size == 1,
+            "the ${builder.method.name} state doesn't read one count from the post's model")
+        modelCounts += onModel
+    }
+    requireShape(PATCH, trailCounts.size == 3 && modelCounts.size == 3, "the footer's three counts aren't three different getters")
+
+    val data = classDefByOrNull(POST_ACTION_DATA)
+    requireShape(PATCH, data != null, "Tumblr has no DefaultPostActionData to tell the note count from the others")
+    val read = data!!.methods.filter { it.name == "<init>" }.flatMap { it.instructionList() }
+    val trailTotal = read.filter { it.readsCount(trail) }.map { it.methodRef()!!.signature() }.toSet() - trailCounts
+    val modelTotal = read.filter { it.readsCount(model) }.map { it.methodRef()!!.signature() }.toSet() - modelCounts
+    requireShape(PATCH, trailTotal.size == 1 && modelTotal.size == 1,
+        "DefaultPostActionData doesn't read one note count besides the footer's three")
+    return NotesTotalSites(
+        builders.map { it.first }, resolveFooterCount(), trail, trailTotal.single(), accessor, model, modelTotal.single(),
+    )
+}
+
+/**
+ * Right after the function that draws a footer button's count shortens it, throwing when this build
+ * has no such function, several, or one that draws the count another way.
+ *
+ * The function is Compose's [ENGAGEMENT_COUNT], which all three buttons hand their count's text to
+ * (`wg8.b` in 47.6.0.109). It reads the text back as a whole number with `Integer.parseInt` (index
+ * 66, the text in v2), hands the number to the next static call answering a String, Tumblr's short
+ * number formatter (`xce.c` at 70), and moves the short number into a register (v0 at 71). The hook
+ * goes right after (72), where nothing jumps, with the text still in its own register. Found by
+ * reading Tumblr 47.6.0.109 (2026-12-18).
+ */
+internal fun BytecodePatchContext.resolveFooterCount(): NotesCountSite {
+    requireExtensionHook(PATCH, FOOTER_COUNT_NOTES_HOOK)
+    val drawn = resolveFooterControl(PATCH, ENGAGEMENT_COUNT)
+    requireShape(PATCH, drawn.isStatic() && drawn.parameterTypes.firstOrNull()?.toString() == STRING,
+        "the footer's $ENGAGEMENT_COUNT doesn't take the count's text first")
+    val body = drawn.instructionList()
+    val parse = body.indices
+        .filter { body[it].opcode == Opcode.INVOKE_STATIC && body[it].methodRef()?.signature() == PARSE_INT }
+        .only(PATCH, "the footer's $ENGAGEMENT_COUNT reading its text as a number")
+    val count = body[parse].namedRegisters().single()
+    val number = body.getOrNull(parse + 1)
+    requireShape(PATCH, number?.opcode == Opcode.MOVE_RESULT, "the footer count's number isn't moved into a register")
+    val read = (number as OneRegisterInstruction).registerA
+    val shortened = (parse + 2 until body.size).firstOrNull { k ->
+        body[k].opcode == Opcode.INVOKE_STATIC && body[k].methodRef()?.returnType == STRING && read in body[k].namedRegisters()
+    }
+    val moved = shortened?.let { body.getOrNull(it + 1) }
+    requireShape(PATCH, moved?.opcode == Opcode.MOVE_RESULT_OBJECT, "the footer count's number isn't shortened into a register")
+    val shown = (moved as OneRegisterInstruction).registerA
+    val at = shortened!! + 2
+    requireShape(PATCH, at < body.size && !drawn.isJumpTarget(at), "something jumps past the hook on the footer's short count")
+    requireShape(PATCH, shown != count && (parse + 1 until at).none { writesRegister(body[it], count) },
+        "the footer count's text is gone by the time it's shortened")
+    requireShape(PATCH, shown <= 15 && count <= 15, "the footer count's registers are past what the added call can name")
+    return NotesCountSite(mutableOf(drawn), at, shown, count)
+}
+
+/** `Lclass;->name(parameters)return`, the way a hook or a stub names a method. */
+private fun MethodReference.signature(): String =
+    "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+
+/** A plain virtual call of one of [type]'s getters taking nothing and answering an int. */
+private fun Instruction.readsCount(type: String): Boolean =
+    (opcode == Opcode.INVOKE_VIRTUAL || opcode == Opcode.INVOKE_VIRTUAL_RANGE) && methodRef()?.let {
+        it.definingClass == type && it.parameterTypes.isEmpty() && it.returnType == "I"
+    } == true
 
 /**
  * The footer's count formatter, throwing when this build has none, several, or one that doesn't
@@ -250,6 +515,8 @@ internal fun BytecodePatchContext.resolveCountFormatter(): MutableMethod {
         },
         "the footer's count formatter doesn't leave zero blank and write the rest as digits",
     )
+    val count = formatter.parameterRegisterNumber(0)
+    requireShape(PATCH, count <= 15, "the footer's count formatter keeps its count in v$count, past what the added call can name")
     return mutableOf(formatter)
 }
 

@@ -469,6 +469,7 @@ private val rvxPreferenceKey = mapOf(
     "morphe_music_miniplayer_glass_spinning_artwork" to "revanced_enable_custom_navigation_bar_color",
     "morphe_music_miniplayer_glass_hide_progress_bar" to "revanced_enable_custom_navigation_bar_color",
     "morphe_music_miniplayer_screen" to "revanced_preference_screen_player",
+    "morphe_music_apple_music_player" to "revanced_preference_screen_player",
     "morphe_music_animated_artwork_screen" to "revanced_preference_screen_player",
     "morphe_music_spotify_canvas" to "revanced_change_player_background_color",
     "morphe_music_animated_artwork_spotify_token" to "morphe_potoken_provider",
@@ -1499,6 +1500,10 @@ private val rvxPreferenceKey = mapOf(
     "morphe_music_lyrics_player_live" to "morphe_music_lyrics_enabled",
     // Clear lyrics cache: the trash icon of Delete playlist.
     "morphe_music_lyrics_clear_cache" to "revanced_hide_flyout_menu_delete_playlist",
+    "morphe_music_lyrics_clear_downloaded" to "revanced_hide_flyout_menu_delete_playlist",
+    "morphe_music_lyrics_auto_fetch_downloads" to "morphe_music_jam_download",
+    "morphe_music_lyrics_auto_translate_downloads" to "morphe_music_lyrics_translation_language",
+    "morphe_music_lyrics_download_translation_source" to "morphe_music_lyrics_translation_language",
     "morphe_music_lyrics_allow_transliteration" to "morphe_music_lyrics_romanize_language",
     "morphe_music_lyrics_force_capitalize" to "morphe_music_lyrics_text_size",
     "morphe_music_lyrics_force_center" to "morphe_music_lyrics_text_size",
@@ -2035,6 +2040,7 @@ private val rvxPreferenceKey = mapOf(
     "morphe_music_download_video_quality" to "morphe_music_jam_download",
     "morphe_music_downloaded_checkmarks" to "morphe_music_jam_download",
     "morphe_music_start_downloaded_in_audio" to "morphe_music_jam_download",
+    "morphe_music_offline_mixes" to "morphe_music_jam_download",
     "morphe_music_open_downloads" to "morphe_music_jam_download",
     "morphe_music_export_device_files" to "revanced_hide_action_button_share",
     // Stream downloads: the trash icon of Delete playlist, as for Clear stored lyrics.
@@ -2175,6 +2181,8 @@ private val rvxPreferenceKey = mapOf(
     "morphe_music_fifo_add_to_queue" to "revanced_hide_flyout_menu_add_to_queue",
     "morphe_music_playback_source_inspector" to "revanced_hide_flyout_menu_stats_for_nerds",
     "morphe_music_ab_repeat" to "revanced_remember_repeat_state",
+    "morphe_music_save_start_time" to "morphe_music_fade_in_duration",
+    "morphe_music_player_view_count" to "revanced_hide_flyout_menu_stats_for_nerds",
     "morphe_music_prefer_original_audio_stream" to "revanced_disable_drc_audio",
 
     // Preferences present only on older versions or added during settings finalization.

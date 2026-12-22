@@ -31,6 +31,18 @@ public class NetflixExtensionTest {
     }
 
     @Test
+    public void floatingButtonsRequireOptIn() {
+        assertFalse(NetflixSettings.isShowPlayerToolboxPill());
+        assertFalse(NetflixSettings.showMyNetflixPill());
+        NetflixSettings.putBoolean(NetflixSettings.MY_NETFLIX_PILL, true);
+        assertFalse(NetflixSettings.showMyNetflixPill());
+        NetflixSettings.markApplied(NetflixSettings.MY_NETFLIX_PILL);
+        assertTrue(NetflixSettings.showMyNetflixPill());
+        NetflixSettings.putBoolean(NetflixSettings.MY_NETFLIX_PILL, false);
+        assertFalse(NetflixSettings.showMyNetflixPill());
+    }
+
+    @Test
     public void testMasterPauseOverridesRuntimeGates() {
         NetflixSettings.setFeatureEnabled(NetflixPatchFeature.AUTO_SKIP, true);
         NetflixSettings.setFeatureEnabled(NetflixPatchFeature.SKIP_ADS, true);

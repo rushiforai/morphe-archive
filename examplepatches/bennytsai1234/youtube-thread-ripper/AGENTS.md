@@ -1,6 +1,6 @@
 # Thread Ripper patches (YouTube Android, Morphe)
 
-Reference device: the maintainer's phone (vivo V2417A, China ROM OriginOS, Android 16) running YouTube 21.16.256 patched by Morphe Manager with official Morphe Patches v1.45.0, "Spoof video streams" = visionOS. The stutter only happens on the phone; desktop web YouTube is fine (`docs/adr/0001-android-patch-instead-of-web-userscript.md`).
+Reference device: the maintainer's phone (vivo V2417A, China ROM OriginOS, Android 16) running YouTube 21.35.448 patched by Morphe Manager with official Morphe Patches v2.6.0, "Spoof video streams" = visionOS (until 0.3.2: YouTube 21.16.256, official v1.45.0). In 2.6.0 the client setting (`morphe_spoof_video_streams_client_type`) defaults to `TV_SABR`, a SABR client the download patch leaves alone; the selectable non-SABR clients include "visionOS 1.02" (`VISIONOS_1_02`), "visionOS 1.06" (`VISIONOS_1_06`) and "Android VR Downgraded" (`ANDROID_VR_DASH`). The patch swaps visionOS 1.02/1.06 internally for `VISIONOS_1_03`/`VISIONOS_1_06_AV1` when needed, and a stored `VISIONOS_1_03` or `VISIONOS_1_06_AV1` is reset to the default at start. 1.45.0 defaulted to `VISIONOS_1_02`, so a phone that never changed the option plays SABR (`TV_SABR`) after the update to 2.6.0 until visionOS is chosen again; the extension log then has no `Open itag` lines. The stutter only happens on the phone; desktop web YouTube is fine (`docs/adr/0001-android-patch-instead-of-web-userscript.md`).
 
 - Git strategy: branch, fast-forward into `main` when done, no PRs.
 
@@ -29,9 +29,9 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the root. See `docs/agents/doma
 
 ## Develop and verify
 
-- Build: `GITHUB_ACTOR=... GITHUB_TOKEN=$(gh auth token) ./gradlew buildAndroid` (token needs `read:packages`) → `patches/build/libs/patches-*.mpp`.
-- `scripts/device/install.sh`: build, patch the original APK with official `patches-1.45.0.mpp` plus ours, sign with the user's exported `Morphe.keystore` (Morphe Manager default credentials), `adb install -r`. Inputs live in ignored `.local/` (original APK, keystore, official bundle, morphe-desktop CLI, jadx, decompiled 21.16.256 sources in `.local/yt-src-21.16.256/`, past results). Never commit anything from `.local/`.
-- Rebuilding `.local/` on a new machine: `Morphe.keystore` comes from the phone's `/sdcard/Download` (`adb pull`); `patches-1.45.0.mpp` and `tools/morphe-desktop-1.18.0-all.jar` come from `gh release download` (`MorpheApp/morphe-patches` v1.45.0, `MorpheApp/morphe-desktop` v1.18.0); the original APK is APKMirror's `youtube-21-16-256-3` universal nodpi APK (not a bundle), checked with `apksigner`.
+- Build: `JAVA_HOME=<JDK 21> ./gradlew buildAndroid` → `patches/build/libs/patches-<version>.mpp` (Gradle 9.9.4, plugin `software.morphe.patches` 2.3.1 from the Gradle Plugin Portal, `io.github.morpheapp:morphe-patcher` 2.9.0; no GitHub Packages token). PATH's `java` is 11 on the work PC; JDK 21 is `C:/Program Files (x86)/Android/openjdk/jdk-21.0.8`. Behind the corporate proxy add `JAVA_TOOL_OPTIONS=-Djavax.net.ssl.trustStoreType=Windows-ROOT` (the proxy CA is only in the Windows certificate store; TLS verification stays on).
+- `scripts/device/install.sh [LOCAL_DIR]`: build, patch the original APK with official `patches-2.6.0.mpp` plus ours (morphe-desktop 2.8.0 on JDK 21), sign with the user's exported `Morphe.keystore` (Morphe Manager default credentials), `adb install -r`. Inputs live in ignored `.local/` (original APK, keystore, official bundle, morphe-desktop CLI, jadx 1.5.7, decompiled sources: `.local/yt-src-21.35.448/` and the 21.16.256 build with our hooks in `.local/yt-src-21.16.256-tr/`, past results). A worktree has no `.local/`: pass the main checkout's. Never commit anything from `.local/`.
+- Rebuilding `.local/` on a new machine: `Morphe.keystore` comes from the phone's `/sdcard/Download` (`adb pull`); `patches-2.6.0.mpp` and `tools/morphe-desktop-2.8.0-all.jar` come from `gh release download` (`MorpheApp/morphe-patches` v2.6.0, `MorpheApp/morphe-desktop` v2.8.0), jadx from `skylot/jadx` releases; the original APK is the YouTube 21.35.448 universal nodpi APK (not a bundle), checked with `apksigner` (Google certificate), downloaded on the phone, not over the corporate network. A patched APK signed with the keystore has certificate SHA-256 `d3cd0981…` and installs over the phone's app.
 - The vivo phone shows an install confirmation screen for adb installs: tell the user before installing.
 - The phone runs with `log.tag=I`; debug logs are dropped, so the extension logs at info level when `log=true`.
 - Runtime switch without repatching: system properties `debug.tr.<name>` (names and defaults in `Config`; for example `adb shell setprop debug.tr.threads 1`), read on every media request. `threads=1, chunk_kib=65536` reproduces the app's one-request-per-segment behaviour for A/B; classify results by the logged actual `threads`, not by intended mode.
@@ -42,6 +42,7 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the root. See `docs/agents/doma
 
 ## Gotchas
 
+- Do not launch the app with `adb shell monkey -p <pkg> ... 1`: the one injected event can be a rotation event and it turned the phone's portrait lock off. Use `adb shell am start -n app.morphe.android.youtube/.morphe_black_1` (resolve with `cmd package resolve-activity --brief`).
 - Stopping a background task in this Windows/Git Bash setup does not kill child scripts; an orphaned A/B loop kept writing settings and mislabeled rounds. Check `ps -ef` and kill leftovers before a new run.
 - The emulator's network latency drifted from ~20 ms to 150–500 ms while the host stayed at 16 ms, and throttling (`emu network speed`) has no effect: use it for LoadControl logic, not for download speed or startup time.
 - On the phone logcat's monotonic clock and /proc/uptime differ (sleep); align them with the TRSYNC line.
@@ -55,7 +56,7 @@ Published as a Morphe patch source: Morphe Manager reads `patches-bundle.json` f
 The repo is public but for the maintainer's own use: do not list it (awesome-morphe and similar), open issues/PRs upstream, or announce it anywhere unless the maintainer asks.
 
 1. Bump `version` in `gradle.properties`, build (`./gradlew buildAndroid`), and check the patch on the device.
-2. Update `patches-bundle.json` (`version`, `created_at`, `description`, `download_url` = `https://github.com/bennytsai1234/youtube-thread-ripper/releases/download/v<version>/patches-<version>.mpp`).
+2. Update `patches-bundle.json` (`version`, `created_at` in UTC without a zone suffix (Manager reads it as UTC; local time shows the release as hours in the future), `description`, `download_url` = `https://github.com/bennytsai1234/youtube-thread-ripper/releases/download/v<version>/patches-<version>.mpp`).
 3. Commit, tag `v<version>`, push, then `gh release create v<version> patches/build/libs/patches-<version>.mpp`.
 
-Not done yet: CI release automation and checks on YouTube versions other than 21.16.256.
+Not done yet: CI release automation and checks on YouTube versions other than 21.35.448 (21.46+ can make media requests native, past the hooks: `docs/download.md`).

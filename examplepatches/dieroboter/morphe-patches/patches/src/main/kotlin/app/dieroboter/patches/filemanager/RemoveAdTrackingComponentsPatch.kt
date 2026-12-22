@@ -7,7 +7,7 @@ import app.dieroboter.patches.shared.Constants.COMPATIBILITY_FILE_MANAGER
 import org.w3c.dom.Element
 import org.w3c.dom.Node
 
-/** Ad/tracking permissions removed outright (all five present in 3.8.5). */
+/** Ad/tracking permissions removed outright (all five present in 3.8.7). */
 private val TRACKING_PERMISSIONS = setOf(
     "com.google.android.gms.permission.AD_ID",
     "android.permission.ACCESS_ADSERVICES_AD_ID",
@@ -60,7 +60,7 @@ private fun expect(what: String, actual: Int, expected: Int) {
 }
 
 /**
- * Remove ad and tracking components (File Manager 3.8.5, manifest).
+ * Remove ad and tracking components (File Manager 3.8.7, manifest).
  *
  * Structural counterpart to the bytecode patches: it removes what would
  * otherwise start the ad and analytics stacks before or independently of
@@ -82,7 +82,7 @@ private fun expect(what: String, actual: Int, expected: Int) {
  * analytics patch, and the FirebaseInitProvider removal stops auto-init).
  *
  * Every removal is counted and asserted, so a manifest that no longer
- * matches the analyzed 3.8.5 shape fails the patch instead of silently
+ * matches the analyzed 3.8.7 shape fails the patch instead of silently
  * half-applying.
  */
 @Suppress("unused")
@@ -102,6 +102,13 @@ val removeAdTrackingComponentsPatch = resourcePatch(
                 "tracking permissions",
                 removeNamed(document, "uses-permission", TRACKING_PERMISSIONS),
                 TRACKING_PERMISSIONS.size
+            )
+            // AD_ID is declared a second time as uses-permission-sdk-23;
+            // removing only the plain element leaves it granted.
+            expect(
+                "sdk-23 tracking permissions",
+                removeNamed(document, "uses-permission-sdk-23", TRACKING_PERMISSIONS),
+                1
             )
             expect(
                 "init providers",

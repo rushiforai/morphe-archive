@@ -23,16 +23,17 @@ import java.util.concurrent.CopyOnWriteArrayList;
 /** Captures the notification cell's actual list, state and independently observed VM owners. */
 final class InboxQueryOwners {
     static final String FAMILY = "loaded Inbox query";
-    // TikTok 48.0.2 names, or 48.1.3's (from Hushfeed 86bd6623e) on that build.
+    // TikTok 48.0.2 names, or 48.1.3's (from Hushfeed 86bd6623e) on that build, or 48.3.2's.
     private static final boolean ON_4813 = "48.1.3".equals(BuildNames.runningBuild());
-    static final String FRAGMENT_LIST = ON_4813 ? "yY" : "bZ";
-    static final String FRAGMENT_SPRING = ON_4813 ? "uY" : "aZ";
-    static final String FRAGMENT_CONTAINER = ON_4813 ? "LLJJIJIL" : "LLJJJIL";
-    static final String ADAPTER_PRIMARY_STUB = ON_4813 ? "LLLLLJIL" : "LLLLILI";
-    static final String ADAPTER_DIFF = ON_4813 ? "LLJZIJLIL" : "LLLII";
-    static final String ADAPTER_PAGER = ON_4813 ? "LLJJJJJIL" : "LLJLL";
+    private static final boolean ON_4832 = "48.3.2".equals(BuildNames.runningBuild());
+    static final String FRAGMENT_LIST = ON_4832 ? "hT" : ON_4813 ? "yY" : "bZ";
+    static final String FRAGMENT_SPRING = ON_4832 ? "fT" : ON_4813 ? "uY" : "aZ";
+    static final String FRAGMENT_CONTAINER = ON_4832 ? "LLJJJJJIL" : ON_4813 ? "LLJJIJIL" : "LLJJJIL";
+    static final String ADAPTER_PRIMARY_STUB = ON_4832 ? "LLLLJI" : ON_4813 ? "LLLLLJIL" : "LLLLILI";
+    static final String ADAPTER_DIFF = ON_4832 ? "LLLFFI" : ON_4813 ? "LLJZIJLIL" : "LLLII";
+    static final String ADAPTER_PAGER = ON_4832 ? "LLJL" : ON_4813 ? "LLJJJJJIL" : "LLJLL";
     static final String STUB_STATE = "LJIIZILJ";
-    static final String STUB_ADAPTER = ON_4813 ? "LL" : "LLJJIJIIJIL";
+    static final String STUB_ADAPTER = ON_4832 || ON_4813 ? "LL" : "LLJJIJIIJIL";
     private static final List<Owner> OWNERS = new CopyOnWriteArrayList<>();
     private static final List<Vm> VMS = new CopyOnWriteArrayList<>();
 

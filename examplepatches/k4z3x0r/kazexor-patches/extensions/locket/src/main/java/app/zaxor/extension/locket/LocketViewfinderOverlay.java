@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketViewfinderOverlay.java
-// Java / Android API 26+ / Independent Canvas Viewfinder Grid, Accelerometer Horizon Bar, Selfie Fill Light & Self-Timer HUD
+// Java / Android API 26+ / Canvas Viewfinder Grid, Accelerometer Horizon Bar, Selfie Fill Light & Self-Timer HUD
 
 package app.zaxor.extension.locket;
 
@@ -92,6 +92,9 @@ public final class LocketViewfinderOverlay extends View implements SensorEventLi
                     ViewGroup.LayoutParams.MATCH_PARENT
             ));
         } else {
+            if (existing instanceof LocketViewfinderOverlay) {
+                ((LocketViewfinderOverlay) existing).syncSensor();
+            }
             existing.invalidate();
         }
     }
@@ -141,12 +144,18 @@ public final class LocketViewfinderOverlay extends View implements SensorEventLi
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        if (sensorManager != null && accelerometer != null
-                && LocketSettings.isActive(LocketPatchFeature.GRID_HORIZON)) {
-            try {
+        syncSensor();
+    }
+
+    private void syncSensor() {
+        if (sensorManager == null || accelerometer == null) return;
+        try {
+            if (isAttachedToWindow() && LocketSettings.isActive(LocketPatchFeature.GRID_HORIZON)) {
                 sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_UI);
-            } catch (Throwable ignored) {
+            } else {
+                sensorManager.unregisterListener(this);
             }
+        } catch (RuntimeException ignored) {
         }
     }
 

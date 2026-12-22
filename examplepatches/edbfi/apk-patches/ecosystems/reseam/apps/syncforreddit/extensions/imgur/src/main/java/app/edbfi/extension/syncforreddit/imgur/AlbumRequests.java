@@ -3,13 +3,12 @@
 package app.edbfi.extension.syncforreddit.imgur;
 
 import app.edbfi.behaviour.imgur.api.ImgurAlbums;
+import app.edbfi.behaviour.imgur.api.ImgurCache;
 import app.edbfi.behaviour.imgur.api.ImgurLinks;
 import app.reseam.runtime.Export;
 import java.io.IOException;
-import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import okhttp3.CacheControl;
 import okhttp3.HttpUrl;
 import okhttp3.Interceptor;
 import okhttp3.OkHttpClient;
@@ -57,7 +56,7 @@ public final class AlbumRequests {
         }
         Matcher album = ALBUM.matcher(url.encodedPath());
         if (response.code() == 404 && album.matches()) {
-            // Without the image either, the app gets the album's answer, as it would have without this.
+            // Without the image either, the app gets the album's answer, cached by the same rule.
             ResponseBody albumBody;
             try {
                 albumBody = response.peekBody(MAX_IMAGE_METADATA);
@@ -70,36 +69,28 @@ public final class AlbumRequests {
             Response image = chain.proceed(imageRequest);
             if (image.code() != 200) {
                 image.close();
-                return response.newBuilder().body(albumBody).build();
-            }
-            try (image; ResponseBody body = image.peekBody(MAX_IMAGE_METADATA + 1L)) {
-                if (body.contentLength() > MAX_IMAGE_METADATA) throw new IOException("Imgur image metadata too large");
-                byte[] json = ImgurAlbums.albumOf(body.bytes());
-                // The response is cached under the album URL. The image's validators apply to its own URL.
-                response = image.newBuilder().request(request).removeHeader("ETag").removeHeader("Last-Modified")
-                        .removeHeader("Content-Length").removeHeader("Content-Encoding")
-                        .body(ResponseBody.create(json, body.contentType())).build();
-            } catch (JSONException invalidImage) {
-                throw new IOException("Invalid Imgur image metadata", invalidImage);
+                response = response.newBuilder().body(albumBody).build();
+            } else {
+                response = albumOfImage(request, image);
             }
         }
-        // Sync's Volley transport keeps only the last field with a given name.
-        CacheControl policy = response.cacheControl();
-        // Volley also compares these directives case-sensitively. Use OkHttp's parsed
-        // policy so even a mixed-case directive prevents reuse of the response.
-        if (policy.noStore() || policy.noCache()) {
-            return response.newBuilder().header("Cache-Control", policy.noStore() ? "no-store" : "no-cache").build();
+        // One Cache-Control field, which Sync's Volley cache reads as all of Imgur's meant.
+        String policy = ImgurCache.cacheControl(response.code(), response.headers("Cache-Control"),
+                response.headers("Pragma"), response.header("Expires") != null);
+        return policy == null ? response : response.newBuilder().header("Cache-Control", policy).build();
+    }
+
+    /** The image's answer as an album of one, under the album request. Closes the image's answer. */
+    private static Response albumOfImage(Request request, Response image) throws IOException {
+        try (image; ResponseBody body = image.peekBody(MAX_IMAGE_METADATA + 1L)) {
+            if (body.contentLength() > MAX_IMAGE_METADATA) throw new IOException("Imgur image metadata too large");
+            byte[] json = ImgurAlbums.albumOf(body.bytes());
+            // The response is cached under the album URL. The image's validators apply to its own URL.
+            return image.newBuilder().request(request).removeHeader("ETag").removeHeader("Last-Modified")
+                    .removeHeader("Content-Length").removeHeader("Content-Encoding")
+                    .body(ResponseBody.create(json, body.contentType())).build();
+        } catch (JSONException invalidImage) {
+            throw new IOException("Invalid Imgur image metadata", invalidImage);
         }
-        List<String> policies = response.headers("Cache-Control");
-        if (policies.size() > 1) {
-            StringBuilder combined = new StringBuilder(policies.get(0));
-            for (int i = 1; i < policies.size(); i++) combined.append(", ").append(policies.get(i));
-            return response.newBuilder().header("Cache-Control", combined.toString()).build();
-        }
-        if (response.code() == 200 && response.header("Cache-Control") == null
-                && response.header("Expires") == null && response.header("Pragma") == null) {
-            return response.newBuilder().header("Cache-Control", "max-age=3600").build();
-        }
-        return response;
     }
 }

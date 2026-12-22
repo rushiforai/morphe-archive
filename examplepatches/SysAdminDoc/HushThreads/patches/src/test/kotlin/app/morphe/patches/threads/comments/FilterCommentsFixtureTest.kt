@@ -92,9 +92,10 @@ class FilterCommentsFixtureTest {
             val types = stock.parameterTypes.map { it.toString() }
             val self = if (AccessFlags.STATIC.isSet(stock.accessFlags)) 0 else 1
             val words = self + types.sumOf { if (it == "J" || it == "D") 2L else 1L }.toInt()
-            val parameter = self +
-                types.take(types.indexOf(REPLIES_RESPONSE)).sumOf { if (it == "J" || it == "D") 2L else 1L }.toInt()
-            val answer = stock.implementation!!.registerCount - words + parameter
+            fun parameter(type: String) = self +
+                types.take(types.indexOf(type)).sumOf { if (it == "J" || it == "D") 2L else 1L }.toInt()
+            val locals = stock.implementation!!.registerCount - words
+            val arguments = listOf(REPLIES_RESPONSE, PERMALINK_SCREEN).map { locals + parameter(it) }
             // Nothing in the stock parse comes back to its first instruction, so the answer is read
             // once, before anything writes over its register.
             assertTrue("$where: a branch lands on the parse's first instruction", stockBody.indices.none { i ->
@@ -158,27 +159,38 @@ class FilterCommentsFixtureTest {
             filterCommentsPatch.execute(context)
 
             val patched = context.mutable(stock).body()
-            assertEquals(where, stockBody.size + 3, patched.size)
-            // The answer, handed over first thing, in the range form, which reaches a register above v15.
-            val entry = patched[0] as RegisterRangeInstruction
-            assertEquals(where, Opcode.INVOKE_STATIC_RANGE, entry.opcode)
+            // Only the high parameters need copies. Check their sources, that they can't overwrite
+            // another parameter or each other, and the order the actual invoke passes them in.
+            val copies = arguments.filter { it > 15 }.mapIndexed { index, source ->
+                val move = patched[index] as TwoRegisterInstruction
+                assertEquals(where, Opcode.MOVE_OBJECT_FROM16, move.opcode)
+                assertEquals(where, source, move.registerB)
+                assertTrue(where, move.registerA < minOf(locals, 16))
+                source to move.registerA
+            }.toMap()
+            assertEquals(where, copies.size, copies.values.distinct().size)
+            val entry = patched[copies.size] as FiveRegisterInstruction
+            assertEquals(where, Opcode.INVOKE_STATIC, entry.opcode)
             assertEquals(where, CAPTURE, entry.getReference<MethodReference>().toString())
-            assertEquals(where, 1, entry.registerCount)
-            assertEquals(where, answer, entry.startRegister)
-            BY_HAND_ANSWER[where.substringAfterLast('-').substringBefore('.')]?.let { register ->
-                assertEquals(where, register, "p$parameter")
-            }
-            val hook = patched[site + 3] as RegisterRangeInstruction
+            assertEquals(where, 2, entry.registerCount)
+            assertEquals(where, arguments.map { copies[it] ?: it }, listOf(entry.registerC, entry.registerD))
+            val version = where.substringAfterLast('-').substringBefore('.')
+            BY_HAND_ANSWER[version]?.let { assertEquals(where, it, "p${parameter(REPLIES_RESPONSE)}") }
+            if (version == "512908289") assertEquals(where, listOf(47, 50), arguments)
+            val prefix = copies.size + 1
+            assertEquals(where, stockBody.size + prefix + 2, patched.size)
+            val filterSite = prefix + site + 2
+            val hook = patched[filterSite] as RegisterRangeInstruction
             assertEquals(where, Opcode.INVOKE_STATIC_RANGE, hook.opcode)
             assertEquals(where, FILTER, hook.getReference<MethodReference>().toString())
             assertEquals(where, 1, hook.registerCount)
             assertEquals(where, list, hook.startRegister)
-            assertEquals(where, Opcode.MOVE_RESULT_OBJECT, patched[site + 4].opcode)
-            assertEquals(where, list, (patched[site + 4] as OneRegisterInstruction).registerA)
-            assertEquals(where, stockBody.take(site + 2).map { it.kind() }, patched.subList(1, site + 3).map { it.kind() })
-            assertEquals(where, stockBody.drop(site + 2).map { it.kind() }, patched.drop(site + 5).map { it.kind() })
+            assertEquals(where, Opcode.MOVE_RESULT_OBJECT, patched[filterSite + 1].opcode)
+            assertEquals(where, list, (patched[filterSite + 1] as OneRegisterInstruction).registerA)
+            assertEquals(where, stockBody.take(site + 2).map { it.kind() }, patched.subList(prefix, filterSite).map { it.kind() })
+            assertEquals(where, stockBody.drop(site + 2).map { it.kind() }, patched.drop(filterSite + 2).map { it.kind() })
             // What the parse iterates and casts is now the list the extension handed back.
-            assertEquals(where, THREAD, patched.castsEntriesTo(site + 4))
+            assertEquals(where, THREAD, patched.castsEntriesTo(filterSite + 1))
 
             assertEquals(where, listOf("$THREAD->${threadList.name}()$LIST"), context.stubCalls("threadItems"))
             assertEquals(where, listOf("$THREAD_ITEM->${itemMedia.name}()$post"), context.stubCalls("itemMedia"))
@@ -483,7 +495,7 @@ class FilterCommentsFixtureTest {
         const val STRING = "Ljava/lang/String;"
         const val OBJECT = "Ljava/lang/Object;"
         const val FILTER = "$COMMENTS->filter($LIST)$LIST"
-        const val CAPTURE = "$COMMENTS->captureResponse($OBJECT)V"
+        const val CAPTURE = "$COMMENTS->captureResponse($OBJECT$OBJECT)V"
         val TYPES = FILTER_COMMENTS_TYPES
 
         /** Read off 512908289's dex by hand: RepliesListLoader's parse A01 is static and takes the answer first. */

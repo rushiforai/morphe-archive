@@ -6,11 +6,12 @@
  */
 package app.morphe.patches.pinterest.ads
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
@@ -67,7 +68,7 @@ internal const val HOME_AWAY_MS = 300_000L
  * pass mask 2 or 3 and keep refreshing.
  */
 @Suppress("unused")
-val keepHomeFeedPatch = bytecodePatch(
+val keepHomeFeedPatch = patch(
     name = PATCH,
     description = "Keeps your Home feed where you left it when you come back to Pinterest or to the Home tab, " +
         "instead of loading new pins on its own. Pull down to refresh whenever you want new pins. A second switch " +
@@ -105,7 +106,7 @@ val keepHomeFeedPatch = bytecodePatch(
         // The time away is a long, so the hook reads its register pair.
         val away = resume.parameterRegister(0)
         val awayHigh = "p" + (away.removePrefix("p").toInt() + 1)
-        resume.addInstructionsWithLabels(0, """
+        resume.addInstructions(0, """
             invoke-static/range { $away .. $awayHigh }, $HOME_FEED->holdResumeRefresh(J)Z
             move-result v0
             if-eqz v0, :hush_keep_resume
@@ -114,7 +115,7 @@ val keepHomeFeedPatch = bytecodePatch(
 
         val map = refresh.parameterRegister(1)
         val mask = refresh.parameterRegister(2)
-        refresh.addInstructionsWithLabels(0, """
+        refresh.addInstructions(0, """
             invoke-static/range { $map .. $mask }, $HOME_FEED->holdHomeRefresh(Ljava/util/Map;I)Z
             move-result v0
             if-eqz v0, :hush_keep_refresh
@@ -123,7 +124,7 @@ val keepHomeFeedPatch = bytecodePatch(
 
         if (back != null) {
             val answer = "v${back.answer}"
-            back.method.addInstructionsWithLabels(back.branch.fallThrough, """
+            back.method.addInstructions(back.branch.fallThrough, """
                 invoke-static {}, $HOME_FEED->leave()Z
                 move-result $answer
                 if-nez $answer, :hush_home_back
@@ -133,7 +134,7 @@ val keepHomeFeedPatch = bytecodePatch(
 
         if (pill != null) {
             val answer = "v${pill.answer}"
-            pill.method.addInstructionsWithLabels(pill.index, """
+            pill.method.addInstructions(pill.index, """
                 invoke-static {}, $HOME_FEED->hideRefreshPill()Z
                 move-result $answer
                 if-eqz $answer, :hush_refresh_pill
@@ -168,7 +169,7 @@ private fun Instruction.readsId(name: String): Boolean {
  * call that takes the sticky event off the bus, then inflates and shows the pill. The hook goes in
  * right after that call, so the event is still taken.
  */
-internal fun BytecodePatchContext.refreshPillHandler(): Method {
+internal fun refreshPillHandler(): Method {
     val handlers = mutableListOf<Method>()
     classDefForEach { owner ->
         owner.methods.filterTo(handlers) { method ->
@@ -193,7 +194,7 @@ internal fun refreshPillIndex(handler: Method): Int {
     return taken + 1
 }
 
-private fun BytecodePatchContext.refreshPill(): RefreshPill {
+private fun refreshPill(): RefreshPill {
     val handler = refreshPillHandler()
     val index = refreshPillIndex(handler)
     val answer = handler.freeLocalsAt("$PATCH: Home's refresh pill handler", index, 1, highest = 255).single()
@@ -204,7 +205,7 @@ private fun BytecodePatchContext.refreshPill(): RefreshPill {
  * Home's Back handler, the fragment's `()Z` that reads the scroll offset and, past Pinterest's
  * mark, scrolls to the top and refreshes through the presenter instead of letting Back go on.
  */
-private fun BytecodePatchContext.homeBack(): HomeBack {
+private fun homeBack(): HomeBack {
     val method = mutableClassDefBy(HOME_FEED_FRAGMENT).methods.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" && method.parameters().isEmpty() &&
             method.instructions().any {
@@ -270,7 +271,7 @@ private fun Instruction.writes(register: Int): Boolean {
  * The Home fragment's `(J)V` return check: the scroll offset and the call handing the time away to
  * the presenter, or from 14.44.0 the presenter's check inlined into it.
  */
-private fun BytecodePatchContext.homeResumeCheck(): MutableMethod =
+private fun homeResumeCheck(): MutableMethod =
     mutableClassDefBy(HOME_FEED_FRAGMENT).methods.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
             method.parameters() == listOf("J") &&
@@ -305,7 +306,7 @@ private fun homeRefreshCall(instruction: Instruction): MethodReference? {
     }
 }
 
-private fun BytecodePatchContext.homeRefresh(resume: Method): MutableMethod {
+private fun homeRefresh(resume: Method): MutableMethod {
     val check = if (isHomeAwayCheck(resume)) resume else {
         val away = homeAwayCalls(resume).one("$PATCH: presenter check the return check calls")
         mutableClassDefBy(away.definingClass).methods.filter {

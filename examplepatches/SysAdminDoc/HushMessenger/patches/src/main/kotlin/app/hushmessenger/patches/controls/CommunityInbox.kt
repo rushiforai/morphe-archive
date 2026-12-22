@@ -134,7 +134,7 @@ private fun Method.communityInlineJoined(): Boolean {
 internal fun findCommunityInbox(classes: Iterable<ClassDef>): CommunityInboxContract? {
     val all = classes.toList()
     val main = all.singleOrNull { it.communityOriginal() == "InboxFragment" } ?: return null
-    val byType = all.associateBy { it.type }
+    val byType = classes.classesByType()
     fun publicStatic(field: FieldReference) {
         val cls = byType[field.definingClass] ?: throw CommunityChanged()
         val native = cls.fields.filter { it.name == field.name && it.type == field.type }.communitySingle()

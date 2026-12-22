@@ -8,6 +8,8 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinedrama.misc.settings.configurableBytecodePatch as bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.pinedrama.misc.extension.sharedExtensionPatch
 import app.morphe.patches.pinedrama.misc.settings.SettingsStatusLoadFingerprint
@@ -87,7 +89,7 @@ internal const val BACKGROUND_PLAY_SERVICE_IMPL =
 internal const val SEARCH_TYPE_SUPPORTED = "isSearchTypeSupported"
 internal const val POST_SUPPORTED = "isBackgroundPlaySupported"
 
-/** The background play service's post check, as 48.2.4's scene check calls it. */
+/** The background play service's post check, as 48.3.3's scene check calls it. */
 internal fun Instruction.isPostSupportedCall(): Boolean =
     (opcode == Opcode.INVOKE_VIRTUAL || opcode == Opcode.INVOKE_INTERFACE) &&
         getReference<MethodReference>()?.isPostSupported() == true
@@ -278,7 +280,7 @@ val backgroundPlayPatch = bytecodePatch(
         val photoCheck = if (checkInstructions.photoModeCall() >= 0) check else {
             val helpers = checkInstructions.filter { it.isStaticAwemeCheck() }
                 .map { it.getReference<MethodReference>()!!.getMutableMethod() }
-            // 48.2.4 asks the background play service, whose real implementation rules them out.
+            // 48.3.3 asks the background play service, whose real implementation rules them out.
             val service = if (checkInstructions.none { it.isPostSupportedCall() }) emptyList() else {
                 classDefByOrNull(BACKGROUND_PLAY_SERVICE_IMPL)?.let { mutableClassDefBy(BACKGROUND_PLAY_SERVICE_IMPL) }
                     ?.methods?.filter { it.implementation != null && it.isPostSupported() }.orEmpty()

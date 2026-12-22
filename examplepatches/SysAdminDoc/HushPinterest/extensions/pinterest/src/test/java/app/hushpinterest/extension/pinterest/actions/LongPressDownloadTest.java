@@ -11,7 +11,10 @@ import static org.junit.Assert.*;
 import android.app.Activity;
 import android.app.Dialog;
 import android.app.DownloadManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.pm.ProviderInfo;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.KeyEvent;
@@ -27,6 +30,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
@@ -65,19 +69,22 @@ public class LongPressDownloadTest {
     private static BooleanSetting[] hides() {
         return new BooleanSetting[] {Settings.LONG_PRESS_HIDE_SAVE, Settings.LONG_PRESS_HIDE_SEND, Settings.LONG_PRESS_HIDE_SEARCH};
     }
+    private ActivityController<Activity> screen;
     private Activity activity;
 
     @Before public void prepare() {
         NativeMenu.reattached.clear();
-        activity = Robolectric.buildActivity(Activity.class).setup().get();
+        screen = Robolectric.buildActivity(Activity.class).setup();
+        activity = screen.get();
         Utils.setActivity(activity);
         PauseForTests.resume();
         PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.PIN_DOWNLOADS, PatchFamily.Capability.LONG_PRESS_MENU,
-                PatchFamily.Capability.LONG_PRESS_CHOICES, PatchFamily.Capability.LONG_PRESS_VIEW,
+                PatchFamily.Capability.LONG_PRESS_CHOICES, PatchFamily.Capability.LONG_PRESS_VIEW, PatchFamily.Capability.LONG_PRESS_COPY,
                 PatchFamily.Capability.LONG_PRESS_STAYS));
         Settings.DOWNLOAD_PINS.save(true);
         Settings.LONG_PRESS_DOWNLOAD.save(true);
         NativeMenu.label = android.R.string.ok;
+        NativeMenu.copyLabel = android.R.string.copy;
         NativeMenu.builtWith = 0;
         // A View tap fetches the picture: here every fetch fails at once, without the network.
         CopyImage.connection = uri -> { throw new IOException("offline"); };
@@ -90,6 +97,7 @@ public class LongPressDownloadTest {
         Settings.LONG_PRESS_HIDE_SEND_APP.save(false);
         Settings.LONG_PRESS_DOWNLOAD.save(false);
         Settings.LONG_PRESS_VIEW.save(false);
+        Settings.LONG_PRESS_COPY.save(false);
         Settings.LONG_PRESS_STAYS.save(false);
         Settings.DOWNLOAD_PINS.save(false);
         // Forget any menu a test left open, so the next one starts with none.
@@ -393,6 +401,142 @@ public class LongPressDownloadTest {
         assertTrue(view.performClick());
         settle();
         assertTrue(ShadowDialog.getShownDialogs().isEmpty());
+    }
+
+    /**
+     * Copy (#72) comes last, with Pinterest's own "Copy" label, and releasing on it puts the full-size
+     * picture on the clipboard. It needs neither Download pins nor the pin menu's Copy image.
+     */
+    @Test public void aLongPressedPictureGetsCopyLastAndReleasingOnItCopiesThePicture() throws Exception {
+        Settings.LONG_PRESS_VIEW.save(true);
+        Settings.LONG_PRESS_COPY.save(true);
+        Menu menu = menu(3);
+        List<Object> pinterest = new ArrayList<>(menu.items.subList(1, 4));
+        menu.show(new Event(pin("7")));
+        assertEquals(7, menu.items.size());
+        assertEquals(pinterest, menu.items.subList(1, 4));
+        assertEquals(LongPressDownload.ITEM_TAG, ((View) menu.items.get(4)).getTag());
+        assertEquals(LongPressDownload.VIEW_TAG, ((View) menu.items.get(5)).getTag());
+        assertEquals(LongPressDownload.COPY_TAG, ((View) menu.items.get(6)).getTag());
+        assertEquals("built with the app's own Copy label", android.R.string.copy, NativeMenu.builtWith);
+        assertEquals(pinterest, NativeMenu.reattached);
+        assertEquals(2, menu.layouts);
+        menu.show(new Event(pin("7")));
+        assertEquals("showing it again adds nothing", 7, menu.items.size());
+
+        Settings.LONG_PRESS_VIEW.save(false);
+        Settings.LONG_PRESS_DOWNLOAD.save(false);
+        Settings.DOWNLOAD_PINS.save(false);
+        PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.LONG_PRESS_MENU, PatchFamily.Capability.LONG_PRESS_COPY));
+        menu = menu(3);
+        menu.show(new Event(pin("7")));
+        assertEquals(5, menu.items.size());
+        View copy = (View) menu.items.get(4);
+        assertEquals(LongPressDownload.COPY_TAG, copy.getTag());
+        serveCopies();
+        assertTrue(copy.performClick());
+        settle();
+        assertCopied();
+        assertTrue("Copy opens nothing", ShadowDialog.getShownDialogs().isEmpty());
+        assertEquals("and saves nothing", 0,
+                Shadows.shadowOf((DownloadManager) activity.getSystemService(Context.DOWNLOAD_SERVICE)).getRequestCount());
+    }
+
+    @Test public void theNewerListGetsCopyLastAndTappingItCopiesThePicture() throws Exception {
+        Settings.LONG_PRESS_VIEW.save(true);
+        Settings.LONG_PRESS_COPY.save(true);
+        ArrayList<Object> pinterest = options();
+        ArrayList<Object> shown = LongPressDownload.composeItems(pinterest, new Event(pin("7")));
+        assertEquals(6, shown.size());
+        assertEquals(pinterest, shown.subList(0, 3));
+        assertEquals("view", ((ComposeOption) shown.get(4)).getAnalyticsName());
+        assertEquals("copy", ((ComposeOption) shown.get(5)).getAnalyticsName());
+
+        Settings.LONG_PRESS_VIEW.save(false);
+        Settings.DOWNLOAD_PINS.save(false);
+        shown = LongPressDownload.composeItems(options(), new Event(pin("7")));
+        assertEquals(4, shown.size());
+        ComposeOption copy = (ComposeOption) shown.get(3);
+        assertSame(NativeMenu.COPY_ICON, copy.iconAndLabel());
+        assertEquals("copy", copy.getAnalyticsName());
+        assertEquals(android.R.string.copy, NativeMenu.builtWith);
+        serveCopies();
+        assertTrue(LongPressDownload.composeClick(copy, pin("7")));
+        settle();
+        assertCopied();
+    }
+
+    /** Switched off, on a build without the hook, paused, with no Copy label, or for a video: no Copy in either menu. */
+    @Test public void withoutItsSwitchHookOrLabelOrForAVideoThereIsNoCopy() {
+        Runnable[] offs = {
+                () -> Settings.LONG_PRESS_COPY.save(false),
+                () -> PatchFamilyForTests.capabilities(EnumSet.of(PatchFamily.Capability.PIN_DOWNLOADS, PatchFamily.Capability.COPY_IMAGE,
+                        PatchFamily.Capability.LONG_PRESS_MENU)),
+                () -> PauseForTests.pause(HushPinterestPause.Reason.SWITCH),
+                () -> NativeMenu.copyLabel = 0,
+                () -> {},
+        };
+        for (int way = 0; way < offs.length; way++) {
+            Settings.LONG_PRESS_DOWNLOAD.save(false);
+            Settings.LONG_PRESS_COPY.save(true);
+            offs[way].run();
+            // The last way changes nothing: there it's the pin that has no picture.
+            Event event = new Event(way == offs.length - 1 ? video("9") : pin("7"));
+            Menu menu = menu(3);
+            List<Object> before = new ArrayList<>(menu.items);
+            menu.show(event);
+            assertUntouched(menu, before);
+            ArrayList<Object> pinterest = options();
+            assertSame(pinterest, LongPressDownload.composeItems(pinterest, event));
+            reset();
+            prepare();
+        }
+    }
+
+    /** The menu closed or moved on, another pin, or Copy switched off in between: nothing is copied. */
+    @Test public void aStaleCopyLeavesTheClipboardAlone() throws Exception {
+        Settings.LONG_PRESS_COPY.save(true);
+        serveCopies();
+        Menu menu = menu(2);
+        menu.show(new Event(pin("7")));
+        View copy = (View) menu.items.get(4);
+        assertEquals(LongPressDownload.COPY_TAG, copy.getTag());
+        menu.shown = null;
+        assertTrue(copy.performClick());
+        menu.shown = "8";
+        assertTrue(copy.performClick());
+        Object otherPin = LongPressDownload.composeItems(options(), new Event(pin("7"))).get(4);
+        assertTrue(LongPressDownload.composeClick(otherPin, pin("8")));
+        Object noPin = LongPressDownload.composeItems(options(), new Event(pin("7"))).get(4);
+        assertTrue(LongPressDownload.composeClick(noPin, null));
+        Object off = LongPressDownload.composeItems(options(), new Event(pin("7"))).get(4);
+        menu.shown = "7";
+        Settings.LONG_PRESS_COPY.save(false);
+        assertTrue(copy.performClick());
+        assertTrue(LongPressDownload.composeClick(off, pin("7")));
+        settle();
+        assertNull(((ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE)).getPrimaryClip());
+    }
+
+    /** Copies work here: Pinterest's screen has focus, its share provider is in the manifest, and the host has the picture. */
+    private void serveCopies() {
+        screen.windowFocusChanged(true);
+        ProviderInfo info = new ProviderInfo();
+        info.authority = activity.getPackageName() + ".hushpinterest.share";
+        info.name = SharePreviewProvider.class.getName();
+        info.packageName = activity.getPackageName();
+        info.grantUriPermissions = true;
+        Shadows.shadowOf(activity.getPackageManager()).addOrUpdateProvider(info);
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0};
+        CopyImage.connection = uri -> new FileHostForTests.Answer(uri.toURL(), 200, new FileHostForTests.Body(png))
+                .header("Content-Type", "image/png").header("Content-Length", String.valueOf(png.length));
+    }
+
+    private void assertCopied() {
+        ClipData clip = ((ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE)).getPrimaryClip();
+        assertNotNull("the picture is on the clipboard", clip);
+        assertEquals("image/png", clip.getDescription().getMimeType(0));
+        assertEquals(activity.getPackageName() + ".hushpinterest.share", clip.getItemAt(0).getUri().getAuthority());
     }
 
     /** The list accounts in android_longpress_menu_v2 get in place of the round menu (#16, #18). */
@@ -918,6 +1062,18 @@ public class LongPressDownloadTest {
         @Implementation protected static Object composeViewIconAndLabel(int label) {
             builtWith = label;
             return VIEW_ICON;
+        }
+        /** The app's Copy string resource, or 0 for a build without one. */
+        static int copyLabel;
+        static final Object COPY_ICON = new Object();
+        @Implementation protected static int copyLabel(Context context) { return copyLabel; }
+        @Implementation protected static View copyItem(Context context, int label) {
+            builtWith = label;
+            return new View(context);
+        }
+        @Implementation protected static Object composeCopyIconAndLabel(int label) {
+            builtWith = label;
+            return COPY_ICON;
         }
         @Implementation protected static Object menuChoice(Object menu, int x, int y) { return ((Menu) menu).choice; }
         @Implementation protected static void closeMenu(Object menu, boolean animated) { ((Menu) menu).close(animated); }

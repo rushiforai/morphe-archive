@@ -20,11 +20,12 @@
 
 package me.toidicakhia.patches.locket.camera
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction51l
@@ -63,7 +64,7 @@ private fun replaceWideConstant(method: app.morphe.patcher.util.proxy.mutableTyp
 }
 
 @Suppress("unused")
-val locketLongerVideoRecordingPatch = bytecodePatch(
+val locketLongerVideoRecordingPatch = patch(
     name = "Longer video recording",
     description = "Allows the configured video lengths (30 seconds standard, 60 seconds with Gold) on Locket 2.6.2 instead of capping recordings at 10 seconds.",
     default = true,

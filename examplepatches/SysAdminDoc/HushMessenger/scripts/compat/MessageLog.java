@@ -544,7 +544,7 @@ final class MessageLog {
         int made = -1;
         for (int at = built - 1; at >= 0 && made < 0; at--) {
             var i = code.get(at);
-            if (i.getOpcode().setsRegister() && ((OneRegisterInstruction) i).getRegisterA() == task) made = at;
+            if (writes(i, task)) made = at;
         }
         if (made < 0 || code.get(made).getOpcode() != Opcode.NEW_INSTANCE ||
             !((TypeReference) ((ReferenceInstruction) code.get(made)).getReference()).getType().equals(constructor.getDefiningClass())) return false;

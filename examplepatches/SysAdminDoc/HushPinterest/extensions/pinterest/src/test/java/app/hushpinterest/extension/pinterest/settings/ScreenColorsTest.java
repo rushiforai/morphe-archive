@@ -13,9 +13,11 @@
  */
 package app.hushpinterest.extension.pinterest.settings;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -115,15 +117,19 @@ public class ScreenColorsTest {
         text.put("primary action text on its fill", new int[]{c.onAccent, c.actionFill});
         text.put("secondary action on the dialog", new int[]{c.secondaryActionText(), c.dialog});
         text.put("secondary recovery action on its card", new int[]{c.secondaryActionText(), c.card});
+        text.put("the red line of a switch Pinterest can see, on its card", new int[]{c.danger, c.card});
+        text.put("a group's name over its card, on the page", new int[]{c.summary, c.background});
         return text;
     }
 
     static Map<String, int[]> controls(ScreenColors c) {
         Map<String, int[]> parts = new LinkedHashMap<>();
-        parts.put("switch on, against its card", new int[]{c.accent, c.card});
+        parts.put("switch on, against its card", new int[]{c.switchOn, c.card});
         parts.put("switch off, against its card", new int[]{c.switchOff, c.card});
-        // The thumb shows where the switch is, so it needs 3:1 against the track it sits on.
-        parts.put("switch off's thumb, against its track", new int[]{c.offThumb(), c.switchOff});
+        // The knob shows where the switch is, so it needs 3:1 against the track it sits on.
+        parts.put("switch off's knob, against its track", new int[]{c.offThumb(), c.switchOff});
+        parts.put("switch on's knob, against its track", new int[]{c.onAccent, c.switchOn});
+        parts.put("the red ! of a switch Pinterest can see, against its card", new int[]{c.danger, c.card});
         parts.put("chevron of a row a tap opens something from, against its card", new int[]{c.summary, c.card});
         parts.put("icon against its blue badge", new int[]{c.heading, c.iconBadge});
         return parts;
@@ -155,7 +161,9 @@ public class ScreenColorsTest {
         assertEquals(10.04, contrast(page.summary, page.background), 0.01);
         assertEquals(8.92, contrast(page.heading, page.background), 0.01);
         assertEquals(4.73, contrast(page.onAccent, page.actionFill), 0.01);
-        assertEquals(3.34, contrast(page.offThumb(), page.switchOff), 0.01);
+        assertEquals(3.35, contrast(page.offThumb(), page.switchOff), 0.01);
+        assertEquals(3.44, contrast(page.onAccent, page.switchOn), 0.01);
+        assertEquals(5.76, contrast(page.danger, page.card), 0.01);
     }
 
     /**
@@ -189,7 +197,9 @@ public class ScreenColorsTest {
         View row = new View(context);
         row.setFocusableInTouchMode(true);
         ScreenColors.DEFAULT.paintSurface(row, new android.preference.Preference(context), true, true);
-        assertEquals(ScreenColors.DEFAULT.controlOutline, drawnEdge(row.getBackground()));
+        // A row's edge is its card's own color until focus outlines it, so the rows of one card
+        // meet without a line between their fills.
+        assertEquals(ScreenColors.DEFAULT.card, drawnEdge(row.getBackground()));
         assertTrue(row.requestFocus());
         assertEquals(ScreenColors.DEFAULT.heading, drawnEdge(row.getBackground()));
         row.setFocusable(false);
@@ -202,9 +212,12 @@ public class ScreenColorsTest {
         row.setEnabled(false);
         assertTrue("a disabled row retained its active boundary",
                 ScreenColors.DEFAULT.heading != drawnEdge(row.getBackground()));
+        // Greyed out, the edge stays the card's color: a dimmed stroke let the black page through
+        // as a dark seam above and below the row.
+        assertEquals(ScreenColors.DEFAULT.card, drawnEdge(row.getBackground()));
         row.setPressed(false);
         row.setEnabled(true);
-        assertEquals(ScreenColors.DEFAULT.controlOutline, drawnEdge(row.getBackground()));
+        assertEquals(ScreenColors.DEFAULT.card, drawnEdge(row.getBackground()));
     }
 
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -238,12 +251,23 @@ public class ScreenColorsTest {
         toggle.setId(android.R.id.switch_widget);
         row.addView(toggle);
         ScreenColors.DEFAULT.paintRow(row, new android.preference.SwitchPreference(context));
-        GradientDrawable thumb = (GradientDrawable) toggle.getThumbDrawable();
-        GradientDrawable track = (GradientDrawable) toggle.getTrackDrawable();
+        android.graphics.drawable.LayerDrawable thumb = (android.graphics.drawable.LayerDrawable) toggle.getThumbDrawable();
+        android.graphics.drawable.LayerDrawable track = (android.graphics.drawable.LayerDrawable) toggle.getTrackDrawable();
         float density = context.getResources().getDisplayMetrics().density;
-        assertEquals(GradientDrawable.RECTANGLE, thumb.getShape());
-        assertEquals(Math.round(4 * density), thumb.getCornerRadius(), 0.01f);
-        assertEquals(Math.round(6 * density), track.getCornerRadius(), 0.01f);
+        // A round 24 dp knob in a 52 by 32 dp pill.
+        assertEquals(GradientDrawable.OVAL, ((GradientDrawable) thumb.getDrawable(0)).getShape());
+        assertEquals(Math.round(24 * density), thumb.getLayerWidth(0));
+        assertEquals(Math.round(24 * density), thumb.getLayerHeight(0));
+        GradientDrawable pill = (GradientDrawable) track.getDrawable(0);
+        assertEquals(Math.round(52 * density), pill.getIntrinsicWidth());
+        assertEquals(Math.round(32 * density), pill.getIntrinsicHeight());
+        assertEquals(Math.round(16 * density), pill.getCornerRadius(), 0.01f);
+        int[] on = {android.R.attr.state_enabled, android.R.attr.state_checked};
+        int[] off = {android.R.attr.state_enabled};
+        assertEquals(ScreenColors.DEFAULT.switchOn, toggle.getTrackTintList().getColorForState(on, 0));
+        assertEquals(ScreenColors.DEFAULT.switchOff, toggle.getTrackTintList().getColorForState(off, 0));
+        assertEquals(ScreenColors.DEFAULT.onAccent, toggle.getThumbTintList().getColorForState(on, 0));
+        assertEquals(ScreenColors.DEFAULT.offThumb(), toggle.getThumbTintList().getColorForState(off, 0));
         assertTrue(toggle.getMinimumWidth() >= Math.round(48 * density));
         assertTrue(toggle.getMinimumHeight() >= Math.round(48 * density));
         int[] changes = {0};
@@ -336,7 +360,7 @@ public class ScreenColorsTest {
 
     /**
      * The screen is black, built on the dark Material theme, and every row it draws takes the
-     * page's colours: titles and summaries that read on it, and switches in the accent.
+     * page's colours: titles and summaries that read on it, and switches green while on.
      */
     @Test
     public void theScreenIsBlackAndEveryRowTakesItsColours() {
@@ -370,9 +394,9 @@ public class ScreenColorsTest {
                     assertNotNull(((Switch) widget).getThumbTintList());
                     assertEquals(colors.onAccent, ((Switch) widget).getThumbTintList()
                             .getColorForState(new int[]{android.R.attr.state_enabled, android.R.attr.state_checked}, 0));
-                    assertEquals(colors.accent, ((Switch) widget).getTrackTintList()
+                    assertEquals(colors.switchOn, ((Switch) widget).getTrackTintList()
                             .getColorForState(new int[]{android.R.attr.state_enabled, android.R.attr.state_checked}, 0));
-                    assertEquals(ScreenColors.half(colors.accent), ((Switch) widget).getTrackTintList()
+                    assertEquals(ScreenColors.half(colors.switchOn), ((Switch) widget).getTrackTintList()
                             .getColorForState(new int[]{android.R.attr.state_checked}, 0));
                     int touch = Math.round(48 * widget.getResources().getDisplayMetrics().density);
                     assertTrue("switch width below 48dp", widget.getWidth() >= touch);
@@ -414,11 +438,19 @@ public class ScreenColorsTest {
         }
     }
 
+    /**
+     * Rows of one section share a card: the first rounds its top and the last its bottom, both
+     * 14 dp, with 6 dp of page above and below the card and 18 dp at either side. Rows in between
+     * meet square, and every row but the first draws a hairline from where its text starts.
+     */
     @Test
-    public void everyRowKeepsItsOwnRoundedCardEvenInTheMiddleOfASection() {
+    public void rowsOfOneSectionShareACardWithHairlinesBetween() {
         android.content.Context context = RuntimeEnvironment.getApplication();
         android.preference.Preference preference = new android.preference.Preference(context);
         float density = context.getResources().getDisplayMetrics().density;
+        int side = Math.round(18 * density);
+        int gap = Math.round(6 * density);
+        float round = Math.round(14 * density);
         for (boolean first : new boolean[]{false, true}) {
             for (boolean last : new boolean[]{false, true}) {
                 View row = new View(context);
@@ -426,12 +458,40 @@ public class ScreenColorsTest {
                 InsetDrawable inset = (InsetDrawable) ((RippleDrawable) row.getBackground()).getDrawable(0);
                 Rect padding = new Rect();
                 inset.getPadding(padding);
-                assertEquals(new Rect(Math.round(16 * density), Math.round(3 * density),
-                        Math.round(16 * density), Math.round(3 * density)), padding);
+                assertEquals(new Rect(side, first ? gap : 0, side, last ? gap : 0), padding);
                 GradientDrawable surface = (GradientDrawable) inset.getDrawable();
-                assertEquals(Math.round(12 * density), surface.getCornerRadius(), 0.01f);
+                float[] corners = surface.getCornerRadii();
+                float top = first ? round : 0;
+                float bottom = last ? round : 0;
+                assertArrayEquals(new float[]{top, top, top, top, bottom, bottom, bottom, bottom}, corners, 0.01f);
                 assertEquals(ScreenColors.DEFAULT.card, surface.getColor().getDefaultColor());
+                if (first) {
+                    assertNull("the first row of a card draws no line above it", row.getForeground());
+                } else {
+                    assertTrue(row.getForeground() instanceof ScreenColors.Hairline);
+                }
             }
+        }
+    }
+
+    /** The hairline starts where the text does, after the icon, and stops short of the card's end. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void theHairlineStartsAtTheTextAndMirrorsRightToLeft() {
+        ScreenColors.Hairline line = new ScreenColors.Hairline(0xFFFF0000, 40, 18, 2);
+        for (boolean rtl : new boolean[]{false, true}) {
+            android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(200, 10, android.graphics.Bitmap.Config.ARGB_8888);
+            line.setBounds(0, 0, 200, 10);
+            line.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+            line.draw(new android.graphics.Canvas(bitmap));
+            int startEdge = rtl ? 200 - 40 : 40;
+            int endEdge = rtl ? 18 : 200 - 18;
+            int inside = rtl ? startEdge - 1 : startEdge;
+            int outside = rtl ? startEdge : startEdge - 1;
+            assertEquals(0xFFFF0000, bitmap.getPixel(inside, 0));
+            assertEquals(0, bitmap.getPixel(outside, 0));
+            assertEquals(0, bitmap.getPixel(rtl ? endEdge - 1 : endEdge, 0));
+            assertEquals(0, bitmap.getPixel(100, 5));
         }
     }
 
@@ -586,7 +646,7 @@ public class ScreenColorsTest {
      * end padding on the icon itself and leaves out the -4dp start margin preference_material gives
      * the icon's frame, which it nests in a line of its own. On an S25 the padding squeezed the
      * glyph to a third of its box and the text started 11px right of its neighbors'. Painted, both
-     * shapes draw a full 24dp glyph in a 40dp badge and start their text at the same place.
+     * shapes draw a full 24dp glyph 14dp before the text and start their text at the same place.
      */
     @Test
     public void samsungsLargeTextSwitchRowKeepsItsIconAndTextEdge() {
@@ -644,13 +704,11 @@ public class ScreenColorsTest {
             row.layout(0, 0, 1080, row.getMeasuredHeight());
 
             String which = samsungLarge ? "the large-text row" : "the standard row";
-            assertEquals(which + "'s badge padding", 8 * dp, icon.getPaddingStart());
-            assertEquals(which + "'s badge padding", 8 * dp, icon.getPaddingEnd());
-            assertEquals(which + "'s badge padding", 8 * dp, icon.getPaddingTop());
-            assertEquals(which + "'s badge padding", 8 * dp, icon.getPaddingBottom());
-            assertEquals(which + "'s badge box", 40 * dp, icon.getWidth());
-            assertEquals(which + "'s glyph box", 24 * dp, icon.getWidth() - icon.getPaddingStart() - icon.getPaddingEnd());
-            assertEquals(ScreenColors.DEFAULT.iconBadge, ((GradientDrawable) icon.getBackground()).getColor().getDefaultColor());
+            assertEquals(which + "'s icon padding", 0, icon.getPaddingStart());
+            assertEquals(which + "'s icon padding", 0, icon.getPaddingEnd());
+            assertEquals(which + "'s glyph box", 24 * dp, icon.getWidth());
+            assertEquals(which + "'s glyph box", 24 * dp, icon.getHeight());
+            assertNull(which + " draws its line icon with no badge behind it", icon.getBackground());
             assertTrue(which + " moves its icon past the edge of the line that clips it", frame.getLeft() >= 0);
             int iconTop = 0;
             for (View at = icon; at != row; at = (View) at.getParent()) iconTop += at.getTop();
@@ -659,7 +717,7 @@ public class ScreenColorsTest {
             for (View at = title; at != row; at = (View) at.getParent()) x += at.getLeft();
             int iconLeft = 0;
             for (View at = icon; at != row; at = (View) at.getParent()) iconLeft += at.getLeft();
-            assertEquals(which + "'s gap after the badge", 12 * dp, x - iconLeft - icon.getWidth());
+            assertEquals(which + "'s gap after the icon", 14 * dp, x - iconLeft - icon.getWidth());
             textStart[shape] = x;
         }
         assertEquals("the large-text row's text starts somewhere else", textStart[0], textStart[1]);

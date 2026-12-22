@@ -285,7 +285,7 @@ internal class NativeSettingsCategory(
     private fun updatePreferenceTitles(node: View) {
         fun updateTitles(node: View) {
             if (node.id == android.R.id.title && node is TextView &&
-                (node.isSingleLine || node.maxLines == 1 || node.ellipsize != null)) {
+                (node.maxLines == 1 || node.ellipsize != null)) {
                 node.setSingleLine(false)
                 node.maxLines = Int.MAX_VALUE
                 node.ellipsize = null

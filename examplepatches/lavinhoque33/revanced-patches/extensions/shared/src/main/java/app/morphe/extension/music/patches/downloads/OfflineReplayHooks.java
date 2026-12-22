@@ -91,6 +91,14 @@ public final class OfflineReplayHooks {
                 return -1;
             }
         }
+        if (continuation instanceof OfflineQueueActions.SongOnly song) {
+            try {
+                return OfflineQueueActions.keepsQueue(queue, song) ? 1 : 0;
+            } catch (Exception | LinkageError failure) {
+                Logger.printException(() -> "OfflineReplay: could not check the queue of a song-only reply", failure);
+                return 0;
+            }
+        }
 
         try {
             return nativeCursor >= 0 && OfflineReplay.retainLocalPlaylistShuffle(queue, continuation) ? 1 : 0;

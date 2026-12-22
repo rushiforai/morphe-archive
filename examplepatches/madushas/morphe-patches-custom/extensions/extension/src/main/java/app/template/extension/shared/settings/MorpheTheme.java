@@ -68,7 +68,55 @@ public final class MorpheTheme {
         if (primary == 0) primary = light ? 0xFF1B1B1B : 0xFFF2F4F8;
         if (secondary == 0) secondary = light ? 0xFF5F6368 : 0xFF9AA3AF;
         int surface = blend(background, light ? 0xFF000000 : 0xFFFFFFFF, light ? 0.045f : 0.075f);
+        // Host themes sometimes expose a muted brand colour that is nearly invisible
+        // on their own page background. Keep legibility with a contrast floor.
+        accent = ensureContrast(accent, background, 3.0f);
+        primary = ensureContrast(primary, background, 4.5f);
+        secondary = ensureContrast(secondary, background, 4.5f);
         return new MorpheTheme(background, surface, accent, onAccentColor(accent), primary, secondary);
+    }
+
+    /** WCAG contrast ratio between two opaque colours, from 1.0 to 21.0. */
+    public static double contrast(int first, int second) {
+        double one = relativeLuminance(first);
+        double two = relativeLuminance(second);
+        double lighter = Math.max(one, two);
+        double darker = Math.min(one, two);
+        return (lighter + 0.05) / (darker + 0.05);
+    }
+
+    /**
+     * Keeps [color] when it clears [minimumRatio] against [background]; otherwise
+     * blends it toward whichever of black or white is more readable until it does.
+     * Used by the settings surface so host-provided text and accent colours stay
+     * legible on both light and dark pages.
+     */
+    public static int ensureContrast(int color, int background, float minimumRatio) {
+        if (minimumRatio <= 1f || contrast(color, background) >= minimumRatio) {
+            return color;
+        }
+        int target = contrast(0xFFFFFFFF, background) >= contrast(0xFF000000, background)
+                ? 0xFFFFFFFF
+                : 0xFF000000;
+        for (int step = 1; step <= 20; step++) {
+            int candidate = blend(color, target, step / 20f);
+            if (contrast(candidate, background) >= minimumRatio) {
+                return candidate;
+            }
+        }
+        return target;
+    }
+
+    private static double relativeLuminance(int color) {
+        double red = linearChannel((color >> 16) & 0xFF);
+        double green = linearChannel((color >> 8) & 0xFF);
+        double blue = linearChannel(color & 0xFF);
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    }
+
+    private static double linearChannel(int value) {
+        double channel = value / 255.0;
+        return channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
     }
 
     /** Text/icon colour that stays readable on top of [accent]. */

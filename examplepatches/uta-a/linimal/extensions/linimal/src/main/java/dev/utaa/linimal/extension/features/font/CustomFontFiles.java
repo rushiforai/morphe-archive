@@ -30,6 +30,12 @@ public final class CustomFontFiles {
     static final String NAME_FILE = "font.name";
     private static final String TEMPORARY_SUFFIX = ".tmp";
     private static final int MAX_NAME_LENGTH = 200;
+    private static volatile long importRevision;
+
+    /** 同じ名前のファイルを選び直してもプレビューと再起動案内を更新します。プロセスの起動時は 0 です。 */
+    public static long importRevision() {
+        return importRevision;
+    }
 
     public enum ImportResult {
         OK,
@@ -80,7 +86,7 @@ public final class CustomFontFiles {
      * <p>上限を超えた時点で読み込みを止めます。先頭が TrueType / OpenType / TrueType Collection の
      * 形式でないものと、Android のフォントとして読み込めないものは取り込みません。</p>
      */
-    public static ImportResult importFont(Context context, Uri uri) {
+    public static synchronized ImportResult importFont(Context context, Uri uri) {
         File directory = directory(context);
         if (!directory.isDirectory() && !directory.mkdirs()) {
             return ImportResult.READ_FAILED;
@@ -100,6 +106,7 @@ public final class CustomFontFiles {
             }
             writeDisplayName(directory, queryDisplayName(context.getContentResolver(), uri));
             CustomFontGuard.reset(context);
+            importRevision++;
             return ImportResult.OK;
         } finally {
             if (temporary.exists()) {

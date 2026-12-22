@@ -159,6 +159,48 @@ public class AppFontTest {
     }
 
     @Test
+    public void anotherChosenFileMakesItsOwnFacesInsteadOfReusingTheLastFiles() throws Exception {
+        Settings.APP_FONT.save(true);
+        Typeface roboto = Typeface.create("sans-serif", Typeface.NORMAL);
+        TextSettings.APP_FONT_FILE.save(AppFont.install(context, stream(font("OTTO")), "a.otf"));
+        Typeface first = AppFont.provided(roboto);
+        assertSame("made once for the same choice", first, AppFont.provided(roboto));
+        TextSettings.APP_FONT_FILE.save("0000000000000000 c.otf");
+        Typeface saved = AppFont.provided(roboto);
+        assertNotSame("another saved choice", first, saved);
+        assertSame(saved, AppFont.provided(roboto));
+        TextSettings.APP_FONT_FILE.save(AppFont.install(context, stream(font("true")), "b.ttf"));
+        assertNotSame(first, AppFont.provided(roboto));
+        assertNotSame(roboto, AppFont.provided(roboto));
+    }
+
+    @Test
+    public void theChosenFileIsLookedForOnceAndAgainOnlyWhenItsPlacedOrForgotten() throws Exception {
+        Settings.APP_FONT.save(true);
+        Typeface roboto = Typeface.create("sans-serif", Typeface.NORMAL);
+        TextSettings.APP_FONT_FILE.save(AppFont.install(context, stream(font("OTTO")), "a.otf"));
+        Typeface face = AppFont.provided(roboto);
+        assertNotSame(roboto, face);
+        assertTrue(chosen.delete());
+        assertSame("the disk isn't asked again for each text", face, AppFont.provided(roboto));
+        AppFont.forget(context);
+        assertSame(roboto, AppFont.provided(roboto));
+        AppFont.stage(context, stream(font("OTTO")), "a.otf");
+        AppFont.place(context);
+        assertNotSame("placed again", roboto, AppFont.provided(roboto));
+    }
+
+    @Test
+    public void placingAFileReplacesTheOneInUse() throws Exception {
+        AppFont.install(context, stream(font("OTTO")), "a.otf");
+        byte[] next = font("true");
+        AppFont.stage(context, stream(next), "b.ttf");
+        AppFont.place(context);
+        assertArrayEquals(next, Files.readAllBytes(chosen.toPath()));
+        assertFalse(new File(chosen.getParentFile(), "font.incoming").exists());
+    }
+
+    @Test
     public void aSavedFileThatsGoneFallsBackToThePhonesFont() throws Exception {
         Settings.APP_FONT.save(true);
         TextSettings.APP_FONT_FILE.save(AppFont.install(context, stream(font("OTTO")), "a.otf"));

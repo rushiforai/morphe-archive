@@ -30,6 +30,8 @@ public final class BlurredPinsForTests {
     @Target(ElementType.FIELD)
     @interface Json {
         String value();
+
+        String[] alternate() default {};
     }
 
     /** A pin with an ID, which a blurred cell is told apart by, Pinterest's AI label and who saved it. */

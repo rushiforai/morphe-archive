@@ -13,13 +13,14 @@
 package app.morphe.patches.pinterest.privacy
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.encodedValue.MutableStringEncodedValue
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
@@ -430,7 +431,7 @@ internal data class GmsCorePlan(
  * - Every const-string outside the extension that [gmsCoreText] rewrites, and every static String
  *   field value it rewrites (14.43.0 keeps Firebase messaging's receive action in one).
  */
-internal fun BytecodePatchContext.resolveGmsCore(): GmsCorePlan {
+internal fun resolveGmsCore(): GmsCorePlan {
     val availability = mutableListOf<Method>()
     val providers = mutableListOf<Method>()
     val signInFailures = mutableListOf<Method>()
@@ -487,7 +488,7 @@ internal class ChoiceCandidate(val method: Method, val built: Set<String>)
  * The one candidate that builds [provider]'s class, and what its option loop reads, refusing when
  * any piece isn't single or the hook can't run in its frame.
  */
-private fun BytecodePatchContext.providerChoice(candidates: List<ChoiceCandidate>, provider: Method): GmsCoreProviderChoice {
+private fun providerChoice(candidates: List<ChoiceCandidate>, provider: Method): GmsCoreProviderChoice {
     val matches = candidates.filter { provider.definingClass in it.built }
     shape(matches.size == 1, "androidx's credential provider choice has ${matches.size} matches")
     val method = matches.single().method
@@ -525,7 +526,7 @@ private fun BytecodePatchContext.providerChoice(candidates: List<ChoiceCandidate
 }
 
 /** Rewrites every planned text and field, answers the two checks, hooks the provider choice, then the listener. Texts go first: they keep every index. */
-internal fun BytecodePatchContext.applyGmsCore(plan: GmsCorePlan) {
+internal fun applyGmsCore(plan: GmsCorePlan) {
     for ((type, sites) in plan.texts.groupBy { it.method.definingClass }) {
         val owner = mutableClassDefBy(type)
         for (site in sites) {
@@ -547,7 +548,7 @@ internal fun BytecodePatchContext.applyGmsCore(plan: GmsCorePlan) {
     // The framework provider answers false while microG-RE is installed and otherwise runs its own
     // body. v0 is a local the plan checked for, unread before the original body's first write.
     val provider = mutableClassDefBy(plan.frameworkProvider.definingClass).methods.single { it.same(plan.frameworkProvider) }
-    provider.addInstructionsWithLabels(0, """
+    provider.addInstructions(0, """
         invoke-static {}, $CREDENTIAL_PROVIDER_HOOK
         move-result v0
         if-eqz v0, :framework
@@ -560,7 +561,7 @@ internal fun BytecodePatchContext.applyGmsCore(plan: GmsCorePlan) {
     val choice = plan.providerChoice
     val chooser = mutableClassDefBy(choice.method.definingClass).methods.single { it.same(choice.method) }
     val lookup = if (choice.call == Opcode.INVOKE_DIRECT) "invoke-direct" else "invoke-virtual"
-    chooser.addInstructionsWithLabels(0, """
+    chooser.addInstructions(0, """
         instance-of v0, p1, ${choice.request}
         if-eqz v0, :own
         move-object v0, p1
@@ -628,7 +629,7 @@ internal fun rerouteManifestToGmsCore(document: Document) {
 }
 
 /** Checks the status flag and every bytecode edit first, so nothing refuses after the manifest changed. */
-internal val gmsCorePreflightPatch = bytecodePatch {
+internal val gmsCorePreflightPatch = patch {
     dependsOn(settingsPatch, pinterestExtensionPatch)
     execute {
         requireStatusMethod("gmsCoreSupport")
@@ -651,13 +652,13 @@ internal val gmsCorePreflightPatch = bytecodePatch {
     }
 }
 
-internal val gmsCoreManifestPatch = resourcePatch {
+internal val gmsCoreManifestPatch = patch {
     dependsOn(gmsCorePreflightPatch)
     execute { document("AndroidManifest.xml").use(::rerouteManifestToGmsCore) }
 }
 
 @Suppress("unused")
-val gmsCoreSupportPatch = bytecodePatch(
+val gmsCoreSupportPatch = patch(
     name = PATCH,
     description = "Lets Google sign-in and push notifications go through microG-RE instead of Google Play services. " +
         "Pick it only if microG-RE is on your phone. Without microG-RE, Google sign-in and push notifications stop " +

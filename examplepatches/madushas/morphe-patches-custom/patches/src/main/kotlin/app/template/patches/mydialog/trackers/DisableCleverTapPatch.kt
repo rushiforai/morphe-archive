@@ -9,7 +9,6 @@ import app.template.patches.mydialog.isRebuiltNative
 import app.template.patches.mydialog.markMyDialogStatus
 import app.template.patches.mydialog.settings.myDialogSettingsPatch
 import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY
-import app.template.patches.shared.Constants.MYDIALOG_COMPATIBILITY_PROD
 import app.template.patches.shared.clearBody
 import app.template.patches.shared.ensureRegisters
 import app.template.patches.shared.returnEarly
@@ -44,7 +43,7 @@ val myDialogDisableCleverTapPatch = bytecodePatch(
     default = true,
 ) {
     category("Privacy")
-    compatibleWith(MYDIALOG_COMPATIBILITY, MYDIALOG_COMPATIBILITY_PROD)
+    compatibleWith(MYDIALOG_COMPATIBILITY)
     dependsOn(myDialogSettingsPatch)
 
     execute {

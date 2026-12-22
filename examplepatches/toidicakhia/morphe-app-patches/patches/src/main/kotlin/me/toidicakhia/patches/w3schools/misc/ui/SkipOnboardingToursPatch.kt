@@ -1,8 +1,8 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/misc/ui/SkipOnboardingToursPatch.kt
 package me.toidicakhia.patches.w3schools.misc.ui
 
-import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_INTERFACE
@@ -104,7 +104,7 @@ internal fun skipOnboardingToursRules(skipLeagueWelcomeDefault: Boolean = true):
 }
 
 @Suppress("unused")
-val skipOnboardingToursPatch = rawResourcePatch(
+val skipOnboardingToursPatch = patch(
     name = PATCH_NAME,
     description = "Suppresses spotlight tours on Home and Advent, map chest intro popups, the Code Duel battle intro modal, and the post-lesson League join interstitial. Can be toggled on/off in Settings -> W3Schools patches.",
     default = true,

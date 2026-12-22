@@ -149,19 +149,19 @@ public final class Settings {
 
     /** Inline media width cap, % of the comment width at full screen (10-100), or 0 when off. */
     public static int inlineMaxWidthPercent() {
-        return get(KEY_INLINE_IMAGES_LIMIT_WIDTH, false) ? percent(KEY_INLINE_IMAGES_MAX_WIDTH) : 0;
+        return get(KEY_INLINE_IMAGES_LIMIT_WIDTH, false) ? percent(KEY_INLINE_IMAGES_MAX_WIDTH, 100) : 0;
     }
 
-    /** Inline media height cap, % of the screen height (10-100), or 0 when off. */
+    /** Inline media height cap, % of the screen height (10-300), or 0 when off. */
     public static int inlineMaxHeightPercent() {
-        return get(KEY_INLINE_IMAGES_LIMIT_HEIGHT, false) ? percent(KEY_INLINE_IMAGES_MAX_HEIGHT) : 0;
+        return get(KEY_INLINE_IMAGES_LIMIT_HEIGHT, false) ? percent(KEY_INLINE_IMAGES_MAX_HEIGHT, 300) : 0;
     }
 
-    private static int percent(String key) {
+    private static int percent(String key, int max) {
         try {
             SharedPreferences p = prefs();
             int v = p == null ? 100 : p.getInt(key, 100);
-            return Math.max(10, Math.min(100, v));
+            return Math.max(10, Math.min(max, v));
         } catch (Throwable t) {
             return 100;
         }

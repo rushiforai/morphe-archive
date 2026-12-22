@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "patches": [
     {
       "name": "Accurate body composition",
@@ -219,6 +219,18 @@
               "description": null
             },
             {
+              "version": "283.0",
+              "versionCodes": {
+                "ARM64_V8A": 3203,
+                "ARMEABI_V7A": 3203,
+                "X86_64": 3203,
+                "X86": 3203
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "282.0",
               "versionCodes": {
                 "ARM64_V8A": 3202,
@@ -372,6 +384,18 @@
               "description": null
             },
             {
+              "version": "283.0",
+              "versionCodes": {
+                "ARM64_V8A": 3203,
+                "ARMEABI_V7A": 3203,
+                "X86_64": 3203,
+                "X86": 3203
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "282.0",
               "versionCodes": {
                 "ARM64_V8A": 3202,
@@ -458,7 +482,7 @@
     },
     {
       "name": "Disable trackers and analytics",
-      "description": "Disables Adjust, Braze telemetry, Datadog RUM, Firebase Analytics collection, and strips the AD_ID permission.",
+      "description": "Disables Adjust, Braze telemetry, Datadog RUM, Firebase Analytics/AppMeasurement event forwarding, and strips the AD_ID permission.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -475,6 +499,18 @@
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "283.0",
+              "versionCodes": {
+                "ARM64_V8A": 3203,
+                "ARMEABI_V7A": 3203,
+                "X86_64": 3203,
+                "X86": 3203
+              },
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },
@@ -554,6 +590,57 @@
       "options": []
     },
     {
+      "name": "Full book descriptions",
+      "description": "Shows the whole book description in About document, including very short and very long ones.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.readera",
+          "name": "ReadEra",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#0061BD",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.12.04+2380",
+              "versionCodes": {
+                "ARM64_V8A": 2380,
+                "ARMEABI_V7A": 2380,
+                "X86_64": 2380,
+                "X86": 2380
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
+              "version": "26.11.06+2360",
+              "versionCodes": {
+                "ARM64_V8A": 2360,
+                "ARMEABI_V7A": 2360,
+                "X86_64": 2360,
+                "X86": 2360
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "GmsCore support",
       "description": "Routes Google Play Services (Google Sign-In, push notifications) through Morphe or ReVanced MicroG/GmsCore. Health Connect is left untouched.",
       "default": false,
@@ -572,6 +659,18 @@
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "283.0",
+              "versionCodes": {
+                "ARM64_V8A": 3203,
+                "ARMEABI_V7A": 3203,
+                "X86_64": 3203,
+                "X86": 3203
+              },
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             },
@@ -662,6 +761,18 @@
               "description": null
             },
             {
+              "version": "283.0",
+              "versionCodes": {
+                "ARM64_V8A": 3203,
+                "ARMEABI_V7A": 3203,
+                "X86_64": 3203,
+                "X86": 3203
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "282.0",
               "versionCodes": {
                 "ARM64_V8A": 3202,
@@ -695,6 +806,159 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Import log-named text files",
+      "description": "Adds .txt files to the library even when their name ends in log.txt or json.txt, or they sit in a logs folder.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.readera",
+          "name": "ReadEra",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#0061BD",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.12.04+2380",
+              "versionCodes": {
+                "ARM64_V8A": 2380,
+                "ARMEABI_V7A": 2380,
+                "X86_64": 2380,
+                "X86": 2380
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
+              "version": "26.11.06+2360",
+              "versionCodes": {
+                "ARM64_V8A": 2360,
+                "ARMEABI_V7A": 2360,
+                "X86_64": 2360,
+                "X86": 2360
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Library series dividers",
+      "description": "Groups books by stored EPUB series metadata (calibre:series and EPUB3 belongs-to-collection), with a title-marker fallback, and draws a series header divider before each group.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.readera",
+          "name": "ReadEra",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#0061BD",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.12.04+2380",
+              "versionCodes": {
+                "ARM64_V8A": 2380,
+                "ARMEABI_V7A": 2380,
+                "X86_64": 2380,
+                "X86": 2380
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
+              "version": "26.11.06+2360",
+              "versionCodes": {
+                "ARM64_V8A": 2360,
+                "ARMEABI_V7A": 2360,
+                "X86_64": 2360,
+                "X86": 2360
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Page counter in long chapters",
+      "description": "Keeps the page counter next to the chapter title in chapters of 1,000 pages or more.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "org.readera",
+          "name": "ReadEra",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#0061BD",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.12.04+2380",
+              "versionCodes": {
+                "ARM64_V8A": 2380,
+                "ARMEABI_V7A": 2380,
+                "X86_64": 2380,
+                "X86": 2380
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
+            {
+              "version": "26.11.06+2360",
+              "versionCodes": {
+                "ARM64_V8A": 2360,
+                "ARMEABI_V7A": 2360,
+                "X86_64": 2360,
+                "X86": 2360
+              },
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -759,6 +1023,18 @@
               "description": null
             },
             {
+              "version": "283.0",
+              "versionCodes": {
+                "ARM64_V8A": 3203,
+                "ARMEABI_V7A": 3203,
+                "X86_64": 3203,
+                "X86": 3203
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "282.0",
               "versionCodes": {
                 "ARM64_V8A": 3202,
@@ -801,7 +1077,7 @@
     },
     {
       "name": "Weight & trend widgets",
-      "description": "Adds two configurable MovingLife 2.0 home-screen widgets (Full Weight & EMA Trend + Compact 4x1 Bar) with AMOLED/Midnight/Light/Transparent theming, opacity slider, and kg/lb support.",
+      "description": "Adds three configurable MovingLife home-screen widgets (Weight & EMA Trend, Compact Bar, and Body Composition) with shared AMOLED/Midnight/Light/Transparent theming, opacity control, and kg/lb support.",
       "default": true,
       "category": null,
       "compatiblePackages": [

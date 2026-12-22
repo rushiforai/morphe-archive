@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-18T11:50:00",
-  "page_url": "https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/releases/tag/v0.7.14-gigaam-mods",
-  "description": "Офлайн-голосовой ввод GigaAM (ONNX, GGUF и GigaAM Ukrainian с автопереключением по раскладке) и моды SwiftKey 9.13.21.4: 24 патча (удалена легаси-панель 123 с BB-кодами от kureichyk), 67 доп. тем, вырезана стоковая 153 МБ модель Whisper Microsoft, 29 кастомных раскладок Tanh/Kirhe и звук клавиш iOS.",
-  "download_url": "https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/releases/download/v0.7.14-gigaam-mods/swiftkey-clipboard-patches-0.7.14.mpp",
+  "created_at": "2026-12-21T17:17:10",
+  "page_url": "https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/releases/tag/v0.7.16-gigaam-mods",
+  "description": "Офлайн-голосовой ввод GigaAM (ONNX, GGUF и GigaAM Ukrainian с автопереключением по раскладке) и моды SwiftKey 9.13.21.4: 25 патчей (починена кнопка En/Ru в Kirhe, Kirhe только парными RU+EN/EN+RU — обычная и со стрелками, уменьшены цифры 0–9 с сохранением размера дефиса, исправлены пробелы для тире —/– и дефиса -), 67 доп. тем, вырезана стоковая 153 МБ модель Whisper Microsoft, 25 кастомных раскладок Tanh/Kirhe и звук клавиш iOS.",
+  "download_url": "https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/releases/download/v0.7.16-gigaam-mods/swiftkey-clipboard-patches-0.7.16.mpp",
   "signature_download_url": "",
-  "version": "0.7.14"
+  "version": "0.7.16"
 }

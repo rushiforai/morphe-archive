@@ -7,7 +7,7 @@
 package app.morphe.patches.pinedrama.captchapopup
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.util.addInstruction
 import app.morphe.patches.pinedrama.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -27,11 +27,11 @@ import app.morphe.patches.pinedrama.shared.valueIn
  * the type comes off the match and only the method name stays written down, checked against the
  * class before anything is assembled against it.
  *
- * TikTok also routes a LIVE host's puzzle through `LiveHostUser.popCaptchaV2`. PineDrama 48.2.4
+ * TikTok also routes a LIVE host's puzzle through `LiveHostUser.popCaptchaV2`. PineDrama 48.3.3
  * has no LiveHostUser class, so that hook and the LIVE dismiss lookup are left out.
  */
 /**
- * The first four parameters, not the whole list. PineDrama 48.2.4 has a four-parameter
+ * The first four parameters, not the whole list. PineDrama 48.3.3 has a four-parameter
  * popCaptchaV2 that only forwards to a five-parameter one (the extra is a String), and the body,
  * its log line included, lives in the five-parameter one. The forwarder carries no string, so
  * the `strings` filter keeps the two apart and the hook lands on the one that does the work.
@@ -81,8 +81,8 @@ private object BdTuringCaptchaPopupFingerprint : Fingerprint(
 
 /**
  * What each SEC callback is told when its request is dropped, checked before it is called. On
- * PineDrama 48.2.4 the callback is `LX/0ObF;`, and `LIZJ()V` is what the puzzle's own event
- * handler (`LX/0eCD;->onEvent`) sends it when the puzzle page fails to load, so a hidden puzzle
+ * PineDrama 48.3.3 the callback is `LX/0adX;`, and `LIZJ()V` is what the puzzle's own event
+ * handler (`LX/0Y9X;->onEvent`) sends it when the puzzle page fails to load, so a hidden puzzle
  * reads to the caller like one that couldn't show.
  */
 internal const val SEC_DISMISS = "LIZJ"
@@ -96,9 +96,8 @@ internal const val SEC_DISMISS = "LIZJ"
  * These types can change kind between builds, and invoke-interface against a class is the same
  * class-load failure the name check exists to prevent.
  */
-context(patchContext: BytecodePatchContext)
 private fun dismissCall(type: String, name: String): String =
-    captchaDismissCall(type, name) { patchContext.classDefByOrNull(it) }
+    captchaDismissCall(type, name) { classDefByOrNull(it) }
 
 @Suppress("unused")
 val hideCaptchaPopupsPatch = bytecodePatch(
@@ -201,7 +200,7 @@ val hideCaptchaPopupsPatch = bytecodePatch(
     }
 }
 
-/** The fingerprints, for the fixture test that holds each one to PineDrama 48.2.4. */
+/** The fingerprints, for the fixture test that holds each one to PineDrama 48.3.3. */
 internal val hideCaptchaPopupsAnchors: List<Fingerprint> = listOf(
     CaptchaPopupFingerprint,
     LegacyCaptchaPopupFingerprint,

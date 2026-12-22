@@ -1,9 +1,9 @@
 package me.toidicakhia.patches.gnav.integrity
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.booleanOption
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
@@ -18,7 +18,7 @@ import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
 import me.toidicakhia.patches.shared.bypassPairIpLicenseClient
 
 @Suppress("unused")
-val gnavBypassIntegrityPatch = bytecodePatch(
+val gnavBypassIntegrityPatch = patch(
     name = "Disable signature & license verification",
     description = "Disables APK signing certificate verification, invalid-install redirect checks, and PairIP license verification, spoofs the release certificate for Xiaomi watch RPK/BLE and Huawei Wear Engine checks, and routes Xiaomi watch communication via Direct BLE/SPP when a direct pairing profile exists.",
     default = true,

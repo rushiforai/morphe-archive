@@ -116,7 +116,7 @@
   "about_installed": "설치됨",
   "about_changelog_heading": "내장 변경 기록",
   "about_oss_heading": "오픈소스 라이선스",
-  "about_oss_body": "Morphe Patcher (GPL-3.0) 기반. Aurora X0R Design System은 100% 비루팅 오리지널 UI 엔진입니다. 저장소: %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · GitHub 프로젝트 및 릴리스: %1$s",
   "lang_title": "언어 및 지역",
   "lang_subtitle": "%1$d개 검증된 언어 • RTL 지원",
   "lang_search_hint": "언어, 문자 또는 코드 검색...",

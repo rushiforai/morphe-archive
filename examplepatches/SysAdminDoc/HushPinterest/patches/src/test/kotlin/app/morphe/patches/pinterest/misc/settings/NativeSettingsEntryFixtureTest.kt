@@ -52,7 +52,7 @@ class NativeSettingsEntryFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val classes = classes(build)
             val context = PatchContexts.of(classes)
-            context.hookNativeSettingsEntry()
+            context.asCurrent { hookNativeSettingsEntry() }
             assertEquals(base, context.classDefBy(NATIVE_SETTINGS_ITEM).superclass)
             // The row's text gets a mask of 1, no resource and an empty String, each in the slot its
             // type takes (14.47.0's ab80 takes them as String, int, Integer).
@@ -108,7 +108,7 @@ class NativeSettingsEntryFixtureTest {
             val safety = classes.single { it.type == external }
             assertEquals(safety.methods.map { it.instructions().map { instruction -> instruction.opcode } },
                 context.classDefBy(safety.type).methods.map { it.instructions().map { instruction -> instruction.opcode } })
-            assertThrows("reapplying cannot duplicate a row", PatchException::class.java) { context.hookNativeSettingsEntry() }
+            assertThrows("reapplying cannot duplicate a row", PatchException::class.java) { context.asCurrent { hookNativeSettingsEntry() } }
         }
     }
 
@@ -119,7 +119,7 @@ class NativeSettingsEntryFixtureTest {
             val duplicate = ImmutableClassDef("Ltest/SecondSettingsBuilder;", original.accessFlags, original.superclass,
                 original.interfaces, original.sourceFile, original.annotations, original.fields, original.methods)
             val context = PatchContexts.of(classes + duplicate)
-            assertThrows(PatchException::class.java) { context.hookNativeSettingsEntry() }
+            assertThrows(PatchException::class.java) { context.asCurrent { hookNativeSettingsEntry() } }
             assertEquals("Ljava/lang/Object;", context.classDefBy(NATIVE_SETTINGS_ITEM).superclass)
             assertEquals(original.methods.single { it.name == "invoke" }.instructions().size,
                 context.classDefBy(builder).methods.single { it.name == "invoke" }.instructions().size)

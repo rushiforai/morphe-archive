@@ -966,7 +966,7 @@ public final class FeatureDexFixture {
         }
         write(root, "feature-internal-dependencies", new LinkedHashMap<>(settings), true);
         Files.write(new File(root, "feature-internal-dependencies.selected").toPath(),
-                List.of("HushPinterest settings", "BytecodePatch", "ResourcePatch"), StandardCharsets.UTF_8);
+                List.of("HushPinterest settings", "Patch", "BytecodePatch", "ResourcePatch"), StandardCharsets.UTF_8);
         write(root, "feature-unknown-public", new LinkedHashMap<>(settings), true);
         Files.write(new File(root, "feature-unknown-public.selected").toPath(),
                 List.of("HushPinterest settings", "Hide imaginary pins"), StandardCharsets.UTF_8);

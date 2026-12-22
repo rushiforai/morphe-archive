@@ -35,6 +35,7 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.View;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
 import java.lang.ref.WeakReference;
@@ -512,8 +513,17 @@ public final class SettingsEntry {
      *
      * @return whether the screen is showing (or already was) over this activity.
      */
-    @SuppressWarnings("deprecation") // Framework fragments are what the shared preference code builds on.
     public static boolean open(Activity activity) {
+        HistoryReturn.forget();
+        return openAt(activity, null);
+    }
+
+    /**
+     * Shows the screen over the given activity where [spot] says it was, or on its usual first page
+     * without one. {@link HistoryReturn} opens it this way.
+     */
+    @SuppressWarnings("deprecation") // Framework fragments are what the shared preference code builds on.
+    static boolean openAt(Activity activity, @Nullable Bundle spot) {
         final String name = activity.getClass().getSimpleName();
         try {
             if (activity.isFinishing() || activity.isDestroyed()) {
@@ -527,7 +537,8 @@ public final class SettingsEntry {
                 return false;
             }
             closedByUser = false;
-            SettingsDialog.onPage(requestedPage).show(fragments, DIALOG_TAG);
+            SettingsDialog screen = spot == null ? SettingsDialog.onPage(requestedPage) : SettingsDialog.at(spot);
+            screen.show(fragments, DIALOG_TAG);
             host = new WeakReference<>(activity);
             Logger.printInfo(() -> "Settings opened over " + name);
             return true;

@@ -8,7 +8,8 @@ package app.morphe.patches.pinterest.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
 import app.morphe.patches.pinterest.misc.extension.pinterestExtensionPatch
@@ -27,7 +28,7 @@ private const val PATCH = "Hide header buttons"
  * changed, and a build without one of them keeps the rest of the patch.
  */
 @Suppress("unused")
-val hideHeaderButtonsPatch = bytecodePatch(
+val hideHeaderButtonsPatch = patch(
     name = PATCH,
     description = "Hides the small icon buttons at the end of the top bar. Back buttons, text buttons and account " +
         "controls stay. Good for a cleaner top bar. A second switch takes the Creator Hub button and board " +

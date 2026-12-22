@@ -34,6 +34,16 @@
 * Oculte os pacotes de figurinhas do TikTok e mantenha os seus.
 * Salve fotos e vídeos em pastas separadas por criador.
 * Salve fotos e vídeos com a data de publicação original.
+* A exclusão de vídeos offline já vistos funciona mesmo quando o TikTok pula a limpeza ao abrir.
+* O limite personalizado de vídeos offline mostra a mesma estimativa de espaço que a seção Downloads.
+* A reprodução pode usar 1080p mesmo quando o TikTok informa a resolução fora do nome da transmissão.
+* Para você pode carregar mais uma página se os primeiros vídeos não atingirem a quantidade escolhida para o pré-carregamento.
+* Ative o zoom com dois dedos em LIVEs em Reprodução. Nas transmissões verticais, o chat some ao ampliar o vídeo. Levante um dedo para vê-lo de novo.
+* Reduza a opacidade do painel em Comentários para ver o vídeo atrás da lista. Volte a 100% para recuperar a aparência normal.
+* Se o primeiro vídeo aguarda seu toque, a música de outros apps continua até você tocar para iniciar o feed.
+* Com o Degradê dos botões, a cor de destaque se mistura a uma segunda cor nos botões principais do TikTok.
+* Em Cores e idioma, você pode reduzir o espaço entre as linhas ou escolher ícones do Material para as categorias.
+* Os botões de navegação na grade continuam visíveis enquanto estiverem em foco no TalkBack ou no teclado.
 * A restauração atualiza a descrição da figurinha salva. Abrir a caixa de entrada ou o menu de compartilhamento não gera mais um erro no modo de depuração.
 * Mesmo se instalar só a opção de vídeos em tons de cinza, você a encontra em Reprodução e na busca.
 * A busca em Atividade volta quando você sai de Novos seguidores.

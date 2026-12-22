@@ -1,7 +1,8 @@
 package me.toidicakhia.patches.vtvgo
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.getFreeRegisterProvider
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.shared.Constants.VTVGO_COMPATIBILITY
@@ -32,7 +33,7 @@ private fun app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.disableImaR
 }
 
 @Suppress("unused")
-val vtvgoRemoveVideoAdsPatch = bytecodePatch(name = "Remove video ads",
+val vtvgoRemoveVideoAdsPatch = patch(name = "Remove video ads",
     description = "Removes pre-roll, mid-roll and welcome video ads.", default = true) {
     compatibleWith(VTVGO_COMPATIBILITY)
 
@@ -48,7 +49,7 @@ val vtvgoRemoveVideoAdsPatch = bytecodePatch(name = "Remove video ads",
 }
 
 @Suppress("unused")
-val vtvgoBlockProductAdsPatch = bytecodePatch(name = "Block product ad banners",
+val vtvgoBlockProductAdsPatch = patch(name = "Block product ad banners",
     description = "Points the product-ad API at a missing endpoint. Ads in content responses are not affected.",
     default = true) {
     compatibleWith(VTVGO_COMPATIBILITY)

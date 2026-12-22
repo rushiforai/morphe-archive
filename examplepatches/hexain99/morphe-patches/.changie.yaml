@@ -1,0 +1,27 @@
+# Changie configuration: https://changie.dev/config/
+# Contributors add a fragment with `changie new`; see .changes/README.md.
+# .github/scripts/release.sh turns fragments into releases.
+changesDir: .changes
+unreleasedDir: unreleased
+changelogPath: CHANGELOG.md
+versionExt: md
+# Matches the headings semantic-release wrote, so CHANGELOG.md history keeps one format.
+versionFormat: '## [{{.VersionNoPrefix}}](https://github.com/hexain99/morphe-patches/compare/{{.PreviousVersion}}...{{.Version}}) ({{.Time.Format "2006-01-02"}})'
+kindFormat: '### {{.Kind}}'
+changeFormat: '* {{.Body}}'
+newlines:
+  beforeKind: 1
+  afterKind: 1
+  endOfVersion: 2
+# The kind picks the release notes section.
+kinds:
+  - key: breaking
+    label: ⚠ BREAKING CHANGES
+  - key: feature
+    label: ✨ New Features
+  - key: improvement
+    label: 🔧 Improvements
+  - key: fix
+    label: 🐛 Bug Fixes
+  - key: app-support
+    label: 🚀 Updated App Support

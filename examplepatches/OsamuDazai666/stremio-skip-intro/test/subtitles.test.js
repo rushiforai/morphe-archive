@@ -1,7 +1,7 @@
 // Run: node --test test/subtitles.test.js
 const test = require('node:test');
 const assert = require('node:assert');
-const { decodeText, prepareSubtitle, rankSubtitles, toImdbId } = require('../subtitles.plugin.js');
+const { decodeText, prepareSubtitle, rankSubtitles, groupByLanguage, toImdbId } = require('../subtitles.plugin.js');
 
 const utf8 = (s) => new TextEncoder().encode(s);
 const CLEAN = '1\n00:00:01,000 --> 00:00:02,500\nHello\n\n2\n00:00:03,000 --> 00:00:04,000\nTwo\nlines\n';
@@ -155,4 +155,12 @@ test('retime: lines moved before the start are dropped, the file stays valid', (
 test('parseCues skips sounds and songs', () => {
   const s = '1\n00:00:01,000 --> 00:00:02,000\n[door slams]\n\n2\n00:00:03,000 --> 00:00:04,000\n♪ la la ♪\n\n3\n00:00:05,000 --> 00:00:06,000\nHi\n';
   assert.deepEqual(parseCues(prep(s)), [[5, 6]]);
+});
+
+test('subtitles are grouped by language, the chosen one first', () => {
+  const subs = ['fre', 'eng', 'ara', 'eng'].map((lang, id) => ({ lang, id }));
+  const names = { fre: 'French', eng: 'English', ara: 'Arabic' };
+  const groups = groupByLanguage(subs, 'fre', (c) => names[c]);
+  assert.deepEqual(groups.map((g) => g.code + g.subs.length), ['fre1', 'ara1', 'eng2']);
+  assert.deepEqual(groupByLanguage(subs, 'tha', (c) => names[c]).map((g) => g.code), ['ara', 'eng', 'fre']);
 });

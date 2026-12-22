@@ -1,5 +1,5 @@
 {
-  "version": "v1.72.1",
+  "version": "v1.73.0",
   "patches": [
     {
       "name": "Add to queue",
@@ -170,6 +170,27 @@
           "21.39.525",
           "21.13.164",
           "20.05.46"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Apple Music player",
+      "description": "Adds an option to show song artwork edge to edge at the top of the player, like Apple Music.",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.apps.youtube.music": [
+          "9.50.51",
+          "9.45.51",
+          "9.40.51",
+          "9.15.51",
+          "8.30.54",
+          "8.28.54",
+          "8.12.54"
         ]
       },
       "options": []

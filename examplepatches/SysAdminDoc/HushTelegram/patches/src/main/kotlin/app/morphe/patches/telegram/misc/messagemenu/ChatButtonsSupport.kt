@@ -123,6 +123,11 @@ internal fun BytecodePatchContext.resolveChatButtons(chat: String): ChatButtonsP
             it.returnType == "Z" && it.isPublic()
     }
     controlShape(present != null, "the chat screen no longer opens another screen the plain way")
+    val fragmentView = tgClassDefByOrNull(base)?.methods?.singleOrNull {
+        it.name == "getFragmentView" && it.parameterTypes.isEmpty() &&
+            it.returnType == "Landroid/view/View;" && it.isPublic()
+    }
+    controlShape(fragmentView != null, "the chat screen no longer hands out its fragment view")
 
     val media = classDefsMentioning(CHAT_BUTTONS_MEDIA_KEYS.map { Mention.string(it) }.reduce { a, b -> a and b })
         .filter { it.superclass == base }
@@ -135,6 +140,12 @@ internal fun BytecodePatchContext.resolveChatButtons(chat: String): ChatButtonsP
         Triple("chat", 2, """
             check-cast p0, $CHAT_BUTTONS_FIELD
             iget-object v0, p0, $CHAT_BUTTONS_FIELD->${owner.single().name}:$chat
+            return-object v0
+        """),
+        Triple("screen", 2, """
+            check-cast p0, $chat
+            invoke-virtual {p0}, $base->getFragmentView()Landroid/view/View;
+            move-result-object v0
             return-object v0
         """),
         Triple("selectingNow", 2, """

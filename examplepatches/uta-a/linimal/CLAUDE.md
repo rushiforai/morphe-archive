@@ -23,8 +23,17 @@ python3 scripts/preflight_reference.py --apksigner "$ANDROID_SDK_ROOT/build-tool
 
 - 常駐 Gradle daemon が欠損した instrumented plugin JAR を参照して失敗したことがある。キャッシュは削除せず `--no-daemon` で回避する。
 - 出力は `patches/build/libs/patches-*.mpp`。runtime extension は `extensions/linimal.mpe` としてこのバンドルに同梱される。
-- 実機確認用の APK は Morphe Desktop CLI で生成する（Java 21 以上が必要。ビルド用の Java 17 とは別）。`java -jar morphe-desktop-*-all.jar patch --patches patches/build/libs/patches-<version>.mpp --out line-linimal.apk line-apk/<APKM>`
+- 実機確認用の APK は Morphe Desktop CLI（Java 21 以上。ビルド用の Java 17 とは別）で生成する。更新時はインストール済み APK と同じ署名鍵を `--keystore` で明示する。例: `java -jar "$HOME/morphe/morphe-desktop-1.14.0-all.jar" patch --patches patches/build/libs/patches-<version>.mpp --keystore "$HOME/morphe/morphe-data/morphe.keystore" --out build/line-linimal-CPH2797.apk line-apk/<APKM>`
 - `line-apk/` の APKM はローカル専用の読み取り入力。APK/APKM、逆コンパイル結果（`base/`、`jadx-out/` など）、署名鍵はコミットしない（`.gitignore` 済み）。
+
+### 実機更新用の署名（ローカル検証環境）
+
+| 端末 | 署名鍵 | APK 署名証明書の SHA-256 |
+| --- | --- | --- |
+| CPH2797 | `~/morphe/morphe-data/morphe.keystore` | `f893bbf41b445e28fb36bb8230df192fd8954e0d5e0f7b2253a4d9ab4b43aa60` |
+| XIG07 | `~/morphe/linimal.keystore` | `24b512b8b166fc38b9bb4bebaafcdac3eda4d989ddd01bb2eea23bc7ec717fe6` |
+
+鍵は機種ではなく、インストール済み APK の署名で決まる。上表は過去の実績。更新前に `adb shell pm path jp.naver.line.android` で確認した `base.apk` を `adb pull` で一時ディレクトリに取得し、新旧それぞれに `apksigner verify --print-certs <APK>` を実行する。`certificate SHA-256 digest` が一致しない場合は上書きを中止し、正しい鍵で再生成する。署名違いの解消のためにアンインストールやデータ消去をしない。
 
 ## アーキテクチャ
 

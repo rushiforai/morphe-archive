@@ -6,6 +6,7 @@
  */
 package app.morphe.patches.pinedrama.interaction.sensitivewarnings
 
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.util.addInstruction
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.PatchException
@@ -128,7 +129,7 @@ val hideSensitiveWarningsPatch = bytecodePatch(
         // A video shared into a chat carries its caution label in the message, written by the
         // sender's app, so the risk model guard never reaches it (#258). ChatCardCautionAnchorsTest
         // holds the card on declared builds; elsewhere a miss only leaves chats as they are. The
-        // card is DM code, which 48.2.4's APKMirror bundle doesn't carry.
+        // card is DM code, which 48.3.3's APKMirror bundle doesn't carry.
         if (riskModel != null &&
             shipsDmClass("Skip content warnings", "chat cards' caution labels", CHAT_CARD_ASSEM)
         ) {

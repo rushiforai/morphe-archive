@@ -6,7 +6,6 @@
 package app.morphe.patches.tumblr.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
@@ -33,10 +32,11 @@ import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
 import app.morphe.patches.tumblr.misc.settings.settingsPatch
 import app.morphe.util.ControlFlow
 import app.morphe.util.namedRegisters
+import app.morphe.util.straight
+import app.morphe.util.writesRegister
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 
@@ -98,7 +98,7 @@ val lineBetweenPostsPatch = bytecodePatch(
         " Starts off. Turn it on in Tumblr settings > HushTumblr > Interface.",
     default = true,
 ) {
-    category("Interface")
+    category("Appearance")
     dependsOn(settingsPatch, tumblrExtensionPatch)
     compatibleWith(*AppCompatibilities.tumblr())
     execute {
@@ -117,7 +117,7 @@ val lineBetweenPostsPatch = bytecodePatch(
                 "move-result v${plan.debugRegister}",
         )
         val (aboveKind, hereKind) = plan.scratch
-        plan.offsets.addInstructionsWithLabels(
+        plan.offsets.addInstructions(
             plan.neighborsAt,
             """
                 const/4 v$aboveKind, 0x0
@@ -169,10 +169,13 @@ internal fun BytecodePatchContext.resolvePostGaps(): PostGapPlan {
     val child = steps.getOrNull(children + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT } as? OneRegisterInstruction
     requireShape(
         PATCH,
-        child != null && children > reads + 1 && children + 2 < paints && draw.fallsThroughOnly(children + 2),
+        child != null && children > reads + 1 && children + 2 < paints && ControlFlow.of(draw).straight(children + 2),
         "the draw doesn't take each row it paints a gap for before the paint",
     )
-    val neighbors = resolveRowNeighbors(owner.methods)
+    // The draw's last parameter is RecyclerView's per-layout state, whose inner class R8 renames.
+    val state = draw.parameterTypes[2].toString()
+    requireShape(PATCH, state.startsWith("Landroidx/recyclerview/widget/RecyclerView\$"), "the draw takes no RecyclerView state")
+    val neighbors = resolveRowNeighbors(owner.methods, state)
     return PostGapPlan(
         mutableOf(draw), reads, kept!!.registerA, paints, paint!!.startRegister, paint.registerCount,
         children + 2, child!!.registerA,
@@ -194,10 +197,9 @@ private class RowNeighbors(
  * The spacing's getItemOffsets and, in it, the two timeline items it hands the gap's size picker,
  * the one above the row and the row's own, each read by position just before.
  */
-private fun BytecodePatchContext.resolveRowNeighbors(methods: Iterable<Method>): RowNeighbors {
+private fun BytecodePatchContext.resolveRowNeighbors(methods: Iterable<Method>, state: String): RowNeighbors {
     val offsets = methods.filter { method ->
-        method.parameterTypes.map(CharSequence::toString) ==
-            listOf("Landroid/graphics/Rect;", VIEW, RECYCLER_VIEW, "Landroidx/recyclerview/widget/RecyclerView\$a0;") &&
+        method.parameterTypes.map(CharSequence::toString) == listOf("Landroid/graphics/Rect;", VIEW, RECYCLER_VIEW, state) &&
             !method.isStatic() && method.returnType == "V" && method.implementation != null
     }.only(PATCH, "the timeline spacing's offsets")
     val steps = offsets.instructionList()
@@ -221,9 +223,10 @@ private fun BytecodePatchContext.resolveRowNeighbors(methods: Iterable<Method>):
     requireShape(
         PATCH,
         above != here && steps[pickers].namedRegisters().drop(1) == listOf(above, here) && at <= pickers &&
-            (at until pickers).none { k -> writesEither(steps[k], above, here) } && offsets.fallsThroughOnly(at),
+            (at until pickers).none { k -> writesRegister(steps[k], above) || writesRegister(steps[k], here) } && ControlFlow.of(offsets).straight(at),
         "the gap size picker doesn't take the item above the row and the row's own as they were read",
     )
+    requireShape(PATCH, above <= 15 && here <= 15, "the offsets keep the items in v$above and v$here, past what the added calls can name")
     val cardClass = classDefByOrNull(card)
     requireShape(
         PATCH,
@@ -236,15 +239,4 @@ private fun BytecodePatchContext.resolveRowNeighbors(methods: Iterable<Method>):
     val row = offsets.parameterRegisterNumber(1)
     val scratch = offsets.freeLocalsAt(PATCH + ": the item payloads", at, 2, reads = listOf(above, here))
     return RowNeighbors(mutableOf(offsets), row, at, above, here, "$card->${payload.name}()$TIMELINEABLE", scratch)
-}
-
-private fun writesEither(step: Instruction, first: Int, second: Int): Boolean =
-    step.opcode.setsRegister() && step is OneRegisterInstruction && (step.registerA == first || step.registerA == second ||
-        step.opcode.setsWideRegister() && (step.registerA + 1 == first || step.registerA + 1 == second))
-
-/** Whether instruction [at] is reached only by falling through from the one before it. */
-private fun Method.fallsThroughOnly(at: Int): Boolean {
-    val flow = ControlFlow.of(this)
-    if (at <= 0 || at >= flow.instructions.size || at !in flow.normal[at - 1]) return false
-    return flow.normal.indices.none { k -> k != at - 1 && at in flow.normal[k] } && flow.exceptional.none { at in it }
 }

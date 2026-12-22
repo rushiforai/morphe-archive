@@ -5,9 +5,9 @@
 package app.morphe.patches.pinedrama.misc.translation
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinedrama.misc.settings.configurableBytecodePatch as bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -45,7 +45,7 @@ private object CommentTranslationCompletionFingerprint : Fingerprint(
  * does not take exactly one object would be hooked wrongly rather than not at all. A host that
  * changes any of that stops the build instead of shipping a hook that reads the wrong register.
  */
-private fun BytecodePatchContext.completionCarriers(): List<MutableMethod> {
+private fun completionCarriers(): List<MutableMethod> {
     val carriers = mutableListOf<MutableMethod>()
     val wrongShape = mutableListOf<String>()
     for (match in CommentTranslationCompletionFingerprint.matchAll()) {
@@ -235,7 +235,7 @@ val commentTranslationPatch = bytecodePatch(
             println("[Translate comments] Left out the newer comment path on ${packageMetadata.buildName}: ${problem.message}")
         }
 
-        // The languages PineDrama's automatic translation leaves alone (#121). Read off 48.2.4's
+        // The languages PineDrama's automatic translation leaves alone (#121). Read off 48.3.3's
         // dex, where DoNotAutoTranslateAnchorsTest holds it, so a missing read stops the patch.
         hookDoNotAutoTranslate()
         SettingsStatusLoadFingerprint.method.addInstruction(

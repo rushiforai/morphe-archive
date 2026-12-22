@@ -27,6 +27,8 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
 import java.lang.ref.WeakReference;
+import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 
 /**
@@ -53,6 +55,7 @@ public abstract class LocketBaseSheetDialog extends Dialog {
         this.hostActivityRef = new WeakReference<>(hostActivity);
         this.theme = theme != null ? theme : new LocketTheme(hostActivity);
         this.ui = new LocketSheetComponents(this.theme);
+        LocketStrings.setLanguage(LocketSettings.resolveEffectiveLanguage());
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         setCancelable(true);
         setCanceledOnTouchOutside(true);

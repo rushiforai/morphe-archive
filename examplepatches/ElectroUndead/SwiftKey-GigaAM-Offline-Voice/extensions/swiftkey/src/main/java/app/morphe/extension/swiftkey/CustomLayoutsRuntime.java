@@ -41,14 +41,12 @@ public final class CustomLayoutsRuntime {
         new Spec("ru_llerik", "CUSTOM_RU_LLERIK", "custom_ru_llerik", true),
         new Spec("ru_4row", "CUSTOM_RU_4ROW", "custom_ru_4row", true),
         new Spec("ru_kirhe_ruen", "CUSTOM_RU_KIRHE_RUEN", "custom_ru_kirhe_ruen", true),
-        new Spec("ru_kirhe", "CUSTOM_RU_KIRHE", "custom_ru_kirhe", true),
         new Spec("ru_srow", "CUSTOM_RU_SROW", "custom_ru_srow", true),
         new Spec("ru_fullpc", "CUSTOM_RU_FULLPC", "custom_ru_fullpc", true),
         // Russian (with cursor arrows < > around spacebar, from Tanh mod)
         new Spec("ru_win_arr", "CUSTOM_RU_WIN_ARR", "custom_ru_win_arr", true),
         new Spec("ru_lim_arr", "CUSTOM_RU_LIM_ARR", "custom_ru_lim_arr", true),
         new Spec("ru_kirhe_ruen_arr", "CUSTOM_RU_KIRHE_RUEN_ARR", "custom_ru_kirhe_ruen_arr", true),
-        new Spec("ru_kirhe_arr", "CUSTOM_RU_KIRHE_ARR", "custom_ru_kirhe_arr", true),
         new Spec("ru_jazzuri_arr", "CUSTOM_RU_JAZZURI_ARR", "custom_ru_jazzuri_arr", true),
         new Spec("ru_chyk_arr", "CUSTOM_RU_CHYK_ARR", "custom_ru_chyk_arr", true),
         new Spec("ru_llerik_arr", "CUSTOM_RU_LLERIK_ARR", "custom_ru_llerik_arr", true),
@@ -58,13 +56,11 @@ public final class CustomLayoutsRuntime {
         new Spec("en_chyk", "CUSTOM_EN_CHYK", "custom_en_chyk", false),
         new Spec("en_llerik", "CUSTOM_EN_LLERIK", "custom_en_llerik", false),
         new Spec("en_kirhe_enru", "CUSTOM_EN_KIRHE_ENRU", "custom_en_kirhe_enru", false),
-        new Spec("en_kirhe", "CUSTOM_EN_KIRHE", "custom_en_kirhe", false),
         new Spec("en_srow", "CUSTOM_EN_SROW", "custom_en_srow", false),
         new Spec("en_fullpc", "CUSTOM_EN_FULLPC", "custom_en_fullpc", false),
         // English (with cursor arrows < > around spacebar, from Tanh mod)
         new Spec("en_qwerty_arr", "CUSTOM_EN_QWERTY_ARR", "custom_en_qwerty_arr", false),
         new Spec("en_kirhe_enru_arr", "CUSTOM_EN_KIRHE_ENRU_ARR", "custom_en_kirhe_enru_arr", false),
-        new Spec("en_kirhe_arr", "CUSTOM_EN_KIRHE_ARR", "custom_en_kirhe_arr", false),
         new Spec("en_chyk_arr", "CUSTOM_EN_CHYK_ARR", "custom_en_chyk_arr", false),
         new Spec("en_llerik_arr", "CUSTOM_EN_LLERIK_ARR", "custom_en_llerik_arr", false),
         new Spec("en_srow_arr", "CUSTOM_EN_SROW_ARR", "custom_en_srow_arr", false),
@@ -296,6 +292,33 @@ public final class CustomLayoutsRuntime {
                 }
             }
         }
+    }
+
+    /**
+     * Returns true when a 0x09 (LayoutSwitchingKey) label represents the Kirhe
+     * RU/EN language toggle button ("En" or "Ru"). Used by CustomLayoutsPatch
+     * to wire SwiftKey's native LANGUAGE_NEXT (-3) switch action onto the key
+     * without affecting stock icon_LayoutSwitchingKey keys.
+     */
+    public static boolean isKirheLangSwitchLabel(String label) {
+        return "En".equals(label) || "Ru".equals(label);
+    }
+
+    /**
+     * Scale factor applied to the rendered main-label drawable for single ASCII
+     * digit keys (0-9) via SwiftKey's Lvc0/k.g(float, label) wrapper, AFTER
+     * Ls70/x.t(...) has already grouped all row keys (including "-") into the
+     * same shared font-size group (Lsd0/h). Returning 1.0f leaves non-digit keys
+     * untouched without isolating "-" in its own group.
+     */
+    public static float digitScaleFactor(String bottomLabel) {
+        if (bottomLabel != null && bottomLabel.length() == 1) {
+            char c = bottomLabel.charAt(0);
+            if (c >= '0' && c <= '9') {
+                return 0.78f;
+            }
+        }
+        return 1.0f;
     }
 
     private static Object getUnsafe() throws Exception {

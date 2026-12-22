@@ -13,7 +13,7 @@ import android.widget.ListView;
 import android.widget.TextView;
 
 /**
- * Sticky day divider pinned at the top of message search lists while scrolling,
+ * Sticky day divider pinned at the top of message and media search lists while scrolling,
  * pushing smoothly out of the way when the next day's divider meets it.
  */
 final class ChatStickyDate extends LinearLayout {
@@ -63,7 +63,7 @@ final class ChatStickyDate extends LinearLayout {
             return;
         }
         ChatSearchRows.Item topItem = rows.getItem(first);
-        if (topItem.type != ChatSearchRows.TYPE_MESSAGE || !topItem.selected || topItem.match == null) {
+        if (!dated(topItem)) {
             setVisibility(INVISIBLE);
             return;
         }
@@ -80,13 +80,20 @@ final class ChatStickyDate extends LinearLayout {
         float shift = 0f;
         if (first + 1 < rows.getCount() && list.getChildCount() > 1) {
             ChatSearchRows.Item nextItem = rows.getItem(first + 1);
-            if (nextItem.type == ChatSearchRows.TYPE_MESSAGE && nextItem.showDayHeading) {
+            if (dated(nextItem) && nextItem.showDayHeading) {
                 int nextTop = list.getChildAt(1).getTop();
                 int height = getHeight() > 0 ? getHeight() : dp(getContext(), 32);
                 if (nextTop < height) shift = nextTop - height;
             }
         }
         setTranslationY(shift);
+    }
+
+    /** Day-grouped messages, a media day divider or a block of that day's media. */
+    private static boolean dated(ChatSearchRows.Item item) {
+        if (item.match == null) return false;
+        return item.type == ChatSearchRows.TYPE_MESSAGE ? item.selected
+                : item.type == ChatSearchRows.TYPE_DAY || item.type == ChatSearchRows.TYPE_MEDIA_ROW;
     }
 
     /** Lays the heading out now, at its place, so a changed date is drawn in this frame rather than the next. */

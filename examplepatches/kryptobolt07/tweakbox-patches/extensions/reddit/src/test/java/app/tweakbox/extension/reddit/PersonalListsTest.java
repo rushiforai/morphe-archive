@@ -235,6 +235,117 @@ public class PersonalListsTest {
         assertNull(PersonalSearch.labelForList("unknown"));
     }
 
+    @Test public void listModesParseWithLegacyMigrationAndStayNonDestructive() {
+        assertTrue(PersonalListOptions.isListKey(PersonalLists.SAVED));
+        assertTrue(PersonalListOptions.isListKey(PersonalLists.HISTORY));
+        assertTrue(PersonalListOptions.isListKey(PersonalLists.HIDDEN));
+        assertTrue(PersonalListOptions.isListKey(PersonalLists.UPVOTED));
+        assertTrue(PersonalListOptions.isListKey(PersonalLists.DOWNVOTED));
+        assertFalse(PersonalListOptions.isListKey(PersonalLists.ADULT));
+        assertFalse(PersonalListOptions.isListKey(PersonalLists.ARCHIVED));
+        assertFalse(PersonalListOptions.isListKey(PersonalLists.AUTO_SAVE));
+
+        assertEquals(PersonalListOptions.Mode.INDEX, PersonalListOptions.parseMode("index", false));
+        assertEquals(PersonalListOptions.Mode.LIVE, PersonalListOptions.parseMode("live", true));
+        assertEquals(PersonalListOptions.Mode.OFF, PersonalListOptions.parseMode("off", true));
+        assertEquals(PersonalListOptions.Mode.INDEX, PersonalListOptions.parseMode(null, true));
+        assertEquals(PersonalListOptions.Mode.OFF, PersonalListOptions.parseMode(null, false));
+        assertEquals(PersonalListOptions.Mode.INDEX, PersonalListOptions.parseMode("bogus", true));
+        assertEquals(PersonalListOptions.Mode.OFF, PersonalListOptions.parseMode("", false));
+
+        // Both new search opt-in toggles default off.
+        assertFalse(ExtraFeatures.startsOn(ExtraFeatures.KEEP_SEARCH_TAB));
+        assertFalse(ExtraFeatures.startsOn(ExtraFeatures.EMPTY_SEARCH));
+    }
+
+    @Test public void canHideProtectsLastProfileAndLastSearchTab() {
+        java.util.Set<String> none = java.util.Collections.emptySet();
+        // Other profile: Profile={posts,comments,about}, Search={posts,media,comments}
+        java.util.Set<String> hidden = new java.util.LinkedHashSet<>();
+        assertTrue(PersonalListOptions.canHide(false, hidden, none, "posts"));
+        hidden.add("posts");
+        assertTrue(PersonalListOptions.canHide(false, hidden, none, "comments"));
+        hidden.add("comments");
+        // Now only "about" remains on Profile and only "media" remains on Search.
+        assertFalse(PersonalListOptions.canHide(false, hidden, none, "about"));
+        assertFalse(PersonalListOptions.canHide(false, hidden, none, "media"));
+        // Already-hidden keys are allowed idempotently.
+        assertTrue(PersonalListOptions.canHide(false, hidden, none, "posts"));
+
+        // Own profile with active feed list: Hidden satisfies both Profile and Search.
+        java.util.Set<String> active = new java.util.LinkedHashSet<>();
+        active.add(PersonalLists.HIDDEN);
+        java.util.Set<String> ownHidden = new java.util.LinkedHashSet<>(
+                java.util.Arrays.asList("posts", "comments", "media", "about",
+                        PersonalLists.SAVED, PersonalLists.HISTORY));
+        assertFalse(PersonalListOptions.canHide(true, ownHidden, active, PersonalLists.HIDDEN));
+        assertTrue(PersonalListOptions.canHide(true, ownHidden, none, "media"));
+
+        // If Saved is active, Saved satisfies Search only; Hidden still protects Profile.
+        active.add(PersonalLists.SAVED);
+        assertFalse(PersonalListOptions.canHide(true, ownHidden, active, PersonalLists.HIDDEN));
+
+        // Hidden tab parsing ignores invalid keys for each profile type.
+        java.util.Set<String> parsedOther = PersonalListOptions.parseHidden("media, history_index, bogus, about", false);
+        assertEquals(new java.util.LinkedHashSet<>(java.util.Arrays.asList("media", "about")), parsedOther);
+        java.util.Set<String> parsedOwn = PersonalListOptions.parseHidden("media, history_index, bogus, about", true);
+        assertEquals(new java.util.LinkedHashSet<>(
+                java.util.Arrays.asList("media", PersonalLists.HISTORY, "about")), parsedOwn);
+    }
+
+    @Test public void sessionStoreHandlesOrderingDedupRemoveAdultAndAccountBind() {
+        PersonalSessionStore.bind("alice");
+        ListRecord r1 = new ListRecord("t3_a", "t3_a", "Alpha trail", "sam", "Trips", "TEXT", "", 100, false);
+        ListRecord r2 = new ListRecord("t3_b", "t3_b", "Beta trail", "sam", "Trips", "TEXT", "", 200, true);
+        ListRecord r3 = new ListRecord("t3_c", "t3_c", "Gamma hike", "alex", "Outdoor", "TEXT", "", 300, false);
+        ListRecord r1Updated = new ListRecord("t3_a", "t3_a", "Alpha updated", "sam", "Trips", "TEXT", "", 400, false);
+
+        // Initial page 1 (newest first).
+        PersonalSessionStore.store("alice", PersonalLists.SAVED, java.util.Arrays.asList(r1, r2), false);
+        // Page 2 (older append with duplicate t3_a ignored).
+        PersonalSessionStore.store("alice", PersonalLists.SAVED, java.util.Arrays.asList(r1Updated, r3), true);
+        java.util.List<ListRecord> all = PersonalSessionStore.matches(
+                "alice", PersonalLists.SAVED, new String[0], 0, 10, true);
+        assertEquals(3, all.size());
+        assertEquals("t3_a", all.get(0).id);
+        assertEquals("Alpha trail", all.get(0).title);
+        assertEquals("t3_b", all.get(1).id);
+        assertEquals("t3_c", all.get(2).id);
+
+        // Adult filter hides r2 and adjusts offset properly.
+        java.util.List<ListRecord> safe = PersonalSessionStore.matches(
+                "alice", PersonalLists.SAVED, new String[0], 0, 10, false);
+        assertEquals(2, safe.size());
+        assertEquals("t3_a", safe.get(0).id);
+        assertEquals("t3_c", safe.get(1).id);
+
+        // Query + offset matching.
+        java.util.List<ListRecord> offsetHits = PersonalSessionStore.matches(
+                "alice", PersonalLists.SAVED, new String[]{"trail"}, 1, 10, true);
+        assertEquals(1, offsetHits.size());
+        assertEquals("t3_b", offsetHits.get(0).id);
+
+        // Newer prepend moves updated duplicate to front.
+        PersonalSessionStore.store("alice", PersonalLists.SAVED, java.util.Collections.singletonList(r1Updated), false);
+        java.util.List<ListRecord> updated = PersonalSessionStore.matches(
+                "alice", PersonalLists.SAVED, new String[]{"updated"}, 0, 10, true);
+        assertEquals(1, updated.size());
+        assertEquals("t3_a", updated.get(0).id);
+
+        // Remove drops only matching id.
+        PersonalSessionStore.remove("alice", PersonalLists.SAVED, "t3_b");
+        assertEquals(2, PersonalSessionStore.matches("alice", PersonalLists.SAVED, new String[0], 0, 10, true).size());
+
+        // Switching account clears previous owner's session rows.
+        PersonalSessionStore.bind("bob");
+        assertTrue(PersonalSessionStore.matches("alice", PersonalLists.SAVED, new String[0], 0, 10, true).isEmpty());
+        assertTrue(PersonalSessionStore.matches("bob", PersonalLists.SAVED, new String[0], 0, 10, true).isEmpty());
+
+        // Wrong owner cannot write.
+        PersonalSessionStore.store("alice", PersonalLists.SAVED, java.util.Collections.singletonList(r3), false);
+        assertTrue(PersonalSessionStore.matches("bob", PersonalLists.SAVED, new String[0], 0, 10, true).isEmpty());
+    }
+
     private static String searchCacheKey(String query, String pane, String after) throws Exception {
         JSONArray options = new JSONArray();
         if (pane != null) options.put(new JSONObject().put("key", "pane").put("value", pane));

@@ -964,6 +964,32 @@
               ]
             },
             {
+      "feature_id": "emoji_fast_access_row_stability",
+      "public_patch_name": "Stable Emoji Fast-Access Row",
+      "feature_marker": "dev.jason.gboardpatches.feature.emoji_fast_access_row",
+      "target_family_ids": [
+        "emojibar"
+      ],
+      "migration_scope": "version-sensitive",
+      "consumer_files": [
+        "src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/emojibar/GboardEmojiFastAccessRowBytecodePatch.kt",
+        "src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/emojibar/GboardEmojiFastAccessRowFeatureMarkerPatch.kt",
+        "src/main/kotlin/dev/jason/gboardpatches/patches/gboard/registry/GboardPatchRegistry.kt"
+      ],
+      "contributions": [
+        {
+          "contribution_id": "emoji_fast_access_row_stability.bytecode",
+          "anchor_family_id": "dedicated_bytecode",
+          "phase": "dedicated",
+          "order": 1985,
+          "required_bindings": [],
+          "runtime_calls": [
+            "EMOJI_FAST_ACCESS_ROW_RUNTIME_CLOSE_UNLESS_KEYBOARD_VISIBLE"
+          ]
+        }
+      ]
+    },
+    {
               "feature_id": "enable_cursor_trackpad_mode",
       "public_patch_name": "Enable cursor trackpad mode",
       "feature_marker": "dev.jason.gboardpatches.feature.cursor_trackpad",

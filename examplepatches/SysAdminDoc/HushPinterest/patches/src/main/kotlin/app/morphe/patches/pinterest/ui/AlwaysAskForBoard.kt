@@ -6,10 +6,12 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.freeLocalsAt
@@ -103,7 +105,7 @@ private fun ControlFlow.onlyFallsInto(at: Int) = normal.indices.none { from -> f
     at > 0 && at in normal[at - 1] && exceptional.none { at in it }
 
 /** The method that reads [BOARD_RESTRICT] and answers its enum, the one whose names hold FULL. */
-private fun BytecodePatchContext.boardRestrict(): Method = methodsWithString(BOARD_RESTRICT).filter { method ->
+private fun boardRestrict(): Method = methodsWithString(BOARD_RESTRICT).filter { method ->
     !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.isEmpty() &&
         classDefByOrNull(method.returnType)?.fields?.any { it.name == "FULL" && it.type == method.returnType } == true
 }.toList().one("$WHAT: the board-restrict test")
@@ -200,7 +202,7 @@ private fun gridSpot(method: Method, restrict: MethodReference, routerClass: Str
  * from the enum whose names hold [QUICKSAVE_EXPERIENCE], answering whether that experience runs
  * there (it parses the id and reads the experience's value).
  */
-private fun BytecodePatchContext.quicksaveCheck(): Method {
+private fun quicksaveCheck(): Method {
     val checks = mutableListOf<Method>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEach
@@ -220,7 +222,7 @@ private fun BytecodePatchContext.quicksaveCheck(): Method {
 }
 
 /** Finds [AlwaysAskTargets]; throws naming what it couldn't find. */
-internal fun BytecodePatchContext.alwaysAskTargets(): AlwaysAskTargets {
+internal fun alwaysAskTargets(): AlwaysAskTargets {
     val restrict = boardRestrict()
     val routers = methodsWithString(QUICK_SAVE_SWITCH).filter { method -> method.calls().any { it.sameAs(restrict) } }
         .mapNotNull { method -> routerSpot(method)?.let { method to it } }.toList()
@@ -255,7 +257,7 @@ internal fun BytecodePatchContext.alwaysAskTargets(): AlwaysAskTargets {
  * save, on a yes, jumps where its check does for any other feed, on to the sheet. Every scratch
  * register is one nothing reads from that spot on.
  */
-internal fun BytecodePatchContext.installAlwaysAsk(targets: AlwaysAskTargets) {
+internal fun installAlwaysAsk(targets: AlwaysAskTargets) {
     val routerFree = targets.routerFree
     val gridFree = targets.gridFree
     val checkFree = targets.checkFree
@@ -285,7 +287,7 @@ internal fun BytecodePatchContext.installAlwaysAsk(targets: AlwaysAskTargets) {
     """, ExternalLabel("hush_always_ask", grid.getInstruction(targets.gridPicker)))
 
     val check = mutable(targets.quicksave)
-    check.addInstructionsWithLabels(0, """
+    check.addInstructions(0, """
         invoke-static/range { v$experience .. v$experience }, $DECLINES_QUICKSAVE_HOOK
         move-result v$checkFree
         if-eqz v$checkFree, :hush_quicksave_kept

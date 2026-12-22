@@ -1,7 +1,7 @@
 # Reddit — Hide Update Prompts
 
 - **Status:** `in-progress`
-- **Updated:** `2026-12-19`
+- **Updated:** `2026-12-21`
 - **Verified:** `2026.50.0`
 - **App:** `com.reddit.frontpage`
 - **Summary:** Keep Google Play's full-screen "Update available" page from opening every time a patched Reddit starts, with a switch to allow it again.

@@ -38,16 +38,23 @@ class AzotaPatchesSettingsPatchTest {
     }
 
     @Test
-    fun `patchMetadataTargetsAzota9_7_2`() {
+    fun `patchMetadataTargetsAzota9_7_3And9_7_2`() {
         assertEquals("Patches settings", azotaPatchesSettingsPatch.name)
         assertTrue(azotaPatchesSettingsPatch.default)
         assertFalse(azotaPatchesSettingsPatch.name!!.contains("Morphe", ignoreCase = true))
 
         val compat = assertNotNull(azotaPatchesSettingsPatch.compatibility)
             .single { it.packageName == AzotaConstants.PACKAGE_NAME }
+        assertTrue(compat.targets.any { it.version == "9.7.3" })
         assertTrue(compat.targets.any { it.version == "9.7.2" })
         assertTrue(azotaPairIpBypassPatch in azotaPatchesSettingsPatch.dependencies)
         assertTrue(azotaSettingsInitPatch in azotaPatchesSettingsPatch.dependencies)
+    }
+
+    @Test
+    fun `settings builds are marked with or without the optional Firebase flag`() {
+        assertEquals(5, azotaSettingsBuildFlags(firebaseSpoofApplied = false))
+        assertEquals(7, azotaSettingsBuildFlags(firebaseSpoofApplied = true))
     }
 
     @Test

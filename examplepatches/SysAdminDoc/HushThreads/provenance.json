@@ -197,6 +197,16 @@
     },
     {
       "paths": [
+        "patches/src/main/kotlin/app/morphe/patches/threads/ads/HideLiveChatsPatch.kt"
+      ],
+      "origin": "original",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Removes Live Chats in-feed cards by feed unit type through FeedAds and BarcelonaFeedCache (#43)."
+    },
+    {
+      "paths": [
         "extensions/threads/src/main/java/app/morphe/extension/hushthreads/ads/FeedAds.java",
         "patches/src/main/kotlin/app/morphe/patches/threads/ads/**"
       ],
@@ -273,7 +283,7 @@
       "upstream": "https://github.com/SysAdminDoc/HushThreads",
       "via": [],
       "license": "GPL-3.0-only",
-      "changes": "Disable analytics: the event log addresses pointed at a dead local port."
+      "changes": "Disable analytics: the event log addresses pointed at a dead local port, and Skip analytics batch alarm (PR #47 / discussion #46): optional guard skipping new analytics batch alarms while Disable analytics is active with full address coverage."
     },
     {
       "paths": [

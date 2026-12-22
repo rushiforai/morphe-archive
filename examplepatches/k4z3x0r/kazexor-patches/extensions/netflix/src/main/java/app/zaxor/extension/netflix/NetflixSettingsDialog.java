@@ -84,20 +84,20 @@ public final class NetflixSettingsDialog {
         String hostVer = AuroraHubChrome.resolveHostVersion(ctx);
         String[] changelog = vi
                 ? new String[]{
-                        "Aurora v5.0 Spatial Glass: 14 Gói Tinh Hoa (gọt từ 71 bản, mất 0 tính năng), Kính 120Hz & API 31+ Blur",
+                        "Aurora v5.0 Spatial Glass: 50 bản vá Netflix, Kính 120Hz & API 31+ Blur",
                         "Chế Độ An Toàn 1 Chạm, Khám Bệnh Hook & Sao lưu hồ sơ .kxprof xuyên thiết bị",
                         "Thẻ giải thích kép Khi BẬT / Khi TẮT trực tiếp trên từng công tắc, hỗ trợ 222+ ngôn ngữ chuẩn RTL",
                         "Hệ sinh thái Netflix Aurora: Tự động bỏ qua Intro/Recap, Chặn QC, HDR/Codec, Hẹn giờ ngủ & Khóa ứng dụng"
                 }
                 : new String[]{
-                        "Aurora v5.0 Spatial Glass: 14 Curated Flagship Suites (consolidated from 71, zero feature loss) & API 31+ Blur",
+                        "Aurora v5.0 Spatial Glass: 50 Netflix patches & API 31+ Blur",
                         "1-Tap Aurora Safe Mode, Live Hook Health & CrashGuard Telemetry, and Portable .kxprof Profile Backup",
                         "Inline When ON / When OFF dual behavior cards on every toggle across 222+ languages & RTL",
                         "Full Netflix Aurora suite: Auto-Skip, Ad Blocker, HDR/Codecs, Sleep Timer, Watch Stats & App Lock"
                 };
         return new AuroraTokens.BrandSpec(
                 "Netflix Aurora",
-                vi ? "Aurora v5.0 • 14 Gói Tinh Hoa • Không cần Root" : "Aurora v5.0 • 14 Flagship Suites • Non-Root",
+                vi ? "Aurora v5.0 • 50 bản vá • Không cần Root" : "Aurora v5.0 • 50 patches • Non-Root",
                 BuildConfig.BUNDLE_VERSION,
                 hostVer,
                 0xFFE50914,
@@ -455,6 +455,16 @@ public final class NetflixSettingsDialog {
                     }
             ));
 
+            if (NetflixSettings.isApplied(NetflixSettings.MY_NETFLIX_PILL)) {
+                container.addView(makeSwitchCard(activity, p,
+                        NetflixI18n.t("Nút nổi X0R", "Floating X0R button"),
+                        NetflixI18n.t("Mở cài đặt từ Netflix của tôi.", "Open settings from My Netflix."),
+                        NetflixSettings.showMyNetflixPill(), (button, checked) -> {
+                            NetflixSettings.putBoolean(NetflixSettings.MY_NETFLIX_PILL, checked);
+                            NetflixRuntime.refreshMyNetflixPill();
+                        }));
+            }
+
             // 1-Tap Quick Profiles card
             container.addView(makeQuickProfilesCard(activity, rebuild));
 
@@ -501,7 +511,9 @@ public final class NetflixSettingsDialog {
                     String trD = app.zaxor.aurora.AuroraI18n.translateEnToTr(f.descEn);
                     String hay = NetflixI18n.fold(f.titleVi + " " + f.titleEn + " " + trT
                             + " " + f.descVi + " " + f.descEn + " " + trD);
-                    if (!hay.contains(q)) continue;
+                    if (!hay.contains(q)
+                            && !app.zaxor.aurora.AuroraI18n.matchesCrossLanguage(q, f.title(), f.titleEn, f.titleVi, f.id)
+                            && !app.zaxor.aurora.AuroraI18n.matchesCrossLanguage(q, f.desc(), f.descEn, f.descVi, f.id)) continue;
                 }
                 matched.add(f);
             }
@@ -536,6 +548,7 @@ public final class NetflixSettingsDialog {
 
         if (q.isEmpty() && "ALL".equals(filter)) {
             container.addView(makeBackupAndLogsCard(activity, rebuild));
+            app.zaxor.aurora.AuroraLicenseNotices.addTo(activity, container, isViUi());
         }
     }
 

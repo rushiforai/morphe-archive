@@ -52,6 +52,14 @@ public final class PostRules {
             FamilyNames.HIDE_REBLOGS, FamilyNames.HIDE_VIDEO_POSTS, FamilyNames.HIDE_PHOTO_POSTS, FamilyNames.HIDE_TEXT_POSTS,
             FamilyNames.HIDE_POSTS_WITH_WORDS, FamilyNames.HIDE_FILTERED_POSTS)));
 
+    /**
+     * {@code PostState} names for posts Tumblr hasn't published to feeds: drafts, queued posts,
+     * inbox submissions, processing videos and flagged review posts (#35). Feed filters leave
+     * these alone so managing your own drafts and queue still shows every post.
+     */
+    static final Set<String> UNPUBLISHED_STATES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+            "DRAFT", "QUEUED", "SUBMISSION", "TRANSCODING", "DISABLED")));
+
     enum Kind { VIDEO, PHOTO, TEXT }
 
     final boolean reblogs;
@@ -144,6 +152,7 @@ public final class PostRules {
      */
     @Nullable
     String removes(@Nullable Object payload) {
+        if (isFeedFilterExempt(payload)) return null;
         if (filtered && isFiltered(payload)) return FamilyNames.HIDE_FILTERED_POSTS;
         HushPost post = postOf(payload);
         if (post == null) return null;
@@ -158,8 +167,7 @@ public final class PostRules {
             if (photo && kind == Kind.PHOTO) return FamilyNames.HIDE_PHOTO_POSTS;
             if (text && kind == Kind.TEXT) return FamilyNames.HIDE_TEXT_POSTS;
         }
-        if (!words.isEmpty() && wordHit(post, trail, words) != null && wordHit(post, trail, allowedWords) == null)
-            return FamilyNames.HIDE_POSTS_WITH_WORDS;
+        if (!words.isEmpty() && hiddenByWords(post, trail)) return FamilyNames.HIDE_POSTS_WITH_WORDS;
         return null;
     }
 
@@ -209,6 +217,22 @@ public final class PostRules {
     @Nullable
     static HushPost postOf(@Nullable Object payload) {
         return payload instanceof HushPost ? (HushPost) payload : null;
+    }
+
+    /** Whether [payload] is an unpublished post (draft, queue, submission, processing or review). */
+    static boolean isUnpublished(@Nullable Object payload) {
+        Object state = payload instanceof HushPostState ? ((HushPostState) payload).hushState() : null;
+        return state instanceof Enum<?> && UNPUBLISHED_STATES.contains(((Enum<?>) state).name());
+    }
+
+    /** Whether [payload] is a commented post returned for a blog's Comments tab. */
+    static boolean isCommentTabPost(@Nullable Object payload) {
+        return payload instanceof HushPostState && ((HushPostState) payload).hushReplyPreview() != null;
+    }
+
+    /** Whether feed post filters leave [payload] alone (unpublished posts and blog Comments tab items). */
+    static boolean isFeedFilterExempt(@Nullable Object payload) {
+        return isUnpublished(payload) || isCommentTabPost(payload);
     }
 
     /** A reblog says which post it reblogs, and carries the posts before it in its trail. */
@@ -311,34 +335,74 @@ public final class PostRules {
     @Nullable
     WordHit wordHit(HushPost post, @Nullable List<?> trail, List<String> words) {
         if (words.isEmpty()) return null;
-        String phrase;
-        if (wordsCurrentText && (phrase = blocksMatch(post.hushContent(), words)) != null)
-            return new WordHit(WordField.CURRENT_TEXT, phrase);
+        WordHit[] hit = new WordHit[1];
+        readFields(post, trail, (field, text) -> {
+            String phrase = firstMatch(text, words);
+            if (phrase != null) hit[0] = new WordHit(field, phrase);
+            return phrase != null;
+        });
+        return hit[0];
+    }
+
+    /**
+     * Whether one of {@link #words} is in [post]'s selected fields and none of {@link #allowedWords}
+     * is, the answer two {@link #wordHit} calls give, with each text read and put in matching form
+     * once for both lists.
+     */
+    boolean hiddenByWords(HushPost post, @Nullable List<?> trail) {
+        if (words.isEmpty()) return false;
+        boolean[] found = new boolean[2];
+        readFields(post, trail, (field, text) -> {
+            if (text == null || text.isEmpty()) return false;
+            String lower = matchingText(text);
+            if (holdsAny(lower, allowedWords)) {
+                found[1] = true;
+                return true;
+            }
+            if (!found[0] && holdsAny(lower, words)) found[0] = true;
+            // Past the first hidden word only an allowed one can change the answer.
+            return found[0] && allowedWords.isEmpty();
+        });
+        return found[0] && !found[1];
+    }
+
+    /** One selected field's text, handed over in the order the word rules read them. */
+    private interface FieldText {
+        /** Looks at [text] from [field], and answers true when the rest needn't be read. */
+        boolean enough(WordField field, @Nullable String text);
+    }
+
+    /** Hands [post]'s selected fields' texts to [look] in order, until it has seen enough. */
+    private void readFields(HushPost post, @Nullable List<?> trail, FieldText look) {
+        if (wordsCurrentText && readBlocks(post.hushContent(), WordField.CURRENT_TEXT, look)) return;
         if (wordsReblogTrail && trail != null) {
             for (Object entry : trail) {
-                if (entry instanceof HushTrail && (phrase = blocksMatch(((HushTrail) entry).hushContent(), words)) != null)
-                    return new WordHit(WordField.REBLOG_TRAIL, phrase);
+                if (entry instanceof HushTrail && readBlocks(((HushTrail) entry).hushContent(), WordField.REBLOG_TRAIL, look))
+                    return;
             }
         }
         List<?> tags = wordsTags ? post.hushTags() : null;
         if (tags != null) {
             for (Object tag : tags) {
-                if (tag != null && (phrase = firstMatch(tag.toString(), words)) != null)
-                    return new WordHit(WordField.TAGS, phrase);
+                if (tag != null && look.enough(WordField.TAGS, tag.toString())) return;
             }
         }
-        if (wordsSummary && (phrase = firstMatch(post.hushSummary(), words)) != null)
-            return new WordHit(WordField.SUMMARY, phrase);
-        return null;
+        if (wordsSummary) look.enough(WordField.SUMMARY, post.hushSummary());
     }
 
-    @Nullable
-    private static String blocksMatch(@Nullable List<?> blocks, List<String> words) {
+    private static boolean readBlocks(@Nullable List<?> blocks, WordField field, FieldText look) {
         if (blocks != null) for (Object block : blocks) {
-            String phrase = block instanceof HushText ? firstMatch(((HushText) block).hushText(), words) : null;
-            if (phrase != null) return phrase;
+            if (block instanceof HushText && look.enough(field, ((HushText) block).hushText())) return true;
         }
-        return null;
+        return false;
+    }
+
+    /** Whether [lower], already in matching form, holds any of [words] as whole words. */
+    private static boolean holdsAny(String lower, List<String> words) {
+        for (String word : words) {
+            if (containsWord(lower, word)) return true;
+        }
+        return false;
     }
 
     /** Whether [text] holds any of [words], canonically and ignoring case, each as whole words. */
@@ -385,10 +449,17 @@ public final class PostRules {
                 || type == Character.ENCLOSING_MARK || type == Character.CONNECTOR_PUNCTUATION;
     }
 
-    /** Canonical equivalence and existing case handling, without accent or compatibility folding. */
-    private static String matchingText(String text) {
-        return Normalizer.normalize(Normalizer.normalize(text, Normalizer.Form.NFC).toLowerCase(Locale.ROOT),
-                Normalizer.Form.NFC);
+    /**
+     * Canonical equivalence and existing case handling, without accent or compatibility folding.
+     * Text already in NFC, as most is, isn't copied by a normalization that changes nothing.
+     */
+    static String matchingText(String text) {
+        String lower = nfc(text).toLowerCase(Locale.ROOT);
+        return nfc(lower);
+    }
+
+    private static String nfc(String text) {
+        return Normalizer.isNormalized(text, Normalizer.Form.NFC) ? text : Normalizer.normalize(text, Normalizer.Form.NFC);
     }
 
     /**

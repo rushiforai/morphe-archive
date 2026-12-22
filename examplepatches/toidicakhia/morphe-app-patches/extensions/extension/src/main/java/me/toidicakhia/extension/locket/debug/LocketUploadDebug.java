@@ -31,6 +31,7 @@ import android.widget.Toast;
 import java.io.File;
 import java.util.Locale;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.settings.LocketPreferences;
 
 @SuppressWarnings("unused")
@@ -59,8 +60,8 @@ public final class LocketUploadDebug {
                 return;
             }
             long size = sizeOf(localPath);
-            String toastMessage = formatToastMessage(size);
-            lastUpload = formatLastUploadSummary(size);
+            String toastMessage = formatToastMessageLocalized(size);
+            lastUpload = formatLastUploadSummaryLocalized(size);
             LocketLogger.i(TAG, toastMessage + " -> " + storageUrl);
 
             Context context = LocketPreferences.getAppContext();
@@ -85,8 +86,28 @@ public final class LocketUploadDebug {
         return sizeBytes >= 0 ? "Uploading " + formatSize(sizeBytes) : "Uploading media";
     }
 
+    static String formatToastMessageLocalized(long sizeBytes) {
+        return sizeBytes >= 0
+                ? LocketStrings.t("locket.uploading_s", formatSize(sizeBytes))
+                : LocketStrings.t("locket.uploading_media");
+    }
+
     static String formatLastUploadSummary(long sizeBytes) {
         return sizeBytes >= 0 ? formatSize(sizeBytes) : "Uploaded (size unavailable)";
+    }
+
+    static String formatLastUploadSummaryLocalized(long sizeBytes) {
+        return sizeBytes >= 0
+                ? formatSize(sizeBytes)
+                : LocketStrings.t("locket.uploaded_size_unavailable");
+    }
+
+    public static String getLastUploadLocalized() {
+        String current = lastUpload;
+        if (current == null || current.isEmpty() || "No uploads yet".equals(current)) {
+            return LocketStrings.t("locket.no_uploads_yet");
+        }
+        return current;
     }
 
     private static long sizeOf(String path) {

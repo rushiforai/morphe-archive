@@ -74,6 +74,10 @@ public final class Hits {
         NezumiLog.hit(Patch.HIDE_BUSINESS_BOX_IN_MESSAGES);
     }
 
+    public static void hideMeTabPromotions() {
+        NezumiLog.hit(Patch.HIDE_ME_TAB_PROMOTIONS);
+    }
+
     public static void hideMediaBoxInMessages() {
         NezumiLog.hit(Patch.HIDE_MEDIA_BOX_IN_MESSAGES);
     }
@@ -220,6 +224,10 @@ public final class Hits {
 
     public static void openDocumentsInApp() {
         NezumiLog.hit(Patch.OPEN_DOCUMENTS_IN_APP);
+    }
+
+    public static void collapseChatHeaderButtons() {
+        NezumiLog.hit(Patch.COLLAPSE_CHAT_HEADER_BUTTONS);
     }
 
     public static void conversationNotes() {

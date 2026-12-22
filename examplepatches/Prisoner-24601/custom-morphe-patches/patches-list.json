@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "patches": [
     {
       "name": "Comments menu item",
@@ -82,6 +82,33 @@
           }
         }
       ]
+    },
+    {
+      "name": "Fix downloads",
+      "description": "Fixes the 'Download in-app' and 'Export to documents' downloads of Morphe Patches 2.6, which can get stuck at 0% for videos longer than about a minute. Not needed with Morphe Patches 2.7 and newer, which have the same fix. Apply together with the Morphe YouTube patches.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FF0033",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Go to channel menu item",

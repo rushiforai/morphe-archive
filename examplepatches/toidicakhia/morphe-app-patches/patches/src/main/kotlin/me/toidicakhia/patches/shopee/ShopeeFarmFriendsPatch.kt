@@ -19,11 +19,12 @@
  */
 package me.toidicakhia.patches.shopee
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.Constants
 
 @Suppress("unused")
-val shopeeFarmFriendsPatch = resourcePatch(
+val shopeeFarmFriendsPatch = patch(
     name = "Farm visible friends",
     description = "Give free water to eligible visible game friends inside Shopee VN Farm (up to 5 per session). Never syncs contacts or sends invitations. Based on Nity Mods (AGPL-3.0-or-later).",
     default = false,
@@ -32,7 +33,7 @@ val shopeeFarmFriendsPatch = resourcePatch(
     dependsOn(shopeeFarmAssistantPatch)
 
     execute {
-        get("assets/shopee-farm/friends-enabled", copy = false).apply {
+        resourceFile("assets/shopee-farm/friends-enabled", copy = false).apply {
             parentFile?.mkdirs()
             writeText("1")
         }

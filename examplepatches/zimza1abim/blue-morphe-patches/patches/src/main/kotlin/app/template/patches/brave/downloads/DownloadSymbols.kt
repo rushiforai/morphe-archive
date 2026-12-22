@@ -22,6 +22,8 @@ private const val GURL = "Lorg/chromium/url/GURL;"
 private const val OTR_PROFILE_ID = "Lorg/chromium/chrome/browser/profiles/OtrProfileId;"
 private const val AGGREGATOR = "Lorg/chromium/components/offline_items_collection/OfflineContentAggregatorBridge;"
 private const val JNI_NATIVES = "LJ/N;"
+private const val CONTEXT_MENU_PARAMS =
+    "Lorg/chromium/components/embedder_support/contextmenu/ContextMenuParams;"
 
 /**
  * DownloadInfo.createDownloadInfo, called by native code. Its parameter list is the JNI contract
@@ -35,6 +37,7 @@ private const val PARAM_FILE_NAME = 1
 private const val PARAM_URL = 3
 private const val PARAM_MIME = 4
 private const val PARAM_TOTAL_BYTES = 6
+private const val PARAM_OTR_PROFILE = 7
 private const val PARAM_STATE = 8
 private const val PARAM_REFERRER = 15
 private const val PARAM_TRANSIENT = 21
@@ -175,6 +178,7 @@ internal fun BytecodePatchContext.resolveDownloadSymbols(): String {
     infoField("infoUrl", PARAM_URL)
     infoField("infoMime", PARAM_MIME)
     infoField("infoTotalBytes", PARAM_TOTAL_BYTES)
+    infoField("infoOtr", PARAM_OTR_PROFILE)
     infoField("infoState", PARAM_STATE)
     infoField("infoReferrer", PARAM_REFERRER)
     infoField("infoTransient", PARAM_TRANSIENT)
@@ -193,7 +197,7 @@ internal fun BytecodePatchContext.resolveDownloadSymbols(): String {
         ?: throw PatchException("DownloadItem info field not found")
 
     // The aggregator's per-item natives take a ContentId. JNI natives are numbered in name
-    // order, so cancelDownload has the lowest number of cancel/pause/resume.
+    // order, so cancel, pause and resume come in that order.
     val aggregator = mutableClassDefBy(AGGREGATOR)
     val itemNatives = aggregator.methods.mapNotNull { method ->
         if (AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "V" || method.parameterTypes.size != 1) {
@@ -214,7 +218,11 @@ internal fun BytecodePatchContext.resolveDownloadSymbols(): String {
         throw PatchException("Expected cancel, pause and resume natives: ${itemNatives.map { it.first.name to it.third }}")
     }
     symbols["contentIdClass"] = contentId.removePrefix("L").removeSuffix(";").replace('/', '.')
-    symbols["cancelMethod"] = itemNatives.minBy { it.third }.first.name
+    // Name order: cancelDownload, pauseDownload, resumeDownload.
+    val byNumber = itemNatives.sortedBy { it.third }
+    symbols["cancelMethod"] = byNumber[0].first.name
+    symbols["pauseMethod"] = byNumber[1].first.name
+    symbols["resumeMethod"] = byNumber[2].first.name
 
     // DownloadInfo stores the item's ContentId.
     val infoClass = mutableClassDefBy(DOWNLOAD_INFO)
@@ -237,5 +245,30 @@ internal fun BytecodePatchContext.resolveDownloadSymbols(): String {
     symbols["factoryClass"] = factory.first.removePrefix("L").removeSuffix(";").replace('/', '.')
     symbols["factoryMethod"] = factory.second
 
+    return symbols.entries.joinToString(";") { "${it.key}=${it.value}" }
+}
+
+/**
+ * Resolves the ContextMenuParams fields the context menu download hook reads. create(...) is
+ * called by native code, so parameter positions are the JNI contract: page URL, link URL, link
+ * text, unfiltered link URL, source (image or video) URL, alternate text, image data, ...
+ */
+internal fun BytecodePatchContext.resolveContextMenuSymbols(): String {
+    val create = mutableClassDefBy(CONTEXT_MENU_PARAMS).methods.singleOrNull {
+        AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == CONTEXT_MENU_PARAMS && it.parameterTypes.size == 20
+    } ?: throw PatchException("ContextMenuParams.create not found")
+    val origins = create.fieldOrigins(
+        store = CONTEXT_MENU_PARAMS,
+        seed = create.parameterRegisters().withIndex().associate { (index, register) -> register to index },
+    )
+    val symbols = linkedMapOf<String, String>()
+    fun field(key: String, parameter: Int) {
+        symbols[key] = origins.entries.firstOrNull { it.value == parameter }?.key
+            ?: throw PatchException("ContextMenuParams field for parameter $parameter not found")
+    }
+    field("cmPage", 4)
+    field("cmLink", 5)
+    field("cmUnfiltered", 7)
+    field("cmSrc", 8)
     return symbols.entries.joinToString(";") { "${it.key}=${it.value}" }
 }

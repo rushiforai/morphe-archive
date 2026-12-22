@@ -11,7 +11,8 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.ControlFlow
@@ -46,7 +47,7 @@ class AlwaysAskForBoardFixtureTest {
             (DEFAULT_BOARD_SORT in strings && method.fields().any { it.name == BOARD_PICKER_FIELDS }) ||
                 BOARD_SORT_UTILS in strings || BOARD_RESTRICT in strings || QUICK_SAVE_SWITCH in strings || PICKER_EXTRA in strings
         }
-        val user = PatchContexts.of(found).profileBoardSort().user.definingClass
+        val user = PatchContexts.of(found).asCurrent { profileBoardSort() }.user.definingClass
         val restrict = found.flatMap { it.methods }.filter { BOARD_RESTRICT in it.strings() }.map { it.returnType }.toSet()
         val experiences = mutableSetOf<String>()
         FixtureDex.forEach(build) { dex ->
@@ -59,13 +60,13 @@ class AlwaysAskForBoardFixtureTest {
         return (found + checks + FixtureDex.classes(build, setOf(user) + restrict + experiences).values).distinctBy { it.type }
     }
 
-    private fun mutableOf(context: BytecodePatchContext, method: Method) =
+    private fun mutableOf(context: TestPatchContext, method: Method) =
         context.mutableClassDefBy(method.definingClass).methods.single {
             it.name == method.name && it.parameters() == method.parameters() && it.returnType == method.returnType
         } as MutableMethod
 
     /** Where each branch of the patched [method] lands, by instruction index. */
-    private fun landings(context: BytecodePatchContext, method: Method): Map<Int, Int> =
+    private fun landings(context: TestPatchContext, method: Method): Map<Int, Int> =
         mutableOf(context, method).implementation!!.instructions.withIndex()
             .filter { it.value is BuilderOffsetInstruction }
             .associate { it.index to (it.value as BuilderOffsetInstruction).target.location.index }
@@ -82,7 +83,7 @@ class AlwaysAskForBoardFixtureTest {
     fun `each declared APK asks the extension before a Save skips the Save to sheet`() {
         for (build in Fixtures.declaredBuilds()) {
             val classes = read(build)
-            val targets = PatchContexts.of(classes).alwaysAskTargets()
+            val targets = PatchContexts.of(classes).asCurrent { alwaysAskTargets() }
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
             boardOrderWhenSavingPatch.execute(context)
             for (flag in listOf("boardOrderWhenSaving", "boardPickerSort", "alwaysAskForBoard")) {
@@ -172,7 +173,7 @@ class AlwaysAskForBoardFixtureTest {
     @Test
     fun `a missing stub refuses, and a missing save path leaves Always ask out with Pinterest's saves untouched`() {
         val classes = read(Fixtures.declaredBuilds().last())
-        val targets = PatchContexts.of(classes).alwaysAskTargets()
+        val targets = PatchContexts.of(classes).asCurrent { alwaysAskTargets() }
         val saves = listOf(targets.router, targets.grid, targets.quicksave)
 
         val noStub = PatchContexts.of(PinPageKit.extensionWithout("alwaysAskForBoard") + classes)

@@ -1,3 +1,9 @@
+## [2.2.1](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v2.2.0...v2.2.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **gearslip:** Log which chat name a popup has, for Quiet chats ([df6c5c3](https://github.com/DutchPharaoh/DutchPharaoh-Patches/commit/df6c5c3b5e79df6110acfd96f41954dd2551903c))
+
 ## [2.2.0](https://github.com/DutchPharaoh/DutchPharaoh-Patches/compare/v2.1.0...v2.2.0) (2026-12-19)
 
 ### ✨ New Features

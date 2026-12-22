@@ -4,6 +4,7 @@
  */
 package app.morphe.extension.hushthreads.comments;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -110,6 +111,37 @@ public final class LoadedReplies {
         }
     };
 
+    /** Only a live permalink screen can identify a later page that carries no root of its own. */
+    private static final class ScreenRoot extends WeakReference<Object> {
+        String root;
+
+        ScreenRoot(Object coordinator, String root) {
+            super(coordinator);
+            this.root = root;
+        }
+    }
+
+    private static final List<ScreenRoot> SCREENS = new ArrayList<>();
+
+    static String rootFor(Object coordinator, String explicitRoot) {
+        String post = key(explicitRoot);
+        if (coordinator == null) return post;
+        synchronized (BY_POST) {
+            for (int i = SCREENS.size() - 1; i >= 0; i--) {
+                ScreenRoot screen = SCREENS.get(i);
+                Object live = screen.get();
+                if (live == null) {
+                    SCREENS.remove(i);
+                } else if (live == coordinator) {
+                    if (post != null) screen.root = post;
+                    return screen.root;
+                }
+            }
+            if (post != null) SCREENS.add(new ScreenRoot(coordinator, post));
+            return post;
+        }
+    }
+
     /** Whether replies are kept now, which is while the switch is on. Off, what was kept is let go. */
     static boolean wanted() {
         boolean on;
@@ -125,6 +157,7 @@ public final class LoadedReplies {
     static void clear() {
         synchronized (BY_POST) {
             BY_POST.clear();
+            SCREENS.clear();
         }
     }
 
@@ -145,7 +178,8 @@ public final class LoadedReplies {
 
     /**
      * Keeps [threads], the replies Threads shows under the post [root], in their order. A reply it
-     * keeps already is updated where it stands, and the rest go on the end. Never throws.
+     * keeps already is updated where it stands. New threads go on the end; new posts within a
+     * thread stay with the post they answer. Never throws.
      */
     static void keep(String root, List<?> threads) {
         try {
@@ -193,13 +227,20 @@ public final class LoadedReplies {
     private static void merge(List<Reply> kept, List<Reply> found) {
         Map<String, Integer> at = new LinkedHashMap<>();
         for (int i = 0; i < kept.size(); i++) at.put(kept.get(i).identity(), i);
+        int previous = -1;
         for (Reply reply : found) {
-            Integer place = at.get(reply.identity());
+            String id = reply.identity();
+            Integer place = at.get(id);
             if (place != null) {
                 kept.set(place, reply);
+                previous = place;
             } else if (kept.size() < MAX_REPLIES) {
-                at.put(reply.identity(), kept.size());
-                kept.add(reply);
+                // A later page may expand a thread that already precedes other kept threads.
+                int insert = reply.chain == 0 ? kept.size() : previous + 1;
+                kept.add(insert, reply);
+                at.put(id, insert);
+                for (int i = insert + 1; i < kept.size(); i++) at.put(kept.get(i).identity(), i);
+                previous = insert;
             }
         }
     }

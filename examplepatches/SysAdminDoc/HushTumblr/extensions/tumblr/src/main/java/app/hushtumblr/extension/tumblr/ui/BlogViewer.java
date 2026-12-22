@@ -25,8 +25,8 @@ public final class BlogViewer {
     /** What the report counts each time the viewer is sent to a blog's posts. Fixed text only. */
     static final String KEPT = "viewer kept on the blog";
 
-    /** The screen the viewer being opened was opened from, until {@link #moreContent} takes it. Main thread only. */
-    private static String opening;
+    /** The screen the viewer being opened was opened from, until {@link #moreContent} takes it. */
+    private static volatile String opening;
 
     private BlogViewer() {
     }
@@ -49,7 +49,7 @@ public final class BlogViewer {
         try {
             if (!BlogPages.blogScreen(screen) || blog == null || !on()) return address;
             String page = BlogPages.pageHolding(postId);
-            if (page == null) return address;
+            if (page == null || !BlogPages.pageOf(page, blog)) return address;
             HookStatus.counted(FamilyNames.FULL_SCREEN_STAYS_ON_BLOG, KEPT);
             return page;
         } catch (Throwable failure) {

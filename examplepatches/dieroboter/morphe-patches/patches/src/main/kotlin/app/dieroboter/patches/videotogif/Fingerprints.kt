@@ -30,15 +30,15 @@ object IsPremiumFingerprint : Fingerprint(
 )
 
 /**
- * The UMP consent request itself: Ga/h.e(Activity, Continuation) builds the
+ * The UMP consent request itself: Ha/h.e(Activity, Continuation) builds the
  * ConsentRequestParameters and calls ConsentInformation.requestConsentInfoUpdate.
- * Both consent entry flows (startup Ga/b, ads-init wrapper Ga/h.b) funnel into it.
+ * Both consent entry flows (startup and ads-init wrappers) funnel into it.
  */
 object ConsentRequestFingerprint : Fingerprint(
-    definingClass = "LGa/h;",
+    definingClass = "LHa/h;",
     name = "e",
     returnType = "Ljava/lang/Object;",
-    parameters = listOf("Landroid/app/Activity;", "Ljc/c;"),
+    parameters = listOf("Landroid/app/Activity;", "Lkc/c;"),
     filters = listOf(
         methodCall(
             definingClass = "Lcom/google/android/ump/ConsentInformation;",
@@ -48,15 +48,15 @@ object ConsentRequestFingerprint : Fingerprint(
 )
 
 /**
- * The rate-dialog source gate: Ba/c.l(Ta/k;)Z reads PH_ALLOWED_RATE_DIALOG_SOURCES
+ * The rate-dialog source gate: Ca/c.l(Ua/h;)Z reads PH_ALLOWED_RATE_DIALOG_SOURCES
  * and decides whether a rate prompt may be shown for a given source. Its only
- * callers are the two rate-prompt drivers (Qa/i.a, Ta/q.c).
+ * callers are the rate-prompt drivers.
  */
 object RateDialogGateFingerprint : Fingerprint(
-    definingClass = "LBa/c;",
+    definingClass = "LCa/c;",
     name = "l",
     returnType = "Z",
-    parameters = listOf("LTa/k;"),
+    parameters = listOf("LUa/h;"),
     filters = listOf(
         string("PH_ALLOWED_RATE_DIALOG_SOURCES")
     )
@@ -93,10 +93,10 @@ object TotoScheduleRegisterFingerprint : Fingerprint(
 
 /**
  * The Singular SDK's only init call site in the app: the PremiumHelper
- * SingularManager coroutine na/e.invokeSuspend calls Singular.init(Context, SingularConfig).
+ * SingularManager coroutine oa/e.invokeSuspend calls Singular.init(Context, SingularConfig).
  */
 object SingularInitFingerprint : Fingerprint(
-    definingClass = "Lna/e;",
+    definingClass = "Loa/e;",
     name = "invokeSuspend",
     returnType = "Ljava/lang/Object;",
     filters = listOf(
@@ -123,7 +123,7 @@ object AppMetricaActivateReporterFingerprint : Fingerprint(
 /**
  * The settings screen's "Rate us" row: RateUsPreference's real constructor.
  * The row is defined in res/xml/ph_settings.xml (key pref_rate_us) and merely
- * looked up by the settings fragment, so the prompt gate in Ba/c.l never
+ * looked up by the settings fragment, so the prompt gate in Ca/c.l never
  * controlled it; hiding it in the constructor (Preference.setVisible, obfuscated
  * to x(Z)V in this build) removes it from the screen.
  */
@@ -138,7 +138,7 @@ object RateUsPreferenceConstructorFingerprint : Fingerprint(
  * HomeFactory.a() — builds the home screen bottom bar tool list
  * [HOME_TOOL_RATE, HOME_TOOL_SETTING, HOME_TOOL_FEEDBACK/PREMIUM] as a
  * filled-new-array of L4/j$b. L4/j has this single method; the
- * Aa/I.b([Ljava/lang/Object;) call that wraps the array anchors it.
+ * S3/L.f([Ljava/lang/Object;) call that wraps the array anchors it.
  */
 object HomeToolsFingerprint : Fingerprint(
     definingClass = "LL4/j;",
@@ -147,8 +147,8 @@ object HomeToolsFingerprint : Fingerprint(
     parameters = listOf(),
     filters = listOf(
         methodCall(
-            definingClass = "LAa/I;",
-            name = "b"
+            definingClass = "LS3/L;",
+            name = "f"
         )
     )
 )

@@ -62,7 +62,7 @@ final class PersonalListPages {
         return null;
     }
 
-    private static String queryId(String listKey) {
+    static String queryId(String listKey) {
         if (PersonalLists.HIDDEN.equals(listKey)) return ProfileSearch.hiddenPostsQuery();
         if (PersonalLists.UPVOTED.equals(listKey)) return ProfileSearch.upvotedPostsQuery();
         if (PersonalLists.DOWNVOTED.equals(listKey)) return ProfileSearch.downvotedPostsQuery();
@@ -102,7 +102,7 @@ final class PersonalListPages {
     synchronized void observe(String owner, String after, JSONObject connection, int rowCount) {
         if (owner == null || connection == null || !isCurrent(key, this)
                 || !owner.equals(PersonalLists.owner())
-                || !PersonalListOptions.enabled(owner, key)) return;
+                || !PersonalListOptions.active(owner, key)) return;
         applyObservation(after, connection, rowCount);
     }
 
@@ -116,10 +116,11 @@ final class PersonalListPages {
     }
 
     synchronized boolean advance(Interceptor.Chain chain, Request request, String owner) throws Exception {
-        int limit = PersonalListOptions.limit(owner, key);
+        final boolean indexed = PersonalListOptions.indexed(owner, key);
+        final int limit = indexed ? PersonalListOptions.limit(owner, key) : 0;
         if (next == null || limit > 0 && count >= limit) return false;
         if (!isCurrent(key, this) || !owner.equals(PersonalLists.owner())
-                || !PersonalListOptions.enabled(owner, key)) return false;
+                || !PersonalListOptions.active(owner, key)) return false;
         String op = operationName(key);
         String queryId = queryId(key);
         if (op == null || queryId == null || queryId.isEmpty()) return false;
@@ -130,8 +131,12 @@ final class PersonalListPages {
         if (connection == null || connection.optJSONArray("edges") == null) return false;
         List<ListRecord> rows = parseEdges(connection);
         if (!isCurrent(key, this) || !owner.equals(PersonalLists.owner())
-                || !PersonalListOptions.enabled(owner, key)) return false;
-        PersonalLists.store(owner, key, rows, !next.isEmpty());
+                || !PersonalListOptions.active(owner, key)) return false;
+        if (indexed && PersonalListOptions.indexed(owner, key)) {
+            PersonalLists.store(owner, key, rows, !next.isEmpty());
+        } else {
+            PersonalSessionStore.store(owner, key, rows, !next.isEmpty());
+        }
         count += rows.size();
         next = SavedPages.cursor(connection, next);
         return next != null && (limit == 0 || count < limit);

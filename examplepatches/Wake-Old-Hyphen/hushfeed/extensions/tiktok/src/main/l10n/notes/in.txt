@@ -34,6 +34,16 @@
 * Sembunyikan paket stiker TikTok dan pertahankan buatanmu.
 * Simpan foto dan video di folder terpisah untuk tiap kreator.
 * Simpan foto dan video dengan tanggal posting aslinya.
+* Video offline yang sudah ditonton tetap bisa dihapus meski TikTok melewatkan pembersihan saat dibuka.
+* Perkiraan ruang untuk batas video offline pilihanmu kini sama dengan yang tertera di Unduhan.
+* Pemutaran bisa memilih 1080p meski TikTok mencantumkan resolusi terpisah dari nama aliran video.
+* Untuk Anda bisa memuat halaman lain jika jumlah video pertama kurang dari jumlah pramuat yang dipilih.
+* Aktifkan zoom dua jari untuk LIVE di Pemutaran. Obrolan disembunyikan saat memperbesar siaran vertikal. Angkat satu jari untuk menampilkannya lagi.
+* Turunkan opasitas panel di Komentar untuk melihat video di balik daftar. Kembalikan ke 100% untuk tampilan biasa.
+* Jika video pertama menunggu ketukan, musik dari aplikasi lain tetap diputar sampai kamu mengetuk untuk memulai beranda.
+* Dengan Gradasi tombol kamu bisa memadukan warna aksen dengan warna kedua pada tombol utama TikTok.
+* Di Warna dan bahasa kamu bisa mengurangi jarak antarbaris atau memilih ikon Material untuk kategori.
+* Tombol untuk berpindah di kisi tetap terlihat saat disorot oleh TalkBack atau keyboard.
 * Keterangan stiker tersimpan diperbarui setelah pemulihan. Membuka kotak masuk atau menu berbagi tak lagi memicu kesalahan dalam mode debug.
 * Opsi video hitam putih muncul di Pemutaran dan pencarian meski dipasang sendiri.
 * Pencarian di Aktivitas muncul lagi saat kamu kembali dari Pengikut baru.

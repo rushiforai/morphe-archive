@@ -30,11 +30,26 @@ final class CardModule {
     private final ClassLoader loader;
     private final Resources resources;
     private final Class<?> entry;
+    private final String packageName;
 
-    private CardModule(ClassLoader loader, Resources resources) throws ClassNotFoundException {
+    private CardModule(ClassLoader loader, Resources resources, String packageName) throws ClassNotFoundException {
         this.loader = loader;
         this.resources = resources;
+        this.packageName = packageName;
         this.entry = loader.loadClass(ENTRY);
+    }
+
+    /**
+     * Google Sans (Flex, OFL; owner, 2026-12-21: every card in Google Sans) from the module's resources, at 400, 500 or
+     * 700; null if it isn't there.
+     */
+    android.graphics.Typeface googleSans(int weight) {
+        try {
+            int id = resources.getIdentifier("google_sans_" + weight, "font", packageName);
+            return id == 0 ? null : resources.getFont(id);
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     /** The module, loaded once while Maps runs. Not on the main thread: the first time it copies the file. */
@@ -50,7 +65,7 @@ final class CardModule {
         // The parent is Android's own class loader, not Maps'.
         ClassLoader loader = new dalvik.system.DexClassLoader(file.getPath(), null, null,
                 Activity.class.getClassLoader());
-        return loaded = new CardModule(loader, resources);
+        return loaded = new CardModule(loader, resources, info.packageName);
     }
 
     /** Out of Maps' assets into its private storage, once for each install of Maps. */

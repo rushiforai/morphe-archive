@@ -11,7 +11,7 @@ import app.morphe.patcher.checkCast
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinedrama.shared.requireLocals
@@ -129,10 +129,9 @@ internal fun Instruction.isIndexedListCall(): Boolean =
     } == true
 
 /** Resolve and validate the complete group before the patch writes any instruction. */
-context(patchContext: BytecodePatchContext)
 internal fun loadedInboxPublicationSeams(): InboxPublicationSeams {
     val indexed = InboxIndexedCallback.method
-    val owner = patchContext.mutableClassDefBy(INBOX_RESULT_FRAGMENT)
+    val owner = mutableClassDefBy(INBOX_RESULT_FRAGMENT)
     check(owner.methods.none { it.name == INBOX_INDICES_GATE }) { "Loaded Inbox index gate already exists" }
     val gate = loadedIndicesGate(indexed)
     val submit = InboxDiffSubmission.method

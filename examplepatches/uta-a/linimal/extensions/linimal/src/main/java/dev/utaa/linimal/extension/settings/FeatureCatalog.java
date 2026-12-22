@@ -160,6 +160,13 @@ public final class FeatureCatalog {
                     SettingsSection.ADS_PREMIUM,
                     "設定の Premium を非表示",
                     "LINE の設定画面にある LINE Premium の行を消します。"),
+            new Entry(LinimalFeature.FONT_PREMIUM_PROMOTION, SettingsPage.ADS,
+                    SettingsSection.ADS_PREMIUM,
+                    "フォントの Premium 案内を非表示",
+                    "フォント設定を開いたときの新着フォントの紹介ポップアップと、"
+                            + "限定フォント一覧の上にある Premium の加入案内バナーを隠します。"
+                            + "「適用」時の加入案内ダイアログは、必要なプランへの加入を知らせる短いトーストに置き換えます。"
+                            + "フォントの選択肢や利用条件、契約内容は変わりません。フォント設定を開き直すと反映されます。"),
 
             new Entry(LinimalFeature.AGENT_I_HOME_HEADER, SettingsPage.AGENT_I,
                     SettingsSection.AGENT_I_SCREEN_HEADERS,
@@ -324,6 +331,9 @@ public final class FeatureCatalog {
             new Entry(LinimalFeature.OFFICIAL_FONTS, SettingsPage.THEME,
                     "LINE のフォント設定を有効にする",
                     "再署名した LINE でも、LINE の設定でフォントを選べるようにします。使えるフォントは LINE の契約によります。"),
+            new Entry(LinimalFeature.FONT_SETTINGS_ENTRY, SettingsPage.THEME,
+                    "カスタムフォントの入口を表示",
+                    "LINE のフォント設定から、Linimal の外観設定を開けるようにします。"),
             new Entry(LinimalFeature.CUSTOM_FONT, SettingsPage.THEME,
                     "カスタムフォントを使う",
                     "「フォントファイルを選択」で取り込んだフォントを使います。LINE の設定のフォントより優先します。"),

@@ -1,7 +1,8 @@
 package me.toidicakhia.patches.vtvgo
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.rawResourcePatch
 import app.morphe.patches.all.misc.hex.Replacement
 import java.io.File
 import java.io.RandomAccessFile
@@ -47,7 +48,7 @@ internal fun patchLibappHexFiles(abiPaths: List<String>, pattern: String, replac
     return patchedCount
 }
 
-private fun vtvgoLibappHexPatch(pattern: String, replacement: String, label: String) = rawResourcePatch {
+private fun vtvgoLibappHexPatch(pattern: String, replacement: String, label: String) = patch {
     val patternBytes = pattern.toByteArray(Charsets.US_ASCII)
     val replacementBytes = replacement.toByteArray(Charsets.US_ASCII)
     require(patternBytes.size == replacementBytes.size) {
@@ -56,7 +57,7 @@ private fun vtvgoLibappHexPatch(pattern: String, replacement: String, label: Str
 
     execute {
         patchLibappHexFiles(ABI_PATHS, pattern, replacement, label) { path ->
-            get(path, copy = true)
+            resourceFile(path, copy = true)
         }
     }
 }

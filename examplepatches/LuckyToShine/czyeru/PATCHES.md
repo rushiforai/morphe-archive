@@ -10,7 +10,7 @@ Every patch in Crazy Erudite Patches, by app, with its description and options. 
 
 <!-- The release workflow rewrites everything between PATCHES_START and PATCHES_END from patches-list.json. Edit outside the markers. -->
 <!-- PATCHES_START EXPANDED -->
-> **[v1.15.0](https://github.com/LuckyToShine/czyeru/releases/tag/v1.15.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;206 patches total
+> **[v1.16.0](https://github.com/LuckyToShine/czyeru/releases/tag/v1.16.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;215 patches total
 <details open>
 <summary>📦 Simple Time Tracker&nbsp;&nbsp;•&nbsp;&nbsp;14 patches</summary>
 <br>
@@ -45,8 +45,8 @@ Every patch in Crazy Erudite Patches, by app, with its description and options. 
 
 **🎯 Supported versions:**
 
-| 48.1.3 | 48.0.2 |
-| :---: | :---: |
+| 48.3.2 | 48.1.3 | 48.0.2 |
+| :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -284,6 +284,68 @@ Every patch in Crazy Erudite Patches, by app, with its description and options. 
 </details>
 
 <details open>
+<summary>📦 Mercado Libre&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 🧪&nbsp;10.391.1 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Clean share links](#clean-share-links) | Removes tracking parameters, like utm_ ones, from Mercado Libre links when you share or copy them. |  |
+
+</details>
+
+<details open>
+<summary>📦 Threads&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 🧪&nbsp;382.0.0.51.85 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Clean share links](#clean-share-links) | Removes tracking parameters, like utm_ ones, from Threads links when you share or copy them. |  |
+| [Hide ads](#hide-ads) | Hides sponsored posts in the feed. |  |
+
+</details>
+
+<details open>
+<summary>📦 Wattpad&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 🧪&nbsp;11.28.1 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Clean share links](#clean-share-links) | Removes tracking parameters, like utm_ ones, from Wattpad links when you share or copy them. |  |
+
+</details>
+
+<details open>
+<summary>📦 Etar&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 🧪&nbsp;1.0.59 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Custom font](#custom-font) | Replaces the font of Etar's menus, lists, dialogs and event screens with your own .ttf or .otf file. The calendar grid itself keeps the system font. | • Font file |
+| [Rounded event chips](#rounded-event-chips) | Draws events in the day, week and month views with rounded corners, in the style of Material 3 Expressive. |  |
+
+</details>
+
+<details open>
 <summary>📦 Cinevi&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
 
@@ -301,6 +363,22 @@ Every patch in Crazy Erudite Patches, by app, with its description and options. 
 </details>
 
 <details open>
+<summary>📦 Loop Habit Tracker&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 🧪&nbsp;2.3.2 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Material You](#material-you) | Uses your wallpaper colors on Android 12 and newer for the toolbar, backgrounds and habit cards. Habit colors don't change, and pure black dark mode stays black. Older Android versions keep the stock colors. |  |
+| [Rounded cards](#rounded-cards) | Rounds the corners of habit cards, the cards on a habit's screen and the widgets, in the style of Material 3 Expressive. | • Corner radius |
+
+</details>
+
+<details open>
 <summary>📦 Iris Gallery&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
 
@@ -312,6 +390,16 @@ Every patch in Crazy Erudite Patches, by app, with its description and options. 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Move to Secure Folder](#move-to-secure-folder) | Adds Samsung Secure Folder as a destination when moving items to Locked. Only active on devices where Secure Folder is available. |  |
+
+</details>
+
+<details open>
+<summary>🌐 Universal&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [AMOLED dark theme (universal)](#amoled-dark-theme-universal) | Makes any app's dark mode backgrounds pure black, or a dark color you pick in this patch's options. Only backgrounds that are already near black change. Light mode, text, accents and icons don't change. | • Dark background color |
 
 </details>
 

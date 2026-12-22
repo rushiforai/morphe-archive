@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-19T23:45:57",
-  "description": "## [1.1.0](https://github.com/Ezorith/ezorith-patches/compare/v1.0.0...v1.1.0) (2026-12-19)\n\n### ✨ New Features\n\n* Add \"Always show today's image\" patch for Microsoft Bing ([6ec508d](https://github.com/Ezorith/ezorith-patches/commit/6ec508dcd5a1b77c4088cc29573b6d0f4dd01988))",
-  "download_url": "https://github.com/Ezorith/ezorith-patches/releases/download/v1.1.0/patches-1.1.0.mpp",
+  "created_at": "2026-12-21T22:45:28",
+  "description": "## [1.2.0](https://github.com/Ezorith/ezorith-patches/compare/v1.1.0...v1.2.0) (2026-12-21)\n\n### ✨ New Features\n\n* Add \"Morphe Settings\" patch for Microsoft Bing ([59c93f5](https://github.com/Ezorith/ezorith-patches/commit/59c93f54921724d00d2859202949ef12b58f6384))",
+  "download_url": "https://github.com/Ezorith/ezorith-patches/releases/download/v1.2.0/patches-1.2.0.mpp",
   "signature_download_url": "",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "public_key": "oioHD0zDDAGJUyPU9molXz6YAdDMvEtJo40lyRUfIMU="
 }

@@ -131,14 +131,27 @@ public final class OfflineStreamBrowse {
         return OfflineWatchCommand.build(videoId, OfflineReplay.playlistId(sourceId), index);
     }
 
-    /** Starts worker-only cache loading for headless AA and cancels queued Play-next work from the previous selection. */
-    public static void onPlaybackRequested() {
-        if (enabled()) {
-            OfflineCopyStore.warmUp();
-            DownloadedMarkers.warmUp();
-        }
-        OfflineReplay.cancelQueuedSongs();
+    /**
+     * The app's media service started, which the first playback of the phone does as well: starts worker-only cache
+     * loading for headless AA and drops the queue read of the previous service. The songs the phone is queuing
+     * after its own start stay.
+     */
+    public static void onServiceStarted() {
+        warmUp();
         AndroidAutoQueue.cancel();
+    }
+
+    /** A selection in AA: as a service start, and cancels queued Play-next work from the previous selection. */
+    public static void onPlaybackRequested() {
+        onServiceStarted();
+        OfflineReplay.cancelQueuedSongs();
+    }
+
+    private static void warmUp() {
+        if (!enabled()) return;
+
+        OfflineCopyStore.warmUp();
+        DownloadedMarkers.warmUp();
     }
 
     /** The cover stored with a song, or null. A worker thread. */

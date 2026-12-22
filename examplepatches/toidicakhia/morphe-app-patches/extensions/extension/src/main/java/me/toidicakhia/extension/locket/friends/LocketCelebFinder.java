@@ -73,18 +73,30 @@ public final class LocketCelebFinder {
         public final String name;
         public final String inviteUrl;
         public final String error;
+        public final String errorId;
+        public final String errorArg;
 
-        private Result(String username, boolean found, boolean celebrity, String name, String inviteUrl, String error) {
+        private Result(String username, boolean found, boolean celebrity, String name, String inviteUrl, String error,
+                String errorId, String errorArg) {
             this.username = username;
             this.found = found;
             this.celebrity = celebrity;
             this.name = name;
             this.inviteUrl = inviteUrl;
             this.error = error;
+            this.errorId = errorId;
+            this.errorArg = errorArg;
         }
 
-        static Result error(String username, String error) {
-            return new Result(username, false, false, null, null, error);
+        static Result error(String username, String error, String errorId, String errorArg) {
+            return new Result(username, false, false, null, null, error, errorId, errorArg);
+        }
+
+        public String localizedError() {
+            if (errorId == null) {
+                return error;
+            }
+            return me.toidicakhia.extension.locket.LocketStrings.t(errorId, errorArg == null ? "" : errorArg);
         }
     }
 
@@ -95,7 +107,8 @@ public final class LocketCelebFinder {
     public static Future<?> searchCancellable(String rawUsername, Callback callback) {
         String username = rawUsername == null ? "" : rawUsername.trim().replaceFirst("^@", "");
         if (!HANDLE.matcher(username).matches()) {
-            callback.onResult(Result.error(username, "Enter a valid Locket username."));
+            callback.onResult(Result.error(username, "Enter a valid Locket username.",
+                    "locket.enter_a_valid_locket_username", null));
             return null;
         }
         return EXECUTOR.submit(() -> {
@@ -127,6 +140,19 @@ public final class LocketCelebFinder {
             return "Locket is temporarily unavailable. Please try again later.";
         }
         return "Couldn't load @" + username + " right now. Please try again.";
+    }
+
+    private static String httpErrorId(int status) {
+        if (status == 404) {
+            return "locket.no_public_page_for_s";
+        }
+        if (status == 429) {
+            return "locket.too_many_requests_please_wait_a_moment_and_try_again";
+        }
+        if (status >= 500) {
+            return "locket.locket_is_temporarily_unavailable_please_try_again_later";
+        }
+        return "locket.couldn_t_load_s_right_now_please_try_again";
     }
 
     public static String unescapeHtmlEntities(String text) {
@@ -205,11 +231,12 @@ public final class LocketCelebFinder {
             String initialUrl = "https://locket.cam/" + username.toLowerCase(java.util.Locale.US);
             connection = openValidatedProfileConnection(initialUrl, 12000, 12000, "Mozilla/5.0", null);
             if (connection == null) {
-                return Result.error(username, "Couldn't reach locket.cam (invalid redirect).");
+                return Result.error(username, "Couldn't reach locket.cam (invalid redirect).",
+                        "locket.couldn_t_reach_locket_cam_invalid_redirect", null);
             }
             int status = connection.getResponseCode();
             if (status < 200 || status >= 300) {
-                return Result.error(username, formatHttpError(username, status));
+                return Result.error(username, formatHttpError(username, status), httpErrorId(status), username);
             }
 
             StringBuilder html = new StringBuilder();
@@ -219,7 +246,7 @@ public final class LocketCelebFinder {
                 int read;
                 while ((read = reader.read(buffer)) >= 0 && html.length() < 512_000) {
                     if (Thread.currentThread().isInterrupted()) {
-                        return Result.error(username, "Search cancelled.");
+                        return Result.error(username, "Search cancelled.", "locket.search_cancelled", null);
                     }
                     html.append(buffer, 0, read);
                 }
@@ -244,16 +271,19 @@ public final class LocketCelebFinder {
                 }
             }
             if (!celebrity) {
-                return new Result(username, true, false, name, inviteUrl, null);
+                return new Result(username, true, false, name, inviteUrl, null, null, null);
             }
             if (inviteUrl == null) {
-                return Result.error(username, "This celebrity page has no invite link yet.");
+                return Result.error(username, "This celebrity page has no invite link yet.",
+                    "locket.this_celebrity_page_has_no_invite_link_yet", null);
             }
-            return new Result(username, true, true, name, inviteUrl, null);
+            return new Result(username, true, true, name, inviteUrl, null, null, null);
         } catch (SocketTimeoutException timeout) {
-            return Result.error(username, "Request timed out. Check your connection and try again.");
+            return Result.error(username, "Request timed out. Check your connection and try again.",
+                    "locket.request_timed_out_check_your_connection_and_try_again", null);
         } catch (Exception exception) {
-            return Result.error(username, "Couldn't reach locket.cam. Check your connection.");
+            return Result.error(username, "Couldn't reach locket.cam. Check your connection.",
+                    "locket.couldn_t_reach_locket_cam_check_your_connection", null);
         } finally {
             if (connection != null) {
                 connection.disconnect();

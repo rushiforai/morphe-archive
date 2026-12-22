@@ -42,6 +42,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import dev.jason.gboardpatches.extension.toolbarroundchips.GboardToolbarRoundChipsRuntime;
+import dev.jason.gboardpatches.extension.frostedglass.GboardFrostedGlassSettingsRuntime;
 import dev.jason.gboardpatches.extension.liquidglass.GboardLiquidGlassSettings;
 
 import java.lang.ref.WeakReference;
@@ -1118,6 +1119,18 @@ public final class GboardSecondToolbarRuntime {
             }
             return;
         }
+        if (GboardFrostedGlassSettingsRuntime.isEnabled()) {
+            // Never double-stack backgrounds on toolbarView + surfaceView, and never leave
+            // surfaceView null (which exposes a raw untinted hole over the compositor blur).
+            // Instead, paint surfaceView (.keyboard-header-area) with a single stable tint
+            // sourced strictly from a real theme area (.keyboard-header-area or .keyboard-body-area).
+            toolbarView.setBackground(null);
+            View surfaceView = toolbarView.findViewWithTag(SURFACE_TAG);
+            if (surfaceView != null) {
+                syncFrostedGlassSurface(surfaceView, toolbarView, headerHolder, ctx);
+            }
+            return;
+        }
         applySampledBackground(toolbarView, headerHolder.getBackground(), resources);
 
         View surfaceView = toolbarView.findViewWithTag(SURFACE_TAG);
@@ -1125,6 +1138,88 @@ public final class GboardSecondToolbarRuntime {
             Drawable headerAreaSource = findHeaderAreaBackground(headerHolder);
             applySampledBackground(surfaceView, headerAreaSource, resources);
         }
+    }
+
+    private static final String BODY_AREA_TAG_MARKER = ".keyboard-body-area";
+
+    private static void syncFrostedGlassSurface(
+            View surfaceView, View toolbarView, View headerHolder, Context ctx) {
+        Drawable source = findTaggedAreaBackground(headerHolder, HEADER_AREA_TAG_MARKER, 0);
+        if (source == null) {
+            ViewParent parent = toolbarView.getParent();
+            if (parent instanceof View parentView) {
+                source = findTaggedAreaBackground(parentView, BODY_AREA_TAG_MARKER, 0);
+            }
+        }
+        if (source == null) {
+            source = headerHolder.getBackground();
+        }
+        Integer rgbSource = null;
+        int sourceAlpha = -1;
+        if (source != null) {
+            Integer solid = source.getColorFilter() == null ? extractSolidColor(source) : null;
+            if (solid != null) {
+                rgbSource = solid;
+                sourceAlpha = source.getAlpha();
+            } else {
+                Integer sampled = sampleRenderedColor(source);
+                if (sampled != null) {
+                    rgbSource = sampled;
+                    sourceAlpha = Color.alpha(sampled);
+                }
+            }
+        }
+        Drawable currentBg = surfaceView.getBackground();
+        if (rgbSource == null) {
+            // Transient frame during typing/layout swap: keep the last-good tinted background
+            // instead of clearing to null (prevents black or raw untinted strip flashes).
+            if (currentBg == null && ctx != null) {
+                int fallbackAlpha = GboardFrostedGlassSettingsRuntime.customOpacityPercent();
+                if (fallbackAlpha < 0) {
+                    fallbackAlpha = isNightMode(ctx) ? 0xA8 : 0xCC;
+                }
+                int fallbackRgb = isNightMode(ctx) ? 0x1F2428 : 0xEEF1F6;
+                surfaceView.setBackground(new ColorDrawable((fallbackAlpha << 24) | fallbackRgb));
+            }
+            return;
+        }
+        int alpha = GboardFrostedGlassSettingsRuntime.customOpacityPercent();
+        if (alpha < 0) {
+            alpha = sourceAlpha >= 0 ? sourceAlpha : Color.alpha(rgbSource.intValue());
+        }
+        alpha = Math.max(0, Math.min(255, alpha));
+        int targetColor = (alpha << 24) | (rgbSource.intValue() & 0x00FFFFFF);
+        if (currentBg instanceof ColorDrawable existing) {
+            if (existing.getColor() != targetColor) {
+                existing.setColor(targetColor);
+                surfaceView.invalidate();
+            }
+        } else {
+            surfaceView.setBackground(new ColorDrawable(targetColor));
+        }
+    }
+
+    private static Drawable findTaggedAreaBackground(View current, String tagMarker, int depth) {
+        if (current == null || depth > 10 || current.getVisibility() != View.VISIBLE) {
+            return null;
+        }
+        Object rawTag = current.getTag();
+        String tagStr = rawTag instanceof String s ? s : "";
+        if (!tagStr.startsWith("gboard-second-toolbar") && tagStr.contains(tagMarker)) {
+            Drawable bg = current.getBackground();
+            if (bg != null && !(bg instanceof RippleDrawable)) {
+                return bg;
+            }
+        }
+        if (current instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                Drawable found = findTaggedAreaBackground(group.getChildAt(i), tagMarker, depth + 1);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     private static boolean isNightMode(Context ctx) {
@@ -1943,12 +2038,7 @@ public final class GboardSecondToolbarRuntime {
                     }
                 } else if (!(current instanceof TextView)
                         && !tagStr.contains(".for-access-point")) {
-                    if (current instanceof ImageView iv) {
-                        if (iv.getWidth() > 0 && iv.getHeight() > 0) {
-                            Drawable d = bg != null ? bg : iv.getDrawable();
-                            if (d != null && sampleRenderedColor(d) != null) return d;
-                        }
-                    } else {
+                    if (!(current instanceof ImageView)) {
                         return bg;
                     }
                 }

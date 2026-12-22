@@ -97,8 +97,8 @@ public final class SettingsProfiles {
         defaultValue(GestureGuide.MIN_DIRECTIONS_KEY, GestureGuide.DEFAULT_MIN_DIRECTIONS);
         numberKey(GestureGuide.INPUT_MIN_DIRECTIONS_KEY, 1, GestureGuide.MAX_DIRECTIONS);
         defaultValue(GestureGuide.INPUT_MIN_DIRECTIONS_KEY, GestureGuide.DEFAULT_INPUT_MIN_DIRECTIONS);
-        numberKey(GestureGuide.HOLD_SECONDS_KEY, 1, GestureGuide.MAX_HOLD_SECONDS);
-        defaultValue(GestureGuide.HOLD_SECONDS_KEY, GestureGuide.DEFAULT_HOLD_SECONDS);
+        numberKey(GestureGuide.HOLD_MILLIS_KEY, GestureGuide.MIN_HOLD_MILLIS, GestureGuide.MAX_HOLD_MILLIS);
+        defaultValue(GestureGuide.HOLD_MILLIS_KEY, GestureGuide.DEFAULT_HOLD_MILLIS);
         booleanKey(RepeatPostNotice.KEY);defaultValue(RepeatPostNotice.KEY,true);
         booleanKey(WacchoiClipboard.STRIP_PARENTHESES);defaultValue(WacchoiClipboard.STRIP_PARENTHESES,false);
         booleanKey("videoLandscapeImmersive");defaultValue("videoLandscapeImmersive",false);

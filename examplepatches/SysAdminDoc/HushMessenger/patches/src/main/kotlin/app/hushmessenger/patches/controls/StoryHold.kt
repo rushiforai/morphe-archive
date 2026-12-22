@@ -83,7 +83,7 @@ internal fun findStoryHold(classes: Iterable<ClassDef>): List<Method> {
     } ?: return emptyList()
     if (callback.implementation != null) return if (callback.isStoryAdvanceCallback()) listOf(completion) else emptyList()
     // 590 makes the callback abstract: then every subclass's override has to move the viewer on.
-    val byType = all.associateBy { it.type }
+    val byType = classes.classesByType()
     fun extendsCallbackClass(cls: ClassDef): Boolean {
         var parent = cls.superclass
         while (parent != null) {

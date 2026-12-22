@@ -18,6 +18,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
@@ -39,9 +40,10 @@ import app.hushtelegram.extension.telegram.settings.Settings;
  *
  * <p>Two more parts hold back what the account says about itself: the typing, recording and
  * uploading status a chat shows, and the online status ({@code account.updateStatus} with offline
- * off). Going offline still goes out, so the account shows as offline. Turning Ghost mode on with
- * its online part, or that part on under Ghost mode, sends every signed-in account offline right
- * away, so nobody sees it online until the server would have timed it out.
+ * off, rewritten to offline on the way out so the server keeps the account offline and Telegram's
+ * callback finishes). Going offline still goes out as written. Turning Ghost mode on with its
+ * online part, starting Telegram with both on, or sending a message while both are on tells the
+ * server the account is offline, so nobody sees it online until the server would have timed it out.
  *
  * <p>Opening a channel post, or a channel post forwarded into a chat, counts a view on it. A post
  * someone forwards to just one person counts that person's view, so the view request still goes
@@ -186,10 +188,23 @@ public final class GhostMode {
     static final int ERROR_CODE = 400;
     static final String ERROR_TEXT = "GHOST_MODE";
 
+    /** Delay before sending offline again after a message send, matching Telegram's online window (#175). */
+    static final long OFFLINE_AFTER_SEND_MS = 500L;
+
+    /** How long a background-thread request waits for settings at cold start before taking stock behavior. */
+    static volatile long startupWaitMillis = 500L;
+
+    /** Latest post-send offline token per account, so a burst debounces to one update after the latest send. */
+    private static final Map<Integer, Integer> PENDING_OFFLINE = new HashMap<>();
+
+    /** Monotonic token generator for {@link #PENDING_OFFLINE}; clearing the map cancels older delayed tasks. */
+    private static final AtomicInteger offlineSeq = new AtomicInteger();
+
     /**
      * Asked with every request and its callback just before Telegram sends it. True means drop it:
      * the request never goes out and its callback never runs, except a typing status's, which is
-     * answered with an error. Never throws.
+     * answered with an error. An online status is rewritten to {@code offline = true} and sent
+     * instead of dropped, falling back to a drop only if the field can't be written. Never throws.
      */
     public static boolean drop(Object request, Object callback) {
         if (request == null) return false;
@@ -204,8 +219,15 @@ public final class GhostMode {
             return false;
         }
         if ((kind == Kind.READ || kind == Kind.TYPING) && ours(request)) return false;
-        if (kind == Kind.ONLINE) watch();
-        if (kind == Kind.ONLINE && !goingOnline(request)) return false;
+        if (kind == Kind.ONLINE) {
+            if (!goingOnline(request)) {
+                watch();
+                return false;
+            }
+            boolean hide = keepBack(kind, request);
+            watch();
+            return hide && !forceOffline(request);
+        }
         if (!keepBack(kind, request)) return false;
         if (kind == Kind.READ) hold(name, request, callback);
         if (kind == Kind.TYPING && callback != null) answer(callback);
@@ -248,17 +270,26 @@ public final class GhostMode {
     /**
      * With Read after you reply on, a message going into a chat lets out the read held there, in a
      * chat Ghost mode covers: every chat but the exceptions while it's on, only those while it's off.
+     * With Hide online status on, also queues a coalesced offline update after the send because
+     * Telegram's server marks an account online when it receives a message (#175).
      */
     private static void afterSend(String name, Object request) {
         boolean on;
+        boolean keepOffline;
+        boolean sendReadAfterReply;
         try {
-            if (!Utils.settingsReady() || !Settings.GHOST_READS.get() || !Settings.GHOST_READ_AFTER_SEND.get()) return;
+            if (!Utils.awaitSettingsReady(startupWaitMillis)) return;
             on = Settings.GHOST_MODE.get();
-            if (!on && !GhostChats.any()) return;
+            keepOffline = on && Settings.GHOST_ONLINE.get();
+            sendReadAfterReply = Settings.GHOST_READS.get()
+                    && Settings.GHOST_READ_AFTER_SEND.get()
+                    && (on || GhostChats.any());
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.DISABLE_ANALYTICS, "ghost mode reply switch read", t);
             return;
         }
+        if (keepOffline) scheduleOfflineAfterSend();
+        if (!sendReadAfterReply) return;
         try {
             Long chat = chat(name, request);
             if (chat == null || on == GhostChats.flipped(chat)) return;
@@ -273,6 +304,37 @@ public final class GhostMode {
             }
         } catch (ReflectiveOperationException | RuntimeException unreadable) {
             HookStatus.threw(FamilyNames.DISABLE_ANALYTICS, "ghost mode reply read", unreadable);
+        }
+    }
+
+    /** Debounces one offline update for the sending account to {@link #OFFLINE_AFTER_SEND_MS} after the latest send. */
+    private static void scheduleOfflineAfterSend() {
+        int account;
+        try {
+            account = requests.account();
+        } catch (ReflectiveOperationException | RuntimeException unreadable) {
+            HookStatus.threw(FamilyNames.DISABLE_ANALYTICS, "ghost mode post-send account", unreadable);
+            return;
+        }
+        final int token = offlineSeq.incrementAndGet();
+        synchronized (PENDING_OFFLINE) {
+            PENDING_OFFLINE.put(account, token);
+        }
+        try {
+            Utils.runOnMainThreadDelayed(() -> {
+                synchronized (PENDING_OFFLINE) {
+                    Integer latest = PENDING_OFFLINE.get(account);
+                    if (latest == null || latest != token) return;
+                    PENDING_OFFLINE.remove(account);
+                }
+                goOfflineAccount(account);
+            }, OFFLINE_AFTER_SEND_MS);
+        } catch (Throwable failure) {
+            synchronized (PENDING_OFFLINE) {
+                Integer latest = PENDING_OFFLINE.get(account);
+                if (latest != null && latest == token) PENDING_OFFLINE.remove(account);
+            }
+            HookStatus.threw(FamilyNames.DISABLE_ANALYTICS, "ghost mode post-send schedule", failure);
         }
     }
 
@@ -358,13 +420,16 @@ public final class GhostMode {
         return false;
     }
 
-    /** Drops every held read, for a test. */
+    /** Drops every held read and pending post-send offline task, for a test. */
     static void forgetHeld() {
         synchronized (HELD) {
             HELD.clear();
         }
         synchronized (OURS) {
             OURS.clear();
+        }
+        synchronized (PENDING_OFFLINE) {
+            PENDING_OFFLINE.clear();
         }
     }
 
@@ -439,6 +504,17 @@ public final class GhostMode {
         }
     }
 
+    /** Rewrites an online status request to offline in place so the server keeps the account offline (#175). */
+    static boolean forceOffline(Object request) {
+        try {
+            HostNames.field(request.getClass(), "offline").setBoolean(request, true);
+            return true;
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.DISABLE_ANALYTICS, "ghost mode online status write", t);
+            return false;
+        }
+    }
+
     /** Asks a view count request not to add this view, while Ghost mode keeps reads back. It still goes out for the counts. */
     private static void uncount(Object request) {
         try {
@@ -473,12 +549,34 @@ public final class GhostMode {
     }
 
     /**
+     * Called once Telegram's application finishes starting on the main process. Watches the Ghost
+     * mode switches right away and, when Ghost mode and Hide online status are already on, tells
+     * the server every signed-in account is offline (#175).
+     */
+    public static void onTelegramStart() {
+        watch();
+        try {
+            if (!Utils.settingsReady() || !Utils.isMainProcess()
+                    || !Settings.GHOST_MODE.get() || !Settings.GHOST_ONLINE.get()) {
+                return;
+            }
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.DISABLE_ANALYTICS, "ghost mode startup switch read", t);
+            return;
+        }
+        Utils.runOnBackgroundThread(GhostMode::goOffline);
+    }
+
+    /**
      * With Ghost mode and its online part on, tells the server every signed-in account is offline,
      * which the gate lets out: how many accounts it went for.
      */
     static int goOffline() {
         try {
-            if (!Utils.settingsReady() || !Settings.GHOST_MODE.get() || !Settings.GHOST_ONLINE.get()) return 0;
+            if (!Utils.awaitSettingsReady(startupWaitMillis)
+                    || !Settings.GHOST_MODE.get() || !Settings.GHOST_ONLINE.get()) {
+                return 0;
+            }
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.DISABLE_ANALYTICS, "ghost mode offline switch read", t);
             return 0;
@@ -486,15 +584,40 @@ public final class GhostMode {
         int sent = 0;
         try {
             for (int account : requests.signedIn()) {
-                Object status = Class.forName(STATUS).getConstructor().newInstance();
-                HostNames.field(status.getClass(), "offline").setBoolean(status, true);
-                if (requests.send(account, status, null)) sent++;
+                if (sendOffline(account)) sent++;
             }
         } catch (ReflectiveOperationException | RuntimeException unreadable) {
             HookStatus.threw(FamilyNames.DISABLE_ANALYTICS, "ghost mode going offline", unreadable);
         }
         for (int i = 0; i < sent; i++) HookStatus.counted(FamilyNames.DISABLE_ANALYTICS, "accounts sent offline");
         return sent;
+    }
+
+    /** Sends one account offline if Ghost mode and Hide online status are still on. */
+    static boolean goOfflineAccount(int account) {
+        try {
+            if (!Utils.awaitSettingsReady(startupWaitMillis)
+                    || !Settings.GHOST_MODE.get() || !Settings.GHOST_ONLINE.get()) {
+                return false;
+            }
+        } catch (Throwable t) {
+            HookStatus.threw(FamilyNames.DISABLE_ANALYTICS, "ghost mode offline switch read", t);
+            return false;
+        }
+        try {
+            if (!sendOffline(account)) return false;
+        } catch (ReflectiveOperationException | RuntimeException unreadable) {
+            HookStatus.threw(FamilyNames.DISABLE_ANALYTICS, "ghost mode going offline", unreadable);
+            return false;
+        }
+        HookStatus.counted(FamilyNames.DISABLE_ANALYTICS, "accounts sent offline");
+        return true;
+    }
+
+    private static boolean sendOffline(int account) throws ReflectiveOperationException {
+        Object status = Class.forName(STATUS).getConstructor().newInstance();
+        HostNames.field(status.getClass(), "offline").setBoolean(status, true);
+        return requests.send(account, status, null);
     }
 
     /** Finds a chat in Telegram's tables; a test swaps it. */
@@ -513,10 +636,9 @@ public final class GhostMode {
     private static boolean keepBack(Kind kind, Object request) {
         if (kind == Kind.OTHER) return false;
         HookStatus.invoked(FamilyNames.DISABLE_ANALYTICS);
-        BooleanSetting part = part(kind);
         boolean on;
         try {
-            if (!Utils.settingsReady() || !part.get()) return false;
+            if (!Utils.awaitSettingsReady(startupWaitMillis) || !part(kind).get()) return false;
             on = Settings.GHOST_MODE.get();
             // Online status is the account's, so only a request naming a chat can be an exception's.
             if (request != null && kind != Kind.ONLINE && GhostChats.any() && GhostChats.flipped(chatOf(request))) {

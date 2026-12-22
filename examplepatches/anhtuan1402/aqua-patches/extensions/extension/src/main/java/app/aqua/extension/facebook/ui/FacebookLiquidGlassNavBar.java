@@ -93,6 +93,50 @@ public final class FacebookLiquidGlassNavBar {
         GlassBar.refreshAll();
     }
 
+    /** Returns the configured FloatingView width scale percent in [75, 120]. */
+    public static int glassWidthPercent(Activity activity) {
+        int val = FacebookPrefs.getInt(
+            activity,
+            FacebookPrefs.LIQUID_GLASS_WIDTH_PCT,
+            FacebookPrefs.DEFAULT_LIQUID_GLASS_WIDTH_PCT
+        );
+        return Math.max(75, Math.min(120, val));
+    }
+
+    /** Returns the FloatingView width scale factor (0.75..1.20). */
+    public static float glassWidthScale(Activity activity) {
+        return glassWidthPercent(activity) / 100f;
+    }
+
+    /** Called live when the user adjusts the FloatingView width slider in Aqua Settings. */
+    public static void setGlassWidthPercent(Activity activity, int percent) {
+        int clamped = Math.max(75, Math.min(120, percent));
+        FacebookPrefs.setInt(activity, FacebookPrefs.LIQUID_GLASS_WIDTH_PCT, clamped);
+        GlassBar.refreshAll();
+    }
+
+    /** Returns the configured FloatingView height in dp in [42, 68]. */
+    public static int glassHeightDp(Activity activity) {
+        int val = FacebookPrefs.getInt(
+            activity,
+            FacebookPrefs.LIQUID_GLASS_HEIGHT_DP,
+            FacebookPrefs.DEFAULT_LIQUID_GLASS_HEIGHT_DP
+        );
+        return Math.max(42, Math.min(68, val));
+    }
+
+    /** Returns the FloatingView height in dp as float. */
+    public static float glassHeightDpFloat(Activity activity) {
+        return (float) glassHeightDp(activity);
+    }
+
+    /** Called live when the user adjusts the FloatingView height slider in Aqua Settings. */
+    public static void setGlassHeightDp(Activity activity, int heightDp) {
+        int clamped = Math.max(42, Math.min(68, heightDp));
+        FacebookPrefs.setInt(activity, FacebookPrefs.LIQUID_GLASS_HEIGHT_DP, clamped);
+        GlassBar.refreshAll();
+    }
+
     /** Called live when the user toggles Bottom Navigation Bar in Aqua Settings. */
     public static void toggleBottomTabBar(Activity activity, boolean enabled) {
         FacebookPrefs.setBool(activity, FacebookPrefs.BOTTOM_NAV_BAR, enabled);
@@ -156,7 +200,9 @@ public final class FacebookLiquidGlassNavBar {
             true,
             false,
             FacebookLiquidGlassNavBar::isCleanSurface,
-            FacebookLiquidGlassNavBar::glassTint
+            FacebookLiquidGlassNavBar::glassTint,
+            FacebookLiquidGlassNavBar::glassWidthScale,
+            FacebookLiquidGlassNavBar::glassHeightDpFloat
         );
     }
 
@@ -172,7 +218,9 @@ public final class FacebookLiquidGlassNavBar {
             true,
             true,
             FacebookLiquidGlassNavBar::isCleanSurface,
-            FacebookLiquidGlassNavBar::glassTint
+            FacebookLiquidGlassNavBar::glassTint,
+            FacebookLiquidGlassNavBar::glassWidthScale,
+            FacebookLiquidGlassNavBar::glassHeightDpFloat
         );
     }
 

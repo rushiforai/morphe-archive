@@ -3,6 +3,8 @@
  * https://github.com/MorpheApp/morphe-patches/pull/2214
  *
  * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ *
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.extension.youtube.patches;
@@ -41,6 +43,14 @@ public class ChaptersHookPatch {
             }
         }
         return null;
+    }
+
+    /**
+     * @return The chapters of the video that is playing, or null if it has none.
+     */
+    @Nullable
+    public static TimelineMarker[] getChapterMarkers() {
+        return chapterMarkers;
     }
 
     /**

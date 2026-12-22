@@ -366,7 +366,8 @@ export class ChimeLink {
       const turn = ack.joinack?.turn_credentials;
       if (!turn || (this.relayOnly && !turn.uris?.length))
         throw new Error("Chime JOIN_ACK carried no TURN servers");
-      await signaling.wait("INDEX", 5_000).catch(() => undefined);
+      // The offer uses the TURN credentials from JOIN_ACK alone. INDEX
+      // describes remote video streams, none of which we subscribe to.
       connection = this.createPeer(signaling, turn);
       await this.subscribe(connection);
       connection.open = true;

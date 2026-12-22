@@ -18,9 +18,10 @@ without Google services. Patches for YouTube Music and Spotify are in [ytmusic-s
 | Navigation voice engine | Speaks directions with the text-to-speech app you choose (such as [SherpaTTS](https://github.com/woheller69/ttsEngine)) instead of Google's. Pick it in BYD Settings → Voice. |
 | Saved Home and Work | "Navigate home" / "Navigate to work" goes to your saved Home or Work. |
 | Assistant button | Maps' Gemini button opens the [BYD Destroyer Assistant](https://github.com/darkfakinaway69/BYD-Destroyer-Assistant). |
-| Live card: Now playing | The song YouTube Music or Spotify is playing, on the map: controls and scrolling lyrics. The music app needs **Live card: Now playing support** from [ytmusic-spotify-for-byd-destroyer](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer). Turn it on in BYD Settings → Live cards → the card. |
-| Live card: Car info | Battery, fuel, gear, combined range, fuel use, distance and more, on the same card: swipe it sideways. Needs [BYD Destroyer Services](https://github.com/darkfakinaway69/BYD-Destroyer-Services) 1.1.0 or newer. Turn it on in BYD Settings → Live cards → Car info. |
-| BYD battery planner | Maps' own electric-car planner with the car's battery and battery size from BYD Destroyer Services. Hybrid: battery on arrival stops at the level the car keeps, no automatic charging stops unless chosen. BYD Settings → Battery: Off (at first), EV or Hybrid. Not together with another battery patch. |
+| Live card: Now playing | The song YouTube Music or Spotify is playing, on the map: cover art, controls and scrolling lyrics in **1/3**, **2/3** and **3/3** sizes. Tap to resize, swipe between cards, long-press to show two cards together, pull the side bar to close to an edge tab. The music app needs **Live card: Now playing support** from [ytmusic-spotify-for-byd-destroyer](https://github.com/darkfakinaway69/ytmusic-spotify-for-byd-destroyer). Turn it on in BYD Settings → Live cards → the card. |
+| Live card: Car info | Battery, fuel, tyre pressure/temperature, gear (P R N D) and combined range in **1/3**, **2/3** and **3/3** sizes, on the same card: swipe sideways or long-press to stack both cards. Needs [BYD Destroyer Services](https://github.com/darkfakinaway69/BYD-Destroyer-Services) 1.1.0 or newer. Turn it on in BYD Settings → Live cards → Car info. |
+| BYD vehicle icon | Your vehicle instead of the arrow while navigating: Google's 3D car, truck or SUV, chosen in BYD Settings → Vehicle icon. |
+| BYD battery planner | Maps' own electric-car planner with the car's battery and battery size from BYD Destroyer Services. Hybrid: battery on arrival stops at the level the car keeps, no automatic charging stops unless chosen. BYD Settings → EV/Hybrid: Off (at first), EV or Hybrid. Not together with another battery patch. |
 | BYD GPS stability | Asks for GPS at the car's real rate, and stops the "Turn on location" screen flashing. |
 | BYD navigation voice volume | Maps speaks on the car's navigation volume, not the media volume. |
 | Display size | Maps' own display density: smaller text and buttons, more map. |
@@ -38,10 +39,11 @@ without Google services. Patches for YouTube Music and Spotify are in [ytmusic-s
 </table>
 
 <table>
-<tr><th>Car info</th><th>Car info, scrolled</th><th>Car info settings (BYD Destroyer 05)</th></tr>
+<tr><th>Car info (1/3)</th><th>Car info (2/3)</th><th>Car info (3/3)</th><th>Car info settings (BYD Destroyer 05)</th></tr>
 <tr>
-<td><img src=".github/assets/car-info.webp" alt="Live card: Car info, with battery, fuel, combined range, tyre pressure and temperature, and fuel use"></td>
-<td><img src=".github/assets/car-info-scrolled.webp" alt="Live card: Car info, scrolled to distance, doors and windows, with a door open on the drawing"></td>
+<td><img src=".github/assets/car-info-third.webp" alt="Live card: Car info, 1/3 card with battery, fuel, gear and range"></td>
+<td><img src=".github/assets/car-info-two-thirds.webp" alt="Live card: Car info, 2/3 card with battery, fuel, tyre tiles, gear and range"></td>
+<td><img src=".github/assets/car-info.webp" alt="Live card: Car info, 3/3 card with battery, fuel, car drawing with tyre pressure and lights, gear and range"></td>
 <td><img src=".github/assets/car-info-settings.webp" alt="Car info settings: the car's colour, its sunroof and the sections shown"></td>
 </tr>
 </table>

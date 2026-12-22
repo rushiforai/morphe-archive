@@ -45,10 +45,20 @@ internal fun BytecodePatchContext.applyStravaModularUpsellGates() {
     dispatcherClass.methods.remove(dispatcher)
     dispatcherClass.methods.add(gatedDispatcher)
 
-    mutableStravaMethod(
-        resolveStravaMethod("Strava maps data-peek renderer", StravaTargets.mapsRenderer),
-    ).apply {
-        addVoidReturnPrefGate("morphe.hide.maps-data-peek")
+    // 490.15 and earlier have an inline Compose maps data-peek renderer; 494.14 removed
+    // that card and moved the data peek into a view-based bottom sheet (the modular
+    // dispatcher gate above already drops DataPeekUpsellConverter). Skip the missing
+    // legacy renderer instead of aborting the whole default patch run on 494.14.
+    val mapsRenderer = try {
+        resolveStravaMethod("Strava maps data-peek renderer", StravaTargets.mapsRenderer)
+    } catch (e: PatchException) {
+        patchLog("Strava maps data-peek renderer absent (494.14+); legacy inline gate skipped")
+        null
+    }
+    if (mapsRenderer != null) {
+        mutableStravaMethod(mapsRenderer).apply {
+            addVoidReturnPrefGate("morphe.hide.maps-data-peek")
+        }
     }
 
     for ((convClass, convKey) in listOf(

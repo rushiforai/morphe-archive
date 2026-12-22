@@ -1815,38 +1815,27 @@ public final class SettingsActivity extends Activity {
     }
 
     /** A row's icon: one its key's words call for, else its section's. Fixed per key, since some rows are rebuilt later. */
-    private static String rowIcon(String key) {
+    static String rowIcon(String key) {
         if (WAYS_IN.contains(key) || "hide_drawer_icon".equals(key) || MenuRows.LOG_OUT.equals(key) || IN_RECENTS.equals(key))
             return SettingsIcons.forKey(key, sectionIcon("quick_access"));
         if ("light".equals(key) || SettingsTheme.FOLLOW_PHONE.equals(key) || "material_you_black".equals(key)
                 || MaterialYouTheme.LIGHT_KEY.equals(key) || MaterialYouTheme.LIGHT_GRAYS_KEY.equals(key))
             return SettingsIcons.forKey(key, sectionIcon("appearance"));
         if ("check_updates".equals(key)) return SettingsIcons.forKey(key, sectionIcon("about"));
-        // A switch under another one takes that one's section.
-        String parent = Settings.KEEP_FACEBOOK_PROFILE.equals(key) ? "facebook"
-            : Settings.AVATAR_ROUNDED.equals(key) ? Settings.AVATAR_SHAPE
-            : CameraActivity.ASK.equals(key) ? CameraActivity.KEY
-            : StoryEye.KEY.equals(key) ? StoryEye.OWNER
-            : CallCaptions.SPEAK.equals(key) || CallCaptions.DUCK.equals(key) ? CallCaptions.KEY
+        // A switch under another one takes that one's section, derived from Settings.SUB_SWITCHES so new sub-switches can't drift.
+        String owner = Settings.SUB_SWITCHES.get(key);
+        String parent = owner != null ? owner
             : CallRecordings.NOTIFY.equals(key) || key.startsWith(CallRecordings.CHAT_PREFIX) ? CallRecording.KEY
-            : ViewOnceSave.KEY.equals(key) ? "allow_screenshot"
-            : FloatingMenu.KEY.equals(key) ? MenuBlur.KEY
-            : Settings.HIDE_DELIVERED.equals(key) ? "hide_read_receipts"
-            : Settings.KEEP_BADGES.containsValue(key) ? Settings.TAB_BADGES
-            : MessageLogButton.KEY.equals(key) || MessageLogButton.MENU_KEY.equals(key) || MessageLogButton.CHAT_KEY.equals(key)
-                || MessageLog.SAVE_EXPIRING.equals(key)
-                || QuietChats.KEY.equals(key) ? MessageLog.KEY
-            : QuietCalls.CHOSEN_ONLY.equals(key) || key.startsWith(QuietCalls.CHAT_PREFIX) ? QuietCalls.KEY
+            : key.startsWith(QuietCalls.CHAT_PREFIX) ? QuietCalls.KEY
             : key.startsWith(AutoReply.CHAT_PREFIX) ? AutoReply.KEY
-            : QuietMode.DAILY.equals(key) ? QuietMode.KEY
-            : HomeHeader.CENTER.equals(key) ? HomeHeader.KEY : key;
+            : key;
         String section = "";
         for (String[] spec : CONTROLS) if (spec[0].equals(parent)) { section = spec[3]; break; }
         return SettingsIcons.forKey(key, sectionIcon(section));
     }
 
     /** Each section's icon, for its rows that have none of their own. */
-    private static String sectionIcon(String section) {
+    static String sectionIcon(String section) {
         switch (section) {
             case "inbox": return SettingsIcons.CHATS;
             case "chat_menu": return SettingsIcons.CHATS;

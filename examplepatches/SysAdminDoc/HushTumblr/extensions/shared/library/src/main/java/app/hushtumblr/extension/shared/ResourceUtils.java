@@ -25,13 +25,12 @@ import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
-import android.view.animation.Animation;
-import android.view.animation.AnimationUtils;
 
 import androidx.annotation.Nullable;
 
 import java.io.InputStream;
 import java.util.Scanner;
+import java.util.concurrent.ConcurrentHashMap;
 
 import app.hushtumblr.extension.shared.settings.Setting;
 
@@ -58,8 +57,26 @@ public class ResourceUtils {
             handleException(type, name);
             return 0;
         }
-        return getIdentifier(mContext, type, name);
+        // Resources.getIdentifier() searches by name each time, and the same few names are asked
+        // for every time a row or a view is drawn. An id doesn't change while the process lives,
+        // so each one found is kept. The cache belongs to the application it was filled from:
+        // Robolectric hands every test a new one, and a new one starts it over.
+        Object owner = mContext.getApplicationContext();
+        if (owner != identifiersOwner) {
+            IDENTIFIERS.clear();
+            identifiersOwner = owner;
+        }
+        String key = (type == null ? "" : type.type) + '/' + name;
+        Integer cached = IDENTIFIERS.get(key);
+        if (cached != null) return cached;
+        int identifier = getIdentifier(mContext, type, name);
+        // A miss isn't kept, so a name the host adds later in the process is still found.
+        if (identifier != 0) IDENTIFIERS.put(key, identifier);
+        return identifier;
     }
+
+    private static final ConcurrentHashMap<String, Integer> IDENTIFIERS = new ConcurrentHashMap<>();
+    @Nullable private static volatile Object identifiersOwner;
 
     /**
      * @return the resource identifier, or throws an exception if not found.
@@ -94,16 +111,8 @@ public class ResourceUtils {
         return resourceId;
     }
 
-    public static int getAnimIdentifier(String name) {
-        return getIdentifier(ResourceType.ANIM, name);
-    }
-
     public static int getArrayIdentifier(String name) {
         return getIdentifier(ResourceType.ARRAY, name);
-    }
-
-    public static int getAttrIdentifier(String name) {
-        return getIdentifier(ResourceType.ATTR, name);
     }
 
     public static int getColorIdentifier(String name) {
@@ -122,36 +131,12 @@ public class ResourceUtils {
         return Utils.getResources().getColor(identifier);
     }
 
-    public static int getDimenIdentifier(String name) {
-        return getIdentifier(ResourceType.DIMEN, name);
-    }
-
     public static int getDrawableIdentifier(String name) {
         return getIdentifier(ResourceType.DRAWABLE, name);
     }
 
-    public static int getFontIdentifier(String name) {
-        return getIdentifier(ResourceType.FONT, name);
-    }
-
-    public static int getIdIdentifier(String name) {
-        return getIdentifier(ResourceType.ID, name);
-    }
-
     public static int getIntegerIdentifier(String name) {
         return getIdentifier(ResourceType.INTEGER, name);
-    }
-
-    public static int getLayoutIdentifier(String name) {
-        return getIdentifier(ResourceType.LAYOUT, name);
-    }
-
-    public static int getMenuIdentifier(String name) {
-        return getIdentifier(ResourceType.MENU, name);
-    }
-
-    public static int getMipmapIdentifier(String name) {
-        return getIdentifier(ResourceType.MIPMAP, name);
     }
 
     public static int getRawIdentifier(String name) {
@@ -160,23 +145,6 @@ public class ResourceUtils {
 
     public static int getStringIdentifier(String name) {
         return getIdentifier(ResourceType.STRING, name);
-    }
-
-    public static int getStyleIdentifier(String name) {
-        return getIdentifier(ResourceType.STYLE, name);
-    }
-
-    public static int getXmlIdentifier(String name) {
-        return getIdentifier(ResourceType.XML, name);
-    }
-
-    public static Animation getAnimation(String name) {
-        int identifier = getAnimIdentifier(name);
-        if (identifier == 0) {
-            handleException(ResourceType.ANIM, name);
-            identifier = android.R.anim.fade_in;
-        }
-        return AnimationUtils.loadAnimation(getActivityOrContext(), identifier);
     }
 
     public static float getDimension(String name) throws Resources.NotFoundException {
@@ -197,10 +165,6 @@ public class ResourceUtils {
         return getActivityOrContext().getDrawable(identifier);
     }
 
-    public static Drawable getDrawableOrThrow(String name) {
-        return checkResourceNotNull(getDrawable(name), ResourceType.DRAWABLE, name);
-    }
-
     @Nullable
     public static String getString(String name) {
         final int identifier = getStringIdentifier(name);
@@ -209,10 +173,6 @@ public class ResourceUtils {
             return name;
         }
         return getActivityOrContext().getString(identifier);
-    }
-
-    public static String getStringOrThrow(String name) {
-        return checkResourceNotNull(getString(name), ResourceType.STRING, name);
     }
 
     public static String[] getStringArray(String name) {
@@ -256,14 +216,11 @@ public class ResourceUtils {
         }
     }
 
-    private static void handleException(ResourceType type, String name) {
-        Logger.printException(() -> "R." + type.type + "." + name + " is null");
+    private static void handleException(@Nullable ResourceType type, String name) {
+        // A null type searches every type, and its miss used to lose the name: the message threw
+        // on type.type and the log said only that it couldn't be built.
+        String kind = type == null ? "(any type)" : type.type;
+        Logger.printException(() -> "R." + kind + "." + name + " is null");
     }
 
-    private static <T> T checkResourceNotNull(T resource, ResourceType type, String name) {
-        if (resource == null) {
-            throw new IllegalArgumentException("Could not find: " + type + " name: " + name);
-        }
-        return resource;
-    }
 }

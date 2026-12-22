@@ -105,11 +105,29 @@ class AutoScrollRailAnchorsTest {
                     if (classDef.type == TABLET_BUTTON) button = classDef.methods.toList()
                 }
             }
-            assertEquals("$version: default auto scroll reads ${gates.map { "${it.first.definingClass}->${it.first.name}" }}", 1, gates.size)
-            val (gate, services) = gates.single()
-            assertTrue("$version: the tablet service implements no interface", services.isNotEmpty())
             val methods = button
             assertNotNull("$version: the tablet Auto scroll button is gone", methods)
+            val (gateName, services) = if (gates.isNotEmpty()) {
+                assertEquals("$version: default auto scroll reads ${gates.map { "${it.first.definingClass}->${it.first.name}" }}", 1, gates.size)
+                val (gate, ifaces) = gates.single()
+                gate.name to ifaces
+            } else {
+                // 48.3.3 stripped the trace string from the service impl; resolve via TABLET_BUTTON's onViewCreated(View).
+                val onViewCreated = methods!!.single {
+                    it.name == "onViewCreated" &&
+                        it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/View;")
+                }
+                val calls = onViewCreated.implementation!!.instructions.mapNotNull { ins ->
+                    if (ins.opcode != Opcode.INVOKE_INTERFACE) return@mapNotNull null
+                    ins.getReference<MethodReference>()?.takeIf {
+                        it.parameterTypes.isEmpty() && it.returnType == "Z"
+                    }
+                }.distinctBy { "${it.definingClass}->${it.name}" }
+                assertEquals("$version: TABLET_BUTTON.onViewCreated zero-arg boolean interface gates", 1, calls.size)
+                val ref = calls.single()
+                ref.name to setOf(ref.definingClass)
+            }
+            assertTrue("$version: the tablet service implements no interface", services.isNotEmpty())
 
             var hooked = 0
             var seen = 0
@@ -117,13 +135,13 @@ class AutoScrollRailAnchorsTest {
                 if (native.implementation == null) continue
                 val before = native.implementation!!.instructions.toList()
                 val patched = MutableMethod(native)
-                val reads = patched.answerTabletGate(gate.name, services)
+                val reads = patched.answerTabletGate(gateName, services)
                 val after = patched.implementation!!.instructions.toList()
                 assertEquals("$version: ${native.name}, two instructions per read", before.size + 2 * reads, after.size)
                 hooked += reads
                 after.forEachIndexed { index, instruction ->
                     val target = instruction.getReference<MethodReference>()
-                    if (instruction.opcode != Opcode.INVOKE_INTERFACE || target?.name != gate.name ||
+                    if (instruction.opcode != Opcode.INVOKE_INTERFACE || target?.name != gateName ||
                         target.definingClass !in services || target.returnType != "Z"
                     ) return@forEachIndexed
                     val register = (after[index + 1] as OneRegisterInstruction).registerA

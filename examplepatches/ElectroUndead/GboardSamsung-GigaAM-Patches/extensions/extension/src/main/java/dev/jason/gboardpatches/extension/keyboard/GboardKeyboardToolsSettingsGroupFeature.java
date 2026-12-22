@@ -9,6 +9,7 @@ import java.util.List;
 import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.autofill.GboardAutofillSettingsFeature;
 import dev.jason.gboardpatches.extension.editingaccesspoints.GboardEditingAccessPointsSettingsFeature;
+import dev.jason.gboardpatches.extension.fastaccessbar.GboardFastAccessBarSettingsFeature;
 import dev.jason.gboardpatches.extension.calculator.GboardCalculatorSettingsFeature;
 import dev.jason.gboardpatches.extension.longpressquickactions.GboardLongPressQuickActionsSettingsFeature;
 import dev.jason.gboardpatches.extension.longpressquickactions.GboardCircleToSearchEnterSettingsFeature;
@@ -63,6 +64,7 @@ public final class GboardKeyboardToolsSettingsGroupFeature
                         new GboardFloatingWebSearchSettingsFeature(context),
                         new GboardCalculatorSettingsFeature(context),
                         new GboardEditingAccessPointsSettingsFeature(context),
+                        new GboardFastAccessBarSettingsFeature(context),
                         new GboardManualIncognitoSettingsFeature(context)));
     }
 

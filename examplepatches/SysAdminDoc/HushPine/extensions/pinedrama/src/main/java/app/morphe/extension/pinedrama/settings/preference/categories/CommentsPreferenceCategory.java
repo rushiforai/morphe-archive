@@ -40,7 +40,9 @@ public class CommentsPreferenceCategory extends ConditionalPreferenceCategory {
                 || SettingsStatus.commentsFullHeightEnabled
                 || SettingsStatus.voiceCommentsEnabled
                 || SettingsStatus.commentPhotosEnabled
-                || SettingsStatus.commenterDetailsEnabled;
+                || SettingsStatus.lengthLimitsEnabled
+                || SettingsStatus.commenterDetailsEnabled
+                || SettingsStatus.commentToolsEnabled;
     }
 
     @Override
@@ -60,7 +62,8 @@ public class CommentsPreferenceCategory extends ConditionalPreferenceCategory {
                 || SettingsStatus.commentSortControlsEnabled
                 || SettingsStatus.commentsFullHeightEnabled
                 || SettingsStatus.copyCommentsWithoutUsernameEnabled
-                || SettingsStatus.commenterDetailsEnabled;
+                || SettingsStatus.commenterDetailsEnabled
+                || SettingsStatus.commentToolsEnabled;
         if (reading) {
             addPreference(new SectionHeadingPreference(context, "Reading"));
         }
@@ -172,11 +175,94 @@ public class CommentsPreferenceCategory extends ConditionalPreferenceCategory {
                     Settings.COLOR_COMMENTER_NAMES
             ));
         }
+        if (SettingsStatus.commentToolsEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Search within comments",
+                    "Adds a search box that finds comments already loaded on this video, by "
+                            + "words or username. It doesn't search all of PineDrama.",
+                    Settings.COMMENT_SEARCH
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Fold the search into a button",
+                    "Shows a search button at the top left of the comments instead of the box, "
+                            + "so the comments get that room back. Tap it to search, and tap it "
+                            + "again to put the box away. Search within comments must be on.",
+                    Settings.COMMENT_SEARCH_FOLDED
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Export comments",
+                    "Adds Export CSV and Export JSON buttons under the search box, so Search "
+                            + "within comments must be on. They save the comments loaded so far "
+                            + "to a file you pick, and load every reply under them first.",
+                    Settings.COMMENT_EXPORT
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Links in comments open",
+                    "A web address someone left in a comment can be tapped instead of copied "
+                            + "out by hand. Tapping anywhere else in the comment still does what "
+                            + "it did.",
+                    Settings.COMMENT_LINKS
+            ));
+        }
 
         boolean hiding = SettingsStatus.hideCommentQuickReactionsEnabled
-                || SettingsStatus.hideCommentEggsEnabled;
+                || SettingsStatus.hideCommentEggsEnabled
+                || SettingsStatus.commentToolsEnabled;
         if (hiding) {
             addPreference(new SectionHeadingPreference(context, "Hiding"));
+        }
+        if (SettingsStatus.commentToolsEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Filter comments by keyword",
+                    "Hide comments that contain any of the words below, or that come from the accounts below.",
+                    Settings.COMMENT_KEYWORD_FILTER
+            ));
+            addPreference(new InputTextPreference(
+                    context,
+                    "Blocked comment words",
+                    "Separate words with commas. A comment is hidden if it contains any of "
+                            + "them. Capital letters don't matter. Write \"a\" & \"b\" to need "
+                            + "both phrases, or \"a\" !& \"b\" to need the first without the "
+                            + "second.",
+                    Settings.COMMENT_BLOCKED_KEYWORDS
+            ).withCheck(app.morphe.extension.pinedrama.feedfilter.KeywordRules::problem));
+            addPreference(new InputTextPreference(
+                    context,
+                    "Hidden commenters",
+                    "Separate usernames or display names with commas. Their comments are hidden.",
+                    Settings.COMMENT_BLOCKED_USERS
+            ).withNameKeyboard());
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide picture comments",
+                    "Hide comments made of an image or a sticker instead of words.",
+                    Settings.HIDE_COMMENT_MEDIA
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide spam comments",
+                    "Hide comments that send you to a profile, a bio link, a website or a "
+                            + "messenger, or offer free followers. Your own comments stay, and so "
+                            + "do the creator's and the ones they pinned or liked.",
+                    Settings.HIDE_SPAM_COMMENTS
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide comment polls",
+                    "Hide voting cards and poll results above the comments, including polls that have ended.",
+                    Settings.HIDE_COMMENT_POLLS
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Hide reply previews",
+                    "Don't open a reply under each comment. View replies still shows all of them.",
+                    Settings.HIDE_COMMENT_REPLY_PREVIEWS
+            ));
         }
         if (SettingsStatus.hideCommentQuickReactionsEnabled) {
             addPreference(new TogglePreference(
@@ -195,8 +281,18 @@ public class CommentsPreferenceCategory extends ConditionalPreferenceCategory {
             ));
         }
         if (SettingsStatus.voiceCommentsEnabled
-                || SettingsStatus.commentPhotosEnabled) {
+                || SettingsStatus.commentPhotosEnabled
+                || SettingsStatus.lengthLimitsEnabled) {
             addPreference(new SectionHeadingPreference(context, "Writing"));
+        }
+        if (SettingsStatus.lengthLimitsEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Lift text length limits",
+                    "Let comments, repost notes and your bio run past the length PineDrama's app stops at. "
+                            + "PineDrama's servers can still turn down a long text.",
+                    Settings.LIFT_LENGTH_LIMITS
+            ));
         }
         if (SettingsStatus.voiceCommentsEnabled) {
             addPreference(new TogglePreference(
@@ -215,6 +311,17 @@ public class CommentsPreferenceCategory extends ConditionalPreferenceCategory {
                             + "PineDrama turns it off for everyone, and its server still decides whether "
                             + "your account can post one.",
                     Settings.PINEDRAMA_COMMENT_PHOTOS
+            ));
+        }
+        if (SettingsStatus.commentToolsEnabled) {
+            addPreference(new SectionHeadingPreference(context, "Blocking"));
+            addPreference(new TogglePreference(
+                    context,
+                    "Thumbs down blocks the commenter",
+                    "The thumbs down on each comment blocks the commenter instead of "
+                            + "disliking. Their comments leave the list right away and an undo "
+                            + "banner follows.",
+                    Settings.BLOCK_FROM_COMMENT
             ));
         }
     }

@@ -20,7 +20,7 @@ final class FeedOrder {
         compact = "CLASSIC".equalsIgnoreCase(layout) || "COMPACT".equalsIgnoreCase(layout);
         sort = vars.optString("sort", "NEW").toUpperCase(Locale.ROOT);
         since = ("TOP".equals(sort) || "CONTROVERSIAL".equals(sort))
-                ? NativeSearch.minEpochSeconds(vars.optString("time").toLowerCase(Locale.ROOT)) : 0;
+                ? NativeSearch.minEpochSeconds(vars.optString(vars.has("range") ? "range" : "time").toLowerCase(Locale.ROOT)) : 0;
     }
 
     boolean ranked() {
@@ -35,9 +35,38 @@ final class FeedOrder {
         rows.sort(byTime.thenComparing(row -> row.optString("id")));
     }
 
+    /** Reddit's rows carry what this sort ranks by, so archived rows can be placed between them. */
+    private boolean comparable() { return "TOP".equals(sort) || "HOT".equals(sort); }
+
+    /**
+     * Where one of Reddit's rows stands among archived ones. Its own order wins: a row whose votes are unknown stays
+     * with the row before it, and a sort we cannot measure puts every archived row after Reddit's.
+     */
+    double nativeRank(JSONObject node, boolean comments, double before) {
+        if (!comparable() || node == null || pinned(node) || ActivityRows.isSortEdge(node)) return Double.POSITIVE_INFINITY;
+        FeedFilter.Row facts = FeedFilter.fromNode(node, "");
+        if (facts == null || facts.score < 0) return before;
+        try {
+            return Math.min(before, rank(new JSONObject().put("score", facts.score)
+                    .put("created_utc", ActivityRows.edgeTime(node, comments))));
+        } catch (org.json.JSONException impossible) {
+            return before;
+        }
+    }
+
+    /** The lowest rank on a page of Reddit's: archived rows below it belong to a later page. */
+    double lowest(JSONArray edges, boolean comments) {
+        double rank = Double.POSITIVE_INFINITY;
+        for (int i = 0; edges != null && i < edges.length(); i++) {
+            JSONObject edge = edges.optJSONObject(i);
+            rank = nativeRank(edge == null ? null : edge.optJSONObject("node"), comments, rank);
+        }
+        return rank;
+    }
+
     // The archive exposes creation order, score and (sometimes) vote ratio. Rank a bounded window,
     // never assume access to Reddit's personal recommendations or live vote velocity.
-    private double rank(JSONObject row) {
+    double rank(JSONObject row) {
         final double score = row.optDouble("score", 0);
         final double comments = Math.max(0, row.optDouble("num_comments", 0));
         final double recency = row.optLong("created_utc") / 45000.0;

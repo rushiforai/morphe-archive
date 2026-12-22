@@ -5,7 +5,6 @@
 
 package app.fakh.patches.moovit
 
-import app.fakh.patches.moovit.shared.Constants.COMPATIBILITY_MOOVIT
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.fieldAccess
@@ -19,15 +18,7 @@ private val tabFilterFingerprint = Fingerprint(
     custom = { method, _ -> method.name == "E" },
 )
 
-@Suppress("unused")
-val hideMoovitPlusTabPatch = bytecodePatch(
-    name = "Hide Moovit+ tab",
-    description = "Removes the Moovit+ tab from the navigation bar.",
-    default = true,
-) {
-    compatibleWith(COMPATIBILITY_MOOVIT)
-    category("Navigation bar")
-
+internal val hideMoovitPlusTabPatch = bytecodePatch {
     execute {
         tabFilterFingerprint.method.addInstructions(
             0,

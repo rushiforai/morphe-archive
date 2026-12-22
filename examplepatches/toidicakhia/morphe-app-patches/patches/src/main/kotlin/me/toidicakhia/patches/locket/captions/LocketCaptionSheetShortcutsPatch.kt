@@ -23,9 +23,10 @@
 
 package me.toidicakhia.patches.locket.captions
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.LocketCaptionPickerSheetFingerprint
 import me.toidicakhia.patches.locket.extra.locketExtraMenuPatch
@@ -45,7 +46,7 @@ private const val BRIDGE =
  *    injected `caption:extra_*` shortcut card dismisses the Compose Captions sheet and opens the
  *    corresponding native configurator dialog instead of attaching a sentinel caption.
  */
-internal val locketCaptionSheetShortcutsPatch = bytecodePatch(
+internal val locketCaptionSheetShortcutsPatch = patch(
     description = "Wires Custom Captions Studio and Spoofer shortcuts into Locket's native " +
         "Captions picker bottom sheet.",
 ) {

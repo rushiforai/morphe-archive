@@ -20,8 +20,9 @@
 
 package me.toidicakhia.patches.locket.debug
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.LocketMainApplicationOnCreateFingerprint
@@ -35,7 +36,7 @@ private const val UPLOAD_DEBUG =
     "Lme/toidicakhia/extension/locket/debug/LocketUploadDebug;"
 
 @Suppress("unused")
-val locketUploadSizePatch = bytecodePatch(
+val locketUploadSizePatch = patch(
     name = "Upload size debug",
     description = "Shows the size of the file being uploaded as a toast and in logcat. " +
         "Useful for checking photo/video compression before sending. Off by default; " +

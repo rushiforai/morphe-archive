@@ -115,35 +115,57 @@ internal val settingsExtension = patch(description = "Load HushMessenger runtime
         resolveLogoutRoute(classes, mutableClassDefBy(HOST_SCREENS).methods.singleOrNull { it.hookId() == LOGOUT_ROUTE })
         resolveAiUserRoute(classes, mutableClassDefBy(HOST_SCREENS).methods.singleOrNull { it.hookId() == AI_USER_ROUTE })
     }
-    finalize {
-        discoveredControls = emptyMap()
-        bundledControls.clear()
-        activeProfile = BASE_PROFILE
-        nativeBubbleActivityVerified = false
-        nativeBubbleRoutesVerified = false
-        communityInboxContract = null
-        logoLongPressSites = emptyList()
-        menuTitleLongPressSites = emptyList()
-        messageLogContract = null
-        quietChatContract = null
-        readReceiptThreadFields = emptyMap()
-        markReadRecipe = null
-        messageLogButtonRecipe = null
-        pinnedBarRecipe = null
-        saveVoiceMenuRecipe = null
-        removeContactRecipe = null
-        unsendMoreRecipe = null
-        selectAllRecipe = null
-        autoReplyPictureRecipe = null
-        scheduledSendRecipe = null
-        galleryRoute = null
-        galleryChatRoute = null
-        pasteRoute = null
-        pinLimitGetters = emptySet()
-        metaAiFlagGetters = emptySet()
-        monospaceMakers = emptySet()
-        aiStickerCells = emptyList()
-    }
+    finalize { resetDiscovery() }
+}
+
+/**
+ * What discovery found for one patch run, back to empty once the run is over, so the next run starts clean and a
+ * patcher that stays loaded (Manager) doesn't keep this build's string tables and recipes alive after it's done.
+ */
+internal fun resetDiscovery() {
+    discoveredControls = emptyMap()
+    bundledControls.clear()
+    activeProfile = BASE_PROFILE
+    nativeBubbleActivityVerified = false
+    nativeBubbleRoutesVerified = false
+    communityInboxContract = null
+    logoLongPressSites = emptyList()
+    menuTitleLongPressSites = emptyList()
+    messageLogContract = null
+    quietChatContract = null
+    readReceiptThreadFields = emptyMap()
+    markReadRecipe = null
+    messageLogButtonRecipe = null
+    pinnedBarRecipe = null
+    saveVoiceMenuRecipe = null
+    removeContactRecipe = null
+    unsendMoreRecipe = null
+    selectAllRecipe = null
+    autoReplyPictureRecipe = null
+    scheduledSendRecipe = null
+    galleryRoute = null
+    galleryChatRoute = null
+    pasteRoute = null
+    pinLimitGetters = emptySet()
+    metaAiFlagGetters = emptySet()
+    monospaceMakers = emptySet()
+    fontKeyMakers = emptySet()
+    aiStickerCells = emptyList()
+    activeStringTables = emptyMap()
+    viewOnceGate = null
+    vitoCircleField = ""
+    tileShapeSetter = ""
+    shareStoryRow = ""
+    screenshotViewerRefusal = null
+    messageTextGetterName = ""
+    messageIdGetterName = ""
+    messageIsUnsentGetterName = ""
+    messageOtidGetterName = ""
+    messageTimestampGetterName = ""
+    messageSenderGetterName = ""
+    messageContentTypeGetterName = ""
+    messageContentSubtypeGetterName = ""
+    messageRowInterface = ""
 }
 
 internal fun Document.requireFeatureAbsent(key: String): Element {
@@ -311,6 +333,7 @@ internal fun MutableMethod.validateHook(hook: String) {
         GALLERY_TEMP_FILE -> validateGalleryTempFile()
         GALLERY_TO_CHAT -> validateGalleryToChat()
         PASTE_PHOTO -> validatePastePhoto()
+        PASTE_PHOTO_KEYBOARD -> validatePastePhotoKeyboard()
         in CUSTOM_FONT_HOOKS -> validateCustomFont(hook)
         "avatar_tabs" -> validateKeyboardTabsInline()
         "typing_mailbox" -> validateOutgoingTyping()
@@ -348,7 +371,7 @@ internal fun injectControl(key: String, methods: Map<String, List<MutableMethod>
             "stories" -> method.injectSwitch("$SETTINGS->hideStories()Z", "0x0")
             "facebook" -> method.injectSwitch("$SETTINGS->hideFacebook()Z", "0x0")
             FACEBOOK_PROFILE -> method.injectSwitch("$SETTINGS->hideFacebookProfile()Z", "0x0")
-            "ai_menu", "ai_fab", "ai_toolbar", "ai_search", "ai_search_chip", AI_SUMMARY -> method.injectSwitch("$SETTINGS->hideMetaAi()Z", "0x0")
+            "ai_menu", "ai_fab", "muse_fab", "ai_toolbar", "ai_search", "ai_search_chip", AI_SUMMARY -> method.injectSwitch("$SETTINGS->hideMetaAi()Z", "0x0")
             "ai_tab", AI_MUSE_TAB -> method.injectSwitch("$SETTINGS->hideMetaAiTab()Z", "0x0")
             TAB_PEOPLE -> method.injectSwitch("$SETTINGS->hidePeopleTab()Z", "0x0")
             TAB_NOTIFICATIONS -> method.injectSwitch("$SETTINGS->hideNotificationsTab()Z", "0x0")
@@ -495,6 +518,7 @@ internal fun injectControl(key: String, methods: Map<String, List<MutableMethod>
             GALLERY_TEMP_FILE -> method.injectGalleryTempFile()
             GALLERY_TO_CHAT -> method.injectGalleryToChat()
             PASTE_PHOTO -> method.injectPastePhoto()
+            PASTE_PHOTO_KEYBOARD -> method.injectPastePhotoKeyboard()
             in CUSTOM_FONT_HOOKS -> method.injectCustomFont(hook)
             "avatar_tabs" -> method.injectKeyboardTabsInline()
             "typing_mailbox" -> method.injectOutgoingTyping()
@@ -613,13 +637,7 @@ private fun controlPatch(key: String, title: String, summary: String, group: Str
                 val built = listOf(stub(MARK_READ_BUILD).let { it to markReadSocketBuilder(it, recipe) },
                     stub(MARK_READ_BUTTON_BUILD).let { it to markReadBuilder(it, recipe) })
                 injectControl(key, methods)
-                // MutableMethod.implementation has no setter. Keep both method indexes in sync when replacing it.
-                for ((old, new) in built) {
-                    host.methods.remove(old)
-                    host.directMethods.remove(old)
-                    host.methods.add(new)
-                    host.directMethods.add(new)
-                }
+                for ((old, new) in built) host.replaceDirectMethod(old, new)
             } else if (key == MESSAGE_LOG || key == HIDE_NEW_MESSAGE) {
                 val recipe = messageLogButtonRecipe ?: throw PatchException("Messenger controls: the Chats tab's button recipe is missing")
                 val host = mutableClassDefBy(MESSAGE_LOG_BUTTON_CLASS)
@@ -631,13 +649,7 @@ private fun controlPatch(key: String, title: String, summary: String, group: Str
                 val built = listOfNotNull(if (key == MESSAGE_LOG) stub(MESSAGE_LOG_BUTTON_BUILD).let { it to messageLogButtonBuilder(it, recipe) } else null,
                     if (idReader.isMessageLogIdReader(recipe)) null else idReader to messageLogButtonIdReader(idReader, recipe))
                 injectControl(key, methods)
-                // MutableMethod.implementation has no setter. Keep both method indexes in sync when replacing it.
-                for ((old, new) in built) {
-                    host.methods.remove(old)
-                    host.directMethods.remove(old)
-                    host.methods.add(new)
-                    host.directMethods.add(new)
-                }
+                for ((old, new) in built) host.replaceDirectMethod(old, new)
             } else if (key == SAVE_VOICE_MENU) {
                 val recipe = saveVoiceMenuRecipe ?: throw PatchException("Messenger controls: the voice message Save row's recipe is missing")
                 val host = mutableClassDefBy(SAVE_VOICE_MENU_HOST)
@@ -648,14 +660,14 @@ private fun controlPatch(key: String, title: String, summary: String, group: Str
                     stub to saveVoiceMenuBuilder(stub, recipe)
                 }
                 injectControl(key, methods)
-                for ((old, new) in built) { host.methods.remove(old); host.directMethods.remove(old); host.methods.add(new); host.directMethods.add(new) }
+                for ((old, new) in built) host.replaceDirectMethod(old, new)
             } else if (key == PINNED_BAR) {
                 val recipe = pinnedBarRecipe ?: throw PatchException("Messenger controls: the pinned messages list's recipe is missing")
                 val host = mutableClassDefBy(PINNED_BAR_HOST)
                 // Built before the first edit, so a changed stub stops the patch with Messenger untouched.
                 val built = pinnedBarBuilders(recipe) { id -> host.methods.singleOrNull { it.hookId() == id } }
                 injectControl(key, methods)
-                for ((old, new) in built) { host.methods.remove(old); host.directMethods.remove(old); host.methods.add(new); host.directMethods.add(new) }
+                for ((old, new) in built) host.replaceDirectMethod(old, new)
             } else if (key == REMOVE_CONTACT) {
                 val recipe = removeContactRecipe ?: throw PatchException("Messenger controls: the Remove contact row's recipe is missing")
                 val host = mutableClassDefBy(REMOVE_CONTACT_HOST)
@@ -664,14 +676,14 @@ private fun controlPatch(key: String, title: String, summary: String, group: Str
                 // Built before the first edit, so a changed stub stops the patch with Messenger untouched.
                 val built = removeContactBuilder(stub, recipe)
                 injectControl(key, methods)
-                host.methods.remove(stub); host.directMethods.remove(stub); host.methods.add(built); host.directMethods.add(built)
+                host.replaceDirectMethod(stub, built)
             } else if (key == UNSEND_MORE) {
                 val recipe = unsendMoreRecipe ?: throw PatchException("Messenger controls: the Unsend several messages recipe is missing")
                 val host = mutableClassDefBy(UNSEND_MORE_HOST)
                 // Built before the first edit, so a changed stub stops the patch with Messenger untouched.
                 val built = unsendMoreBuilders(recipe) { id -> host.methods.singleOrNull { it.hookId() == id } }
                 injectControl(key, methods)
-                for ((old, new) in built) { host.methods.remove(old); host.directMethods.remove(old); host.methods.add(new); host.directMethods.add(new) }
+                for ((old, new) in built) host.replaceDirectMethod(old, new)
             } else if (key == "keep_unsent" || key == HIDDEN_WORDS) {
                 // Built before the first edit, so a row class without the helper's getters stops the patch with Messenger
                 // untouched. Only encrypted chats' CQL rows take the helper, and both controls that read a row's text
@@ -734,11 +746,7 @@ private fun controlPatch(key: String, title: String, summary: String, group: Str
                 val check = searchIconCheck(readers) { classDefByOrNull(it) }
                 val built = searchIconReader(stub, check)
                 injectControl(key, methods)
-                // MutableMethod.implementation has no setter. Keep both method indexes in sync when replacing it.
-                host.methods.remove(stub)
-                host.directMethods.remove(stub)
-                host.methods.add(built)
-                host.directMethods.add(built)
+                host.replaceDirectMethod(stub, built)
             } else if (key == AUTO_REPLY) {
                 val recipe = autoReplyPictureRecipe
                 val host = mutableClassDefBy(SETTINGS)
@@ -750,38 +758,28 @@ private fun controlPatch(key: String, title: String, summary: String, group: Str
                     stub(AUTO_REPLY_SEND_MESSAGE).let { it to autoReplySendBuilder(it, recipe) },
                     stub(AUTO_REPLY_PICTURES).let { it to autoReplyPicturesFlag(it) })
                 injectControl(key, methods)
-                // MutableMethod.implementation has no setter. Keep both method indexes in sync when replacing it.
-                for ((old, new) in built) {
-                    host.methods.remove(old)
-                    host.directMethods.remove(old)
-                    host.methods.add(new)
-                    host.directMethods.add(new)
-                }
+                for ((old, new) in built) host.replaceDirectMethod(old, new)
                 // The settings then leave out the picture choice, and the patcher log says why.
                 if (recipe == null) java.util.logging.Logger.getLogger("").warning(
                     "Auto reply: this Messenger's media send doesn't match the tested build, so replies go out as text only")
             } else {
                 injectControl(key, methods)
-                inboxRoute?.let { (route, stub) -> stub.writeInboxRefreshRoute(route) }
-                pinRoute?.let { (route, stub) -> stub.writePinnedChatRoute(route) }
-                hiddenRoute?.let { (route, stub) -> stub.writeHiddenChatRoute(route) }
-                swipeRoute?.let { (route, stub) -> stub.writeTabSwipeRoute(route) }
-                emojiFontHolder?.let { init ->
-                    mutableClassDefBy(init.substringBefore("->")).methods.single { it.hookId() == init }.injectEmojiFontHolder()
-                }
-                likeSnippet?.let { init ->
-                    mutableClassDefBy(init.substringBefore("->")).methods.single { it.hookId() == init }.injectLikeSnippet()
-                }
-                if (emojiFontHolder != null && likeSnippet == null) java.util.logging.Logger.getLogger("").warning(
-                    "Use system emoji: this Messenger builds its chat list snippet differently, so a Like there can still show as a box until Messenger's emoji font loads")
             }
-            // MutableMethod.implementation has no setter. Keep both method indexes in sync when replacing it.
-            for ((old, new) in scheduledSends) {
-                scheduledHost!!.methods.remove(old)
-                scheduledHost.directMethods.remove(old)
-                scheduledHost.methods.add(new)
-                scheduledHost.directMethods.add(new)
+            // Whatever branch a control took, the routes its hooks feed go to the extension. Keep a message log shares
+            // Hide chosen chats' hooks but takes a branch of its own, and alone it used to leave the hidden chat route empty.
+            inboxRoute?.let { (route, stub) -> stub.writeInboxRefreshRoute(route) }
+            pinRoute?.let { (route, stub) -> stub.writePinnedChatRoute(route) }
+            hiddenRoute?.let { (route, stub) -> stub.writeHiddenChatRoute(route) }
+            swipeRoute?.let { (route, stub) -> stub.writeTabSwipeRoute(route) }
+            emojiFontHolder?.let { init ->
+                mutableClassDefBy(init.substringBefore("->")).methods.single { it.hookId() == init }.injectEmojiFontHolder()
             }
+            likeSnippet?.let { init ->
+                mutableClassDefBy(init.substringBefore("->")).methods.single { it.hookId() == init }.injectLikeSnippet()
+            }
+            if (emojiFontHolder != null && likeSnippet == null) java.util.logging.Logger.getLogger("").warning(
+                "Use system emoji: this Messenger builds its chat list snippet differently, so a Like there can still show as a box until Messenger's emoji font loads")
+            for ((old, new) in scheduledSends) scheduledHost!!.replaceDirectMethod(old, new)
             if (scheduledHost != null && scheduledSends.isEmpty()) java.util.logging.Logger.getLogger("").warning(
                 "Scheduled messages: this Messenger's notification reply doesn't match the tested build, so the switch shows as unavailable in HushMessenger settings")
             recordControl(key)
@@ -860,7 +858,7 @@ val selectAllChatsPatch = controlPatch("select_all_chats", "Select all chats",
 @Suppress("unused")
 val hideFacebookPatch = controlPatch("facebook", "Hide Facebook shortcuts", "Hides Facebook buttons, profile and sharing shortcuts, and the Also from Meta and Subscriptions sections in the Menu tab. Handy if you only use Messenger.", "Navigation", "facebook", FACEBOOK_PROFILE, FACEBOOK_PROFILE_HEADER)
 @Suppress("unused")
-val hideMetaAiPatch = controlPatch("meta_ai", "Hide Meta AI", "Hides the Meta AI floating button, toolbar button, tab and menu entries, AI in search and in @ suggestions, and the offer to summarize a chat's unread messages. Restart Messenger to see the tab go.", "Navigation", "ai_menu", "ai_fab", "ai_toolbar", "ai_tab", AI_MUSE_TAB, "ai_search", "ai_search_chip", AI_MENTIONS, AI_COMMANDS, AI_SEARCH_HINT, AI_SEARCH_SCREEN_HINT, AI_MENTION_ROWS, AI_SUMMARY, TAB_CONFIG, SEARCH_SECTIONS, SEARCH_ITEMS)
+val hideMetaAiPatch = controlPatch("meta_ai", "Hide Meta AI", "Hides the Meta AI floating button, toolbar button, tab and menu entries, AI in search and in @ suggestions, and the offer to summarize a chat's unread messages. Restart Messenger to see the tab go.", "Navigation", "ai_menu", "ai_fab", "muse_fab", "ai_toolbar", "ai_tab", AI_MUSE_TAB, "ai_search", "ai_search_chip", AI_MENTIONS, AI_COMMANDS, AI_SEARCH_HINT, AI_SEARCH_SCREEN_HINT, AI_MENTION_ROWS, AI_SUMMARY, TAB_CONFIG, SEARCH_SECTIONS, SEARCH_ITEMS)
 @Suppress("unused")
 val hideMomentsPatch = controlPatch("moments", "Hide Chat Moments", "Hides Chat Moments in the menu.", "Navigation")
 @Suppress("unused")
@@ -1040,7 +1038,8 @@ val galleryToChatPatch = controlPatch("gallery_to_chat", "Put gallery picks in t
     "With Open your gallery app on, what you pick goes into the chat's message box the way Messenger's own gallery puts it there, instead of the editor or the Send to sheet. Nothing goes out until you tap Send.", "Photos and videos")
 @Suppress("unused")
 val pastePhotoPatch = controlPatch("paste_photo", "Paste a photo into the chat",
-    "A photo you paste into a chat goes into the chat's message box the way a pick from your gallery does, instead of going out on its own. Nothing is sent until you tap Send, so you can add a caption or change your mind. Pasted text and the keyboard's GIFs work as they did. Open the chat again after turning this on.", "Photos and videos")
+    "A photo you paste into a chat goes into the chat's message box the way a pick from your gallery does, instead of going out on its own. Nothing is sent until you tap Send, so you can add a caption or change your mind. Pasted text and the keyboard's GIFs work as they did. Open the chat again after turning this on.", "Photos and videos",
+    PASTE_PHOTO, PASTE_PHOTO_KEYBOARD)
 @Suppress("unused")
 val instantGalleryPatch = controlPatch("instant_gallery", "Send Instants from your gallery",
     "Tapping the shutter in Instants opens your phone's gallery app instead of taking a photo. The photo you pick goes out as the Instant, cut to the camera's shape. Back out of the gallery and nothing is sent.", "Photos and videos",

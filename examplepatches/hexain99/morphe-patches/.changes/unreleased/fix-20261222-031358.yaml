@@ -1,0 +1,3 @@
+kind: fix
+body: '**Crack:** Tell an empty @ search in a toast instead of drawing it over the chat'
+time: 2026-12-22T03:13:58.883790246Z

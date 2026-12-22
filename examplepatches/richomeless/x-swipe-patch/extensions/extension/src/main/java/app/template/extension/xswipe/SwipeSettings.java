@@ -175,6 +175,10 @@ public final class SwipeSettings {
             group(reg, GROUP_AUDIO, "swipepatches_group_audio_title", "swipepatches_group_audio_summary", 200);
             toggle(reg, GROUP_AUDIO, AUDIO, "swipepatches_audio_title", "swipepatches_audio_summary", 100);
 
+            action(reg, CATEGORY, "swipepatches.video.app_icon",
+                    "swipepatches_app_icon_title", "swipepatches_app_icon_summary", 320,
+                    "Lapp/template/extension/xswipe/AppIconAction;");
+
             group(reg, GROUP_ACCOUNT, "swipepatches_group_account_title", "swipepatches_group_account_summary", 300);
             action(reg, GROUP_ACCOUNT, "swipepatches.account.export_token",
                     "swipepatches_export_token_title", "swipepatches_export_token_summary", 100,
@@ -256,6 +260,7 @@ public final class SwipeSettings {
             "swipepatches_blur_low", "swipepatches_blur_medium", "swipepatches_blur_high",
             "swipepatches_rotation_title", "swipepatches_rotation_summary",
             "swipepatches_audio_title", "swipepatches_audio_summary",
+            "swipepatches_app_icon_title", "swipepatches_app_icon_summary",
             "swipepatches_group_account_title", "swipepatches_group_account_summary",
             "swipepatches_export_token_title", "swipepatches_export_token_summary",
             "swipepatches_import_token_title", "swipepatches_import_token_summary",

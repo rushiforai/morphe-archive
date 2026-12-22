@@ -30,19 +30,29 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: 'lts/*'
+          node-version: '26'
           cache: 'npm'
 
       - name: Install dependencies
         run: npm install
 
-      # Semantic release runs its own Gradle build command.
+      # Run the project's locked semantic-release CLI (the action bundles its own older copy).
       # Only dev and main branch will generate a release as specified by .releaserc
       - name: Release
-        uses: cycjimmy/semantic-release-action@v6
         id: release
         env:
           GITHUB_TOKEN: ${{ secrets.MORPHE_TOKEN }}
+        run: |
+          set -euo pipefail
+          before=$(git tag --sort=-creatordate | head -n 1)
+          npx semantic-release
+          after=$(git tag --sort=-creatordate | head -n 1)
+          if [ "$after" != "$before" ]; then
+            echo "new_release_published=true" >> "$GITHUB_OUTPUT"
+            echo "new_release_git_tag=$after" >> "$GITHUB_OUTPUT"
+          else
+            echo "new_release_published=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Attest
         if: steps.release.outputs.new_release_published == 'true'

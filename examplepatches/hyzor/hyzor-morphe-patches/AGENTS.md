@@ -40,6 +40,7 @@ conventions the repository follows.
 | Duolingo | `com.duolingo` | `patches/.../duolingo/` |
 | Nova Launcher | `com.teslacoilsw.launcher` | `patches/.../nova/` |
 | FolderSync | `dk.tacit.android.foldersync.lite` | `patches/.../foldersync/` |
+| IMDb | `com.imdb.mobile` | `patches/.../imdb/` + `extensions/imdb/` |
 | 1Weather | `com.handmark.expressweather` | `patches/.../oneweather/` |
 | Notesnook | `com.streetwriters.notesnook` | `patches/.../notesnook/` + `extensions/notesnook/` |
 | Projectivy Launcher | `com.spocky.projengmenu` | `patches/.../projectivy/` |
@@ -127,7 +128,7 @@ For example:
 ```
 
 The per-app folder names are `.tmp/calm/`, `.tmp/chess_com/`, `.tmp/duolingo/`,
-`.tmp/1weather/`, `.tmp/foldersync/`, `.tmp/nova_launcher/`, `.tmp/notesnook/`, `.tmp/nyt_games/`,
+`.tmp/1weather/`, `.tmp/foldersync/`, `.tmp/imdb/`, `.tmp/nova_launcher/`, `.tmp/notesnook/`, `.tmp/nyt_games/`,
 `.tmp/nzb360/`, `.tmp/projectivy_launcher/`, `.tmp/sleep_as_android/`, `.tmp/snorelab/`,
 `.tmp/solid_explorer/`, `.tmp/sparkle_tv/` and `.tmp/trakt/`. Shared, non-versioned state goes
 in `.tmp/_shared/` (for the Morphe CLI,
@@ -404,7 +405,9 @@ the depth behind both.
 1. Branch from `dev`, using a scoped name (`feat/chesscom-…`, `fix/duolingo-…`).
 2. Decompile the target APK (jadx is fine) and find the method to change.
 3. Add a fingerprint to the feature's `Fingerprints.kt` and the patch to
-   `<app>/<feature>/`, or create a new feature package following the existing layout.
+   `<app>/<feature>/`, or create a new feature package following the existing layout. Prefer
+   structural fingerprint anchors over obfuscated names, and make only hooked classes mutable
+   (see [Things that bite](#things-that-bite)).
 4. Declare `compatibleWith(Constants.…)`, `dependsOn(...)` for shared infrastructure, and
    `extendWith(...)` if the extension is involved.
 5. Use the naming rules: a patch is named after what it does (`No ads`, `Enable Premium`),
@@ -546,7 +549,8 @@ bundle, keep them together in `in/` and name the base file in the PR notes.
 2. Run `python3 tools/verify_fingerprints.py .tmp/<app>/<new-version>/in/<file>` and note
    every `MISS`.
 3. Re-resolve the broken fingerprints against the new APK; update `Fingerprints.kt` and its
-   comments.
+   comments. Rebuild them on structural anchors instead of carrying obfuscated names forward
+   (see [Things that bite](#things-that-bite)).
 4. Update the app's `shared/Constants.kt`: version string, `versionCode` where known, and
    `apkFileType`. (`ApkFileType` is part of `Compatibility`; Sleep as Android currently
    declares `APK` only — adding an APKM target needs a second `Compatibility`.)
@@ -673,14 +677,19 @@ bytecode instead (`jadx`, `baksmali`, or `dexdump`), and say in the PR that it w
 statically. `tools/verify_fingerprints.py` on the stock APK plus a `--validate` apply covers
 the “did the hook land” half.
 
-### 8. Cleanup
+### 8. Leaving the test build in place
 
-```bash
-adb uninstall com.chess
-```
+Do not kill the emulator, and do not uninstall the patched app, when a test round is done.
+The operator uses the running emulator and the installed build to sign in and continue
+checking by hand.
 
-Reinstall the stock build, re-grant runtime permissions (reinstalling resets them), and
-force-stop the app so the next test starts cold.
+- Leave the emulator running.
+- Leave the patched app installed with its data. Only uninstall or reset app data when the
+  operator asks (or when a different signer requires it, with explicit confirmation).
+- If the app has a sign-in or account surface that could not be exercised logged out, prompt
+  the operator to sign in on the running emulator instead of treating that check as done.
+- When an uninstall is requested, uninstall it, reinstall the stock build, re-grant runtime
+  permissions (reinstalling resets them), and force-stop the app so the next test starts cold.
 
 ## Conventions
 
@@ -737,7 +746,7 @@ force-stop the app so the next test starts cold.
   `fix` → patch, `feat` → minor, `perf` → patch, `bump` → “Updated App Support”,
   `build` with scope `Needs bump` → patch, `chore`/`docs`/`ci` → no release. A breaking change
   (`feat!:`, `fix!:` or a `BREAKING CHANGE:` footer) bumps the major version.
-- Scopes used here: `calm`, `chesscom`, `duolingo`, `foldersync`, `nova`, `notesnook`, `nytgames`, `nzb360`,
+- Scopes used here: `calm`, `chesscom`, `duolingo`, `foldersync`, `imdb`, `nova`, `notesnook`, `nytgames`, `nzb360`,
   `oneweather`, `projectivy`, `sleep`, `snorelab`, `solidexplorer`, `sparkle`, `trakt`.
 - Pushing a release-triggering commit (`fix`, `feat`, `bump`, `perf`, or `build` with scope
   `Needs bump`) to `dev` publishes a pre-release (`vX.Y.Z-dev.N`); the same on `main` publishes
@@ -910,12 +919,30 @@ paths follow. `<branch>` below is `dev` for a pre-release and `main` for a stabl
   disable the task to get a build through.
 - **Ambiguous fingerprints:** a duplicate match is only an error under `--validate`;
   without it the first match wins silently.
-- **Don't make a class mutable just to read it:** `mutableClassDefBy` inside
-  `classDefForEach` converts every class in the app, and each converted class is recompiled
-  into a new DEX file before the APK is written. On Chess.com (91,400 classes) that made the
-  default patch set need 4.7 GB and fail at a 1.5 GB heap. Scan `classDef.methods` first,
-  collect the matches, then make only the classes that get a hook mutable
-  (`CustomTabsPatch` and `LichessPuzzlesPatch` do this).
+- **Keep patcher memory low — low-memory devices kill it:** Morphe patches on the device
+  itself, and the UPM log in
+  [issue #174](https://github.com/hyzor/hyzor-morphe-patches/issues/174) reported an effective
+  limit of 1024 MB plus previous "killed for low memory" exits. Never make a class mutable just
+  to read it: `mutableClassDefBy` inside `classDefForEach` converts every class in the app, and
+  each converted class is recompiled into a new DEX file before the APK is written. On
+  Chess.com (91,400 classes) that made the default patch set need 4.7 GB and fail at a 1.5 GB
+  heap; scanning immutable `classDef.methods` first and making only the hooked classes mutable
+  keeps the same set under a 256 MB heap (`CustomTabsPatch` and `LichessPuzzlesPatch` do this).
+  Decode only the resources you edit, close documents with `.use`, prefer `.method` to
+  app-wide `matchAll()` scans, and check the apply log's
+  `Changed N of M classes to mutable` — N should be the hooked classes, not a large fraction
+  of the app.
+- **Obfuscated names drift between builds of the same version:** two APKs with the same
+  `versionName` and `versionCode` can carry different R8 mappings (Play Store vs APKMirror,
+  splits, rebuilds). Don't pin app-owned class/method descriptors when a structural anchor
+  works — use string literals, return/parameter types, access flags, JDK/framework calls, field
+  use and instruction patterns.
+  [Issue #174](https://github.com/hyzor/hyzor-morphe-patches/issues/174) is the example: Nova
+  Launcher 9.0.8's *Disable telemetry* failed on another 9.0.8 build because
+  `ConsentNotGrantedFingerprint` pinned `Loj0/l;c` and `Pref3.j`; the fix anchors
+  `korea_analytics_consent` plus `Enum.ordinal()` and `Boolean.booleanValue()`. `--validate`
+  passing on one APK does not prove another build of that version will match; re-run the check
+  when a report points at an obfuscated anchor.
 - **Version string mismatch:** Morphe matches the target's `versionName`. Sleep as Android
   has no build suffix; Chess.com includes `-googleplay`. A typo makes Morphe show the target
   while every fingerprint fails.

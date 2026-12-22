@@ -14,11 +14,18 @@ public final class GboardCursorMagnifierSettings {
     public static final String PREF_KEY_CENTER_LOCK = "pref_cursor_magnifier_center_lock";
     public static final boolean DEFAULT_CENTER_LOCK = false;
 
+    public static final String PREF_KEY_POSITION_MODE = "pref_cursor_magnifier_position_mode";
+    public static final int POSITION_ABOVE_KEYBOARD = 0;
+    public static final int POSITION_NEAR_CURSOR = 1;
+    public static final int DEFAULT_POSITION_MODE = POSITION_ABOVE_KEYBOARD;
+
     private static final long CACHE_TTL_MS = 1000L;
     private static volatile boolean cachedEnabled = DEFAULT_ENABLED;
     private static volatile long cachedAtMs = -1L;
     private static volatile boolean cachedCenterLocked = DEFAULT_CENTER_LOCK;
     private static volatile long cachedCenterAtMs = -1L;
+    private static volatile int cachedPositionMode = DEFAULT_POSITION_MODE;
+    private static volatile long cachedPositionAtMs = -1L;
 
     private GboardCursorMagnifierSettings() {
     }
@@ -123,6 +130,61 @@ public final class GboardCursorMagnifierSettings {
             if (saved) {
                 cachedCenterLocked = centerLocked;
                 cachedCenterAtMs = SystemClock.uptimeMillis();
+            }
+            return saved;
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
+    }
+
+    public static int getPositionMode(Context context) {
+        if (context == null) {
+            return DEFAULT_POSITION_MODE;
+        }
+        long now = SystemClock.uptimeMillis();
+        long at = cachedPositionAtMs;
+        if (at >= 0L && (now - at) < CACHE_TTL_MS) {
+            return cachedPositionMode;
+        }
+        int value = readPositionMode(context);
+        cachedPositionMode = value;
+        cachedPositionAtMs = now;
+        return value;
+    }
+
+    public static int readPositionMode(Context context) {
+        return GboardPatchesSettings.readRuntimeSetting(
+                context,
+                GboardCursorMagnifierSettings::readPositionMode,
+                DEFAULT_POSITION_MODE);
+    }
+
+    public static int readPositionMode(SharedPreferences preferences) {
+        if (preferences == null) {
+            return DEFAULT_POSITION_MODE;
+        }
+        try {
+            int raw = preferences.getInt(PREF_KEY_POSITION_MODE, DEFAULT_POSITION_MODE);
+            return raw == POSITION_NEAR_CURSOR ? POSITION_NEAR_CURSOR : POSITION_ABOVE_KEYBOARD;
+        } catch (ClassCastException ignored) {
+            return DEFAULT_POSITION_MODE;
+        }
+    }
+
+    public static boolean writePositionMode(Context context, int mode) {
+        if (context == null) {
+            return false;
+        }
+        SharedPreferences preferences = GboardPatchesSettings.preferencesOrNull(context);
+        if (preferences == null) {
+            return false;
+        }
+        int normalized = mode == POSITION_NEAR_CURSOR ? POSITION_NEAR_CURSOR : POSITION_ABOVE_KEYBOARD;
+        try {
+            boolean saved = preferences.edit().putInt(PREF_KEY_POSITION_MODE, normalized).commit();
+            if (saved) {
+                cachedPositionMode = normalized;
+                cachedPositionAtMs = SystemClock.uptimeMillis();
             }
             return saved;
         } catch (RuntimeException unavailable) {

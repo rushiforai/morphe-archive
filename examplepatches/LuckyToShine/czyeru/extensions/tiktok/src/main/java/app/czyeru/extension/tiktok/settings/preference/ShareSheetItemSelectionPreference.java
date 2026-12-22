@@ -18,8 +18,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.Function;
-import java.util.function.Supplier;
 
 import app.czyeru.extension.shared.settings.StringSetting;
 import app.czyeru.extension.shared.settings.preference.AbstractPreferenceFragment;
@@ -30,6 +28,15 @@ import app.czyeru.extension.shared.settings.preference.AbstractPreferenceFragmen
  */
 @SuppressWarnings("deprecation")
 public class ShareSheetItemSelectionPreference extends Preference {
+    // Not java.util.function: it arrived at API 24, and the payload still runs on API 23.
+    public interface Function<T, R> {
+        R apply(T t);
+    }
+
+    public interface Supplier<T> {
+        T get();
+    }
+
     private final StringSetting setting;
     private final String dialogTitle;
     private final String helperText;

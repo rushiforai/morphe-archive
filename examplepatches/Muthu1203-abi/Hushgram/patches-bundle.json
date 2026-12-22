@@ -1,6 +1,6 @@
 {
   "created_at": "2026-12-18T14:00:00",
-  "description": "## 0.0.24-8 (Muthu build)\n\nBuilt from Muthu1203-abi/Hushgram on HushGram 0.0.24. For Instagram 458.0.0.58.163.\n\n* Keep your place in reels is new under Playback. A reel you leave for Messages or another tab goes on from where you left it. Starts off.\n* The red dot on Messages for a hidden chat now comes when the chat is already at the top too, and while you're on Home or Reels.",
+  "description": "## 0.0.24-8 (Muthu build)\n\nBuilt from Muthu1203-abi/Hushgram on HushGram 0.0.24. For Instagram 458.0.0.58.163.\n\n* Keep your place in reels is new under Playback. A reel you leave for Messages or another tab goes on from where you left it. Starts off.\n* Hold and slide to seek is new under Feed. Hold a feed video and slide left or right to go back or ahead, with a picture of that moment. Starts off.\n* The red dot on Messages for a hidden chat now comes when the chat is already at the top too, and while you're on Home or Reels.",
   "download_url": "https://github.com/Muthu1203-abi/Hushgram/releases/download/v0.0.24-8/patches-0.0.24.mpp",
   "signature_download_url": "",
   "version": "0.0.24-8"

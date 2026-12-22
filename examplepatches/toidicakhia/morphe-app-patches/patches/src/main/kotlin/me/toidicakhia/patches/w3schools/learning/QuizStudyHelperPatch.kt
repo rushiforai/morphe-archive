@@ -1,7 +1,8 @@
 // patches/src/main/kotlin/me/toidicakhia/patches/w3schools/learning/QuizStudyHelperPatch.kt
 package me.toidicakhia.patches.w3schools.learning
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.w3schools.misc.pairip.pairipLicenseBypassPatch
 import me.toidicakhia.patches.w3schools.shared.*
 import me.toidicakhia.patches.w3schools.shared.Constants.CATEGORY_LEARNING
@@ -306,7 +307,7 @@ internal fun quizStudyHelperRules(): List<ChunkRule> {
 }
 
 @Suppress("unused")
-val quizStudyHelperPatch = rawResourcePatch(
+val quizStudyHelperPatch = patch(
     name = "Quiz study helper",
     description = "Adds Fill answer and Learn why controls across lessons, Weekly Quests, Advent Calendar, checkpoints, and milestones, and remembers seen Code Clash (Battle Area) duel answers for instant highlight and one-tap fill on repeats. Exams are strictly server-graded and Daily Quests is a preview screen. Can be toggled on/off in Settings -> W3Schools patches.",
     default = false,
@@ -317,7 +318,7 @@ val quizStudyHelperPatch = rawResourcePatch(
     dependsOn(pairipLicenseBypassPatch, jsChunkWorkspacePatch)
 
     execute {
-        CssWorkspace.ensureAkiraUiStyles(this)
+        CssWorkspace.ensureAkiraUiStyles()
         JsChunkWorkspace.registerPreservedStorageKey(DUEL_CACHE_STORAGE_KEY)
         JsChunkWorkspace.registerBootstrapSnippet("quiz-study-helper", quizStudyHelperBootstrapSnippet())
         JsChunkWorkspace.registerToggle(QUIZ_STUDY_HELPER_TOGGLE)

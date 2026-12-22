@@ -78,12 +78,12 @@ final class ContextAlertClient {
         long now = System.currentTimeMillis();
         if (!force && now - prefs.getLong(LAST_CHECK, 0L) < POLL_MS) return;
         prefs.edit().putLong(LAST_CHECK, now).apply();
-        java.util.ArrayList<String> failures = new java.util.ArrayList<String>();
-        for (String base : WazeModEndpoints.defaults()) {
-            try { pollFrom(app, prefs, base); return; }
-            catch (Throwable error) { failures.add(WazeModEndpoints.failure(base, reason(error))); }
+        try {
+            pollFrom(app, prefs, WazeModEndpoints.PRIMARY);
+        } catch (Throwable error) {
+            String failure = reason(error);
+            prefs.edit().putString(LAST_RESULT, "ERROR: " + failure).apply();
         }
-        prefs.edit().putString(LAST_RESULT, "ERROR: " + WazeModEndpoints.joinFailures(failures)).apply();
     }
 
     private static void pollFrom(Context app, SharedPreferences prefs, String base) throws Exception {

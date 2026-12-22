@@ -1,7 +1,8 @@
 package me.toidicakhia.patches.gnav.system
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import me.toidicakhia.patches.gnav.GNAV_ORIGINAL_CERT_SHA1
 import me.toidicakhia.patches.gnav.integrity.gnavBypassIntegrityPatch
 import me.toidicakhia.patches.shared.Constants.GNAV_COMPATIBILITY
@@ -13,7 +14,7 @@ import me.toidicakhia.patches.shared.gms.microGOptions
 import me.toidicakhia.patches.shared.gms.microGResourcePatch
 
 @Suppress("unused")
-val gnavMicroGSupportPatch = bytecodePatch(
+val gnavMicroGSupportPatch = patch(
     name = "MicroG-RE support",
     description = "Redirects Google Play Services, Firebase Cloud Messaging, and AndroidX Credential Manager to MicroG-RE " +
         "(or a custom GmsCore vendor group ID) with package and signature spoofing so Google Sign-In works on re-signed " +

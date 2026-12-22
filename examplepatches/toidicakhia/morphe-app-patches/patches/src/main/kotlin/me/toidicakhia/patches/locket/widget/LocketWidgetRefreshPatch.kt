@@ -20,10 +20,11 @@
 
 package me.toidicakhia.patches.locket.widget
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
@@ -42,7 +43,7 @@ private const val SETTINGS = "Lme/toidicakhia/extension/locket/LocketSettings;"
 private const val STOCK_INTERVAL_MS = 0x75300
 
 @Suppress("unused")
-val locketWidgetRefreshPatch = bytecodePatch(
+val locketWidgetRefreshPatch = patch(
     name = "Widget refresh interval",
     description = "Changes how often the home-screen widget polls for new Lockets. " +
         "Choose the interval in Locket Extra. Applies after restart.",

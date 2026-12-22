@@ -11,6 +11,7 @@ import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 import java.util.Base64
 import app.morphe.patcher.apk.ApkSignatureScheme
+import app.template.patches.shared.Constants.COPILOT_ORIGINAL_CERT_B64
 import java.util.logging.Logger
 import java.util.zip.ZipInputStream
 
@@ -440,6 +441,16 @@ val extractApkCertificatePatch = rawResourcePatch(
             }
         } catch (e: Exception) {
             log.info("Input APK META-INF strategy skipped: ${e.message}")
+        }
+
+        // Known-certificate fallback for the Microsoft Copilot split base: its v3-only
+        // signing block is not surfaced by the raw-resource package metadata on desktop
+        // and it carries no v1 META-INF certificate. The package name + pinned original
+        // Microsoft cert lets signature spoofing and MSAL login work with zero options.
+        if (packageMetadata.packageName == "com.microsoft.office.officehubrow") {
+            populateFromEncoded(Base64.getDecoder().decode(COPILOT_ORIGINAL_CERT_B64), "known")
+            log.info("Cert auto-populated from pinned Copilot original certificate")
+            return@execute
         }
 
         val path = originalApkPath

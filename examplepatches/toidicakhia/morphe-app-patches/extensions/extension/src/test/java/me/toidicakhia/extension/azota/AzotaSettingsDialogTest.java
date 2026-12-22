@@ -165,6 +165,22 @@ class AzotaSettingsDialogTest {
     }
 
     @Test
+    void enableMessageAddsOptionHintOnlyWhenNoOptionsAreSelected() {
+        assertEnableMessage("en", "Use these patches only with permission.",
+                "Choose at least one option below for this patch to take effect.");
+        assertEnableMessage("vi", "Chỉ sử dụng các bản vá này khi được phép.",
+                "Chọn ít nhất một tùy chọn bên dưới để bản vá này có hiệu lực.");
+    }
+
+    private static void assertEnableMessage(String language, String warning, String optionHint) {
+        AzotaStrings strings = AzotaStrings.forLanguage(language);
+        String withSelection = strings.enableMessage(true);
+        assertTrue(withSelection.startsWith(warning));
+        assertFalse(withSelection.contains(optionHint));
+        assertEquals(withSelection + "\n\n" + optionHint, strings.enableMessage(false));
+    }
+
+    @Test
     void reloadBannerVisibilityTracksEffectiveWebAntiWatcherDelta() {
         assertFalse(AzotaSettingsDialog.shouldShowReloadBanner(true, true));
         assertFalse(AzotaSettingsDialog.shouldShowReloadBanner(false, false));

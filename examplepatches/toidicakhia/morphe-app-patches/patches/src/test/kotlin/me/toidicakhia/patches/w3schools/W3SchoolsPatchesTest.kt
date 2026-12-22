@@ -1,9 +1,9 @@
 // patches/src/test/kotlin/me/toidicakhia/patches/w3schools/W3SchoolsPatchesTest.kt
 package me.toidicakhia.patches.w3schools
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.Option
-import app.morphe.patcher.patch.OptionException
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags

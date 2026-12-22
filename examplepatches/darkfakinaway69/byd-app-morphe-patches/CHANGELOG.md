@@ -1,5 +1,96 @@
 # Changelog
 
+## 1.3.5
+
+### Fixed
+
+- **Live card: restored mini-card separation across all 22 colorways.** Separated the outer card surface (`surfaceContainer`) from the Battery, Fuel, and Tyre mini-cards (`surfaceContainerHigh`) in both light and dark modes.
+
+## 1.3.4
+
+### Added
+
+- **Live card: all 22 BYD Destroyer Assistant colorways.** Supports every theme from BYD Destroyer Services `1.5.3+` (`Nebula`, `Aurora`, `Prism`, `Sapphire`, `Scarlet`, `Tangerine`, `Gold`, `Lime`, `Emerald`, `Cyan`, `Blue`, `Violet`, `Magenta`, `Purple`, `Pink`, `Red`, `Orange`, `Yellow`, `Green`, `Teal`, `Sky`, and `Mono`).
+- **Live card: dynamic steering wheel icon.** The top-left steering wheel badge on the **Car info** card now updates its gradient to match the active theme (the app's launcher icon remains unchanged).
+
+## 1.3.3
+
+### Changed
+
+- **Live card: Car info matches the active theme throughout.** Removed the blue-grey gradient behind the Destroyer 05 drawing so the tyre card matches the other flat tiles, and tinted the car's tyres with the active theme's primary colour (**Nebula**, **Aurora**, or **Prism** from BYD Destroyer Services).
+
+## 1.3.2
+
+### Changed
+
+- **Live card: Car info colorway syncs with BYD Destroyer Services.** Reads the `theme` choice (`nebula`, `aurora`, or `prism`) from BYD Destroyer Services `1.5.1+` and applies the matching light/dark Material 3 palette from **BYD Destroyer Assistant** (falls back to **Nebula** when unset).
+
+## 1.3.1
+
+### Added
+
+- **Live cards: three sizes for every card, a third, two thirds and the full height.** The music card and Car info have the same three heights (and every card to come will): a third, the gap between two cards and two thirds make the full height, so one card and two cards line up. **A tap on a card** goes to the next size (a third → two thirds → full → a third). With **two cards**, one has the third and the other the two thirds; **a tap on the one with the third** gives it the two thirds (dragging the line between them does the same; holding it still swaps them). The **music card at two thirds** has cover, title, progress and controls (no like, shuffle and repeat row, no lyrics). **Car info at a third** has the same top row as its other sizes and fills the card with battery and fuel tiles and, beside them, two small tiles one above the other: the gear and the combined range. **At two thirds** its tyres are on a small card with the car lying across it (the light signs above the car, each in its own place, so one coming on never moves the other), and nothing else peeks in below.
+- **Live cards: the same top row on every card**: the app's icon in the same place and the buttons and X at the same spots on the music card and Car info.
+- **Live cards: Google Sans everywhere.** The cards bring their own Google Sans (Flex, Open Font License) instead of borrowing Maps' font, which on the car wasn't always Google Sans.
+
+- **New patch: BYD vehicle icon.** Your vehicle instead of the arrow while navigating, as phone Maps offers it: Google's 3D **car**, **truck** or **SUV**, chosen in **BYD Settings → Vehicle icon** (the arrow until you choose). The car version of Maps has Google's models and their drawing inside but no screen to choose one, and Google's switch for it is off there; the patch turns it on when a model is chosen. Maps downloads the model from Google once (needs the internet) and shows it the next time navigation starts. Not yet tried on the car.
+- **Live card: Car info:** its title row is like the music card's: **BYD Destroyer Services' icon**, no "Car info" title.
+- **BYD battery planner (Hybrid): the low-battery alert** ("Arriving with 6% battery", with Add charging stop) follows the level the car keeps and shows the fuel, like every other battery figure (it came as ready text from Google, so it was missed).
+- **Live cards: two cards at a time.** The music card and Car info can show together, one above the other on the card's side. The new **split button** (two boxes, in the music card's top row or Car info's title row) adds the other card. Drag the **line between them** to share the height (it snaps to a third, a half or two thirds; double-tap it for half), and **hold** it to swap which card is on top. A card's **X** takes just that card away; the other gets all the room. Each card turns small by itself when its part is too short. With too little room for both, the music card shows alone until there is room again.
+- **Live card: Car info:** the car's drawing shows the **tail lights**, a glowing red line along the back right at the car's outline, when the position lamps or the beams are on. The front driving lights are always lit, as on the Destroyer 05. Needs BYD Destroyer Services 1.5.0.dev-5 or newer (dev-2 to dev-4 reported the position lamps as always on).
+- **Live card: Car info:** the car's drawing shows the **rear fog lamp** (rear left: a short, wide red glow on the ground, starting right at the car's end) when it is on, with room below the car for its glow. Needs BYD Destroyer Services 1.5.0.dev-4 or newer. The front position lamps show as always on with that version, as they are on the Destroyer 05.
+- **BYD battery planner learns from your driving:** BYD Destroyer Services 1.5.0 (test version 1.5.0.dev-1) learns the car's real battery use per km on electricity and fuel use in hybrid mode. Maps then plans with them: its battery model is scaled to the learned Wh/km, and the fuel on arrival uses the learned figures instead of the car's ranges. Until Services has 20 km on electricity (30 km in hybrid), everything works as before.
+- **BYD battery planner: fuel on arrival** (Hybrid): before Maps' battery on arrival, the fuel left, as "⛽ 62% · 25%" (fuel first, so Maps' battery icon sits next to the battery; a plain pump in the text's colour), wherever Maps shows the battery on arrival. The fuel also drops for the engine's help on km the car counts as electric, once BYD Destroyer Services 1.5.0.dev-2 has learned it. What the trip needs below the level the car keeps is made by the engine; it is turned into fuel with the car's own electric range and fuel range from BYD Destroyer Services, so it follows how the car has been driving. BYD Settings → Battery → Fuel on arrival (Show at first). Not yet tried while driving.
+- **BYD battery planner: Station shortcut** in BYD Settings → Battery: the search card's shortcut finds **Fuel** stations or **Charging** stations, as you choose. **Automatic** (the default) keeps Maps' own choice: charging stations while Battery is on (Maps then sees an electric car), fuel stations when it is off. The planner itself is unchanged. Applies the next time the search card opens or Maps starts. Patch Maps again.
+
+### Changed
+
+- **Live cards: sizing and motion.** Individual toggles for `1/3`, `2/3`, and `3/3` in BYD Settings; smoother continuous transitions between sizes and split view; dragging a split card all the way past `1/3` closes it and gives the other card the full height; fixed lyric area space on the `1/3` music card so text never shifts when lines wrap.
+- **Live cards: the new look** (the mockup chosen on 2026-12-21). **One layout at every size** for both cards, only the middle changes:
+  - **Top:** the app's icon, a **pill** in the middle and the page dots at the right. **No buttons** there any more (no X, split, layout or lyrics button).
+  - **Music:** the **cover beside the title and artist**, the **lyrics** filling the middle (at two thirds too; at a third the line being sung, wrapping onto a second line), and at the bottom the seek bar and **play/pause, previous, next**. No like, shuffle and repeat row.
+  - **Car info:** **battery and fuel** side by side; the middle shows nothing at a third, the **four tyres as tiles** at two thirds and the **tyres around the car** at the full height; at the bottom always the **gear (P R N D) and the range**.
+  - **Tap** a card to change its size (a third → two thirds → full), **swipe it sideways** to switch between music and Car info, **pull the bar beside it** to close it.
+  - **Closed**, a card is a **tab at the screen's edge** showing what is inside: the song's **cover and play/pause**, or Car info's **battery and fuel**. Tap it to open the card again.
+
+- **Live card: music:** one album art look, the **cover** (no more backdrop look, layout button or Layout setting). The **seek bar** is a plain line (no wave) with a round **handle** to drag, on a taller strip that is easier to catch, and with more room between it and the play/pause button.
+- **Live card: Car info:** a **solid, bigger fuel icon**, easier to spot at a glance (the battery's bolt is as big). The car's drawing shows the **rear fog lamp's** glow **longer** behind the car, so it is easy to notice.
+
+- **Live cards: motion.** Showing the second card slides it in from the line between the cards while the first gives up its room (no more black box for a moment); changing size no longer shows the old and new contents doubled over each other, and two thirds ↔ full just resizes the music card.
+
+- **BYD vehicle icon** no longer stops the whole patching when it can't find its place in this Maps (it failed on the car with "asks no yes/no question"): it is then left out, the arrow stays, and the patch log says why. It also looks for that place in more of the forms Maps' code can take.
+- **BYD Settings:** the **Battery** page is now **EV/Hybrid**. Its mode (Off, EV, Hybrid), charging stops and station shortcut only apply after Maps restarts: changing one now asks **Restart Maps?** (Restart now / Later) instead of needing a force close. Checked every other BYD Settings choice: Voice engine and Display already asked; the rest apply by themselves (Live cards at once, GPS and Vehicle icon from the next navigation, the navigation voice from the next spoken direction).
+- **Live card: Car info:** its title row no longer has the shortcut to BYD Destroyer Services (the split button is there instead).
+- **Live cards at a higher dpi (240):** the large card, music or Car info, stayed small for good: the large music card needed room for 2-3 lines of lyrics and a 112 dp cover, more than Maps leaves at that density. On a short room it now shows one line of lyrics and a smaller cover instead of turning small.
+- **Live cards: the Car info page at other screen densities:** it chose its size by the music card's least height (cover, lyrics, controls), so with Maps at a higher dpi (240) it stayed small for good and couldn't be made large. It now has its own, smaller least height; the music card's is measured again when the density or text size changes.
+- **Car drawing:** the rear fog lamp is a soft red glow only (no red strip), and the tail light sits further in from the back edge.
+- **BYD battery planner:** the battery level the car keeps is **20%** unless chosen otherwise (the Destroyer 05 keeps 20% in Auto).
+- **Live card: Car info:** the fuel shows as a **percent** only, like the battery (no litres beside it, and no setting for them).
+- **Live card: Car info, the car's drawing:** the **tail lights** follow the back of the car, just inside its outline; the **rear fog lamp** is a small lamp with a short red light behind it, over the tail lights, and its **sign** (amber) shows beside the headlights' sign. **Turn signals and hazards** light **in sequence**, from the inside out. The car no longer moves in the card when the headlights come on (the signs' row keeps its height).
+- **BYD battery planner: Google's full energy model from your driving.** With BYD Destroyer Services 1.5.0.dev-9, Maps gets the learned figures in Google's own parts instead of one road load squeezed to fit: the **road load** (rolling and traffic, plus the air drag, per (m/s)², the unit Google uses), the car's **own load and the A/C as watts over the trip's time** (so a slow, jammed trip costs more per km, as it really does), a table of the A/C's draw **by outside temperature** (from how far it is above the set temperature), the **outside temperature** itself (it was never sent, so Google took 0 °C) with the air density for it, whether the A/C is on, and a drivetrain table (braking gets back 70%; driving loses nothing more, as the learned figures are measured at the battery). Before anything is learned, the car's published figures go with typical losses (12%) and loads (250 W, 100 W per °C of A/C). Older Services versions work as before.
+- **BYD battery planner: fuel on arrival** uses the fuel Services learned per kWh with the battery at the kept level (1.5.0.dev-8 and newer) when it has it: what Maps' battery figure goes below that level, over the learned Wh per litre.
+- **BYD battery planner:** with BYD Destroyer Services 1.5.0.dev-7, Maps plans with the **road load learned from your driving** (speed, traffic, the car's own load and the A/C as it is now) instead of a scaled estimate.
+- **Live card: Car info:** its parts (battery and fuel, gear and range, fuel use, distance, doors and windows, the tyre card) are now shared with BYD Destroyer Services 1.5.0.dev-6, whose Car section shows exactly the same card from the same values. Nothing changes on the card itself.
+
+### Changed
+
+- **Live card: Car info's icon** is now BYD Destroyer Services' steering wheel on its own (no tile behind it), drawn from Services' own vector in the card's text colour: dark by day, white at night. Needs BYD Destroyer Services 1.5.0.dev-16 or newer (older ones show their app icon).
+
+### Fixed
+
+- **BYD vehicle icon:** found Google's `isEnabled` check in Maps `26.11.300005.E` when it is evaluated before the `"NavatarDisplayer:"` debug text, so the patch now applies cleanly instead of being skipped.
+- **Live card: music (1/3 size):** aligned the playback buttons' bottom spacing with the 2/3 and 3/3 cards (`14 dp`).
+- **Live cards: two cards at a time** could no longer be opened: the new look took away the buttons, the split button with them. Now **hold a card** (a long press) to show the other card too, music and Car info one above the other; with two cards, holding one leaves just that one.
+- **Live cards: the closed Car info tab** showed music notes instead of its battery and fuel signs (the bolt and the pump weren't in the card's list of symbols).
+- **Live card: Car info at a third** has no icon row any more, like the music card at a third: the cards are the same, only their contents differ.
+
+- **BYD battery planner (Hybrid): fuel on arrival disappeared** near the kept level: the car's electric range reads 0 km there, and with nothing learned yet the fuel couldn't be worked out. It now uses BYD Destroyer Services' starting figure (2.9 kWh of driving per litre) until the car's own is learned.
+
+- **BYD battery planner (Hybrid):** the place card's "Arrive with …%" and "Return with …%" now also stop at the level the car keeps, with the fuel after them ("Return with 25% · ⛽ 52%"). They counted down as for an electric car (your photo: "Return with 9%").
+- **Live card: Car info:** the gear's circle (D) is round again: the letters share the tile's width, and the circles shrink to fit a narrow tile.
+- **BYD battery planner** failed to apply in 1.3.1-dev.1 and dev.2 ("The shortcut-row choices … read no settings class in common"): its check for the station shortcut didn't see Maps' settings reads. Fixed.
+- **Live card: Now playing:** tapping **like** on Spotify no longer starts the song again. The card took Spotify's "Start radio" action for like (its id, START_RADIO, has "star" in it), so a tap started a radio from the song. Actions are now matched by whole words, and Spotify's Liked Songs action (ADD_TO_COLLECTION / REMOVE_FROM_COLLECTION) is found by name. Patch Maps again.
+
 ## 1.3.0
 
 ### Added

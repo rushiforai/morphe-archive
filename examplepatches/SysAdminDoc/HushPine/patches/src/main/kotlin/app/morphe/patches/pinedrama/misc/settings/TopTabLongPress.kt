@@ -4,7 +4,9 @@
  */
 package app.morphe.patches.pinedrama.misc.settings
 
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.pinedrama.shared.writes
 import app.morphe.patches.pinedrama.shared.buildName
@@ -154,7 +156,7 @@ internal fun MutableMethod.handTopTabOver(site: TopTabBindSite) {
  * HushPine settings. Answers false and changes nothing when this build doesn't bind its top tabs
  * that way exactly once: the tabs then stay as they are, and the settings row still opens the page.
  */
-internal fun BytecodePatchContext.hookTopTabLongPress(): Boolean {
+internal fun hookTopTabLongPress(): Boolean {
     val lookup = findTopTabBind { classDefByOrNull(it) }
     val site = lookup.site ?: run {
         println("[Settings] Left out the top tab long press on ${packageMetadata.buildName}: ${lookup.miss}.")

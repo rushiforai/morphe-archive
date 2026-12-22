@@ -1,6 +1,6 @@
 package app.morphe.patches.pinedrama.shared
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -68,7 +68,7 @@ class LazyAbGateTest {
         // The entry point switches on the number first. A second switch further down is on
         // something else, and a number it happens to carry must not be answered from it.
         val entry = method("invoke", emptyList(), "Ljava/lang/Object;", 2).apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     iget v0, v1, $group->${'$'}t:I
@@ -109,7 +109,7 @@ class LazyAbGateTest {
         // R8 loads other constants around the factory call. The nearest one is not the answer;
         // the one in the register the call names is.
         val clinit = method("<clinit>", emptyList(), "V", 3).apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     const/16 v0, 0x5c0
@@ -131,7 +131,7 @@ class LazyAbGateTest {
     @Test
     fun `the factory number follows one move with a fresh lookback`() {
         val clinit = method("<clinit>", emptyList(), "V", 5).apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     const/16 v3, 0x5c0
@@ -155,11 +155,11 @@ class LazyAbGateTest {
     fun `the search refuses a class with two methods of the gate's shape by name`() {
         // The old prefilter asked for exactly one method of the shape and skipped the class
         // when there were two, so the failure read as "no class reads that key" when one did.
-        val gateClass = "LX/0gu7;"
+        val gateClass = "LX/0ifE;"
         val first = lazyRead(unwraps = true, owner = gateClass, name = "LIZ")
         val second = lazyRead(unwraps = true, owner = gateClass, name = "LIZIZ")
         val clinit = method("<clinit>", emptyList(), "V", 1, owner = gateClass).apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     const-string v0, "a_settings_key"
@@ -203,8 +203,8 @@ class LazyAbGateTest {
         )
         val groupDef =
             group(entry, body("invoke\$1472"), body("invoke\$1473", key = "some_other_key"))
-        val clinit = method("<clinit>", emptyList(), "V", 2, owner = "LX/0gu7;").apply {
-            addInstructionsWithLabels(
+        val clinit = method("<clinit>", emptyList(), "V", 2, owner = "LX/0ifE;").apply {
+            addInstructions(
                 0,
                 """
                     const/16 v1, 0x5c0
@@ -225,14 +225,14 @@ class LazyAbGateTest {
         val key = "a_settings_key"
         val realType = "LX/RealGate;"
         val realClinit = method("<clinit>", emptyList(), "V", 1, owner = realType).apply {
-            addInstructionsWithLabels(0, "const-string v0, \"$key\"\nreturn-void")
+            addInstructions(0, "const-string v0, \"$key\"\nreturn-void")
         }
         val realGate = lazyRead(unwraps = true, owner = realType)
         val realClass = classDef(realType, realClinit, realGate)
 
         val decoyType = "LX/DecoyGate;"
         val decoyClinit = method("<clinit>", emptyList(), "V", 1, owner = decoyType).apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     const/4 v0, 0x7
@@ -270,9 +270,9 @@ class LazyAbGateTest {
     fun `the key is found in any no-argument method of a lambda class, not only the first`() {
         // Kotlin adds a bridge invoke()Object beside invoke()String, and R8 can list the bridge
         // first. The bridge holds no string.
-        val lambda = "LX/0MfS;"
+        val lambda = "LX/0SBt;"
         val bridge = method("invoke", emptyList(), "Ljava/lang/Object;", 1, owner = lambda).apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     const/4 v0, 0x0
@@ -281,7 +281,7 @@ class LazyAbGateTest {
             )
         }
         val real = method("invoke", emptyList(), "Ljava/lang/String;", 1, owner = lambda).apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     const-string v0, "a_settings_key"
@@ -290,8 +290,8 @@ class LazyAbGateTest {
             )
         }
         val lambdaDef = classDef(lambda, bridge, real)
-        val clinit = method("<clinit>", emptyList(), "V", 1, owner = "LX/0gu7;").apply {
-            addInstructionsWithLabels(
+        val clinit = method("<clinit>", emptyList(), "V", 1, owner = "LX/0ifE;").apply {
+            addInstructions(
                 0,
                 """
                     new-instance v0, $lambda
@@ -352,7 +352,7 @@ class LazyAbGateTest {
         }.joinToString("\n")
         val labels = targets.indices.joinToString("\n") { "        :case_$it" }
         return method(name, parameters, "Ljava/lang/Object;", 2 + parameters.size).apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     iget v0, v1, $fieldOwner->$fieldName:I
@@ -374,7 +374,7 @@ class LazyAbGateTest {
         // 46.9.3 splits the comment sort gate: LIZ(Aweme)Z asks LIZIZ()Z on the same class and
         // the lazy read lives there. The read is followed one level, on the owner only: the
         // same call made from some other class is that class's business, not this gate.
-        val owner = "LX/0i40;"
+        val owner = "LX/0hqM;"
         val aweme = "Lcom/ss/android/ugc/aweme/feed/model/Aweme;"
         val helper = lazyRead(unwraps = true, owner = owner, name = "LIZIZ")
         val asksHelper = """
@@ -383,22 +383,22 @@ class LazyAbGateTest {
             return v0
         """
         val gate = method("LIZ", listOf(aweme), "Z", 2, owner = owner).apply {
-            addInstructionsWithLabels(0, asksHelper)
+            addInstructions(0, asksHelper)
         }
-        val elsewhere = method("LIZ", listOf(aweme), "Z", 2, owner = "LX/0hpu;").apply {
-            addInstructionsWithLabels(0, asksHelper)
+        val elsewhere = method("LIZ", listOf(aweme), "Z", 2, owner = "LX/0hjc;").apply {
+            addInstructions(0, asksHelper)
         }
         val holder = classDef(owner, helper, gate)
 
         assertFalse(gate.isLazyAbRead())
         assertTrue(gate.readsLazyAb(holder))
         assertTrue(helper.readsLazyAb(holder))
-        assertFalse(elsewhere.readsLazyAb(classDef("LX/0hpu;", elsewhere)))
+        assertFalse(elsewhere.readsLazyAb(classDef("LX/0hjc;", elsewhere)))
     }
 
     private fun body(name: String, key: String = "a_settings_key") =
         method(name, listOf(group), "Ljava/lang/Object;", 2).apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     const-string v0, "$key"
@@ -417,11 +417,11 @@ class LazyAbGateTest {
         } else {
             "const/4 v0, 0x1"
         }
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
-                sget-object v0, $group->LIZ:LX/0SE6;
-                invoke-interface { v0 }, LX/0SE6;->getValue()Ljava/lang/Object;
+                sget-object v0, $group->LIZ:LX/0jGz;
+                invoke-interface { v0 }, LX/0jGz;->getValue()Ljava/lang/Object;
                 move-result-object v0
                 check-cast v0, Ljava/lang/Number;
                 $unwrap

@@ -5,31 +5,12 @@ pluginManagement {
     repositories {
         gradlePluginPortal()
         google()
-        maven {
-            // Morphe publishes its Gradle plugin and patcher here; reading needs a token with read:packages.
-            name = "githubPackages"
-            url = uri("https://maven.pkg.github.com/MorpheApp/registry")
-            credentials(PasswordCredentials::class)
-        }
     }
 }
 
 plugins {
-    id("app.morphe.patches") version "2.1.2"
+    id("software.morphe.patches") version "2.3.1"
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
-}
-
-// The plugin adds the same GitHub Packages repository for the patcher, reading gpr.user and gpr.key (or GITHUB_ACTOR
-// and GITHUB_TOKEN). Use the same credentials as pluginManagement above.
-dependencyResolutionManagement {
-    repositories.withType<MavenArtifactRepository>().configureEach {
-        if (url.host == "maven.pkg.github.com") {
-            credentials {
-                username = providers.gradleProperty("githubPackagesUsername").orNull
-                password = providers.gradleProperty("githubPackagesPassword").orNull
-            }
-        }
-    }
 }
 
 settings {

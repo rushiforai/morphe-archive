@@ -157,6 +157,7 @@ public final class AuroraAboutDialog {
         ossText.setTextColor(p.textSecondary);
         ossCard.addView(ossText);
         body.addView(ossCard);
+        AuroraLicenseNotices.addTo(activity, body, "vi".equals(lang));
 
         // --- Author Social Links (Telegram / Facebook / Instagram / TikTok) ---
         LinearLayout socialRow1 = new LinearLayout(activity);

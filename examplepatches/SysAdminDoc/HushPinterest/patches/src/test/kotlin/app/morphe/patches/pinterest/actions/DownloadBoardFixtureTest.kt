@@ -11,7 +11,8 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.ads.feedListHookPatch
 import app.morphe.patches.pinterest.ads.feedListHoldersHooked
@@ -50,7 +51,7 @@ class DownloadBoardFixtureTest {
     private class Build(val name: String, val classes: List<ClassDef>) {
         /** The board screen's presenter, found the way the patch finds it. */
         val presenter: ClassDef by lazy {
-            val type = PatchContexts.of(ExtensionDex.classes() + classes).boardMenu().presenter
+            val type = PatchContexts.of(ExtensionDex.classes() + classes).asCurrent { boardMenu() }.presenter
             classes.single { it.type == type }
         }
     }
@@ -61,7 +62,7 @@ class DownloadBoardFixtureTest {
             val context = PatchContexts.of(ExtensionDex.classes() + build.classes)
             feedListHookPatch.execute(context)
             assertEquals(build.name, 3, feedListHoldersHooked)
-            val board = context.boardMenu()
+            val board = context.asCurrent { boardMenu() }
             val original = board.method.implementation!!.instructions.toList()
             downloadBoardPatch.execute(context)
             for (flag in listOf("downloadBoard", "boardMenu", "boardPins")) assertEquals("${build.name}: $flag", 1, flag(context, flag))
@@ -163,11 +164,11 @@ class DownloadBoardFixtureTest {
         method.parameterTypes.map(CharSequence::toString) == listOf(type)
     }
 
-    private fun flag(context: BytecodePatchContext, name: String) =
+    private fun flag(context: TestPatchContext, name: String) =
         (context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.implementation!!.instructions.first()
             as NarrowLiteralInstruction).narrowLiteral
 
-    private fun patched(context: BytecodePatchContext, method: Method) =
+    private fun patched(context: TestPatchContext, method: Method) =
         context.mutableClassDefBy(method.definingClass).methods.single {
             it.name == method.name && it.parameterTypes == method.parameterTypes && it.returnType == method.returnType
         }.implementation!!.instructions.toList()
@@ -177,7 +178,7 @@ class DownloadBoardFixtureTest {
         return listOf(call.registerC, call.registerD, call.registerE, call.registerF, call.registerG).take(call.registerCount)
     }
 
-    private fun snapshot(context: BytecodePatchContext, classes: List<ClassDef>): ByteArray {
+    private fun snapshot(context: TestPatchContext, classes: List<ClassDef>): ByteArray {
         val pool = DexPool(Opcodes.getDefault())
         classes.forEach { pool.internClass(context.mutableClassDefBy(it.type)) }
         val store = MemoryDataStore()

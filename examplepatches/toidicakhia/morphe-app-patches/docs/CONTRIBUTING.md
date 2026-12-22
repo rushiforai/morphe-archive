@@ -106,7 +106,9 @@ prereleases so `releases/latest` keeps pointing at the stable bundle.
 ## Upstream version check
 
 The [app version check workflow](../.github/workflows/app-version-check.yml) runs every 6
-hours. It compares the versions declared in `patches-list.json` with the latest published app versions
+hours against `dev`. The workflow file lives on `main` because scheduled workflows only
+run from the default branch, but it checks out `dev` so it compares the versions declared in
+`dev`'s `patches-list.json` with the latest published app versions
 from Play Store, APKCube, APKMirror, and APKPure (the newest reported version wins), and
 collects apps that published something newer in one issue per app labelled
 `app-version-report`. Each app issue is updated on every run and closed once that app is

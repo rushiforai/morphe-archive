@@ -1,11 +1,12 @@
 package me.toidicakhia.patches.calc991
 
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.shared.Constants.CALC991_APKS_COMPATIBILITY
 import me.toidicakhia.patches.shared.Constants.CALC991_COMPATIBILITY
 
 @Suppress("unused")
-val unlockPremiumPatch = bytecodePatch(name = "Unlock Premium",
+val unlockPremiumPatch = patch(name = "Unlock Premium",
     description = "Unlocks all premium features and removes ads.", default = true) {
     compatibleWith(CALC991_COMPATIBILITY, CALC991_APKS_COMPATIBILITY)
 

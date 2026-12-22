@@ -6,11 +6,10 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
@@ -32,7 +31,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 internal const val PLAY_CORE_UPDATE_CHECK = "requestUpdateInfo(%s)"
 
 /** The types of Play Core's in-app update classes, the ones naming [PLAY_CORE_UPDATE_CHECK]. */
-internal fun BytecodePatchContext.playCoreUpdateClasses(): Set<String> =
+internal fun playCoreUpdateClasses(): Set<String> =
     methodsWithString(PLAY_CORE_UPDATE_CHECK).mapTo(mutableSetOf()) { it.definingClass }
 
 /**
@@ -41,7 +40,7 @@ internal fun BytecodePatchContext.playCoreUpdateClasses(): Set<String> =
  * a hook it never installed.
  */
 @Suppress("unused")
-val disableUpdateNagPatch = bytecodePatch(
+val disableUpdateNagPatch = patch(
     name = "Disable update nag",
     description = "Stops Pinterest's pop-ups asking you to update from the Play Store. You can still update " +
         "Pinterest yourself. Good if the reminders get annoying. Starts off. Turn it on in HushPinterest " +
@@ -73,7 +72,7 @@ val disableUpdateNagPatch = bytecodePatch(
             .distinctBy { it.toString() }.one("Coroutine Unit result")
         val register = target.freeLocalsAt("Play Store update prompt", at, 1, highest = 255).single()
         // This coroutine also handles an unrelated home-feed task. Guard only its update branch.
-        target.addInstructionsWithLabels(at, """
+        target.addInstructions(at, """
             invoke-static {}, $UI_HOOKS->disableUpdateNag()Z
             move-result v$register
             if-eqz v$register, :hush_keep_update

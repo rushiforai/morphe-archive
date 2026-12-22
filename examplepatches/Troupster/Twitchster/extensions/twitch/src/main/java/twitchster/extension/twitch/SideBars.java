@@ -43,12 +43,16 @@ final class SideBars extends Drawable {
             int[] limit = insets();
             int id = Tweaks.id(activity, "draggable_container");
             View container = id != 0 ? decor.findViewById(id) : null;
-            if (container != null && container.isShown() && container.getWidth() > 0) {
+            if (container != null && container.isShown() && container.getWidth() > 0 && !playerFills()) {
+                // A mini player in the corner (PurpleTV) is not fullscreen video: no bars.
+            } else if (container != null && container.isShown() && container.getWidth() > 0) {
                 container.getLocationInWindow(location);
                 newLeft = Math.min(location[0] + container.getPaddingLeft(), limit[0]);
                 newRight = Math.min(width - location[0] - container.getWidth() + container.getPaddingRight(), limit[1]);
-            } else if (container == null && limit[4] == 1) {
-                // Layout not recognised: the cutout's strips of a fullscreen window.
+            } else if (container == null && limit[4] == 1 && playerFills()) {
+                // Layout not recognised: the cutout's strips of a fullscreen window, but only with a
+                // player on screen. A home screen with the status bar hidden (Twitchster's compact
+                // landscape home in PurpleTV) is not a fullscreen video and keeps its strip.
                 newLeft = limit[2];
                 newRight = limit[3];
             }
@@ -67,6 +71,11 @@ final class SideBars extends Drawable {
             invalidateSelf();
             decor.invalidate();
         }
+    }
+
+    private boolean playerFills() {
+        View player = Tweaks.player(activity, decor);
+        return player != null && player.getHeight() >= decor.getHeight() * 0.7f;
     }
 
     private boolean isLandscape() {

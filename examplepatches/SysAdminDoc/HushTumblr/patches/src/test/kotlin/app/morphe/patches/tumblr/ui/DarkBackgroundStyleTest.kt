@@ -148,6 +148,23 @@ class DarkBackgroundStyleTest {
         assertThrows(PatchException::class.java) { styles.addDarkBackgroundStyle(0xFF000000.toInt()) }
     }
 
+    /** Android takes the last of two styles with one name, so a second wallpaper style could win over the patch's. */
+    @Test
+    fun `a file that already has either style is refused before anything is added`() {
+        for (existing in listOf(DARK_BACKGROUND_STYLE, DARK_WALLPAPER_STYLE)) {
+            val styles = styles(
+                "themePrimaryColor", "themePrimaryColorDark", "themeMainContentBackgroundColor",
+                "themeSecondaryMainContentBackgroundColor", "themeHighlightedContentBackgroundColor",
+                "themeNavigationBarColor", "android:colorBackground",
+            )
+            styles.documentElement.appendChild(styles.createElement("style").apply { setAttribute("name", existing) })
+            val count = styles.getElementsByTagName("style").length
+            val refused = assertThrows(existing, PatchException::class.java) { styles.addDarkBackgroundStyle(0xFF000000.toInt()) }
+            assertTrue(refused.message, refused.message!!.contains(existing))
+            assertEquals("$existing: nothing was added", count, styles.getElementsByTagName("style").length)
+        }
+    }
+
     /** The wallpaper's style sets exactly what the picked color's does, in Android's own tones. */
     @Test
     fun `the wallpaper style sets the same surfaces to the wallpaper's two tones`() {

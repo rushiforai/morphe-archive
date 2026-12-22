@@ -7,9 +7,12 @@
  */
 package app.morphe.patches.pinterest.notifications
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.enableCapability
@@ -67,7 +70,7 @@ internal const val FIREBASE_INSTALLATIONS_URL = "https://firebaseinstallations.g
  * so the path is read either way (2026-12-12).
  */
 @Suppress("unused")
-val fixPushNotificationsPatch = bytecodePatch(
+val fixPushNotificationsPatch = patch(
     name = PATCH,
     description = "Lets the patched app sign up for push notifications. Google's Firebase service only signs Pinterest " +
         "up when the request names Pinterest's original signature, so this sends that signature's fingerprint and " +
@@ -99,7 +102,7 @@ internal data class FirebaseHeaderPlan(
 )
 
 /** Every check runs before the first edit. */
-internal fun BytecodePatchContext.resolveFirebaseHeader(): FirebaseHeaderPlan {
+internal fun resolveFirebaseHeader(): FirebaseHeaderPlan {
     requireExtensionCertificate()
     val header = classDefByStrings("X-Android-Cert").filter { !it.type.startsWith(EXTENSION_ROOT) }
         .flatMap { it.methods }.filter { method ->
@@ -192,7 +195,7 @@ internal fun BytecodePatchContext.resolveFirebaseHeader(): FirebaseHeaderPlan {
  * The extension answers Firebase with the fingerprint it carries. It has to be the SHA-1 of the
  * Pinterest certificate this source carries, in the upper case Firebase writes.
  */
-internal fun BytecodePatchContext.requireExtensionCertificate() {
+internal fun requireExtensionCertificate() {
     if (sha1OfHex(PINTEREST_CERTIFICATE_DER) != PINTEREST_CERTIFICATE_SHA1) {
         throw PatchException("$PATCH: the carried certificate doesn't match its SHA-1")
     }

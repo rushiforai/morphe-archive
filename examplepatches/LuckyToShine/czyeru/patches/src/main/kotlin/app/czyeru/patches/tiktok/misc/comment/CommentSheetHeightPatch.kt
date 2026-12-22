@@ -58,15 +58,20 @@ private fun Method.isStaticContextToInt() =
 internal object CommentSheetHeightFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "I",
-    parameters = listOf(CONTEXT),
     // Both calls are in the method; naming them lets the patcher read only the classes that make
     // them before the literals are looked at.
     filters = listOf(
         methodCall(definingClass = "Landroid/view/View;", name = "findViewById"),
         methodCall(definingClass = "Landroid/content/res/Resources;", name = "getDimension"),
     ),
-    custom = { method, _ -> method.loadsLiteral(SHARE_68) && method.loadsLiteral(SHARE_73) },
+    custom = { method, _ ->
+        method.parameterTypes.map(CharSequence::toString) in HEIGHT_PARAMETERS &&
+            method.loadsLiteral(SHARE_68) && method.loadsLiteral(SHARE_73)
+    },
 )
+
+/** The height method takes the context alone, or on 48.3.2 (`LX/0KG6;->LIZIZ(FContext)I`) a float first. */
+private val HEIGHT_PARAMETERS = setOf(listOf(CONTEXT), listOf("F", CONTEXT))
 
 /**
  * Where the comment sheet sizes its panel (`DefaultCommentPageContainerFragment.gq1(IZ)V` on
@@ -178,6 +183,7 @@ val commentSheetHeightPatch = bytecodePatch(
         val height = CommentSheetHeightFingerprint.method
         val sibling = fullHeightSibling(CommentSheetHeightFingerprint.classDef, height)
         val mode = sheetModeCall(height)
+        val context = "p${height.parameterTypes.size - 1}"
 
         // Switched on, the height is the sibling's, worked out fresh each time, so the cached
         // share is neither read nor written and switching off again gives TikTok's height back.
@@ -187,9 +193,9 @@ val commentSheetHeightPatch = bytecodePatch(
             PATCH,
             "invoke-static {}, $EXTENSION->openAtFullHeight()Z",
             """
-                invoke-static {p0}, ${sibling.definingClass}->${sibling.name}($CONTEXT)I
+                invoke-static {$context}, ${sibling.definingClass}->${sibling.name}($CONTEXT)I
                 move-result v0
-                invoke-static {p0, v0}, $EXTENSION->belowStatusBar(${CONTEXT}I)I
+                invoke-static {$context, v0}, $EXTENSION->belowStatusBar(${CONTEXT}I)I
                 move-result v0
                 return v0
             """,
@@ -208,17 +214,27 @@ val commentSheetHeightPatch = bytecodePatch(
                 } == true
         }
         val result = instructions.getOrNull(modeIndex + 1)
-        if (modeIndex < 0 || result?.opcode != Opcode.MOVE_RESULT) {
-            throw PatchException("$PATCH: ${panel.definingClass}->${panel.name} reads no sheet mode")
+        // 48.3.2's panel (BT) reads no mode and always asks for the height, so nothing is lifted.
+        val asksHeight = instructions.any { instruction ->
+            instruction.opcode == Opcode.INVOKE_STATIC && instruction.getReference<MethodReference>()?.let {
+                it.definingClass == height.definingClass && it.name == height.name &&
+                    it.parameterTypes.map(CharSequence::toString) == height.parameterTypes.map(CharSequence::toString)
+            } == true
         }
-        val register = (result as OneRegisterInstruction).registerA
-        panel.addInstructions(
-            modeIndex + 2,
-            """
-                invoke-static {v$register}, $EXTENSION->heightMode(I)I
-                move-result v$register
-            """,
-        )
+        if (modeIndex < 0 && asksHeight) {
+            // Nothing to lift.
+        } else if (modeIndex < 0 || result?.opcode != Opcode.MOVE_RESULT) {
+            throw PatchException("$PATCH: ${panel.definingClass}->${panel.name} reads no sheet mode")
+        } else {
+            val register = (result as OneRegisterInstruction).registerA
+            panel.addInstructions(
+                modeIndex + 2,
+                """
+                    invoke-static {v$register}, $EXTENSION->heightMode(I)I
+                    move-result v$register
+                """,
+            )
+        }
 
         // The second sizing pass writes its share over that height, so the height it writes is
         // swapped for the room between the system bars while the switch is on (#261). The panel

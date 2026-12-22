@@ -11,7 +11,7 @@
 | **Real-Device Status** | `REAL_DEVICE_TEST_REQUIRED` (target baseline) |
 
 ## Directory Map
-- `architecture/` — Clean-room architecture baseline & top package modules
+- `architecture/` — Architecture baseline & top package modules
 - `compatibility/` — Patch-to-APK symbol audit & version history
 - `fingerprints/` — Host symbol presence & drift tracking
 - `features/` — Feature catalog links & related project docs

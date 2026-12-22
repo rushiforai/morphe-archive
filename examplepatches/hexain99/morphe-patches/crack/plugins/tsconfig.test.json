@@ -1,0 +1,8 @@
+{
+  // Type-checks the tests, which run in Node.js and may use its APIs and import build.mjs.
+  // lib/env.d.ts is left out, so the sources are checked against Node.js's fetch and timers here.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "types": ["node"], "allowJs": true, "checkJs": false },
+  "include": ["lib", "*/src", "test", "*/test", "vitest.config.ts"],
+  "exclude": ["lib/env.d.ts", "node_modules"]
+}

@@ -13,7 +13,7 @@ Uygulamalardaki reklamları kaldıran, kullanımlarını daha keyifli hale getir
 
 | Uygulama | Paket adı | Sürüm | Yama sayısı |
 | --- | --- | --- | --- |
-| [Vodafone Yanımda](#vodafone-yanımda) | `com.vodafone.selfservis` | 21.3.1 | 22 |
+| [Vodafone Yanımda](#vodafone-yanımda) | `com.vodafone.selfservis` | 21.3.1 | 24 |
 
 İleride başka uygulamalar da eklenecek. Yamalar yalnızca uygulamanın tabloda belirtilen sürümüyle çalışır.
 
@@ -33,16 +33,16 @@ Tüm yamalar varsayılan olarak açıktır. Yamalarken istemediklerinizi seçimd
 
 ## Vodafone Yanımda
 
-Reklamları, açılır pencereleri ve TOBi asistanını kaldırır; koyu tema, ana sayfada kalan kullanımlar ve daha fazlasını ekler.
+Reklamları, açılır pencereleri, takipçileri ve TOBi asistanını kaldırır; koyu tema, ana sayfada kalan kullanımlar, ana ekran widgetları ve daha fazlasını ekler.
 
-- **Gereksinimler:** Android 8.0 veya üzeri, koyu tema için Android 10 veya üzeri. Yalnızca Android 16'da test edildi.
-- **Dosya:** Uygulamanın APK paketi (bundle) gerekir. Türkçe seçili olduğu halde uygulamanın bir kısmı İngilizce görünüyorsa, pakette Türkçe dil dosyası (`split_config.tr.apk`) eksiktir.
+- **Gereksinimler:** Android 8.0 veya üzeri, koyu tema için Android 10 veya üzeri, telefonun tema renklerindeki widgetlar için Android 12 veya üzeri. Yalnızca Android 16'da test edildi.
+- **Dosya:** Uygulamanın APK paketi (bundle) gerekir, örneğin tüm dil dosyalarını içeren bir APKM. Türkçe seçili olduğu halde uygulamanın bir kısmı İngilizce görünüyorsa, pakette Türkçe dil dosyası (`split_config.tr.apk`) eksiktir.
 - **Yükleme:** "Paket adını değiştir" yamasıyla, yamalı uygulama orijinalinin yanına ayrı bir uygulama olarak yüklenir. Bu yamayı kullanmazsanız önce orijinal uygulamayı kaldırmanız gerekir. Her iki durumda da yeniden giriş yapmanız gerekir. Bu yamaların Morphe sürümü yüklüyse önce onu kaldırın.
 
 ### Yamalar
 
 <details>
-<summary>22 yamanın tümünü göster</summary>
+<summary>24 yamanın tümünü göster</summary>
 
 #### Reklamlar ve açılır pencereler
 
@@ -55,6 +55,12 @@ Reklamları, açılır pencereleri ve TOBi asistanını kaldırır; koyu tema, a
 | Tarife sayfası reklamlarını gizle | "Tarifem ve Paketlerim" ile "Taahhüt Detaylarım" sayfalarındaki tanıtımları gizler. |
 | Kalan kullanım reklamını gizle | Kalan kullanımlar sayfasındaki tarife reklamını gizler. |
 | Sadece tarife bildirimleri | Yalnızca "Tarife ve paketler" kategorisindeki bildirimleri gösterir. **Hatırlatmalar dahil diğer tüm bildirimler de gizlenir.** |
+
+#### Gizlilik
+
+| Yama | Ne yapar? |
+| --- | --- |
+| Takipçileri engelle | Uygulamada ve Vodafone Happy sayfalarında Tealium, Adobe, Smartlook, Adjust, Firebase Analytics, Crashlytics ve Firebase Performance'ı engeller. Bildirimler için gereken Netmera ve Firebase Messaging korunur. |
 
 #### Menüler ve TOBi
 
@@ -75,8 +81,9 @@ Reklamları, açılır pencereleri ve TOBi asistanını kaldırır; koyu tema, a
 | Ana sayfada kalan kullanımlar | Tarife kartını ve ek paketleri ana sayfada gösterir. Yalnızca faturalı hatlarda çalışır. |
 | Ana sayfada Hediye Çarkı | Faturanın yanına Hediye Çarkı kartı ekler. Yalnızca faturalı hatlarda çalışır. |
 | Kullanılan miktarları göster | Yalnızca kalanı değil, ne kadar internet, dakika ve SMS kullandığınızı da gösterir. |
+| Kullanım renkleri | Uygulamanın, ana ekranın ve widgetın kullanım çubuklarını kullanıldıkça yeşilden kırmızıya boyar. |
+| Kullanım widgetı | Ana ekrana dört boyutta (1×1, 2×2, 4×2 ve 4×4) tarifenizden ve ek paketlerinizden kalanları, uygulamanın en son yüklediği hâliyle gösteren widgetlar ekler. Ne gösterecekleri ayarlardan seçilir. |
 | Vodafone Happy animasyonunu atla | Vodafone Happy veya Hediye Çarkı açılırken oynatılan animasyonu ve sesi atlar. |
-| Ayarlar menüsü | Hesabım menüsüne "Tekel Silen" sayfasını ekler. |
 
 #### Düzeltmeler ve güncellemeler
 
@@ -90,13 +97,13 @@ Reklamları, açılır pencereleri ve TOBi asistanını kaldırır; koyu tema, a
 
 ### Ayarlar
 
-Temayı seçmek ve yamaları açıp kapatmak için uygulamada **Hesabım → Yamalar → Tekel Silen** yolunu izleyin. Yamalarda yaptığınız değişiklikler, uygulama yeniden başlatıldıktan sonra geçerli olur.
+Yamalar, Hesabım menüsüne kendiliğinden bir "Tekel Silen" sayfası ekler. Temayı ve widgetların ne göstereceğini seçmek, yamaları açıp kapatmak için uygulamada **Hesabım → Yamalar → Tekel Silen** yolunu izleyin. Yamalarda yaptığınız değişiklikler, uygulama yeniden başlatıldıktan sonra geçerli olur.
 
 "Paket adını değiştir", "Güncelleme isteklerini kapat" ve "Hesabım menüsünü düzelt" yamalarının ayarı yoktur. Bunları geri almak için uygulamayı bu yamalar olmadan yeniden yamalayın.
 
 ## Derleme
 
-JDK 17 veya 21, `ANDROID_HOME` ayarlanmış Android SDK ve `PATH` üzerinde ya da `RESEAM_BIN` ile belirtilmiş [Reseam CLI](https://reseam.app/docs/cli/install/) 1.6.0 gerekir. Yamalar kendi anahtarınızla imzalanır; anahtarı yalnızca bir kez oluşturmanız yeterlidir:
+JDK 17 veya 21, `ANDROID_HOME` ayarlanmış Android SDK ve `PATH` üzerinde ya da `RESEAM_BIN` ile belirtilmiş [Reseam CLI](https://reseam.app/docs/cli/install/) 1.6.1 gerekir. Yamalar kendi anahtarınızla imzalanır; anahtarı yalnızca bir kez oluşturmanız yeterlidir:
 
 ```bash
 reseam bundle keygen --out ~/.reseam/bundle-signing.key

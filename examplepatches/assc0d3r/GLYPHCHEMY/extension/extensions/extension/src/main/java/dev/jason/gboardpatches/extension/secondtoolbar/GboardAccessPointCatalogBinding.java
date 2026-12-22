@@ -5,6 +5,7 @@ import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
 import android.inputmethodservice.InputMethodService;
+import android.view.View;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -33,24 +34,24 @@ final class GboardAccessPointCatalogBinding {
     private final Method descriptorAction;
     private final Method descriptorDisabled;
     private final Field actionEntries;
-    private final Method eventFactory;
-    private final Method serviceDispatchEvent;
     private final Object pressActionType;
+    private final Class<?> mvgClass;
+    private final Object pressMvg;
+    private final Field descriptorRegisteredView;
+    private final Method descriptorTrigger;
 
     private GboardAccessPointCatalogBinding(ClassLoader loader)
             throws ReflectiveOperationException {
-        controllerClass = Class.forName("mwv", false, loader);
-        mapClass = Class.forName("aze", false, loader);
-        descriptorClass = Class.forName("mtr", false, loader);
+        controllerClass = Class.forName("myf", false, loader);
+        mapClass = Class.forName("bar", false, loader);
+        descriptorClass = Class.forName("mvd", false, loader);
         Class<?> actionTypeClass = Class.forName("qdz", false, loader);
         Class<?> actionDefClass = Class.forName(
                 "com.google.android.libraries.inputmethod.metadata.ActionDef", false, loader);
-        Class<?> actionEntryClass = Class.forName("qey", false, loader);
         Class<?> immutableListClass = Class.forName("wyx", false, loader);
-        Class<?> eventClass = Class.forName("ojj", false, loader);
         serviceClass = Class.forName("pki", false, loader);
         if (!InputMethodService.class.isAssignableFrom(serviceClass)) {
-            throw new NoSuchMethodException("phr must extend InputMethodService");
+            throw new NoSuchMethodException("pki must extend InputMethodService");
         }
 
         controllerDescriptorMap = field(controllerClass, "h", mapClass);
@@ -67,9 +68,12 @@ final class GboardAccessPointCatalogBinding {
         descriptorDisabled = method(descriptorClass, "p", boolean.class, false);
 
         actionEntries = field(actionDefClass, "d", immutableListClass);
-        eventFactory = method(eventClass, "d", eventClass, true, actionEntryClass);
-        serviceDispatchEvent = method(serviceClass, "ay", boolean.class, false, eventClass);
         pressActionType = enumValue(actionTypeClass, "PRESS");
+        Class<?> mvgClassLocal = Class.forName("mvg", false, loader);
+        mvgClass = mvgClassLocal;
+        pressMvg = enumValue(mvgClassLocal, "BAR");
+        descriptorRegisteredView = field(descriptorClass, "a", android.view.View.class);
+        descriptorTrigger = method(descriptorClass, "m", void.class, false, mvgClassLocal, android.view.View.class);
     }
 
     static GboardAccessPointCatalogBinding resolve(ClassLoader loader)
@@ -185,24 +189,12 @@ final class GboardAccessPointCatalogBinding {
             if (descriptor == null || !descriptorClass.isInstance(descriptor)) {
                 return false;
             }
-            Object pressAction = descriptorAction.invoke(descriptor, pressActionType);
-            if (pressAction == null) {
+            Object view = descriptorRegisteredView.get(descriptor);
+            if (view == null) {
                 return false;
             }
-            Object entriesObj = actionEntries.get(pressAction);
-            if (!(entriesObj instanceof List<?> entries) || entries.isEmpty()) {
-                return false;
-            }
-            Object firstEntry = entries.get(0);
-            if (firstEntry == null) {
-                return false;
-            }
-            Object event = eventFactory.invoke(null, firstEntry);
-            if (event == null) {
-                return false;
-            }
-            Object dispatched = serviceDispatchEvent.invoke(service, event);
-            return Boolean.TRUE.equals(dispatched);
+            descriptorTrigger.invoke(descriptor, pressMvg, view);
+            return true;
         } catch (Throwable ignored) {
             return false;
         }

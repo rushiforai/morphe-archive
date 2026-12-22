@@ -4,6 +4,7 @@
  * Written by lavinhoque33, 2026-12-04.
  * Modified by lavinhoque33, 2026-12-05.
  * Modified by lavinhoque33, 2026-12-11.
+ * Modified by lavin33, 2026-12-04.
  */
 
 package app.morphe.patches.youtube.utils.settings
@@ -60,7 +61,7 @@ internal fun arrangeYouTubeSettings(root: Element) {
         "morphe_preferred_caption_language", "revanced_auto_captions_style", "revanced_disable_auto_captions",
         "morphe_auto_translate_additional_languages",
     )
-    player?.movePreferencesTo(captions, "revanced_sanitize_video_subtitle")
+    player?.movePreferencesTo(captions, "revanced_sanitize_video_subtitle", "morphe_transcript_screen")
 
     val hooks = general?.preferenceChild(SETTINGS_SCREEN_PREFIX + "hook_buttons")
     val downloads = sections.screen(DOWNLOADS_SCREEN, "revanced_settings_screen_downloads")

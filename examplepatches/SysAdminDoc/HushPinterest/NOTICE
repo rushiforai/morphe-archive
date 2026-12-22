@@ -14,7 +14,9 @@ there, and through them from Hushfeed, which is built on
 icysymmetra/tiktok-patches-for-morphe, which is built on Morphe, which hard
 forked ReVanced. Some of the files Hushfacebook carries are rewritten from
 Andrew Liang's patches, which credit FroggoMorphePatches for some of their
-ideas and implementations. The Pinterest patches themselves are written here,
+ideas and implementations. The settings screen's look (grouped cards, colored
+tiles, pill switches) comes from HushGram, the Instagram sibling, as
+HushThreads carries it. The Pinterest patches themselves are written here,
 from Pinterest's own code. The notices below are reproduced from those
 projects. Morphe requires its text to be carried in derivative works and shown
 to the person using the software, so it is also reachable in the app itself:
@@ -24,6 +26,7 @@ Licenses.
   HushPinterest               https://github.com/SysAdminDoc/HushPinterest
   HushTelegram                https://github.com/SysAdminDoc/HushTelegram
   HushThreads                 https://github.com/SysAdminDoc/HushThreads
+  HushGram                    https://github.com/SysAdminDoc/HushGram
   Hushfacebook                https://github.com/SysAdminDoc/Hushfacebook
   Hushfeed                    https://github.com/SysAdminDoc/hushfeed
   morphe-patches (Andrew's)   https://github.com/andrewliang25/morphe-patches
@@ -33,7 +36,7 @@ Licenses.
   morphe-patches-library      https://github.com/MorpheApp/morphe-patches-library
   ReVanced                    https://gitlab.com/ReVanced/revanced-patches
 
-HushTelegram, HushThreads, Hushfacebook, Andrew Liang's patches and
+HushTelegram, HushThreads, HushGram, Hushfacebook, Andrew Liang's patches and
 FroggoMorphePatches are licensed under the GNU General Public License v3.0.
 Files that came from another project keep a "Forked from" line naming it and
 the commit they came from, and provenance.json records every rule.

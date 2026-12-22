@@ -163,7 +163,10 @@ class SmaliExtensionContractTest {
 
             // 6. Patches referencing extension classes must attach extensions/extension.mpe (directly or via factory).
             if (text.contains("Lme/toidicakhia/extension/")) {
-                val definesBytecodePatch = text.contains("bytecodePatch(") || text.contains("bytecodePatch {")
+                // Resource-workspace helpers reference extension descriptors without being bytecode
+                // patches themselves; real bytecode patches declare compatibility or dependencies.
+                val definesBytecodePatch = (text.contains("patch(") || text.contains("patch {")) &&
+                    (text.contains("compatibleWith(") || text.contains("dependsOn("))
                 val extendsExtension = text.contains("""extendWith("extensions/extension.mpe")""") ||
                     text.contains("locketMarkerPatch(") ||
                     text.contains("locketConfigTogglePatch(") ||

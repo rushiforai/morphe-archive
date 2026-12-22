@@ -78,9 +78,9 @@ public final class MorpheMenuController implements Application.ActivityLifecycle
     }
 
     private static void publishShortcutOnce(Context context) {
-        if (shortcutPublished) return;
-        shortcutPublished = true;
         try {
+            // Additive and idempotent: hosts can clear their dynamic shortcut list on
+            // startup/navigation, so re-ensure on every resumed activity.
             MorpheShortcut.ensure(context, targetActivityClass);
         } catch (Throwable ignored) {
         }
@@ -173,6 +173,7 @@ public final class MorpheMenuController implements Application.ActivityLifecycle
                 }
                 markerRoot = content;
                 content.addView(markerFab, MorpheFab.fabParams(activity));
+                MorpheFab.applyInsets(activity, markerFab);
                 markerFab.setVisibility(View.GONE);
                 if (content.getViewTreeObserver() != null) {
                     content.getViewTreeObserver().addOnGlobalLayoutListener(
@@ -195,11 +196,20 @@ public final class MorpheMenuController implements Application.ActivityLifecycle
             if (now - lastScan < SCAN_INTERVAL_MS) return;
             lastScan = now;
             boolean visible = hasSettingsMarker(markerRoot);
+            // Sider's Compose screen reports its active route from the patched
+            // root composition: keep the FAB off the home page and show it only
+            // on the Profile/settings screen.
+            if (!visible && isSiderHost(activity)
+                    && app.template.extension.phaseai.sider.SiderHooks.settingsRouteVisible()) {
+                visible = true;
+            }
             // Custom-drawn hosts (e.g. Compose with R8-renamed platform views)
             // expose no native TextView children, so the title marker cannot be
             // scanned. Use the same always-visible fallback as Flutter rather
-            // than leaving the settings entry unreachable.
-            if (!visible && !hasAnyTextView(markerRoot) && markerRoot.getChildCount() > 0) {
+            // than leaving the settings entry unreachable, except Sider where the
+            // profile marker above identifies the settings surface reliably.
+            if (!visible && !isSiderHost(activity)
+                    && !hasAnyTextView(markerRoot) && markerRoot.getChildCount() > 0) {
                 visible = true;
             }
             markerFab.setVisibility(visible ? View.VISIBLE : View.GONE);
@@ -274,12 +284,21 @@ public final class MorpheMenuController implements Application.ActivityLifecycle
         return false;
     }
 
+    private static boolean isSiderHost(Activity activity) {
+        return activity != null
+                && "ai.sider.ChatGPT.android".equals(activity.getPackageName());
+    }
+
     private static boolean hasVirtualMarker(View view) {
+        return hasVirtualLabels(view, new String[] { "Settings", "Preferences", "App Settings" });
+    }
+
+    private static boolean hasVirtualLabels(View view, String[] labels) {
         try {
             android.view.accessibility.AccessibilityNodeProvider provider =
                     view.getAccessibilityNodeProvider();
             if (provider == null) return false;
-            for (String label : new String[] { "Settings", "Preferences", "App Settings" }) {
+            for (String label : labels) {
                 java.util.List<android.view.accessibility.AccessibilityNodeInfo> nodes =
                         provider.findAccessibilityNodeInfosByText(
                                 label, android.view.accessibility.AccessibilityNodeProvider.HOST_VIEW_ID);

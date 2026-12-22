@@ -6,7 +6,6 @@
 package app.morphe.patches.tumblr.timeline
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -29,6 +28,9 @@ import app.morphe.patches.tumblr.misc.extension.parameterRegisterNumber
 import app.morphe.patches.tumblr.misc.extension.patchLog
 import app.morphe.patches.tumblr.misc.extension.requireParameterIntact
 import app.morphe.util.ControlFlow
+import app.morphe.util.endsFlow
+import app.morphe.util.straight
+import app.morphe.util.writesRegister
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -93,8 +95,6 @@ private const val REMOVE = "y0"
 private const val INSERT = "V"
 private const val REDRAW = "x"
 
-private val EXITS = setOf(Opcode.RETURN_VOID, Opcode.RETURN, Opcode.RETURN_WIDE, Opcode.RETURN_OBJECT, Opcode.THROW)
-
 /**
  * Where the two hooks go: in front of [bindAt] in [bind] (`c9h.i`), the listener Tumblr is about
  * to give the row's button, with the button in [button] and the timeline item in [item]; and in
@@ -142,7 +142,7 @@ internal fun BytecodePatchContext.expandLongPostsInPlace(patch: String): Boolean
     site.bind.addInstructions(site.bindAt, "invoke-static { v${site.button}, v${site.item} }, $LONG_POSTS_READ_MORE_SHOWN_HOOK")
     val binder = site.tap.localRegisterCount()
     val view = site.tap.parameterRegisterNumber(0)
-    site.tap.addInstructionsWithLabels(
+    site.tap.addInstructions(
         0,
         """
             invoke-static { v$binder, v$view }, $LONG_POSTS_READ_MORE_HOOK
@@ -160,7 +160,7 @@ internal fun BytecodePatchContext.expandLongPostsInPlace(patch: String): Boolean
             READ_MORE_BINDER, "hushReadMoreScreen", emptyList(), OBJECT, AccessFlags.PUBLIC.value,
             null, null, MutableMethodImplementation(2),
         ).toMutable().apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     iget-object v0, p0, $READ_MORE_BINDER->$ENTRY_FIELD:$STRING
@@ -198,7 +198,7 @@ internal fun BytecodePatchContext.expandLongPostsInPlace(patch: String): Boolean
             TIMELINE_FRAGMENT, "hushExpandPost", listOf(ImmutableMethodParameter(OBJECT, null, null)), "Z",
             AccessFlags.PUBLIC.value, null, null, MutableMethodImplementation(6),
         ).toMutable().apply {
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     invoke-virtual { p0 }, $TIMELINE_FRAGMENT->$ADAPTER_GETTER()$TIMELINE_ADAPTER
@@ -317,7 +317,7 @@ internal fun BytecodePatchContext.resolveExpandSite(patch: String): ExpandSite {
     requireShape(
         patch,
         bindAt != null && bindAt > take + 1 && endsOnce(bind) && bind.straightAfter(take + 1, bindAt) &&
-            (take + 2 until bindAt).none { bindSteps[it].writes(button) },
+            (take + 2 until bindAt).none { writesRegister(bindSteps[it], button) },
         "the Read more row's bind no longer gives its button a tap that reaches the binder's tap",
     )
     bind.requireParameterIntact(patch, 0, listOf(bindAt!!))
@@ -433,7 +433,7 @@ private fun Instruction.opens(): Boolean = opcode == Opcode.INVOKE_INTERFACE && 
 /** Whether [method] leaves only through the return-void at its end. */
 private fun endsOnce(method: Method): Boolean {
     val steps = method.instructionList()
-    return steps.size > 1 && steps.last().opcode == Opcode.RETURN_VOID && steps.count { it.opcode in EXITS } == 1
+    return steps.size > 1 && steps.last().opcode == Opcode.RETURN_VOID && steps.count { it.endsFlow() } == 1
 }
 
 /**
@@ -442,10 +442,7 @@ private fun endsOnce(method: Method): Boolean {
  */
 private fun Method.straightAfter(from: Int, to: Int): Boolean {
     val flow = ControlFlow.of(this)
-    return (from + 1..to).all { at ->
-        flow.instructions.indices.filter { at in flow.normal[it] || at in flow.exceptional[it] } == listOf(at - 1) &&
-            at !in flow.exceptional[at - 1]
-    }
+    return (from + 1..to).all { flow.straight(it) }
 }
 
 /**
@@ -460,7 +457,7 @@ private fun BytecodePatchContext.listenerMadeAt(steps: List<Instruction>, button
     } ?: return null
     val call = steps[set] as FiveRegisterInstruction
     if (call.registerCount != 2 || call.registerC != button) return null
-    val made = steps.subList(0, set).indexOfLast { it.writes(call.registerD) }
+    val made = steps.subList(0, set).indexOfLast { writesRegister(it, call.registerD) }
     if (made < 0 || steps[made].opcode != Opcode.NEW_INSTANCE) return null
     val type = ((steps[made] as ReferenceInstruction).reference as TypeReference).type
     val click = classDefByOrNull(type)?.methods?.singleOrNull { it.name == "onClick" && it.hasShape(listOf(VIEW), "V") } ?: return null
@@ -470,9 +467,4 @@ private fun BytecodePatchContext.listenerMadeAt(steps: List<Instruction>, button
         } == true
     }
     return if (calls == 1) made else null
-}
-
-private fun Instruction.writes(register: Int): Boolean {
-    val target = (this as? OneRegisterInstruction)?.registerA ?: return false
-    return opcode.setsRegister() && (target == register || (opcode.setsWideRegister() && target + 1 == register))
 }

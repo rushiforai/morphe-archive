@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.6.5",
+  "version": "1.6.6",
   "patches": [
     {
       "name": "120 Hz rendering",
@@ -199,7 +199,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "2.0.8",
+              "version": "2.0.9",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -277,7 +277,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "2.0.8",
+              "version": "2.0.9",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -303,7 +303,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "2.0.8",
+              "version": "2.0.9",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -381,7 +381,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "2.0.8",
+              "version": "2.0.9",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -485,7 +485,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "3.8.5",
+              "version": "3.8.7",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -693,7 +693,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "2.0.8",
+              "version": "2.0.9",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -758,7 +758,7 @@
     },
     {
       "name": "Hide premium section in settings",
-      "description": "Hides the Premium category and its entry at the top of the Settings screen by setting both preferences invisible whenever the settings screen refreshes. Premium stays unlocked and the payment screen remains reachable from the main menu - only the Settings section is hidden.",
+      "description": "Hides the Premium entry at the top of the Settings screen by setting it invisible whenever the settings screen refreshes. The Premium header and the Theme setting under it stay visible, premium stays unlocked, and the payment screen remains reachable from the main menu.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -771,7 +771,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "3.8.5",
+              "version": "3.8.7",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -797,7 +797,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "2.0.8",
+              "version": "2.0.9",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -953,7 +953,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "3.8.5",
+              "version": "3.8.7",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1122,7 +1122,7 @@
     },
     {
       "name": "Strip ad tracking permissions",
-      "description": "Removes the ad identifier permissions (AD_ID and the Ad Services permissions: ad ID, attribution and topics) from the manifest.",
+      "description": "Removes the ad identifier and tracking permissions (AD_ID, the Ad Services permissions, the install referrer permissions and the Play license check permission) from the manifest.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1135,7 +1135,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "2.0.8",
+              "version": "2.0.9",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1213,7 +1213,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "3.8.5",
+              "version": "3.8.7",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1265,7 +1265,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "2.0.8",
+              "version": "2.0.9",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

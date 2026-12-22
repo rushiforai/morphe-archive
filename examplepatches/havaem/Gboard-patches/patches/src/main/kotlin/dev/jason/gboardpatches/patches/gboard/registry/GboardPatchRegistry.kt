@@ -386,8 +386,8 @@ val gboardVietnameseToneStylePatch = gboardPublicResourcePatch(
 val gboardTextExpanderPatch = gboardPublicResourcePatch(
     featureId = "text_expander",
     name = "Text Expander",
-    description = "輸入縮寫後按空白鍵，自動換成預先設定的長文字，也可直接取代 Gboard 個人字典的捷徑。也能移除所選文字的變音符號。\n" +
-        "Type a shortcut and press Space to replace it with longer text you set up, or with its word from Gboard's personal dictionary. Also removes accents from selected text.",
+    description = "輸入縮寫後按空白鍵，即可插入較長的文字。\n" +
+        "Type a shortcut and press Space to insert longer text.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -404,8 +404,8 @@ val gboardTextExpanderPatch = gboardPublicResourcePatch(
 val gboardAppLanguagePatch = gboardPublicResourcePatch(
     featureId = "app_language",
     name = "Per-App Language",
-    description = "記住每個應用程式最後使用的鍵盤語言，切換到該應用程式時自動切回。\n" +
-        "Remembers the keyboard language you last used in each app and switches back to it when you return.",
+    description = "自動切回上次在每個應用程式使用的鍵盤語言。\n" +
+        "Switches back to the keyboard language you last used in each app.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -421,8 +421,8 @@ val gboardAppLanguagePatch = gboardPublicResourcePatch(
 val gboardAppSuggestionsPatch = gboardPublicResourcePatch(
     featureId = "app_suggestions",
     name = "Per-App Suggestions Off",
-    description = "在選定的應用程式中關閉建議列與自動更正，其他應用程式不受影響。\n" +
-        "Turns off suggestions and autocorrect in the apps you pick, and leaves every other app alone.",
+    description = "在選定的應用程式中關閉建議列與自動更正。\n" +
+        "Turns off suggestions and autocorrect in the apps you pick.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -438,8 +438,8 @@ val gboardAppSuggestionsPatch = gboardPublicResourcePatch(
 val gboardSuggestionSlotsPatch = gboardPublicResourcePatch(
     featureId = "suggestion_slots",
     name = "Suggestion Strip Slots",
-    description = "讓鍵盤上方的建議列可顯示 5 個字詞，而不是 3 個（預設仍為 3）。\n" +
-        "Lets the suggestion strip above the keys show 5 words instead of 3 (3 by default).",
+    description = "建議列最多可顯示 5 個字詞，而不是 3 個。\n" +
+        "Shows up to 5 words in the suggestion strip instead of 3.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)

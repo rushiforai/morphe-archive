@@ -28,7 +28,7 @@ python scripts/bootstrap.py
 Готовый файл появится здесь:
 
 ```text
-patches/build/libs/swiftkey-clipboard-patches-0.7.11.mpp
+patches/build/libs/swiftkey-clipboard-patches-0.7.16.mpp
 ```
 
 ## Пропатчить оригинальный APK
@@ -37,13 +37,13 @@ patches/build/libs/swiftkey-clipboard-patches-0.7.11.mpp
 
 ```sh
 java -Xmx8g -jar tools/morphe-desktop-2.1.1-all.jar patch \
-  --patches patches/build/libs/swiftkey-clipboard-patches-0.7.11.mpp \
+  --patches patches/build/libs/swiftkey-clipboard-patches-0.7.16.mpp \
   --validate --bytecode-mode FULL \
   --out artifacts/patched-swiftkey-gigaam.apk \
   /path/to/SwiftKey-9.13.21.4.apk
 ```
 
-На машине сборки Morphe нужен запас по куче: с `-Xmx3g` он падал с нехваткой памяти при записи dex и оставлял устаревший `result.json`. Для диагностики всех патчей добавляй `--ei 0..20` (все индексы), `--continue-on-error` и `--result-file <файл>`; итоговый результат читай из result-файла, а не из консоли (кириллица в логе может искажаться кодировкой).
+На машине сборки Morphe нужен запас по куче: с `-Xmx3g` он падал с нехваткой памяти при записи dex и оставлял устаревший `result.json`. Для диагностики всех патчей добавляй `--ei 0..24` (все индексы), `--continue-on-error` и `--result-file <файл>`; итоговый результат читай из result-файла, а не из консоли (кириллица в логе может искажаться кодировкой).
 
 Перед запуском создай папку `artifacts`. Команда записана для Linux/macOS; в PowerShell используй одну строку или обратный апостроф для переноса строк.
 

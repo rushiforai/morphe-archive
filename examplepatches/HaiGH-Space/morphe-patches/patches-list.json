@@ -1,6 +1,6 @@
 {
-  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.14.1",
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.15.0",
   "patches": [
     {
       "name": "Ad & Tracker Removal",
@@ -239,7 +239,49 @@
     {
       "name": "MicroG Auth & Play Services Bypass",
       "description": "Bypasses Google Play Services availability checks and routes GMS calls to MicroG RE for Google Sign-In.",
-      "default": true,
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "MicroG Support",
+      "description": "Support login via MicroG RE",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.chesspatterns.app",
+          "name": "Chess Patterns",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#B68D69",
+          "signatures": [
+            "2d919871bbfce35b597704aeefd91ce5a7a6f0568f8a027a6f81544fd85da515"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 30,
+                "ARMEABI_V7A": 30,
+                "X86_64": 30,
+                "X86": 30
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "MicroG Support",
+      "description": "Support login via MicroG RE",
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {
@@ -266,7 +308,16 @@
               "description": "Version 6.6.84 XAPK from APKPure"
             }
           ]
-        },
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "MicroG Support",
+      "description": "Support login via MicroG RE",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
         {
           "packageName": "com.mapswithme.maps.pro",
           "name": "MAPS.ME",
@@ -291,7 +342,16 @@
               "description": null
             }
           ]
-        },
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "MicroG Support",
+      "description": "Support login via MicroG RE",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
         {
           "packageName": "com.eartraining.pitchtrainer",
           "name": "Pitch Trainer",
@@ -314,7 +374,16 @@
               "description": null
             }
           ]
-        },
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "MicroG Support",
+      "description": "Support login via MicroG RE",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
         {
           "packageName": "com.joytunes.simplypiano",
           "name": "Simply Piano",
@@ -337,7 +406,16 @@
               "description": null
             }
           ]
-        },
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "MicroG Support",
+      "description": "Support login via MicroG RE",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
         {
           "packageName": "com.inverseai.video_converter",
           "name": "Video Converter",
@@ -360,32 +438,16 @@
               "description": null
             }
           ]
-        },
-        {
-          "packageName": "com.chesspatterns.app",
-          "name": "Chess Patterns",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#B68D69",
-          "signatures": [
-            "2d919871bbfce35b597704aeefd91ce5a7a6f0568f8a027a6f81544fd85da515"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 30,
-                "ARMEABI_V7A": 30,
-                "X86_64": 30,
-                "X86": 30
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "MicroG Support",
+      "description": "Support login via MicroG RE",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
         {
           "packageName": "cn.wps.moffice_eng",
           "name": "WPS Office",
@@ -447,189 +509,9 @@
     {
       "name": "Remove PairIP Protection",
       "description": "Removes Google PairIP license verification checks and prevents startup paywall/error triggers.",
-      "default": true,
+      "default": false,
       "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.chineseskill",
-          "name": "ChineseSkill",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FF4200",
-          "signatures": [
-            "07bc00a8f8f8bff10dfdb8165db4f331af2d4005e7d1c0b83dd12d09d9a6d2ab"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "6.6.84",
-              "versionCodes": {
-                "ARM64_V8A": 392,
-                "ARMEABI_V7A": 392,
-                "X86_64": 392,
-                "X86": 392
-              },
-              "isExperimental": false,
-              "minSdk": 26,
-              "description": "Version 6.6.84 XAPK from APKPure"
-            }
-          ]
-        },
-        {
-          "packageName": "com.eartraining.pitchtrainer",
-          "name": "Pitch Trainer",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#3F51B5",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "6.7.2",
-              "versionCodes": {
-                "ARM64_V8A": 56,
-                "ARMEABI_V7A": 56,
-                "X86_64": 56,
-                "X86": 56
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.tap_to_translate.snap_translate",
-          "name": "Tap Translate Screen - EZ Screen Translator",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#4285F4",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.127",
-              "versionCodes": {
-                "ARM64_V8A": 127,
-                "ARMEABI_V7A": 127,
-                "X86_64": 127,
-                "X86": 127
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "app.playlingo.android",
-          "name": "PlayLingo",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": [
-            "0e6c0b1d0e4395cb898ea187874f5be74aec5bd2a2daf6e493efef3d8e743fc9"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "6.44",
-              "versionCodes": {
-                "ARM64_V8A": 9,
-                "ARMEABI_V7A": 9,
-                "X86_64": 9,
-                "X86": 9
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.chilllive.chillwallpaperproject",
-          "name": "Chill Wallpaper",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#673AB7",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.2.7.6",
-              "versionCodes": {
-                "ARM64_V8A": 10200710,
-                "ARMEABI_V7A": 10200710,
-                "X86_64": 10200710,
-                "X86": 10200710
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.chesspatterns.app",
-          "name": "Chess Patterns",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#B68D69",
-          "signatures": [
-            "2d919871bbfce35b597704aeefd91ce5a7a6f0568f8a027a6f81544fd85da515"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.6.0",
-              "versionCodes": {
-                "ARM64_V8A": 30,
-                "ARMEABI_V7A": 30,
-                "X86_64": 30,
-                "X86": 30
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "app.expressiveisland",
-          "name": "Expressive Island",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": "#FF5722",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "0.1.29",
-              "versionCodes": {
-                "ARM64_V8A": 52,
-                "ARMEABI_V7A": 52,
-                "X86_64": 52,
-                "X86": 52
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "0.1.46",
-              "versionCodes": {
-                "ARM64_V8A": 69,
-                "ARMEABI_V7A": 69,
-                "X86_64": 69,
-                "X86": 69
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
+      "compatiblePackages": null,
       "options": []
     },
     {
@@ -763,6 +645,33 @@
       "options": []
     },
     {
+      "name": "Unlock NodeMotion Membership",
+      "description": "Unlocks full membership and yearly subscription features in NodeMotion.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.shallwaystudio.nodemotion",
+          "name": "NodeMotion",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#6200EE",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock Nova Prime",
       "description": "Unlocks Nova Prime features and premium options.",
       "default": true,
@@ -821,6 +730,33 @@
                 "X86_64": 90400,
                 "X86": 90400
               },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Overdrop Pro",
+      "description": "Unlocks Pro features, premium weather providers, themes, and widgets in Overdrop - Weather & Widgets.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "widget.dd.com.overdrop.free",
+          "name": "Overdrop - Weather & Widgets",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -1197,6 +1133,33 @@
     },
     {
       "name": "Unlock Pro",
+      "description": "Unlocks premium features, all lighting & AOD packs, and removes PairIP protection in Muviz Edge.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.sparkine.muvizedge",
+          "name": "Muviz Edge",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#262833",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Pro",
       "description": "Unlocks Niagara Launcher Pro features and premium options by forcing JWT session Pro claims to active.",
       "default": true,
       "category": null,
@@ -1378,6 +1341,33 @@
                 "X86_64": 161,
                 "X86": 161
               },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock subscription",
+      "description": "Unlocks subscription and features for Mealbird.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "app.mealbird",
+          "name": "Mealbird",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#4CAF50",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null

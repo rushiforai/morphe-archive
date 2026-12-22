@@ -54,8 +54,8 @@ public final class CaptionStyle {
      * method, which loads dlr, and CLACaptionAssemV2, which loads dlk. 47.1.3 renamed them again,
      * the text dmb and the strip dm5, the names 47.1.4 keeps, so the names are written for the build.
      */
-    private static final String[] TEXT_IDS = {"48.2.4:cv2"};
-    private static final String[] BACKGROUND_IDS = {"48.2.4:cuy"};
+    private static final String[] TEXT_IDS = {"48.3.3:d9m"};
+    private static final String[] BACKGROUND_IDS = {"48.3.3:d9j"};
     private static final String TEXT = String.join("|", TEXT_IDS);
     private static final String BACKGROUND = String.join("|", BACKGROUND_IDS);
     private static final ResourceIdCache RESOURCE_IDS = new ResourceIdCache();
@@ -295,7 +295,8 @@ public final class CaptionStyle {
     static void apply(View root) {
         lift(root, heightPx(root));
         int textId = identifier(root, TEXT_IDS);
-        TextView text = textId == 0 ? null : root.findViewById(textId);
+        View foundText = textId == 0 ? null : root.findViewById(textId);
+        TextView text = foundText instanceof TextView ? (TextView) foundText : null;
         if (text != null) {
             if (size() > 0) {
                 // Not putIfAbsent: that is an API 24 default method on the Map interface, and

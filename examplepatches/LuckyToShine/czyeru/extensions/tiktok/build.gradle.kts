@@ -12,7 +12,7 @@ android {
     namespace = "app.czyeru.extension.tiktok"
 
     defaultConfig {
-        minSdk = 22
+        minSdk = 23
     }
 
     compileOptions {

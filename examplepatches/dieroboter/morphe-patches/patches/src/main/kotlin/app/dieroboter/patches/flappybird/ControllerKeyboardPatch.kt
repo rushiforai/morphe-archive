@@ -78,12 +78,17 @@ private val PRESS = """
     invoke-virtual {v3}, Landroid/view/View;->getHeight()I
     move-result v9
     int-to-float v9, v9
-    sub-float/2addr v0, v4
     sub-float/2addr v5, v4
+    const/4 v10, 0x0
+    cmpl-float v11, v5, v10
+    if-lez v11, :none
+    sub-float/2addr v7, v6
+    cmpl-float v11, v7, v10
+    if-lez v11, :none
+    sub-float/2addr v0, v4
     div-float/2addr v0, v5
     mul-float/2addr v0, v8
     sub-float/2addr v1, v6
-    sub-float/2addr v7, v6
     div-float/2addr v1, v7
     mul-float/2addr v1, v9
     invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J

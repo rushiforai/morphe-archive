@@ -81,7 +81,7 @@ public class MovingLifeFitnessLab {
             if (content == null) return;
             Object obj = content.getTag(TAG_CONTROLLER_KEY);
             if (obj instanceof LabController) {
-                ((LabController) obj).refresh();
+                ((LabController) obj).refreshForced();
             }
         } catch (Throwable ignored) {
         }
@@ -123,6 +123,8 @@ public class MovingLifeFitnessLab {
             this.host = host;
             this.p = MovingLifeThemeEngine.palette(act);
             this.insetTopPx = getStatusBarHeight();
+            this.trendMetric = MovingLifePrefs.getTrendMetric(act);
+            this.trendDays = MovingLifePrefs.getTrendDays(act);
         }
 
         void mount(boolean showInitially) {
@@ -382,7 +384,27 @@ public class MovingLifeFitnessLab {
         }
 
         void refresh() {
-            MovingLifeWidgetBridge.bootstrapFromLocalDb(act);
+            MovingLifeWidgetBridge.bootstrapAsync(act, false, new Runnable() {
+                @Override
+                public void run() {
+                    if (!act.isFinishing() && !act.isDestroyed()) renderNow();
+                }
+            });
+        }
+
+        void refreshForced() {
+            MovingLifeWidgetBridge.bootstrapAsync(act, true, new Runnable() {
+                @Override
+                public void run() {
+                    if (!act.isFinishing() && !act.isDestroyed()) {
+                        renderNow();
+                        MovingLifeWidgetBridge.refreshAllWidgets(act);
+                    }
+                }
+            });
+        }
+
+        private void renderNow() {
             this.p = MovingLifeThemeEngine.palette(act);
 
             String[] titles = {"Today", "Trends", "Body", "Goals"};
@@ -694,7 +716,11 @@ public class MovingLifeFitnessLab {
                 pill.setTypeface(Typeface.create("sans-serif-medium", sel ? Typeface.BOLD : Typeface.NORMAL));
                 pill.setBackground(sel ? MovingLifeThemeEngine.roundedCard(p.primaryContainer, 0, dp(12), 0) : null);
                 pill.setOnClickListener(new View.OnClickListener() {
-                    @Override public void onClick(View v) { trendDays = d; refresh(); }
+                    @Override public void onClick(View v) {
+                        trendDays = d;
+                        MovingLifePrefs.setTrendDays(act, d);
+                        refresh();
+                    }
                 });
                 tfRow.addView(pill, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             }
@@ -719,7 +745,11 @@ public class MovingLifeFitnessLab {
                 chip.setBackground(MovingLifeThemeEngine.roundedCard(
                         sel ? p.primaryContainer : p.surface, 0, dp(20), 0));
                 chip.setOnClickListener(new View.OnClickListener() {
-                    @Override public void onClick(View v) { trendMetric = idx; refresh(); }
+                    @Override public void onClick(View v) {
+                        trendMetric = idx;
+                        MovingLifePrefs.setTrendMetric(act, idx);
+                        refresh();
+                    }
                 });
                 LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1056,6 +1086,55 @@ public class MovingLifeFitnessLab {
             goalCard.addView(makeCardHeading("Body composition goal"));
             if (!has) {
                 goalCard.addView(makeSubtleCaption("Complete one weigh-in to unlock personalized calorie, macro, and ETA coaching."));
+            } else if (s.goalIsFat && s.planFatTarget > 3f && s.planEndSec > 0L) {
+                long nowSec = System.currentTimeMillis() / 1000L;
+                double daysLeft = Math.max(1.0, (s.planEndSec - nowSec) / 86400.0);
+                double fatDelta = s.planFatTarget - s.fatPct;
+                double ppPerWeek = (fatDelta / daysLeft) * 7.0;
+                String mode;
+                if (Math.abs(fatDelta) < 0.5) {
+                    mode = "Body recomposition";
+                    macroMode = "maint";
+                } else if (fatDelta < 0.0) {
+                    mode = "Fat loss cut";
+                    macroMode = "cut";
+                } else {
+                    mode = "Lean mass gain";
+                    macroMode = "bulk";
+                }
+                boolean sustainable = Math.abs(ppPerWeek) <= 0.75;
+                double estKgDelta = s.weightKg > 5f ? s.weightKg * (fatDelta / 100.0) : 0.0;
+                int dailyDelta = (int) Math.round((estKgDelta * 7700.0) / daysLeft);
+                targetKcal = Math.max(Math.max(1200, s.bmr), Math.min(5000, tdee + dailyDelta));
+
+                TextView sub = new TextView(act);
+                sub.setText(String.format(Locale.US, "%s · %+.2f pp/wk (%s)",
+                        mode, ppPerWeek, sustainable ? "Sustainable" : "Aggressive"));
+                sub.setTextColor(sustainable ? p.emerald : p.amber);
+                sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+                sub.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+                LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                sLp.topMargin = dp(6);
+                goalCard.addView(sub, sLp);
+
+                float startFat = s.planFatStart > 1f ? s.planFatStart : s.fatPct;
+                float frac = Math.abs(startFat - s.planFatTarget) >= 0.2f
+                        ? (startFat - s.fatPct) / (startFat - s.planFatTarget) : 1f;
+                MovingLifeLabCanvas.GoalProgressView prog = new MovingLifeLabCanvas.GoalProgressView(act, p);
+                prog.setProgress(frac,
+                        String.format(Locale.US, "Start %.1f%%", startFat),
+                        String.format(Locale.US, "Target %.1f%%", s.planFatTarget));
+                LinearLayout.LayoutParams prLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(38));
+                prLp.topMargin = dp(12);
+                goalCard.addView(prog, prLp);
+
+                String etaLine = MovingLifeAccuracyBridge.formatFatEmaEtaLine(
+                        MovingLifeWidgetBridge.getRichHistory(), s.fatPct, s.planFatTarget, s.planEndSec);
+                addKvDividerRow(goalCard, "Projection", etaLine, p.textPrimary, null);
+                if (s.planWeightTarget > 10f) {
+                    addKvDividerRow(goalCard, "Reference weight", MovingLifePrefs.formatWeight(s.planWeightTarget, imp), p.textSecondary, null);
+                }
             } else if (s.planWeightTarget > 10f && s.planEndSec > 0L) {
                 long nowSec = System.currentTimeMillis() / 1000L;
                 double daysLeft = Math.max(1.0, (s.planEndSec - nowSec) / 86400.0);
@@ -1223,10 +1302,9 @@ public class MovingLifeFitnessLab {
                         @Override
                         public void onClick(View v) {
                             MovingLifePrefs.setSelectedUserId(act, u.userId);
-                            MovingLifeWidgetBridge.bootstrapFromLocalDb(act, true);
                             MovingLifeWidgetBridge.refreshAllWidgets(act);
                             dlg.dismiss();
-                            rethemeAndRefresh();
+                            refreshForced();
                         }
                     });
                     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -1346,7 +1424,6 @@ public class MovingLifeFitnessLab {
                     MovingLifePrefs.setBmrFormula(act, selBmr[0]);
                     MovingLifePrefs.setActivityLevel(act, selAct[0]);
                     MovingLifePrefs.setFatOffsetPct(act, selOffset[0]);
-                    MovingLifeWidgetBridge.bootstrapFromLocalDb(act, true);
                     MovingLifeWidgetBridge.refreshAllWidgets(act);
                     dlg.dismiss();
                     rethemeAndRefresh();
@@ -1517,12 +1594,25 @@ public class MovingLifeFitnessLab {
             sv.addView(box);
             final AlertDialog dlg = createStyledDialog(sv);
 
+            final String[] selType = {MovingLifePrefs.getGoalType(act)};
+            box.addView(makeModalSection("Goal focus"));
+            addTwoColSelector(box, new String[]{"weight", "fat"},
+                    new String[]{"Weight", "Body fat %"}, selType);
+
             String u = MovingLifePrefs.weightUnit(imp);
-            float curTargetDisp = s.planWeightTarget > 10f
-                    ? MovingLifePrefs.displayWeight(s.planWeightTarget, imp)
-                    : (s.weightKg > 5f ? MovingLifePrefs.displayWeight(s.weightKg, imp) : 0f);
+            float curTargetDisp;
+            if ("fat".equals(selType[0]) && s.planFatTarget > 3f) {
+                curTargetDisp = s.planWeightTarget > 10f ? MovingLifePrefs.displayWeight(s.planWeightTarget, imp)
+                        : (s.weightKg > 5f ? MovingLifePrefs.displayWeight(s.weightKg, imp) : 0f);
+            } else if (s.planWeightTarget > 10f) {
+                curTargetDisp = MovingLifePrefs.displayWeight(s.planWeightTarget, imp);
+            } else {
+                curTargetDisp = s.weightKg > 5f ? MovingLifePrefs.displayWeight(s.weightKg, imp) : 0f;
+            }
             final EditText etWeight = addNumberField(box, "Target weight (" + u + ")", curTargetDisp);
-            final EditText etFat = addNumberField(box, "Target body fat % (optional)", s.planFatTarget);
+            float curFatDisp = s.planFatTarget > 3f ? s.planFatTarget : (s.fatPct > 1f ? s.fatPct : 0f);
+            final EditText etFat = addNumberField(box, "Target body fat %", curFatDisp);
+            box.addView(makeSubtleCaption("Weight is required for a weight goal; body fat is required for a body fat goal. The other value is optional."));
             long remWks = 12L;
             if (s.planEndSec > System.currentTimeMillis() / 1000L) {
                 remWks = Math.max(2L, Math.min(52L, (s.planEndSec - System.currentTimeMillis() / 1000L) / (7L * 86400L)));
@@ -1548,18 +1638,38 @@ public class MovingLifeFitnessLab {
             }), makeHalfLp(true));
             footer.addView(makePrimaryButton("Save goal", new View.OnClickListener() {
                 @Override public void onClick(View v) {
+                    boolean fatGoal = "fat".equals(selType[0]);
                     float rawW = parseEd(etWeight);
                     float targetKg = imp ? (rawW / 2.2046226f) : rawW;
-                    if (targetKg < 25f || targetKg > 280f) {
-                        errTv.setText("Enter a valid target weight between 25 and 280 kg.");
-                        errTv.setVisibility(View.VISIBLE);
-                        return;
-                    }
                     float fatT = parseEd(etFat);
+                    if (fatGoal) {
+                        if (fatT < 3f || fatT > 65f) {
+                            errTv.setText("Enter a target body fat between 3% and 65%.");
+                            errTv.setVisibility(View.VISIBLE);
+                            return;
+                        }
+                        if (rawW > 0.1f && (targetKg < 25f || targetKg > 280f)) {
+                            errTv.setText("Reference weight must be between 25 and 280 kg, or left blank.");
+                            errTv.setVisibility(View.VISIBLE);
+                            return;
+                        }
+                    } else {
+                        if (targetKg < 25f || targetKg > 280f) {
+                            errTv.setText("Enter a valid target weight between 25 and 280 kg.");
+                            errTv.setVisibility(View.VISIBLE);
+                            return;
+                        }
+                        if (fatT > 0.1f && (fatT < 3f || fatT > 65f)) {
+                            errTv.setText("Optional body fat must be between 3% and 65%, or left blank.");
+                            errTv.setVisibility(View.VISIBLE);
+                            return;
+                        }
+                    }
                     int wks = Math.max(2, Math.min(52, Math.round(parseEd(etWeeks))));
                     long endSec = (System.currentTimeMillis() / 1000L) + (wks * 7L * 86400L);
                     float startKg = s.weightKg > 5f ? s.weightKg : targetKg;
-                    MovingLifePrefs.saveCustomGoal(act, startKg, targetKg, fatT, endSec);
+                    MovingLifePrefs.setGoalType(act, selType[0]);
+                    MovingLifePrefs.saveCustomGoal(act, startKg, targetKg, s.fatPct, fatT, endSec);
                     MovingLifeWidgetBridge.refreshAllWidgets(act);
                     dlg.dismiss();
                     refresh();
@@ -1567,7 +1677,7 @@ public class MovingLifeFitnessLab {
             }), makeHalfLp(false));
             box.addView(footer, fLp);
 
-            if (MovingLifePrefs.getCustomGoalWeightKg(act) > 10f) {
+            if (MovingLifePrefs.getCustomGoalWeightKg(act) > 10f || MovingLifePrefs.getCustomGoalFatPct(act) > 3f) {
                 TextView resetLink = new TextView(act);
                 resetLink.setText("Clear custom goal");
                 resetLink.setGravity(Gravity.CENTER);
@@ -1631,6 +1741,26 @@ public class MovingLifeFitnessLab {
         }
 
         private void openHealthConnectPermissions() {
+            try {
+                Class<?> pc = Class.forName("androidx.health.connect.client.PermissionController");
+                Object companion = pc.getField("Companion").get(null);
+                java.lang.reflect.Method create = companion.getClass()
+                        .getMethod("createRequestPermissionResultContract");
+                Object contract = create.invoke(companion);
+                java.util.Set<String> perms = new java.util.HashSet<>();
+                perms.add(MovingLifeHealthConnectBridge.PERM_LEAN);
+                perms.add(MovingLifeHealthConnectBridge.PERM_BONE);
+                perms.add(MovingLifeHealthConnectBridge.PERM_WATER);
+                perms.add(MovingLifeHealthConnectBridge.PERM_BMR);
+                java.lang.reflect.Method createIntent = contract.getClass()
+                        .getMethod("createIntent", android.content.Context.class, Object.class);
+                Object intent = createIntent.invoke(contract, act, perms);
+                if (intent instanceof Intent) {
+                    act.startActivity((Intent) intent);
+                    return;
+                }
+            } catch (Throwable ignored) {
+            }
             String[] actions = {
                     "android.health.connect.action.MANAGE_HEALTH_PERMISSIONS",
                     "androidx.health.ACTION_MANAGE_HEALTH_PERMISSIONS",

@@ -367,7 +367,7 @@ final class Inbox {
     }
     List<Method> methods(ClassDef cls) { var out=new ArrayList<Method>(); cls.getMethods().forEach(out::add); return out; }
     boolean reads(Instruction i, String field) { return i.getOpcode() == Opcode.IGET_OBJECT && Objects.toString(ref(i)).equals(field); }
-    boolean writes(Instruction i, int register) { return i.getOpcode().setsRegister() && i instanceof OneRegisterInstruction r && r.getRegisterA() == register; }
+    boolean writes(Instruction i, int register) { return CompatReport.writes(i, register); }
     boolean source(Instruction i,int value,int register) {
         String name=i.getOpcode().toString();
         return value==register || ((name.contains("WIDE") || name.contains("LONG") || name.contains("DOUBLE")) && value+1==register);

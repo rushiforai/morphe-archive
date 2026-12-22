@@ -92,15 +92,33 @@ final class UpdateCheck {
         } else if (check) checkForUpdates();
     }
 
-    synchronized void cancelUpdateCheck() {
-        updateGeneration++;
-        if (updateConnection != null) {
-            updateConnection.disconnect();
+    void cancelUpdateCheck() {
+        java.net.HttpURLConnection closing;
+        Button releaseButton;
+        synchronized (this) {
+            updateGeneration++;
+            closing = updateConnection;
             updateConnection = null;
-        }
-        if (updateRelease != null) {
-            ((ViewGroup) updateRelease.getParent()).removeView(updateRelease);
+            releaseButton = updateRelease;
             updateRelease = null;
+        }
+        if (closing != null) {
+            Runnable disconnect = () -> {
+                try {
+                    closing.disconnect();
+                } catch (RuntimeException ignored) {}
+            };
+            if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+                Thread closer = new Thread(disconnect, "HushUpdateDisconnect");
+                closer.setDaemon(true);
+                closer.start();
+            } else {
+                disconnect.run();
+            }
+        }
+        if (releaseButton != null) {
+            android.view.ViewParent parent = releaseButton.getParent();
+            if (parent instanceof ViewGroup) ((ViewGroup) parent).removeView(releaseButton);
         }
     }
 

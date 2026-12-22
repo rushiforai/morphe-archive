@@ -20,6 +20,8 @@ public final class NezumiPrefs {
     public static final String RICH_TEXT_TOOLBAR_OPEN = "rich_text_toolbar_open";
     /** Message input lines before scrolling: 1-25 (clamped), 0 = up to the header; default 4 (Zalo's own). */
     public static final String MESSAGE_INPUT_LINES = "message_input_lines";
+    /** Chat header "more" button: milliseconds after expanding before the buttons collapse again; 0 = never; default 5000. */
+    public static final String CHAT_HEADER_AUTO_COLLAPSE_MS = "chat_header_auto_collapse_ms";
     /** Send a text longer than Zalo's per-message limit as a .txt file in 1-1 chats, and raise the composer cap; default on. */
     public static final String SEND_LONG_TEXT_AS_FILE = "send_long_text_as_file";
     /** Ask before a voice, video or group call is placed; default on. */
@@ -28,6 +30,12 @@ public final class NezumiPrefs {
     public static final String GROUP_NOTIFICATIONS_BY_CONVERSATION = "group_notifications_by_conversation";
     public static final String HIDE_MEDIA_BOX = "hide_media_box";
     public static final String HIDE_BUSINESS_BOX = "hide_business_box";
+    /** Me tab: hide the zBusiness promotion rows; default off. */
+    public static final String HIDE_ME_TAB_ZBUSINESS = "hide_me_tab_zbusiness";
+    /** Me tab: hide the zCloud row while the account has no zCloud plan; default off. */
+    public static final String HIDE_ME_TAB_ZCLOUD = "hide_me_tab_zcloud";
+    /** Me tab: hide the zStyle row; default off. */
+    public static final String HIDE_ME_TAB_ZSTYLE = "hide_me_tab_zstyle";
     public static final String HIDE_OA_MESSAGES = "hide_oa_messages";
     public static final String MUTE_OA_MESSAGES = "mute_oa_messages";
     public static final String OA_MUTED_UIDS = "oa_muted_uids:";

@@ -6,9 +6,11 @@
  */
 package app.morphe.patches.pinterest.ads
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
@@ -35,7 +37,7 @@ internal fun ClassDef.isShopTheLookModule() = methods.any { method ->
  * feed filter never sees it. Null, with a warning, when a build has no single such module, so the
  * feed part of Hide shopping still applies.
  */
-internal fun BytecodePatchContext.shopTheLookModule(): MutableClass? {
+internal fun shopTheLookModule(): MutableClass? {
     val modules = mutableListOf<ClassDef>()
     classDefForEach { if (it.isShopTheLookModule()) modules += it }
     val module = modules.singleOrNull()
@@ -56,7 +58,7 @@ internal fun BytecodePatchContext.shopTheLookModule(): MutableClass? {
 }
 
 @Suppress("unused")
-val hideShoppingPatch = bytecodePatch(
+val hideShoppingPatch = patch(
     name = "Hide shopping and product pins",
     description = "Hides shoppable pins, shopping stories, other people's shop boards and the Shop the look section under " +
         "a pin. Your own boards stay. A second switch hides pins tagged Paid link. " +

@@ -8,7 +8,6 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.nmnvan.patches.thescore.shared.Constants.COMPATIBILITY_THESCORE
 import com.nmnvan.patches.thescore.shared.Constants.EXTENSION_PACKAGE
-import com.nmnvan.patches.thescore.shared.isFrom
 import com.nmnvan.patches.thescore.shared.sharedExtensionPatch
 
 private const val EXTENSION_CLASS = "$EXTENSION_PACKAGE/patches/HideAdsPatch;"
@@ -40,16 +39,16 @@ val removeAdsPatch = bytecodePatch(
 
         val adFailedType = AdFailedResultToStringFingerprint.originalClassDef.type
 
-        val wrapperInterface = classDefBy { classDef ->
-            classDef.isFrom(AD_WRAPPER_SOURCE_FILE) && AccessFlags.INTERFACE.isSet(classDef.accessFlags)
+        val wrapperInterfaces = buildList {
+            classDefForEach { classDef ->
+                if (AccessFlags.INTERFACE.isSet(classDef.accessFlags) && classDef.methods.any { it.isAdWrapperLoad() }) {
+                    add(classDef)
+                }
+            }
         }
-        val loadMethod = wrapperInterface.methods.singleOrNull { method ->
-            AccessFlags.ABSTRACT.isSet(method.accessFlags) &&
-                method.returnType == "V" &&
-                method.parameterTypes.size == AD_WRAPPER_LOAD_PARAMETERS_AFTER_AD_TYPE.size + 2 &&
-                method.parameterTypes.subList(1, AD_WRAPPER_LOAD_PARAMETERS_AFTER_AD_TYPE.size + 1)
-                    .map { it.toString() } == AD_WRAPPER_LOAD_PARAMETERS_AFTER_AD_TYPE
-        } ?: throw PatchException("ScoreAdWrapper load method not found")
+        val wrapperInterface = wrapperInterfaces.singleOrNull()
+            ?: throw PatchException("Expected one ScoreAdWrapper interface, found ${wrapperInterfaces.size}")
+        val loadMethod = wrapperInterface.methods.single { it.isAdWrapperLoad() }
 
         val loadParameters = loadMethod.parameterTypes.map { it.toString() }
         val callbackType = loadParameters.last()
@@ -111,10 +110,42 @@ val removeAdsPatch = bytecodePatch(
         // region Extra layers. Applied when present; skipped if a future app version changes them,
         // since the ad gateway above already blocks these ads.
 
-        MastheadAdLoadFingerprint.methodOrNull?.returnNoAd()
-        MastheadAdDeferredLoadFingerprint.methodOrNull?.returnNoAd()
-        BigBoxAdLoadFingerprint.methodOrNull?.returnNoAd()
-        PresentedByAdLoadFingerprint.methodOrNull?.returnNoAd()
+        // Ad type delegates (masthead, big box, banner, sponsor, …): every override of the base
+        // loadAd, and every DeferredAdLoader (masthead preload), reports "no ad".
+        AdDelegateBaseLoadFingerprint.methodOrNull?.let { baseLoad ->
+            val baseType = AdDelegateBaseLoadFingerprint.originalClassDef.type
+            val parameters = baseLoad.parameterTypes.map { it.toString() }
+            val delegateTypes = mutableSetOf(baseType)
+            // Collect subclasses at any depth, then hook the overrides.
+            var added: Boolean
+            do {
+                added = false
+                classDefForEach { if (it.superclass in delegateTypes && delegateTypes.add(it.type)) added = true }
+            } while (added)
+            delegateTypes.remove(baseType)
+            delegateTypes.forEach { type ->
+                mutableClassDefBy(type).methods.filter { method ->
+                    method.name == baseLoad.name &&
+                        method.returnType == baseLoad.returnType &&
+                        method.parameterTypes.map { it.toString() } == parameters &&
+                        method.implementation != null
+                }.forEach { it.returnNoAd() }
+            }
+        }
+
+        val deferredLoaders = buildList { classDefForEach { if (it.isDeferredAdLoader()) add(it) } }
+        deferredLoaders.singleOrNull()?.let { loaderInterface ->
+            val load = loaderInterface.methods.single { it.isDeferredAdLoad() }
+            val parameters = load.parameterTypes.map { it.toString() }
+            val implementations = buildList { classDefForEach { if (loaderInterface.type in it.interfaces) add(it) } }
+            implementations.forEach { implementation ->
+                mutableClassDefBy(implementation).methods.filter { method ->
+                    method.name == load.name &&
+                        method.parameterTypes.map { it.toString() } == parameters &&
+                        method.implementation != null
+                }.forEach { it.returnNoAd() }
+            }
+        }
 
         // Video pre-roll: no ad tag, and always build the plain (ad-free) media item.
         VideoAdTagFingerprint.methodOrNull?.addInstructions(
@@ -124,8 +155,11 @@ val removeAdsPatch = bytecodePatch(
                 return-object v0
             """
         )
-        // p2 (the ad tag Uri) can be above v15, so const/16 instead of const/4.
-        VideoMediaItemFingerprint.methodOrNull?.addInstruction(0, "const/16 p2, 0x0")
+        // Null the ad tag Uri parameter. It can be above v15, so const/16 instead of const/4.
+        VideoMediaItemFingerprint.methodOrNull?.apply {
+            val adTagRegister = parameterTypes.indexOfFirst { it.toString() == "Landroid/net/Uri;" } + 1
+            addInstruction(0, "const/16 p$adTagRegister, 0x0")
+        }
 
         // Full-screen interstitials: never allowed to show.
         InterstitialCanShowFingerprint.methodOrNull?.returnNoAd()

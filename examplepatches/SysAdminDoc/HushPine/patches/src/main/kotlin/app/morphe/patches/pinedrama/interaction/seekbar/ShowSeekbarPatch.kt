@@ -4,6 +4,9 @@
  */
 package app.morphe.patches.pinedrama.interaction.seekbar
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -94,7 +97,7 @@ val showSeekbarPatch = bytecodePatch(
     description = "Shows the progress bar on videos where PineDrama hides it, so you can see how " +
         "long a video is and skip around. On by default. Turn it off in HushPine settings > " +
         "Playback, where you can also show the time beside the bar or give it a bigger handle. " +
-        "Seek bars for video stories and sound previews are there too.",
+        "A seek bar for video stories is there too.",
     default = true,
 ) {
     category("Playback")
@@ -144,11 +147,11 @@ val showSeekbarPatch = bytecodePatch(
         // there fails the patch. A build the patch is forced onto keeps the bar without them.
         // Every hook an extra needs is checked before any goes in, so an extra goes in whole or
         // not at all, and its switches show only once it's in.
-        fun extra(what: String, status: String, hooks: () -> List<() -> Unit>) {
+        fun extra(what: String, status: String, requiredOnDeclared: Boolean = true, hooks: () -> List<() -> Unit>) {
             val checked = try {
                 hooks()
             } catch (problem: Exception) {
-                if (packageMetadata.buildName in declaredVersions()) throw problem
+                if (requiredOnDeclared && packageMetadata.buildName in declaredVersions()) throw problem
                 println("[Show the progress bar] Left out $what on ${packageMetadata.buildName}: ${problem.message}")
                 return
             }
@@ -176,7 +179,7 @@ val showSeekbarPatch = bytecodePatch(
         // The seek bar on video stories (#72), a switch that starts off. The story cell reports
         // its view and each story it shows, and the same progress callback says which story is
         // playing and where.
-        extra("the seek bar on video stories", "enableStorySeekbar") {
+        extra("the seek bar on video stories", "enableStorySeekbar", requiredOnDeclared = false) {
             listOf(
                 StoryVideoCellViewFingerprint.method.storyCellViewHook(),
                 StoryVideoCellBindFingerprint.method.storyCellBindHook(),
@@ -184,10 +187,12 @@ val showSeekbarPatch = bytecodePatch(
             )
         }
 
-        // The seek bar on sound previews (#185), a switch that starts off. The sound page's cover
-        // reports its view, and the extension reads and seeks the page's preview player through
-        // bridges written from PineDrama's own uses of it.
-        extra("the seek bar on sound previews", "enableSoundSeekbar") {
+        // The seek bar on sound previews (#185), a switch that starts off. PineDrama 48.2.3+
+        // dropped the com/ss/android/ugc/aweme/music/v2/ sound detail page and //music/detail
+        // route (IMusicDetailService resolves only to MusicDetailServiceDowngrade, while
+        // music/vm/MusicPlayViewModel belongs to OriginMusicListNewFragment's list player), so
+        // this extra stays optional on declared PineDrama builds.
+        extra("the seek bar on sound previews", "enableSoundSeekbar", requiredOnDeclared = false) {
             val members = resolveSoundPreviewMembers(SoundPreviewTickFingerprint.originalMethod) { classDefByOrNull(it) }
             listOf(
                 SoundCoverViewFingerprint.method.soundCoverViewHook(),

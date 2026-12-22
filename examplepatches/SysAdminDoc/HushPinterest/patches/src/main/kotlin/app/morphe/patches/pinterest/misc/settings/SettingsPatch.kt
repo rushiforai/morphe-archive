@@ -16,10 +16,11 @@
 package app.morphe.patches.pinterest.misc.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
@@ -59,7 +60,7 @@ internal const val APPLICATION_PREFERENCES = "android.intent.action.APPLICATION_
  * The first class in [type]'s hierarchy, as far as the APK carries it, that declares this
  * method with a body.
  */
-internal fun BytecodePatchContext.declaredInHierarchy(
+internal fun declaredInHierarchy(
     type: String,
     name: String,
     vararg parameters: String,
@@ -79,7 +80,7 @@ internal fun BytecodePatchContext.declaredInHierarchy(
  * The settings extension needs API 29, so the patched APK also declares that floor, preserving any
  * higher minimum Pinterest already requires.
  */
-internal val settingsManifestPatch = resourcePatch {
+internal val settingsManifestPatch = patch {
     execute {
         document("AndroidManifest.xml").use { document ->
             val application = document.getElementsByTagName("application").item(0) as? Element
@@ -170,7 +171,7 @@ internal fun hookApplicationCreateReturns(onCreate: MutableMethod) {
 }
 
 @Suppress("unused")
-val settingsPatch = bytecodePatch(
+val settingsPatch = patch(
     name = "HushPinterest settings",
     description = "Adds a HushPinterest page to Pinterest where you turn features on or off, pause HushPinterest, " +
         "back up your settings and read the licenses. Open it from Pinterest's settings, or by long-pressing " +
@@ -179,7 +180,7 @@ val settingsPatch = bytecodePatch(
     default = true,
 ) {
     category("Settings")
-    dependsOn(pinterestExtensionPatch, settingsManifestPatch)
+    dependsOn(pinterestExtensionPatch, settingsManifestPatch, settingsLogoPatch)
     compatibleWith(*AppCompatibilities.pinterest())
 
     execute {

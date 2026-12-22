@@ -45,7 +45,7 @@ public final class ReadOnlyChats {
     private ReadOnlyChats() { }
 
     public static boolean isFeatureEnabled(Context context) {
-        return ZaxorPrefs.bool(context, ZaxorPrefs.READ_ONLY_CHATS, true);
+        return ZaxorPrefs.bool(context, ZaxorPrefs.READ_ONLY_CHATS, false);
     }
 
     private static String prefsKey(Context context) {

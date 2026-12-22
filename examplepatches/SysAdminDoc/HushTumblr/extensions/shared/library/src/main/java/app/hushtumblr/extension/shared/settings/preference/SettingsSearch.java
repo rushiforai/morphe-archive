@@ -11,12 +11,12 @@ package app.hushtumblr.extension.shared.settings.preference;
 
 import androidx.annotation.Nullable;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
+
+import app.hushtumblr.extension.shared.Utils;
 
 /**
  * How the settings search matches a row: every word typed has to appear somewhere in the row's
@@ -57,8 +57,9 @@ public final class SettingsSearch {
 
     /** Text as the search compares it: accents taken off, lower case in no particular language. */
     public static String normalized(@Nullable CharSequence value) {
-        if (value == null) return "";
-        return Normalizer.normalize(value, Normalizer.Form.NFD).replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
+        // Utils' compiled pattern: replaceAll() here compiled the same one again for every row
+        // and every keystroke.
+        return Utils.normalizeTextToLowercase(value);
     }
 
     /** The words of [query], normalized. None for a blank query. */

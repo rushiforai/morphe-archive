@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
-  Turns one of the Stremio plugins on or off. The other one is not affected.
+  Turns one of the Stremio plugins on or off. The others are not affected.
 
 .EXAMPLE
   .\Set-StremioPlugin.ps1 subtitles off
 #>
 param(
-  [Parameter(Mandatory)][ValidateSet('skip-intro', 'subtitles')][string]$Name,
+  [Parameter(Mandatory)][ValidateSet('skip-intro', 'subtitles', 'audio')][string]$Name,
   [Parameter(Mandatory)][ValidateSet('on', 'off')][string]$State
 )
 

@@ -36,6 +36,10 @@ public class MovingLifePrefs {
     private static final String KEY_GOAL_FAT = "custom_goal_fat_pct";
     private static final String KEY_GOAL_END_SEC = "custom_goal_end_sec";
     private static final String KEY_GOAL_START_KG = "custom_goal_start_kg";
+    private static final String KEY_GOAL_START_FAT = "custom_goal_start_fat_pct";
+    private static final String KEY_GOAL_TYPE = "custom_goal_type";
+    private static final String KEY_TREND_METRIC = "trend_metric";
+    private static final String KEY_TREND_DAYS = "trend_days";
 
     private static final String PREFIX_W_THEME = "ml_w_theme_";
     private static final String PREFIX_W_OPACITY = "ml_w_opacity_";
@@ -277,16 +281,40 @@ public class MovingLifePrefs {
 
     // --- Per-User Custom Goal ---
 
+    public static String getGoalType(Context ctx) {
+        SharedPreferences p = prefs(ctx);
+        if (p == null) return "weight";
+        String sfx = activeUserSuffix(ctx);
+        String v = p.contains(KEY_GOAL_TYPE + sfx)
+                ? p.getString(KEY_GOAL_TYPE + sfx, "weight")
+                : (allowLegacyGlobalFallback() ? p.getString(KEY_GOAL_TYPE, "weight") : "weight");
+        return "fat".equals(v) ? "fat" : "weight";
+    }
+
+    public static void setGoalType(Context ctx, String type) {
+        SharedPreferences p = prefs(ctx);
+        if (p != null && type != null) {
+            p.edit().putString(KEY_GOAL_TYPE + activeUserSuffix(ctx), "fat".equals(type) ? "fat" : "weight").apply();
+        }
+    }
+
     public static void saveCustomGoal(Context ctx, float startKg, float targetKg, float targetFatPct, long endSec) {
+        saveCustomGoal(ctx, startKg, targetKg, 0f, targetFatPct, endSec);
+    }
+
+    public static void saveCustomGoal(
+            Context ctx, float startKg, float targetKg, float startFatPct, float targetFatPct, long endSec
+    ) {
         SharedPreferences p = prefs(ctx);
         if (p == null) return;
         String sfx = activeUserSuffix(ctx);
-        p.edit()
+        SharedPreferences.Editor ed = p.edit()
                 .putFloat(KEY_GOAL_START_KG + sfx, startKg)
                 .putFloat(KEY_GOAL_WEIGHT + sfx, targetKg)
                 .putFloat(KEY_GOAL_FAT + sfx, targetFatPct)
-                .putLong(KEY_GOAL_END_SEC + sfx, endSec)
-                .apply();
+                .putLong(KEY_GOAL_END_SEC + sfx, endSec);
+        if (startFatPct > 0f) ed.putFloat(KEY_GOAL_START_FAT + sfx, startFatPct);
+        ed.apply();
     }
 
     public static void clearCustomGoal(Context ctx) {
@@ -297,9 +325,12 @@ public class MovingLifePrefs {
                 .remove(KEY_GOAL_START_KG + sfx)
                 .remove(KEY_GOAL_WEIGHT + sfx)
                 .remove(KEY_GOAL_FAT + sfx)
-                .remove(KEY_GOAL_END_SEC + sfx);
+                .remove(KEY_GOAL_END_SEC + sfx)
+                .remove(KEY_GOAL_START_FAT + sfx)
+                .remove(KEY_GOAL_TYPE + sfx);
         if (allowLegacyGlobalFallback()) {
-            ed.remove(KEY_GOAL_START_KG).remove(KEY_GOAL_WEIGHT).remove(KEY_GOAL_FAT).remove(KEY_GOAL_END_SEC);
+            ed.remove(KEY_GOAL_START_KG).remove(KEY_GOAL_WEIGHT).remove(KEY_GOAL_FAT)
+                    .remove(KEY_GOAL_END_SEC).remove(KEY_GOAL_START_FAT).remove(KEY_GOAL_TYPE);
         }
         ed.apply();
     }
@@ -322,6 +353,12 @@ public class MovingLifePrefs {
         return readScopedFloat(p, KEY_GOAL_FAT, activeUserSuffix(ctx), allowLegacyGlobalFallback());
     }
 
+    public static float getCustomGoalStartFatPct(Context ctx) {
+        SharedPreferences p = prefs(ctx);
+        if (p == null) return 0f;
+        return readScopedFloat(p, KEY_GOAL_START_FAT, activeUserSuffix(ctx), allowLegacyGlobalFallback());
+    }
+
     public static long getCustomGoalEndSec(Context ctx) {
         SharedPreferences p = prefs(ctx);
         if (p == null) return 0L;
@@ -330,6 +367,32 @@ public class MovingLifePrefs {
             return p.getLong(KEY_GOAL_END_SEC + sfx, 0L);
         }
         return allowLegacyGlobalFallback() ? p.getLong(KEY_GOAL_END_SEC, 0L) : 0L;
+    }
+
+    // --- Saved Trends UI Selection ---
+
+    public static int getTrendMetric(Context ctx) {
+        SharedPreferences p = prefs(ctx);
+        return p != null ? Math.max(0, Math.min(5, p.getInt(KEY_TREND_METRIC, 0))) : 0;
+    }
+
+    public static void setTrendMetric(Context ctx, int metric) {
+        SharedPreferences p = prefs(ctx);
+        if (p != null) p.edit().putInt(KEY_TREND_METRIC, Math.max(0, Math.min(5, metric))).apply();
+    }
+
+    public static int getTrendDays(Context ctx) {
+        SharedPreferences p = prefs(ctx);
+        int v = p != null ? p.getInt(KEY_TREND_DAYS, 30) : 30;
+        return (v == 0 || v == 7 || v == 30 || v == 90) ? v : 30;
+    }
+
+    public static void setTrendDays(Context ctx, int days) {
+        SharedPreferences p = prefs(ctx);
+        if (p != null) {
+            int safe = (days == 0 || days == 7 || days == 30 || days == 90) ? days : 30;
+            p.edit().putInt(KEY_TREND_DAYS, safe).apply();
+        }
     }
 
     private static float readScopedFloat(SharedPreferences p, String base, String sfx, boolean legacyFallback) {

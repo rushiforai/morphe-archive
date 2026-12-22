@@ -403,4 +403,116 @@ public class FloatingMenuTest {
 
         assertEquals(394, placed.top);
     }
+
+    /** #403, #407: on Messenger 590 a Litho text bubble may not set View clickable while the avatar beside it does. */
+    @Test public void nonClickableTextBubbleBeatsClickableAvatarBesideIt() {
+        float s22 = 2.8125f;
+        host.removeAllViews();
+        View avatar = at(new View(app), 24, 960, 114, 1050);
+        avatar.setClickable(true);
+        TextView text = at(new TextView(app), 130, 900, 820, 1050);
+        text.setText("Hello from 590");
+        text.setClickable(false);
+        text.setLongClickable(false);
+        host.addView(avatar);
+        host.addView(text);
+
+        assertSame(text, FloatingMenu.pressed(host, null, new Rect(112, 760, 969, 938), s22));
+    }
+
+    /** #407: outgoing non-clickable text/link/forwarded bubbles with no avatar still lift instead of blurring away. */
+    @Test public void nonClickableOutgoingLinkOrForwardedBubbleIsFound() {
+        float s22 = 2.8125f;
+        host.removeAllViews();
+        FrameLayout linkCard = at(new FrameLayout(app), 320, 900, 1050, 1180);
+        linkCard.setBackgroundColor(0xFF222222);
+        TextView preview = at(new TextView(app), 340, 920, 1030, 1160);
+        preview.setText("https://example.com");
+        linkCard.addView(preview);
+        host.addView(linkCard);
+
+        assertSame(linkCard, FloatingMenu.pressed(host, null, new Rect(112, 760, 969, 938), s22));
+    }
+
+    /** #407: a flattened Litho RecyclerView row with only a tiny clickable avatar lifts the whole row and aligns card with panel. */
+    @Test public void flattenedRecyclerViewRowIsLiftedWhenNoSubLineBubbleExists() {
+        float s22 = 2.8125f;
+        host.removeAllViews();
+        androidx.recyclerview.widget.RecyclerView list = at(new androidx.recyclerview.widget.RecyclerView(app), 0, 75, 1080, 2274);
+        com.facebook.litho.LithoView row = at(new com.facebook.litho.LithoView(app), 0, 900, 1080, 1060);
+        View avatar = at(new View(app), 24, 960, 114, 1050);
+        avatar.setClickable(true);
+        row.addView(avatar);
+        list.addView(row);
+        host.addView(list);
+
+        assertSame(row, FloatingMenu.pressed(host, null, new Rect(112, 760, 969, 938), s22));
+        // Full-width row aligns card horizontally using the emoji row's side rather than always left.
+        Rect rightPanel = new Rect(400, 760, 1050, 938);
+        Rect placed = FloatingMenu.place(rightPanel, new Rect(0, 900, 1080, 1060), new Rect(0, 75, 1080, 2274), 400, 200, 20, 12);
+        assertEquals(rightPanel.right - 400, placed.left);
+    }
+
+    /** Equal distance tie-break prefers a real message bubble over a tiny clickable forward/avatar icon. */
+    @Test public void equalDistanceTiePrefersBubbleOverSmallIcon() {
+        float s22 = 2.8125f;
+        host.removeAllViews();
+        View bubble = bubble(140, 940, 820, 1120);
+        View forward = at(new View(app), 840, 940, 920, 1020);
+        forward.setClickable(true);
+        host.addView(bubble);
+        host.addView(forward);
+
+        assertSame(bubble, FloatingMenu.pressed(host, null, new Rect(112, 760, 969, 938), s22));
+    }
+
+    /** A non-clickable pressed bubble directly under panel.bottom beats a neighboring clickable message below it. */
+    @Test public void nonClickableUnderRowBeatsClickableNeighborBelow() {
+        float s22 = 2.8125f;
+        host.removeAllViews();
+        TextView pressedText = at(new TextView(app), 140, 900, 820, 1000);
+        pressedText.setText("Pressed text bubble");
+        View neighborPhoto = bubble(140, 1006, 820, 1200);
+        host.addView(pressedText);
+        host.addView(neighborPhoto);
+
+        assertSame(pressedText, FloatingMenu.pressed(host, null, new Rect(112, 772, 969, 950), s22));
+    }
+
+    /** A clickable bubble beats a slightly closer clickable side icon, and a real short text bubble isn't discarded. */
+    @Test public void clickableBubbleBeatsCloserIconAndShortTextBubbleStaysPicked() {
+        float s22 = 2.8125f;
+        host.removeAllViews();
+        View bubble = bubble(140, 945, 820, 1120);
+        View forward = at(new View(app), 840, 940, 920, 1020);
+        forward.setClickable(true);
+        host.addView(forward);
+        host.addView(bubble);
+        assertSame(bubble, FloatingMenu.pressed(host, null, new Rect(112, 760, 969, 938), s22));
+
+        // Short clickable text message ("Hi") inside a RecyclerView is kept rather than lifting the full row.
+        host.removeAllViews();
+        androidx.recyclerview.widget.RecyclerView list = at(new androidx.recyclerview.widget.RecyclerView(app), 0, 75, 1080, 2274);
+        com.facebook.litho.LithoView row = at(new com.facebook.litho.LithoView(app), 0, 900, 1080, 1020);
+        TextView hi = at(new TextView(app), 900, 920, 1020, 1000);
+        hi.setText("Hi");
+        hi.setClickable(true);
+        row.addView(hi);
+        list.addView(row);
+        host.addView(list);
+        assertSame(hi, FloatingMenu.pressed(host, null, new Rect(112, 760, 969, 938), s22));
+    }
+
+    /** A tall non-clickable multi-message container never beats a single non-clickable bubble inside it. */
+    @Test public void multiMessageContainerNeverBeatsSingleBubbleInsideIt() {
+        float s22 = 2.8125f;
+        host.removeAllViews();
+        FrameLayout column = at(new FrameLayout(app), 80, 100, 900, 2100);
+        TextView single = at(new TextView(app), 120, 900, 760, 1020);
+        single.setText("One message");
+        column.addView(single);
+        host.addView(column);
+
+        assertSame(single, FloatingMenu.pressed(host, null, new Rect(112, 760, 969, 938), s22));
+    }
 }

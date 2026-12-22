@@ -17,15 +17,20 @@ import app.edbfi.patches.syncforreddit.misc.extension.extensionPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
+import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val WWW_HOST = "https://www.reddit.com/"
 private const val SPOOF = "$EXTENSION/SpoofClient;"
@@ -78,6 +83,7 @@ val spoofClientPatch =
                 listOf(
                     checkRedirect,
                     checkCallback,
+                    CodeExchangeFingerprint.matchSingle().method.encodeCode(),
                     redirectMethod.returnEarlyEdit(redirectUri!!),
                     BasicAuthFingerprint.matchSingle().method.returnEarlyEdit(basic),
                     UserAgentFingerprint.matchSingle().method.returnEarlyEdit(OAuthOptions.userAgent(userAgent!!)),
@@ -165,5 +171,34 @@ private fun MutableMethod.checkCallback(
             ExternalLabel("stock", getInstruction(onBadState)),
         )
         ignoreInvalid.apply()
+    }
+}
+
+/** Encodes the login code between the token form's one read of it, from the request's field, and its append. */
+private fun MutableMethod.encodeCode(): Edit {
+    val reads =
+        instructions.withIndex().filter { (_, instruction) ->
+            instruction.opcode == Opcode.IGET_OBJECT &&
+                instruction.getReference<FieldReference>()?.let { it.definingClass == definingClass && it.type == "Ljava/lang/String;" } == true
+        }
+    val read = reads.singleOrNull()?.index ?: throw PatchException("Expected one read of the login code in $name, found ${reads.size}")
+    val code = getInstruction<OneRegisterInstruction>(read).registerA
+    val append = getInstruction<Instruction>(read + 1)
+    val appended = append.getReference<MethodReference>()
+    if (append.opcode != Opcode.INVOKE_VIRTUAL || appended?.definingClass != "Ljava/lang/StringBuilder;" || appended.name != "append" ||
+        appended.parameterTypes.map(CharSequence::toString) != listOf("Ljava/lang/String;") ||
+        (append as FiveRegisterInstruction).registerD != code
+    ) {
+        throw PatchException("$name doesn't append the login code it reads")
+    }
+    checkNoBranchTo(read + 1)
+    return Edit(1) {
+        addInstructions(
+            read + 1,
+            """
+                invoke-static { v$code }, $SPOOF->encodeCode(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object v$code
+            """,
+        )
     }
 }

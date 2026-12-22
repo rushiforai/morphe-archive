@@ -11,7 +11,8 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.misc.extension.PatchLogCapture
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
@@ -481,7 +482,7 @@ class CloseupButtonsFixtureTest {
         ?.map { ((it as ReferenceInstruction).reference as TypeReference).type }.orEmpty()
 
     /** Each method of [classes] calling [hook], with the index of each call in its patched body. */
-    private fun hookSites(context: BytecodePatchContext, classes: List<ClassDef>, hook: String) =
+    private fun hookSites(context: TestPatchContext, classes: List<ClassDef>, hook: String) =
         classes.flatMap { it.methods }.filter { it.implementation != null }.flatMap { method ->
             val body = patched(context, method)
             body.indices.filter { (body[it] as? ReferenceInstruction)?.reference?.toString() == hook }.map { method to it }
@@ -495,11 +496,11 @@ class CloseupButtonsFixtureTest {
     /** The opcodes of [this], without the nops the dex writer adds to align a switch's payload. */
     private fun List<Instruction>.opcodes() = map { it.opcode }.filter { it != Opcode.NOP }
 
-    private fun flag(context: BytecodePatchContext, name: String) =
+    private fun flag(context: TestPatchContext, name: String) =
         (context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.implementation!!.instructions.first()
             as NarrowLiteralInstruction).narrowLiteral
 
-    private fun snapshot(context: BytecodePatchContext, classes: List<ClassDef>): ByteArray {
+    private fun snapshot(context: TestPatchContext, classes: List<ClassDef>): ByteArray {
         val pool = DexPool(Opcodes.getDefault())
         classes.forEach { pool.internClass(context.mutableClassDefBy(it.type)) }
         val store = MemoryDataStore()
@@ -511,7 +512,7 @@ class CloseupButtonsFixtureTest {
         }
     }
 
-    private fun patched(context: BytecodePatchContext, method: Method) =
+    private fun patched(context: TestPatchContext, method: Method) =
         context.mutableClassDefBy(method.definingClass).methods.single {
             it.name == method.name && it.parameterTypes == method.parameterTypes && it.returnType == method.returnType
         }.implementation!!.instructions.toList()

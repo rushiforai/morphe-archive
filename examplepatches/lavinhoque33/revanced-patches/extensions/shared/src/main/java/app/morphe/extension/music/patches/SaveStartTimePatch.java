@@ -1,0 +1,281 @@
+/*
+ * Copyright 2026 Morphe.
+ * https://github.com/MorpheApp/morphe-patches/pull/6642
+ *
+ * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Modified by lavin33, 2026-12-04.
+ */
+
+package app.morphe.extension.music.patches;
+
+import static app.morphe.extension.shared.utils.StringRef.str;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.text.method.DigitsKeyListener;
+import android.widget.EditText;
+
+import androidx.annotation.Nullable;
+
+import com.google.protobuf.InvalidProtocolBufferException;
+import com.google.protobuf.MessageLite;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
+
+import app.morphe.extension.music.innertube.PlayerMenuOuterClass.PlayerMenuIcon;
+import app.morphe.extension.music.innertube.PlayerMenuOuterClass.PlayerMenuItem;
+import app.morphe.extension.music.innertube.PlayerMenuOuterClass.PlayerMenuNavigationItem;
+import app.morphe.extension.music.innertube.PlayerMenuOuterClass.PlayerMenuText;
+import app.morphe.extension.music.innertube.PlayerMenuOuterClass.PlayerMenuTextRun;
+import app.morphe.extension.music.settings.Settings;
+import app.morphe.extension.music.shared.VideoInformation;
+import app.morphe.extension.shared.ui.CustomDialog;
+import app.morphe.extension.shared.utils.Logger;
+import app.morphe.extension.shared.utils.Utils;
+
+/**
+ * Adds Set start time to the player menu, saves the start time of each song,
+ * and seeks to it when the song starts playing.
+ */
+@SuppressWarnings("unused")
+public final class SaveStartTimePatch {
+
+    private static final String PREFERENCES_NAME = "morphe_music_start_times";
+
+    /**
+     * Icon of a bookmark.
+     */
+    private static final int ICON_TYPE_BOOKMARK = 565;
+
+    /**
+     * Seconds, m:ss or h:mm:ss. Only the first part can be 60 or more.
+     */
+    private static final Pattern TIMESTAMP = Pattern.compile("[0-9]{1,6}(?::[0-5]?[0-9]){0,2}");
+
+    /**
+     * Start time that is not applied yet to the current song, or 0 if none.
+     */
+    private static volatile long pendingStartTimeMs;
+
+    private SaveStartTimePatch() {
+    }
+
+    private static boolean isStartTimeItem(@Nullable Object item) throws InvalidProtocolBufferException {
+        return item instanceof MessageLite message
+                && PlayerMenuItem.parseFrom(message.toByteArray()).getNavigationItem().getStartTime();
+    }
+
+    /**
+     * Injection point.
+     *
+     * @param items The items that the app adds to the end of the player menu.
+     * @return The menu item renderer of the Set start time item, or null if the menu gets none.
+     */
+    @Nullable
+    public static byte[] getStartTimeMenuItem(List<?> items) {
+        try {
+            if (!Settings.SAVE_START_TIME.get()) return null;
+
+            for (Object item : items) {
+                if (isStartTimeItem(item)) return null;
+            }
+
+            // No command, so the app only closes the menu when the item is clicked.
+            return PlayerMenuItem.newBuilder()
+                    .setNavigationItem(PlayerMenuNavigationItem.newBuilder()
+                            .setText(PlayerMenuText.newBuilder()
+                                    .addRuns(PlayerMenuTextRun.newBuilder()
+                                            .setText(str("morphe_music_set_start_time_title"))))
+                            .setIcon(PlayerMenuIcon.newBuilder().setIconType(ICON_TYPE_BOOKMARK))
+                            .setStartTime(true))
+                    .build()
+                    .toByteArray();
+        } catch (Exception ex) {
+            Logger.printException(() -> "getStartTimeMenuItem failure", ex);
+            return null;
+        }
+    }
+
+    /**
+     * Injection point.
+     *
+     * @param item The item of {@link #getStartTimeMenuItem(List)}.
+     * @return The items with the Set start time item at the end.
+     */
+    public static List<?> addStartTimeMenuItem(List<?> items, Object item) {
+        List<Object> newItems = new ArrayList<>(items);
+        newItems.add(item);
+        return newItems;
+    }
+
+    /**
+     * Injection point.
+     * Called on the main thread when an item of a menu is clicked, before the app closes the menu.
+     */
+    public static void onMenuItemClick(@Nullable Object item) {
+        try {
+            if (Settings.SAVE_START_TIME.get() && isStartTimeItem(item)) {
+                // After the menu is closed.
+                Utils.runOnMainThread(SaveStartTimePatch::showDialog);
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "onMenuItemClick failure", ex);
+        }
+    }
+
+    private static void showDialog() {
+        try {
+            Activity activity = Utils.getActivity();
+            if (activity == null) {
+                Logger.printException(() -> "No activity to show the start time dialog in");
+                return;
+            }
+
+            String videoId = VideoInformation.getVideoId();
+            if (videoId.isEmpty()) return;
+
+            EditText input = createInput(activity, preferences().getLong(videoId, 0));
+            Dialog[] dialog = new Dialog[1];
+
+            // The dialog shows the input in place of a message, and tells the format when the text is no
+            // timestamp. It stays open on Save until the text is one.
+            dialog[0] = CustomDialog.create(
+                    activity,
+                    str("morphe_music_set_start_time_title"),
+                    null,
+                    input,
+                    str("morphe_music_start_time_save"),
+                    () -> {
+                        Long startTimeMs = parseTimestamp(input.getText());
+                        if (startTimeMs == null) {
+                            input.setError(str("morphe_music_start_time_dialog_message"));
+                            return;
+                        }
+
+                        saveStartTime(videoId, startTimeMs);
+                        dialog[0].dismiss();
+                    },
+                    () -> { },
+                    str("morphe_music_start_time_clear"),
+                    () -> saveStartTime(videoId, 0),
+                    false,
+                    true).first;
+            dialog[0].show();
+        } catch (Exception ex) {
+            Logger.printException(() -> "showDialog failure", ex);
+        }
+    }
+
+    private static EditText createInput(Context context, long savedStartTimeMs) {
+        EditText input = CustomDialog.createEditText(context);
+        input.setSingleLine(true);
+        input.setKeyListener(DigitsKeyListener.getInstance("0123456789:"));
+        input.setHint(str("morphe_music_start_time_dialog_hint"));
+
+        if (savedStartTimeMs > 0) {
+            String formatted = formatTimestamp(savedStartTimeMs);
+            input.setText(formatted);
+            input.setSelection(formatted.length());
+        }
+
+        return input;
+    }
+
+    /**
+     * Injection point.
+     * Called when the player loads a song, also when the same song plays again.
+     */
+    public static void onVideoIdChanged(@Nullable String videoId) {
+        try {
+            if (!Settings.SAVE_START_TIME.get()) return;
+
+            pendingStartTimeMs = videoId == null ? 0 : preferences().getLong(videoId, 0);
+
+            if (pendingStartTimeMs > 0) {
+                Logger.printDebug(() -> "Start time of " + videoId + ": " + pendingStartTimeMs + "ms");
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "onVideoIdChanged failure", ex);
+        }
+    }
+
+    /**
+     * Injection point.
+     * Called on the main thread about once a second with the playback position.
+     */
+    public static void onVideoTimeChanged(long timeMs) {
+        try {
+            if (!Settings.SAVE_START_TIME.get()) return;
+
+            final long startTimeMs = pendingStartTimeMs;
+            if (startTimeMs <= 0 || timeMs < 0) return;
+
+            final long videoLengthMs = VideoInformation.getVideoLength();
+            if (videoLengthMs <= 0) return;
+
+            // Seek only if playback starts before the start time, such as not when the
+            // song is resumed after it, and not if the start time is past the end of the song.
+            if (timeMs < startTimeMs && startTimeMs < videoLengthMs) {
+                if (!VideoInformation.seekTo(startTimeMs)) return;
+
+                Logger.printDebug(() -> "Seeked to start time: " + startTimeMs + "ms");
+            }
+
+            pendingStartTimeMs = 0;
+        } catch (Exception ex) {
+            Logger.printException(() -> "onVideoTimeChanged failure", ex);
+        }
+    }
+
+    private static SharedPreferences preferences() {
+        return Utils.getContext().getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE);
+    }
+
+    private static void saveStartTime(String videoId, long timeMs) {
+        SharedPreferences.Editor editor = preferences().edit();
+
+        if (timeMs > 0) {
+            editor.putLong(videoId, timeMs);
+            Utils.showToastShort(str("morphe_music_start_time_saved", formatTimestamp(timeMs)));
+        } else {
+            editor.remove(videoId);
+            Utils.showToastShort(str("morphe_music_start_time_cleared"));
+        }
+
+        editor.apply();
+    }
+
+    /**
+     * @return The time in milliseconds, or null if the text is not a valid timestamp.
+     */
+    @Nullable
+    static Long parseTimestamp(CharSequence text) {
+        String timestamp = text.toString().trim();
+        if (!TIMESTAMP.matcher(timestamp).matches()) return null;
+
+        long seconds = 0;
+        for (String part : timestamp.split(":")) {
+            seconds = seconds * 60 + Long.parseLong(part);
+        }
+
+        return seconds * 1000;
+    }
+
+    static String formatTimestamp(long timeMs) {
+        final long totalSeconds = timeMs / 1000;
+        final long hours = totalSeconds / 3600;
+        final long minutes = (totalSeconds % 3600) / 60;
+        final long seconds = totalSeconds % 60;
+
+        if (hours > 0) {
+            return String.format(Locale.US, "%d:%02d:%02d", hours, minutes, seconds);
+        }
+
+        return String.format(Locale.US, "%d:%02d", minutes, seconds);
+    }
+}

@@ -7,9 +7,10 @@
 package app.morphe.patches.pinterest.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.enableCapability
 import app.morphe.patches.pinterest.misc.extension.enableStatus
@@ -83,7 +84,7 @@ internal class BoardPickerRequest(val method: Method, val call: Int, val sort: I
  * caller's sort over it; 14.46.0 (`xz4.b`) keeps the caller's sort there and moves the default,
  * loaded into another register, over it when there's none, so either way counts.
  */
-internal fun BytecodePatchContext.boardPickerRequest(): BoardPickerRequest =
+internal fun boardPickerRequest(): BoardPickerRequest =
     methodsWithString(DEFAULT_BOARD_SORT).filter { candidate -> candidate.fields().any { it.name == BOARD_PICKER_FIELDS } }
         .mapNotNull(::boardRequestIn).toList().one("$PATCH: the board picker's request for your boards")
 
@@ -118,7 +119,7 @@ internal class ProfileBoardSort(val user: MethodReference, val sortKey: MethodRe
  * turns a key into an option with [BOARD_SORT_BY_KEY]: the key comes from a no-argument string
  * getter on the user, and the user from a no-argument getter it calls first.
  */
-internal fun BytecodePatchContext.profileBoardSort(): ProfileBoardSort {
+internal fun profileBoardSort(): ProfileBoardSort {
     val owner = classDefByStrings(BOARD_SORT_UTILS).toList().one("$PATCH: the profile's board order class")
     val reader = owner.methods.filter { method -> method.calls().any { it.name == BOARD_SORT_BY_KEY } }
         .one("$PATCH: the profile's board order reader")
@@ -150,7 +151,7 @@ internal fun BytecodePatchContext.profileBoardSort(): ProfileBoardSort {
  * already has at that spot. A build missing one of those spots gets the board order without it.
  */
 @Suppress("unused")
-val boardOrderWhenSavingPatch = bytecodePatch(
+val boardOrderWhenSavingPatch = patch(
     name = PATCH,
     description = "Lists your boards in the Save to sheet in the order your profile shows them, a custom order " +
         "included, instead of A to Z. A second switch opens the Save to sheet for every Save Pinterest would send " +

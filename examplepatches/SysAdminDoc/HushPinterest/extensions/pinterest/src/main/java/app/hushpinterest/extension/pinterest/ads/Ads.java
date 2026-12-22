@@ -6,6 +6,7 @@
  */
 package app.hushpinterest.extension.pinterest.ads;
 
+import android.net.Uri;
 import android.view.View;
 
 import androidx.annotation.Nullable;
@@ -97,6 +98,14 @@ public final class Ads {
             "related_pins_sta_above_pin_ads_module", "related_pins_sta_overlay_ads_module",
             "closeup_stl_3p_ads_only_module"));
 
+    /**
+     * What a Search story says it came from when it's one of Pinterest's holiday and season promos,
+     * in its {@code referring_source} or as {@code rs} in the link it opens (#67). Nothing else on
+     * the story marks it as one.
+     */
+    static final String SEASONAL_PROMO = "slp_rec_seasonal";
+    private static final String SOURCE_PARAMETER = "rs";
+
     /** Whether the switch is on and the settings can be read; never throws. */
     static boolean active() {
         try {
@@ -110,6 +119,7 @@ public final class Ads {
     /** True when [item] is a paid placement by what the server sent with it. */
     static boolean isAd(Object item) {
         if (item == null) return false;
+        if (isSeasonalPromo(item)) return true;
         Map<String, Field> fields = ModelFields.of(item.getClass());
         if (fields.isEmpty()) return false;
         for (String flag : AD_FLAGS) {
@@ -122,6 +132,25 @@ public final class Ads {
         if (isSponsoredBoard(ModelFields.read(fields, item, FEATURED_BOARD))) return true;
         Object story = ModelFields.read(fields, item, STORY_TYPE);
         return isSpotlight(story) || isAdOnlyModule(story);
+    }
+
+    /** True for a Search story whose source or link names exactly the seasonal promos. */
+    private static boolean isSeasonalPromo(Object item) {
+        if (SEASONAL_PROMO.equals(storySource(item, false))) return true;
+        String link = storySource(item, true);
+        if (link == null || !link.contains(SEASONAL_PROMO)) return false;
+        Uri address = Uri.parse(link);
+        return address.isHierarchical() && SEASONAL_PROMO.equals(address.getQueryParameter(SOURCE_PARAMETER));
+    }
+
+    /**
+     * A Search story's {@code referring_source}, or with [link] the address it opens, and null for
+     * anything else. Pinterest reads the story's JSON by hand, so its fields carry no JSON name, and
+     * the patch writes this method to read them. Until then it reads the pair a test hands it.
+     */
+    @Nullable
+    private static String storySource(Object item, boolean link) {
+        return item instanceof String[] ? ((String[]) item)[link ? 1 : 0] : null;
     }
 
     /** True for a module story whose type says it holds only ads, as JSON text or an enum constant. */

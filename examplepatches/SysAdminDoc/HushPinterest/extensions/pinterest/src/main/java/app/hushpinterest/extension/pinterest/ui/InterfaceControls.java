@@ -279,15 +279,23 @@ public final class InterfaceControls {
         }
     }
 
-    /** A layout pass reapplies the selection, including restoring a view when its switch is off. */
+    /**
+     * A layout pass reapplies the selection, including restoring a view when its switch is off, and
+     * then gives the names of the tabs left the room they need.
+     */
     public static void refreshNavigation(View root) {
         try {
+            List<View> tabs = new ArrayList<>();
             visit(root, view -> {
                 String name;
                 synchronized (navigation) { name = navigation.get(view); }
-                if (name != null) collapse(view, hideNavigation(name));
+                if (name != null) {
+                    collapse(view, hideNavigation(name));
+                    if (view.getVisibility() != View.GONE) tabs.add(view);
+                }
                 applyBadge(view);
             });
+            if (!tabs.isEmpty()) TabLabels.fit(root, tabs);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.HIDE_NAVIGATION_BUTTONS, "navigation layout", failure);
         }

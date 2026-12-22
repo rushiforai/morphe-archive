@@ -1141,7 +1141,6 @@ Sound position	Позиция в звука
 %1$s of %2$s	%1$s от %2$s
 Show the progress bar thumbnail	Показване на миниатюрата на лентата за напредъка
 Show the whole Activity and New followers lists instead of stopping at a View all button.	Показва целите списъци „Активност“ и „Нови последователи“, вместо да спират на бутон „Виж всички“.
-Show the whole video instead of cropping it to the window. Nothing changes on a tall phone, where it already fits. On a folding phone opened up, a squarer screen or a split view the sides or the ends stop being cut off. Photo slideshows get the same treatment on a squarer screen.	Показва цялото видео, вместо да го изрязва според прозореца. На висок телефон нищо не се променя, там то вече се побира. На разгънат сгъваем телефон, по-квадратен екран или разделен изглед страните или краищата вече не се отрязват. Слайдшоутата от снимки получават същото на по-квадратен екран.
 Show what is left of the budget	Показване на оставащото от лимита
 Show when the camera or microphone is in use	Показване, когато камерата или микрофонът се използват
 Show where a video was posted	Показване откъде е публикувано видеото
@@ -2379,12 +2378,10 @@ How tall the main feed's floating pill is inside the bar. Compact leaves more of
 Pill corners	Ъгли на капсулата
 Rounder	По-заоблена
 Fully round	Напълно заоблена
-How round the main feed's floating pill and its glass lens are. Fully round gives them half circle ends.	Колко заоблени са плаващата капсула на основната лента и стъклената ѝ леща. „Напълно заоблена“ им дава краища като полукръг.
 Glass opacity	Плътност на стъклото
 Most see-through	Най-прозрачна
 More see-through	По-прозрачна
 Frosted	Матирана
-Choose how much shows through glass sheets and the bottom bar.	Избери колко прозрачни да са стъклените панели и долната лента.
 On the main feed, a raised bubble of glass sits behind the tab you're on and slides to the next tab you pick. Works on any bottom bar, with or without Liquid glass look.	В основната лента изпъкнало стъклено балонче стои зад раздела, в който си, и се плъзга към следващия раздел, който избереш. Работи с всяка долна лента, независимо дали е включен „Вид „течно стъкло““.
 Slide across the tabs	Плъзгане по разделите
 On the main feed, slide a finger along the tabs and the lens follows it. Let go and that tab opens. Taps and long presses work as before. Needs Glass lens on the current tab.	В основната лента плъзни пръст по разделите и лещата го следва. Пусни и този раздел се отваря. Докосванията и дългите натискания работят както преди. Изисква „Стъклена леща върху текущия раздел“.
@@ -4299,7 +4296,6 @@ Open TikTok's share panel instead of the usual menu. Turn this off to use Block 
 Hide LIVE battles	Скриване на LIVE битките
 Skip LIVEs with a battle in progress. Other co-hosted LIVEs stay in the feed.	Пропуска предаванията LIVE с текуща битка. Останалите съвместни предавания остават в потока.
 Fade out the eye	Плавно скриване на окото
-When the controls are invisible, the eye fades away after two seconds. Tap the same spot to bring everything back.	Когато бутоните са скрити, окото изчезва след две секунди. Докоснете същото място, за да върнете всичко.
 Same as feed	Както в потока
 Double tap on profile videos	Двойно докосване на клипове от профил
 When to use double tap	Кога да работи двойното докосване
@@ -4480,3 +4476,131 @@ Hide Streak Pet	Скриване на любимеца на поредицата
 Hide the pet and its shortcuts on this device when you open a chat.	Скрива любимеца и преките пътища към него на това устройство, когато отворите чат.
 Grayscale videos	Черно-бели видеа
 Plays feed and search videos in black and white. The controls keep their colors. This can use more battery.	Видеата в емисията и търсенето се възпроизвеждат в черно и бяло. Бутоните запазват цветовете си. Това може да изтощи батерията по-бързо.
+Compact settings rows	Компактни редове в настройките
+Leave less space above and below each setting. The text stays the same size.	Оставя по-малко място над и под всяка настройка. Размерът на текста се запазва.
+Material icons for categories	Икони Material за категориите
+Use Material icons on the settings home page and in the category bar.	Използва икони Material на началната страница на настройките и в лентата с категории.
+Button gradient	Преливане на цветовете на бутоните
+Choose a second color for TikTok's primary buttons. The gradient starts with your accent color.	Изберете втори цвят за основните бутони на TikTok. Преливането започва от вашия акцентен цвят.
+Comment sheet opacity	Непрозрачност на панела с коментари
+Lower this to see the full-size video behind comments. At 100 the sheet keeps its usual look.	Намалете стойността, за да виждате видеото в пълен размер зад коментарите. При 100 панелът запазва обичайния си вид.
+Pinch to zoom in LIVEs	Увеличаване с два пръста в LIVE
+Reopen a portrait LIVE. Spread two fingers to zoom in and hide chat. Lift a finger to go back.	Отвори отново LIVE във вертикален режим. Раздалечи два пръста, за да увеличиш видеото и да скриеш чата. Вдигни единия пръст, за да се върнеш.
+Timed LIVE recording	Запис на живо с таймер
+Interrupted	Прекъснат
+Start failed	Записът не започна
+Canceled	Отменен
+Scheduled	Насрочен
+Recording	Записва се
+Missed	Пропуснат
+Saved part of the LIVE	Запазена е част от предаването на живо
+Nothing saved	Нищо не е запазено
+Allow notifications to see the Stop button.	Разреши известията, за да виждаш бутона „Стоп“.
+Open a LIVE while signed in to schedule a recording.	Влез в профила си и отвори предаване на живо, за да насрочиш запис.
+The LIVE changed. Open the recorder again.	Предаването на живо се смени. Отвори отново прозореца за запис.
+Start in	Начало след
+Record for	Продължителност на записа
+Now	Сега
+%d min	%d мин
+Record @%s	Запиши предаването на @%s
+Only this stream will be saved, even if you leave. Use the notification to stop it.	Ще се запази само това предаване, дори да излезеш от него. Можеш да спреш записа от известието.
+Schedule	Насрочи
+Couldn't schedule this LIVE. You can record up to two different streams.	Записът на това предаване не можа да се насрочи. Можеш да записваш до две различни предавания.
+Story Highlights	Акценти от истории
+Show the Highlights row on your profile when TikTok offers it. TikTok decides which stories you can add and whether it saves your changes.	Показвай реда с акценти в профила си, когато TikTok го предлага. TikTok решава кои истории можеш да добавяш и дали да запази промените ти.
+LIVE %1$d scheduled	LIVE %1$d е насрочен
+Gallery video preview	Преглед на видео от галерията
+Show a Preview video button on the camera and LIVE preview screens. The video plays only on your device. It won't be recorded or broadcast.	Показвай бутон за преглед на видео в камерата и в прегледа на предаването на живо. Видеото се пуска само на твоето устройство. Няма да се записва или излъчва.
+Preview video	Преглед на видео
+Local preview	Преглед на устройството
+Close preview	Затвори прегледа
+Couldn't open your videos. Try again.	Видеата ти не могат да се отворят. Опитай пак.
+Couldn't play this video. Try another one.	Това видео не може да се пусне. Опитай с друго.
+Settings and privacy / Content preferences	Предпочитания за съдържание
+Settings and privacy / LIVE	LIVE
+Settings and privacy / Family Pairing	Семейно сдвояване
+Settings and privacy / Sign up	Регистриране
+Settings and privacy / Inbox & Messaging	Входяща поща и съобщения
+Settings and privacy / Playback	Възпроизвеждане
+Settings and privacy / Display	Display
+Settings and privacy / Free up space	Освобождаване на място
+Settings and privacy / Data Saver	Пестене на данни
+Settings and privacy / Help Center	Помощен център
+Settings and privacy / Privacy Center	Център за поверителност
+Settings and privacy / Terms and Policies	Условия и правила
+Settings and privacy / Policy updates	Актуализации на политиката
+Settings and privacy / Manage posts	Управление на публикациите
+Settings and privacy / Time and well-being	Време и благополучие
+Settings and privacy / Security & permissions	Защита и разрешения
+Settings and privacy / Share profile	Споделяне на профила
+Settings and privacy / Private account	Частен акаунт
+Close Friends	Близки приятели
+Settings and privacy / Blocked accounts	Блокирани акаунти
+Settings and privacy / Comments	Коментари
+Settings and privacy / Reuse of content	Повторна употреба на съдържание
+Settings and privacy / Display profile when sharing links	Показване на профил при споделяне на връзки
+Settings and privacy / Downloads	Изтеглени
+Settings and privacy / Following list	Списък със Следвате
+Settings and privacy / Liked videos	Харесани видеа
+Settings and privacy / Viewers	Зрители
+Settings and privacy / Music	Музика
+Settings and privacy / Activity center	Център за активност
+Settings and privacy / Ads	Реклами
+Settings and privacy / Accessibility	Достъпност
+Settings and privacy / Contacts and location	Контакти и местоположение
+Settings and privacy / Offline videos	Офлайн видеа
+Settings and privacy / Safety Center	Център за безопасност
+Settings and privacy / Switch account	Превключване на акаунт
+Settings and privacy / Log out	Изход
+Choose how much shows through glass sheets and the bottom bar. LIVE panels stay as they are.	Изберете прозрачността на стъклените панели и долната лента. Панелите на LIVE не се променят.
+Round the corners of glass sheets, the floating bar and its lens. LIVE panels stay as they are.	Заобля ъглите на стъклените панели, плаващата лента и лещата ѝ. Панелите на LIVE не се променят.
+On the main feed, the eye fades after two seconds. Tap the same spot to bring the controls back.	В основната емисия окото избледнява след две секунди. Докоснете същото място, за да върнете контролите.
+Hide the story count on Following	Скриване на броя истории в „Следвате“
+Hide just the story count at the top of the Following feed. The circles stay visible.	Скрива само броя истории в горната част на „Следвате“. Кръгчетата остават видими.
+Show captions on silent or vibrate	Субтитри в безшумен режим или при вибрация
+Show available captions when your phone is on silent or vibrate, even in Clear display.	Показва наличните субтитри, когато телефонът е в безшумен режим или на вибрация, дори в „Изчистен изглед“.
+Show captions at low volume	Субтитри при слаб звук
+Show available captions at or below your chosen media volume, even in Clear display.	Показва наличните субтитри при избраната или по-ниска сила на звука за мултимедия, дори в „Изчистен изглед“.
+Caption volume threshold	Праг на звука за субтитри
+Use 0 for mute only. This won't change your volume.	Изберете 0 за показване само при изключен звук. Силата на звука няма да се промени.
+Remove Activity and system notifications	Изтриване на известията за активност и системните известия
+Deleting Activity and system notifications in %1$d	Изтриване на известията за активност и системните известия след %1$d
+Open Inbox first to load System notifications	Първо отвори входящата поща, за да се заредят системните известия
+A notification list is unavailable. Removed %1$d.	Липсва списък. Изтрити са %1$d.
+Delete notifications from both lists in this account. This also removes them on your other devices.	Изтрий известията от двата списъка в този акаунт. Те ще се изтрият и от другите ти устройства.
+Hide my profile photo on this phone	Скриване на профилната ми снимка на този телефон
+Show a placeholder for your picture here. Other people still see your photo.	Показва стандартна икона вместо снимката ти тук. Другите продължават да виждат снимката ти.
+Clear profile views on this phone	Изчистване на прегледите на профила на този телефон
+Hide past visits for this account. New visits still appear.	Скрива предишните посещения на този профил. Новите посещения се показват както досега.
+Restore profile views	Възстановяване на прегледите на профила
+Show past visits that TikTok still has for this account.	Показва предишните посещения, които TikTok все още пази за този акаунт.
+Reopen Profile views to see the change	Отвори отново „Прегледи на профила“, за да видиш промяната
+Sign in to change profile views	Влез в акаунта си, за да промениш прегледите на профила
+Hide the progress bar	Скриване на лентата за напредъка
+Hide the line on videos, even in Clear display. You can still drag to seek. This overrides Keep the progress bar.	Скрива линията върху видеата дори в „Изчистен изглед“. Пак можеш да превърташ с плъзгане. Тази настройка има предимство пред „Запазване на лентата за напредъка“.
+Hide the status bar in Clear display	Скриване на лентата на състоянието при изчистен изглед
+Hide the clock and status icons until you leave Clear display.	Скрива часовника и иконите за състояние, докато не излезеш от „Изчистен изглед“.
+Full screen	Цял екран
+Couldn't open full screen. Try again.	Видеото не можа да се отвори на цял екран. Опитай пак.
+Move Full screen to the hold menu	Преместване на бутона за цял екран в менюто при задържане
+Hide the floating button. Press and hold a video to open it in landscape, even if it's vertical or square.	Скрива плаващия бутон. Натисни и задръж видеото, за да го отвориш в хоризонтален режим, дори да е вертикално или квадратно.
+For You tab name	Име на раздела „За вас“
+Following tab name	Име на раздела „Следвате“
+Leave this blank to keep TikTok's name.	Оставете полето празно, за да запазите името от TikTok.
+Hide the line under the selected feed tab	Скриване на линията под избрания раздел на лентата
+The tab names stay visible.	Имената на разделите остават видими.
+Right column colors	Цветове на дясната колона
+Native	Оригиналните цветове на TikTok
+Black icons	Черни икони
+Black icons and counts	Черни икони и числа
+Black LIVE button	Черен бутон LIVE
+Use black for the LIVE icon above the feed.	Показва иконата LIVE над емисията в черно.
+Black feed tab names	Черни имена на разделите в емисията
+Show For You and Following in black.	Показва „За вас“ и „Следвани“ в черно.
+TikTok can crop the sides even on a tall phone. Turn this on to see the whole video. It also fits photo slideshows on squarer screens.	TikTok може да изреже видеото отстрани дори на телефон с издължен екран. Включете тази опция, за да виждате цялото видео. Тя побира и слайдшоутата от снимки на екрани с почти квадратна форма.
+Fade the top tabs	Избледняване на горните раздели
+Draws the top tabs over the video at this level, and they still take taps. At 100 they follow Fade the video controls.	Показва горните раздели върху видеото с тази плътност, като те пак приемат докосвания. При 100 следват „Избледняване на контролите на видеото“.
+Fade the bottom bar	Избледняване на долната лента
+Draws the bottom tab bar over the video at this level, and it still takes taps. At 100 it follows Fade the video controls.	Показва долната лента с раздели върху видеото с тази плътност, като тя пак приема докосвания. При 100 следва „Избледняване на контролите на видеото“.
+Hide the Auto scroll icon on videos	Скриване на иконата за автоматично превъртане върху видеата
+Hides TikTok's floating Auto scroll icon on videos while leaving Auto scroll in the hold menu alone.	Скрива плаващата икона за автоматично превъртане на TikTok върху видеата, без да премахва избора в менюто при задържане.

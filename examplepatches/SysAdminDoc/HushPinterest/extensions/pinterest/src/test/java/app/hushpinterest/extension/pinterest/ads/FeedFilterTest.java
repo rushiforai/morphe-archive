@@ -57,6 +57,8 @@ public class FeedFilterTest {
     @Target(ElementType.FIELD)
     @interface Json {
         String value();
+
+        String[] alternate() default {};
     }
 
     /** Shaped like Pinterest's pin: boxed flags, a promotion id, an ad payload, the AI labels and its own words. */
@@ -940,6 +942,30 @@ public class FeedFilterTest {
         assertTrue(line, line.contains("images 2: (java.lang.String) (java.lang.String)"));
         assertFalse("an entry's own text stays out: " + line, line.contains("a note") || line.contains("a.jpg"));
         assertFalse("a promotion id's value stays out: " + line, ModuleItems.describe(new Module("ids", promotionId)).contains("123"));
+    }
+
+    /** #67: Search's holiday promos carry no ad mark, only where they came from, on the story or in its link. */
+    @Test
+    public void aSeasonalSearchPromoLeavesByItsSourceOrItsLink() {
+        String[] bySource = {"slp_rec_seasonal", null};
+        String[] byLink = {null, "https://www.pinterest.com/search/pins/?q=winter&rs=slp_rec_seasonal"};
+        String[] byBlankSource = {" ", "pinterest://search/pins/?rs=slp_rec_seasonal&q=winter"};
+        List<Object> stay = Arrays.asList(
+                new String[]{"slp_rec", null},
+                new String[]{"slp_rec_seasonal_recent", "pinterest://search/pins/?q=slp_rec_seasonal"},
+                new String[]{null, "pinterest://search/pins/?rs=slp_rec_seasonal_2"},
+                new String[]{null, "mailto:slp_rec_seasonal?rs=slp_rec_seasonal"},
+                new String[]{null, null},
+                plain);
+        List<Object> page = new ArrayList<>(Arrays.asList(bySource, byLink, byBlankSource));
+        page.addAll(1, stay);
+
+        Settings.HIDE_ADS.save(false);
+        assertSame("off", page, FeedFilter.filter(page));
+        Settings.HIDE_ADS.save(true);
+        assertEquals(stay, FeedFilter.filter(page));
+        PauseForTests.pause(HushPinterestPause.Reason.SWITCH);
+        assertSame("paused", page, FeedFilter.filter(page));
     }
 
     @Test

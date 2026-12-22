@@ -116,7 +116,7 @@
   "about_installed": "ተጭኗል",
   "about_changelog_heading": "የተቀናጀ የለውጥ ዝርዝር",
   "about_oss_heading": "የክፍት ምንጭ እውቅና",
-  "about_oss_body": "በMorphe Patcher (GPL-3.0) ላይ የተገነባ። Aurora X0R Design System ኦሪጅናል 100% ያለ Root የUI ሞተር ነው። ማከማቻ፦ %1$s",
+  "about_oss_body": "KazeXor Patches · Morphe Patcher (GPL-3.0) · የGitHub ፕሮጀክት እና ልቀቶች: %1$s",
   "lang_title": "ቋንቋ እና ክልል",
   "lang_subtitle": "%1$d የተረጋገጡ ቋንቋዎች • RTL ይደገፋል",
   "lang_search_hint": "ቋንቋ፣ ፊደል ወይም ኮድ ይፈልጉ...",

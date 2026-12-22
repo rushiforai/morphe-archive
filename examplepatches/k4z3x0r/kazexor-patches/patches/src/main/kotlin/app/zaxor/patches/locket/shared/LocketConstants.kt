@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // patches/src/main/kotlin/app/zaxor/patches/locket/shared/LocketConstants.kt
-// Kotlin / Morphe Patcher 2.7 / Independent Native 2.6.0 Locket constants & 50 feature IDs
+// Kotlin / Morphe Patcher 2.7 / Native 2.6.x Locket constants & 50 feature IDs
 
 package app.zaxor.patches.locket.shared
 
@@ -17,7 +17,6 @@ internal object LocketConstants {
     const val SETTINGS_ACTIVITY_CLASS = "app.zaxor.extension.locket.LocketSettingsActivity"
     const val QUICK_TILE_SERVICE_CLASS = "app.zaxor.extension.locket.LocketQuickTileService"
     const val APP_CLASS_TYPE = "Lcom/locket/app/LocketApplication;"
-    const val ORIGINAL_RELEASE_SHA1 = "187A27D3D7364A044307F56E66230F973DCCD5B7"
 
     const val CATEGORY_CORE_HUB = "01 · Core & Aurora Hub"
     const val CATEGORY_CAMERA = "02 · Camera & Capture Studio"
@@ -32,7 +31,8 @@ internal object LocketConstants {
         packageName = PACKAGE_LOCKET,
         appIconColor = 0xFFB800,
         targets = listOf(
-            AppTarget(version = "2.6.0", minSdk = 26),
+            AppTarget(version = "2.6.2", minSdk = 32),
+            AppTarget(version = "2.6.0", minSdk = 29),
         ),
     )
 }

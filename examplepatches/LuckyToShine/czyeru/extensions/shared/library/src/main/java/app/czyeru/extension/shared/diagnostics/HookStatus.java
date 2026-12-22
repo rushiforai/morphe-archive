@@ -20,8 +20,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * be listed. Hushfeed shows these in its diagnostic report; here they go to the log.
  */
 public final class HookStatus {
-    private static final Set<String> SEEN = ConcurrentHashMap.newKeySet();
-    private static final Set<String> MISSING = ConcurrentHashMap.newKeySet();
+    private static final Set<String> SEEN = Collections.newSetFromMap(new ConcurrentHashMap<>());
+    private static final Set<String> MISSING = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     private HookStatus() {
     }

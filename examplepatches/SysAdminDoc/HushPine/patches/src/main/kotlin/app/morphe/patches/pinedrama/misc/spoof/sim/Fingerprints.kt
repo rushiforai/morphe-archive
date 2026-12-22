@@ -20,7 +20,7 @@ import app.morphe.patcher.Fingerprint
  * is all it does: nothing else in the app reads `last_sim_info`, so the task can be skipped
  * whole.
  *
- * <p>"Differ" means the first field of `LX/0FtJ;` only, which its own `toString` names
+ * <p>"Differ" means the first field of `LX/0E3G;` only, which its own `toString` names
  * `subscriptionId` and which comes from `SubscriptionManager.getDefaultDataSubscriptionId` or
  * `getActiveDataSubscriptionId`. The country and carrier are the second and third fields and take
  * no part in the comparison: they come from `LX/1AbB;->LLIIZ` and `LLILII`, which wrap

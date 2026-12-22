@@ -21,8 +21,6 @@ import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
 import android.content.Context;
 import android.os.Build;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.Process;
 import android.os.SystemClock;
 
@@ -34,6 +32,8 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -184,9 +184,12 @@ public final class HushTumblrPause {
             }
             write(streakFile, Integer.toString(streak));
         }
+        // All of this stays on the thread that hands over the first context. The streak can turn
+        // safe mode on, and decide() reads that next, before any hook may read a setting; and a
+        // start record written later on a worker could miss the very crash it's there to catch.
         write(record, Process.myPid() + " " + System.currentTimeMillis());
         installCrashMark();
-        new Handler(Looper.getMainLooper()).postDelayed(HushTumblrPause::survivedTheStart, START_WINDOW_MS);
+        Utils.runOnMainThreadDelayed(HushTumblrPause::survivedTheStart, START_WINDOW_MS);
     }
 
     /**
@@ -332,10 +335,22 @@ public final class HushTumblrPause {
         }
     }
 
+    /**
+     * Replaces [file] whole or not at all: written beside it, then renamed over it. Written in
+     * place, a process that died mid-write left an empty or cut record, and the crash handler
+     * writes while its process is dying.
+     */
     static void write(File file, String text) {
-        try (FileOutputStream out = new FileOutputStream(file)) {
-            out.write(text.getBytes(StandardCharsets.US_ASCII));
+        File temp = new File(file.getPath() + ".tmp");
+        try {
+            try (FileOutputStream out = new FileOutputStream(temp)) {
+                out.write(text.getBytes(StandardCharsets.US_ASCII));
+            }
+            Files.move(temp.toPath(), file.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException | RuntimeException failure) {
+            //noinspection ResultOfMethodCallIgnored
+            temp.delete();
             Logger.printException(() -> "HushTumblr pause: could not write " + file.getName(), failure);
         }
     }

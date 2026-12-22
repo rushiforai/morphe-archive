@@ -121,7 +121,7 @@ public final class BoardDownloads {
         if (menu == null || !active()) return menu;
         try {
             String board = boardId(screen);
-            if (board == null || !board.matches("[0-9]{1,30}")) return menu;
+            if (!PinMedia.isNumericId(board)) return menu;
             List<?> items = menuItems(menu);
             Object handler = menuHandler(menu);
             int title = title();
@@ -230,7 +230,7 @@ public final class BoardDownloads {
     /** The id of the board a pin names, or null when it names none. */
     static String boardOf(Object pin) {
         Object id = PinMedia.field(PinMedia.field(pin, "board"), "id");
-        return id instanceof String && ((String) id).matches("[0-9]{1,30}") ? (String) id : null;
+        return id instanceof String && PinMedia.isNumericId((String) id) ? (String) id : null;
     }
 
     /** The title resource, but only while it still reads "%1$s", so the row shows exactly its own text. */

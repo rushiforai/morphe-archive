@@ -7,5 +7,5 @@ the<SourceSetContainer>().named("main") { java.srcDir(behaviour.resolve("src/mai
 the<SourceSetContainer>().named("test") { java.srcDir(behaviour.resolve("src/test/java")) }
 
 dependencies {
-    testImplementation("org.json:json:20260814")
+    testImplementation(libs.org.json)
 }

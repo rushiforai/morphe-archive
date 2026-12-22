@@ -14,6 +14,8 @@ public final class FeatureControls {
     private static final int DEFAULT_LONG_PRESS_LOCK_DISTANCE_DP = 140;
     static final String NON_PERSONALIZED_SEARCH_FAMILY = "non-personalized search";
     static final String LIVE_SEARCH_FAMILY = "LIVE search";
+    static final String SEARCH_ON_FAMILY = "search, on in PineDrama";
+    static final String SEARCH_OFF_FAMILY = "search, off in PineDrama";
 
     private FeatureControls() {
     }
@@ -88,6 +90,17 @@ public final class FeatureControls {
     /** The same question for the search button: false hides it. */
     public static boolean hideFeedSearchButtonEnabled(boolean originalEnabled) {
         return !Settings.HIDE_FEED_SEARCH_BUTTON.get() && originalEnabled;
+    }
+
+    /**
+     * PineDrama's server can switch search off for an account, which takes it off Home and
+     * Discover together (#16). A report prints a Hook status line's name and counts, never its
+     * details, so PineDrama's own answer is in the name: "off" is the server's doing, whatever
+     * this switch says.
+     */
+    public static boolean keepSearchButton(boolean original) {
+        HookStatus.bound(original ? SEARCH_ON_FAMILY : SEARCH_OFF_FAMILY, "asked");
+        return original || Settings.KEEP_SEARCH_BUTTON.get();
     }
 
     public static int overrideLongPressQuickShare(int originalMode) {

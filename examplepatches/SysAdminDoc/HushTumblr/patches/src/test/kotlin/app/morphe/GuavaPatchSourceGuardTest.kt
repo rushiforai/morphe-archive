@@ -13,8 +13,8 @@ import org.junit.Test
 class GuavaPatchSourceGuardTest {
     @Test
     fun patchSourcesDoNotImportGuavaDirectly() {
-        val root = File("patches/src/main")
-        if (!root.exists()) return
+        val root = File(RepoFiles.root, "patches/src/main")
+        assertTrue("could not find the patch sources under ${RepoFiles.root}", root.isDirectory)
         val violations = root.walk()
             .filter { it.extension == "kt" || it.extension == "java" }
             .flatMap { file ->

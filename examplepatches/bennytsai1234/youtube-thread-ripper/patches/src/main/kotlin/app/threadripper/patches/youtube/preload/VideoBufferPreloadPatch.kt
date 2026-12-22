@@ -3,7 +3,8 @@ package app.threadripper.patches.youtube.preload
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.threadripper.patches.youtube.Constants.COMPATIBILITY_YOUTUBE
 import app.threadripper.patches.youtube.settings.settingsResourcePatch
 import com.android.tools.smali.dexlib2.Opcode
@@ -16,7 +17,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 private const val EXTENSION_CLASS = "Lapp/threadripper/extension/youtube/Preload;"
 
 @Suppress("unused")
-val videoBufferPreloadPatch = bytecodePatch(
+val videoBufferPreloadPatch = patch(
     name = "Video buffer preload",
     description = "Lets the player keep loading until a target amount of video is buffered, " +
         "within a memory limit, instead of stopping at the app's byte and time limits.",

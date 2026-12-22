@@ -6,10 +6,11 @@
  */
 package app.morphe.patches.pinterest.ads
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.freeLocalsAt
@@ -51,7 +52,7 @@ internal fun ClassDef.isBoardTabEnum() = superclass == "Ljava/lang/Enum;" && lis
  * setting on, the default is the recommendations tab. Null when no class names the tab enum. Throws
  * when one does and the select isn't there in that shape, or something jumps to its start.
  */
-internal fun BytecodePatchContext.savesFirstOrNull(): SavesFirstTarget? {
+internal fun savesFirstOrNull(): SavesFirstTarget? {
     val tabs = classDefByStrings(IDEAS_TAB).filter { it.isBoardTabEnum() }.map { it.type }.distinct().toList()
     if (tabs.isEmpty()) return null
     val tab = tabs.one("$WHAT: the board tab enum")
@@ -80,12 +81,12 @@ internal fun BytecodePatchContext.savesFirstOrNull(): SavesFirstTarget? {
  * Hands the tab to [STAYS_ON_SAVES_HOOK] at the select's start. A yes returns before Pinterest moves
  * the board, so it stays where it opened; a no runs Pinterest's select as it was. Goes in once.
  */
-internal fun BytecodePatchContext.installSavesFirst(target: SavesFirstTarget) = with(target) {
+internal fun installSavesFirst(target: SavesFirstTarget) = with(target) {
     val method = mutable(select)
     if (method.calls().any { "$it" == STAYS_ON_SAVES_HOOK }) return@with
     // The tab is the select's last parameter, a reference: one register, the frame's last.
     val tab = select.implementation!!.registerCount - 1
-    method.addInstructionsWithLabels(0, """
+    method.addInstructions(0, """
         invoke-static/range { v$tab .. v$tab }, $STAYS_ON_SAVES_HOOK
         move-result v$free
         if-eqz v$free, :hush_board_tab_kept

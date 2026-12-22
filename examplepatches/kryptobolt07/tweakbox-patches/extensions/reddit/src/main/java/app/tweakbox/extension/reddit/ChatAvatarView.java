@@ -27,8 +27,8 @@ import android.widget.ImageView;
 final class ChatAvatarView extends ImageView {
     static final int ROW_WIDTH_DP = 48;
     static final int ROW_HEIGHT_DP = 58;
-    /** Native sizes in dp. The artwork starts {@code PEEK_HEIGHT} above the bottom of the circle. */
-    private static final float PEEK_ART = 48f, PEEK_HEIGHT = 47f, PEEK_CIRCLE = 36f;
+    /** Native Medium dimensions. Media uses one half of the same frame. */
+    private static final float PEEK_ART = 48f, PEEK_CIRCLE = 36f;
     /** The circle only cuts the lowest part, so arms and hair beside it stay visible. */
     private static final float PEEK_CUT = 0.3f;
 
@@ -43,6 +43,7 @@ final class ChatAvatarView extends ImageView {
     private final int circleSizePx;
     private final int placeholderIconPx;
     private final int metaColor;
+    private final boolean light;
     private Mode mode = Mode.CIRCLE;
     private Drawable placeholderDrawable;
 
@@ -51,6 +52,7 @@ final class ChatAvatarView extends ImageView {
         this.circleSizePx = dp(context, 40);
         this.placeholderIconPx = dp(context, 20);
         this.metaColor = color(context, "rdt_meta_text_color");
+        this.light = android.graphics.Color.red(color(context, "rdt_body_color")) >= 128;
         this.circlePaint.setColor(color(context, "rdt_ds_color_tone5"));
         this.circlePaint.setStyle(Paint.Style.FILL);
         setBackground(null);
@@ -91,6 +93,11 @@ final class ChatAvatarView extends ImageView {
         invalidate();
     }
 
+    @Override public void setImageDrawable(Drawable drawable) {
+        super.setImageDrawable(drawable);
+        if (mode == Mode.PEEKING_SNOOVATAR) rebuildGeometry(getWidth(), getHeight());
+    }
+
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
@@ -102,15 +109,23 @@ final class ChatAvatarView extends ImageView {
         if (w <= 0 || h <= 0) return;
 
         float cx = w * 0.5f;
+        circlePaint.setShader(null);
+        boolean compact = h <= w;
+        float unit = Math.min(circleSizePx / 40f, Math.min(w / PEEK_ART, h / (compact ? 52f : ROW_HEIGHT_DP)));
+        float center = h * 0.5f + (compact ? 0 : 5f * unit);
         if (mode == Mode.PEEKING_SNOOVATAR) {
-            // Small slots, such as a filter pill, show the same picture scaled down.
-            float unit = Math.min(circleSizePx / 40f, Math.min(w / PEEK_ART, h / PEEK_HEIGHT));
+            Drawable art = getDrawable();
+            float ratio = art == null || art.getIntrinsicWidth() <= 0 || art.getIntrinsicHeight() <= 0
+                    ? 1f : (float) art.getIntrinsicHeight() / art.getIntrinsicWidth();
+            float artWidth = PEEK_ART * unit;
+            float height = Math.min(h, artWidth * (ratio > 1f ? ratio - 0.35f : ratio));
             float radius = PEEK_CIRCLE * unit / 2f;
-            // Share the centre with round avatars in a row, where there is room for it.
-            float bottom = Math.min(h, Math.max(PEEK_HEIGHT * unit, centerY(h) + radius));
+            float bottom = Math.min(h, Math.max(height, center + radius));
             circleRect.set(cx - radius, bottom - 2 * radius, cx + radius, bottom);
-            imageFrame.set(cx - PEEK_ART * unit / 2f, bottom - PEEK_HEIGHT * unit,
-                    cx + PEEK_ART * unit / 2f, bottom);
+            imageFrame.set(cx - artWidth / 2f, bottom - height, cx + artWidth / 2f, bottom);
+            circlePaint.setShader(new android.graphics.LinearGradient(cx, bottom, cx, bottom - radius * 1.5f,
+                    light ? 0xffd6d6d6 : 0xff434343, light ? 0xffffffff : 0xff131313,
+                    android.graphics.Shader.TileMode.CLAMP));
             // Cut only at the waist. The full artwork width stays visible, as in Reddit's own rows.
             clipPath.addRect(imageFrame.left, imageFrame.top, imageFrame.right, bottom - PEEK_CUT * 2 * radius,
                     Path.Direction.CW);
@@ -118,15 +133,12 @@ final class ChatAvatarView extends ImageView {
             circlePath.addOval(circleRect, Path.Direction.CW);
             clipPath.op(circlePath, Path.Op.UNION);
         } else {
-            float radius = Math.min(circleSizePx, Math.min(w, h)) * 0.5f;
-            float cy = Math.min(h - radius, centerY(h));
+            float radius = compact ? Math.min(circleSizePx, Math.min(w, h)) * 0.5f : 20f * unit;
+            float cy = Math.min(h - radius, center);
             circleRect.set(cx - radius, cy - radius, cx + radius, cy + radius);
             clipPath.addOval(circleRect, Path.Direction.CW);
         }
     }
-
-    /** Rows sit slightly low to leave room for hats. A small chip is simply centred. */
-    private float centerY(int h) { return h * 0.5f + (h > circleSizePx ? dp(getContext(), 3) : 0); }
 
     @Override
     protected void onDraw(Canvas canvas) {
@@ -135,7 +147,6 @@ final class ChatAvatarView extends ImageView {
         if (w <= 0 || h <= 0) return;
         if (circleRect.isEmpty()) rebuildGeometry(w, h);
 
-        // Always paint the soft native tone5 circle backdrop behind peeking Snoovatars and loading circles.
         canvas.drawOval(circleRect, circlePaint);
 
         if (mode == Mode.PLACEHOLDER) {
@@ -169,7 +180,7 @@ final class ChatAvatarView extends ImageView {
         drawMatrix.reset();
 
         if (mode == Mode.PEEKING_SNOOVATAR) {
-            float scale = Math.max(imageFrame.width() / dw, imageFrame.height() / dh);
+            float scale = imageFrame.width() / dw;
             drawMatrix.setScale(scale, scale);
             drawMatrix.postTranslate((w - dw * scale) * 0.5f, imageFrame.top);
         } else {

@@ -21,6 +21,7 @@ final class Diagnostics {
     static final AtomicInteger liveSpans = new AtomicInteger();
     static final AtomicInteger largeCards = new AtomicInteger();
     static final AtomicInteger sidebarAnswers = new AtomicInteger();
+    static final AtomicInteger adDeclines = new AtomicInteger();
     static volatile String lastTabs = "-";
     static volatile String lastOpening = "-";
     static volatile int lastSpan = -1;
@@ -109,11 +110,57 @@ final class Diagnostics {
                 .append(" classic=").append(Tweaks.classicHome).append(" liveTab=").append(Tweaks.removeLiveTab)
                 .append(" sidebar=").append(Tweaks.hideSidebar).append(" cards=").append(Tweaks.largeCards)
                 .append(" columns=").append(Tweaks.liveColumns).append('/').append(Settings.columns())
-                .append(" compact=").append(Tweaks.compactHome).append('\n');
+                .append(" compact=").append(Tweaks.compactHome).append(" declineAds=").append(Tweaks.declineAds).append(" exo=").append(Tweaks.exoBackend).append(" anonymous=").append(Tweaks.anonymousStream).append(" purpleHome=").append(Tweaks.purpleHome).append(" swipes=").append(Tweaks.playerSwipes).append('\n');
         out.append("calls: tabLists=").append(tabLists).append(" (").append(lastTabs).append(") openings=")
                 .append(openings).append(" (").append(lastOpening).append(") liveSpans=").append(liveSpans)
                 .append(" (last ").append(lastSpan).append(") largeCards=").append(largeCards)
-                .append(" sidebarAnswers=").append(sidebarAnswers).append('\n');
+                .append(" sidebarAnswers=").append(sidebarAnswers).append(" adDeclines=").append(adDeclines).append(" anonymousTokens=").append(Ads.swaps).append(" (").append(Ads.lastSwap).append(")").append('\n');
+        if (Tweaks.purpleHome) {
+            out.append("purple columns: ").append(PurpleHome.lastAnswer).append('\n');
+            out.append("following list: filled ").append(PurpleHome.binds).append(" times, asked for more ")
+                    .append(PurpleHome.moreRequests).append(" times, last filled ")
+                    .append(PurpleHome.lastBindAt == 0 ? "never" : ((android.os.SystemClock.uptimeMillis() - PurpleHome.lastBindAt) / 1000) + " s ago")
+                    .append('\n');
+            out.append("while touching: ").append(DragWatch.describe()).append('\n');
+            out.append("added cards: placed exactly ").append(PurpleHome.exactInserts)
+                    .append(" times, whole list redrawn ").append(PurpleHome.fullRedraws).append(" times\n");
+            View grid = activity.findViewById(Tweaks.id(activity, "live_channels_gridview"));
+            if (grid != null) {
+                try {
+                    Object manager = grid.getClass().getMethod("getLayoutManager").invoke(grid);
+                    Object spans = manager != null ? manager.getClass().getMethod("getSpanCount").invoke(manager) : null;
+                    out.append("purple grid spans: ").append(spans).append(" padding ").append(grid.getPaddingLeft())
+                            .append('/').append(grid.getPaddingRight());
+                    int[] at = new int[2];
+                    grid.getLocationOnScreen(at);
+                    out.append(" on screen at ").append(at[0]).append(',').append(at[1]);
+                    for (android.view.ViewParent p = grid.getParent(); p instanceof View; p = p.getParent()) {
+                        View v = (View) p;
+                        if (v.getPaddingLeft() != 0 || v.getPaddingRight() != 0) {
+                            out.append(" | ").append(v.getId() != 0 ? v.getResources().getResourceEntryName(v.getId()) : v.getClass().getSimpleName())
+                                    .append(" pad ").append(v.getPaddingLeft()).append('/').append(v.getPaddingRight());
+                        }
+                    }
+                    out.append('\n');
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        out.append("immersive: ").append(Cutout.state).append('\n');
+        View decorView = activity.getWindow().getDecorView();
+        if (decorView instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) decorView;
+            out.append("window parts:");
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                String name = child.getId() != View.NO_ID ? child.getResources().getResourceEntryName(child.getId()) : child.getClass().getSimpleName();
+                out.append(" | ").append(name).append(' ').append(child.getLeft()).append(',').append(child.getTop())
+                        .append(' ').append(child.getWidth()).append('x').append(child.getHeight())
+                        .append(" vis=").append(child.getVisibility()).append(" alpha=").append(child.getAlpha());
+            }
+            out.append(" | decor pad ").append(decorView.getPaddingLeft()).append('/').append(decorView.getPaddingRight()).append('\n');
+        }
+        out.append("last stream request: ").append(Ads.describeLastStream());
         out.append("feature errors: ").append(errors());
         out.append("last crash: ").append(lastCrash(activity)).append('\n');
         int[] lines = {0};

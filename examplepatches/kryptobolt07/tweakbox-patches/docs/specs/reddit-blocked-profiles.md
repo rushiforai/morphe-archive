@@ -1,7 +1,7 @@
 # Reddit — Open Blocked Profiles Directly
 
 - **Status:** `in-progress`
-- **Updated:** `2026-12-19`
+- **Updated:** `2026-12-21`
 - **Verified:** `2026.50.0`
 - **App:** `com.reddit.frontpage`
 - **Summary:** Let a profile the viewer blocked open without Reddit's "You have blocked" screen, switched on from a checkbox on that screen or from Extra features.

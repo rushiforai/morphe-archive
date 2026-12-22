@@ -13,10 +13,10 @@ import java.util.List;
 
 /**
  * Runtime Health Connect body-composition sync bridge for the MovingLife Body Composition Companion.
- * Intercepts HealthConnectClient.insertRecords(List, Continuation) and matches EVERY WeightRecord
- * in a batch by timestamp (±120s) or weight (±0.5 kg) against local MovingLife history, appending
- * LeanBodyMassRecord, BoneMassRecord, BodyWaterMassRecord, and BasalMetabolicRateRecord for each
- * permission granted by the user.
+ * Intercepts HealthConnectClient.insertRecords(List, Continuation) and matches each WeightRecord
+ * in a batch by timestamp (±120s) and weight (±0.6 kg) against local MovingLife history, appending
+ * missing LeanBodyMassRecord, BoneMassRecord, BodyWaterMassRecord, and BasalMetabolicRateRecord
+ * records for each permission granted by the user.
  */
 @SuppressWarnings("unused")
 public class MovingLifeHealthConnectBridge {
@@ -52,19 +52,13 @@ public class MovingLifeHealthConnectBridge {
         if (original == null || original.isEmpty()) return original;
         try {
             List<Object> weightRecords = new ArrayList<>();
-            boolean alreadyHasExtra = false;
             for (int i = 0; i < original.size(); i++) {
                 Object rec = original.get(i);
-                if (rec == null) continue;
-                String name = rec.getClass().getName();
-                if (WEIGHT_RECORD.equals(name)) {
+                if (rec != null && WEIGHT_RECORD.equals(rec.getClass().getName())) {
                     weightRecords.add(rec);
-                } else if (LEAN_RECORD.equals(name) || BONE_RECORD.equals(name)
-                        || WATER_RECORD.equals(name) || BMR_RECORD.equals(name)) {
-                    alreadyHasExtra = true;
                 }
             }
-            if (weightRecords.isEmpty() || alreadyHasExtra) return original;
+            if (weightRecords.isEmpty()) return original;
 
             Context ctx = MovingLifeWidgetBridge.getAppContext();
             if (ctx == null) return original;
@@ -117,22 +111,26 @@ public class MovingLifeHealthConnectBridge {
                     continue;
                 }
 
-                if (canLean && leanKg > 5.0 && leanKg < 260.0) {
+                if (canLean && leanKg > 5.0 && leanKg < 260.0
+                        && !hasExtraRecord(original, LEAN_RECORD, recTsSec)) {
                     Object rec = createRecord(cl, LEAN_RECORD, Instant.class, ZoneOffset.class, massCls, metaCls,
                             time, zoneOffset, createMassKg(massCls, leanKg), metadata);
                     if (rec != null) { augmented.add(rec); added++; }
                 }
-                if (canBone && boneKg >= 0.8 && boneKg <= 12.0) {
+                if (canBone && boneKg >= 0.8 && boneKg <= 12.0
+                        && !hasExtraRecord(original, BONE_RECORD, recTsSec)) {
                     Object rec = createRecord(cl, BONE_RECORD, Instant.class, ZoneOffset.class, massCls, metaCls,
                             time, zoneOffset, createMassKg(massCls, boneKg), metadata);
                     if (rec != null) { augmented.add(rec); added++; }
                 }
-                if (canWater && waterKg >= 5.0 && waterKg <= 180.0) {
+                if (canWater && waterKg >= 5.0 && waterKg <= 180.0
+                        && !hasExtraRecord(original, WATER_RECORD, recTsSec)) {
                     Object rec = createRecord(cl, WATER_RECORD, Instant.class, ZoneOffset.class, massCls, metaCls,
                             time, zoneOffset, createMassKg(massCls, waterKg), metadata);
                     if (rec != null) { augmented.add(rec); added++; }
                 }
-                if (canBmr && bmrKcal >= 700 && bmrKcal <= 4500) {
+                if (canBmr && bmrKcal >= 700 && bmrKcal <= 4500
+                        && !hasExtraRecord(original, BMR_RECORD, recTsSec)) {
                     Object rec = createRecord(cl, BMR_RECORD, Instant.class, ZoneOffset.class, powerCls, metaCls,
                             time, zoneOffset, createPowerKcalPerDay(powerCls, bmrKcal), metadata);
                     if (rec != null) { augmented.add(rec); added++; }
@@ -143,6 +141,21 @@ public class MovingLifeHealthConnectBridge {
         } catch (Throwable ignored) {
             return original;
         }
+    }
+
+    private static boolean hasExtraRecord(List<?> records, String recordClassName, long tsSec) {
+        for (int i = 0; i < records.size(); i++) {
+            Object rec = records.get(i);
+            if (rec == null || !recordClassName.equals(rec.getClass().getName())) continue;
+            try {
+                Object time = rec.getClass().getMethod("getTime").invoke(rec);
+                if (time instanceof Instant && Math.abs(((Instant) time).getEpochSecond() - tsSec) <= 1L) {
+                    return true;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return false;
     }
 
     public static MovingLifeWidgetBridge.WeighInEntry findMatchingEntry(

@@ -20,14 +20,15 @@
 
 package me.toidicakhia.patches.locket.privacy
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.*
+
 import me.toidicakhia.patches.locket.LocketCategories
 import me.toidicakhia.patches.locket.locketActivityHookPatch
 import me.toidicakhia.patches.util.addPermission
 
 private const val ANDROID_MANIFEST = "AndroidManifest.xml"
 
-private val locketBiometricPermissionPatch = resourcePatch {
+private val locketBiometricPermissionPatch = patch {
     execute {
         document(ANDROID_MANIFEST).use { manifest ->
             manifest.addPermission("android.permission.USE_BIOMETRIC")

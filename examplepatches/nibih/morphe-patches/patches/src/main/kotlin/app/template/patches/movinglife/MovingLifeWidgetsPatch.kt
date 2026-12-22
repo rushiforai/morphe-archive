@@ -259,6 +259,117 @@ private fun buildCompactWidgetLayoutXml(preview: Boolean): String {
 """
 }
 
+private fun buildBodyWidgetLayoutXml(preview: Boolean): String {
+    val weightText = if (preview) "68.4 kg" else "--.- kg"
+    val fatText = if (preview) "16.2%" else "--"
+    val leanText = if (preview) "57.3 kg" else "--"
+    val muscleText = if (preview) "52.1%" else "--"
+    val bmrText = if (preview) "1640 kcal" else "--"
+
+    fun metricColumn(label: String, valueId: String, value: String) = """
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="$label"
+                android:textColor="#B8F3F6FC"
+                android:textSize="10.5sp" />
+
+            <TextView
+                android:id="@+id/$valueId"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="$value"
+                android:textColor="#FFF3F6FC"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    """.trimIndent()
+
+    return """<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/ml_body_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/ml_body_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription=""
+        android:scaleType="fitXY"
+        android:src="@drawable/ml_bg_amoled" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingLeft="16dp"
+        android:paddingTop="10dp"
+        android:paddingRight="16dp"
+        android:paddingBottom="10dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/ml_body_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="Body composition"
+                android:textColor="#FF00E5CC"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/ml_body_weight"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="$weightText"
+                android:textColor="#FFF3F6FC"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            ${metricColumn("Body fat", "ml_body_fat", fatText)}
+
+            ${metricColumn("Lean mass", "ml_body_lean", leanText)}
+
+            ${metricColumn("Muscle", "ml_body_muscle", muscleText)}
+
+            ${metricColumn("BMR", "ml_body_bmr", bmrText)}
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
+"""
+}
+
 private const val WEIGHT_WIDGET_INFO_XML = """<?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:configure="app.template.extension.MovingLifeWidgetConfigActivity"
@@ -293,14 +404,31 @@ private const val COMPACT_WIDGET_INFO_XML = """<?xml version="1.0" encoding="utf
     android:widgetFeatures="reconfigurable" />
 """
 
+private const val BODY_WIDGET_INFO_XML = """<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="app.template.extension.MovingLifeWidgetConfigActivity"
+    android:initialLayout="@layout/ml_body_widget"
+    android:minHeight="90dp"
+    android:minResizeHeight="74dp"
+    android:minResizeWidth="220dp"
+    android:minWidth="250dp"
+    android:previewLayout="@layout/ml_body_widget_preview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="2"
+    android:targetCellWidth="4"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable" />
+"""
+
 /**
- * Adds two configurable MovingLife 2.0 home-screen widgets (Full Weight & 7d EMA Trend + Compact 4x1 Bar)
- * with on-device AMOLED/Midnight/Light/Transparent + Opacity configuration and live picker previews.
+ * Adds three configurable MovingLife home-screen widgets (Weight & Trend, Compact Bar, and
+ * Body Composition) with shared on-device theme, opacity, and live picker previews.
  */
 @Suppress("unused")
 val movingLifeWidgetsPatch = bytecodePatch(
     name = "Weight & trend widgets",
-    description = "Adds two configurable MovingLife 2.0 home-screen widgets (Full Weight & EMA Trend + Compact 4x1 Bar) with AMOLED/Midnight/Light/Transparent theming, opacity slider, and kg/lb support.",
+    description = "Adds three configurable MovingLife home-screen widgets (Weight & EMA Trend, Compact Bar, and Body Composition) with shared AMOLED/Midnight/Light/Transparent theming, opacity control, and kg/lb support.",
     default = true,
 ) {
     compatibleWith(MOVINGLIFE_COMPATIBILITY)
@@ -321,8 +449,11 @@ val movingLifeWidgetsPatch = bytecodePatch(
                     "layout/ml_weight_widget_preview.xml" to buildWeightWidgetLayoutXml(preview = true),
                     "layout/ml_compact_widget.xml" to buildCompactWidgetLayoutXml(preview = false),
                     "layout/ml_compact_widget_preview.xml" to buildCompactWidgetLayoutXml(preview = true),
+                    "layout/ml_body_widget.xml" to buildBodyWidgetLayoutXml(preview = false),
+                    "layout/ml_body_widget_preview.xml" to buildBodyWidgetLayoutXml(preview = true),
                     "xml/ml_weight_widget_info.xml" to WEIGHT_WIDGET_INFO_XML,
                     "xml/ml_compact_widget_info.xml" to COMPACT_WIDGET_INFO_XML,
+                    "xml/ml_body_widget_info.xml" to BODY_WIDGET_INFO_XML,
                 ).forEach { (relPath, content) ->
                     val target = resDir.resolve(relPath)
                     target.parentFile?.mkdirs()
@@ -366,6 +497,11 @@ val movingLifeWidgetsPatch = bytecodePatch(
                         "app.template.extension.MovingLifeCompactWidgetProvider",
                         "MovingLife Compact Bar",
                         "@xml/ml_compact_widget_info",
+                    )
+                    addWidgetReceiver(
+                        "app.template.extension.MovingLifeBodyWidgetProvider",
+                        "MovingLife Body Composition",
+                        "@xml/ml_body_widget_info",
                     )
 
                     val cfgName = "app.template.extension.MovingLifeWidgetConfigActivity"

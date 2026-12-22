@@ -4,6 +4,10 @@
  */
 package app.morphe.patches.pinedrama.interaction.cleardisplay
 
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.util.addInstruction
 import app.morphe.util.addInstructions
 import app.morphe.patcher.patch.PatchException
@@ -162,7 +166,7 @@ val rememberClearDisplayPatch = bytecodePatch(
                 "${packageMetadata.buildName}: no video pager selection dispatch")
         }
         // PineDrama's Following stories bubble hides itself as clear display starts and stays gone
-        // after it ends. Held to declared builds by FollowingStoriesBubbleAnchorsTest.
+        // after it ends. PineDrama ships without a stories tray, so this stays optional here.
         try {
             val bubble = mutableClassDefByOrNull(SKYLIGHT_BUBBLE)
                 ?: throw PatchException("Following stories bubble: $SKYLIGHT_BUBBLE is missing")
@@ -170,7 +174,6 @@ val rememberClearDisplayPatch = bytecodePatch(
             val found = findBubbleClearMode(bubble)
             (found.handler as MutableMethod).hookBubbleClearMode(found)
         } catch (problem: Exception) {
-            if (packageMetadata.buildName in declaredVersions()) throw problem
             println("[Remember clear display] Left out the Following stories bubble on " +
                 "${packageMetadata.buildName}: ${problem.message}")
         }

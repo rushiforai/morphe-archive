@@ -13,7 +13,7 @@ Patches for [Reseam](https://reseam.app) that remove ads and popups from apps an
 
 | App | Package | Version | Patches |
 | --- | --- | --- | --- |
-| [Vodafone Yanımda](#vodafone-yanımda) | `com.vodafone.selfservis` | 21.3.1 | 22 |
+| [Vodafone Yanımda](#vodafone-yanımda) | `com.vodafone.selfservis` | 21.3.1 | 24 |
 
 More apps are planned. The patches only work with the listed version of an app.
 
@@ -33,16 +33,16 @@ All patches are on by default, and you can leave out any of them when patching. 
 
 ## Vodafone Yanımda
 
-Removes ads, popups and the TOBi assistant, and adds a dark mode, your remaining usage on the home screen and more.
+Removes ads, popups, trackers and the TOBi assistant, and adds a dark mode, your remaining usage on the home screen, home screen widgets and more.
 
-- **Requirements:** Android 8.0 or newer, and Android 10 or newer for dark mode. Only tested on Android 16.
-- **File:** you need the APK bundle. If the app is partly in English although you chose Turkish, the bundle is missing its Turkish language file (`split_config.tr.apk`).
+- **Requirements:** Android 8.0 or newer, Android 10 or newer for dark mode, and Android 12 or newer for widgets in the colors of your phone's theme. Only tested on Android 16.
+- **File:** you need the APK bundle, such as an APKM with every language file. If the app is partly in English although you chose Turkish, the bundle is missing its Turkish language file (`split_config.tr.apk`).
 - **Installing:** with "Change package name", the patched app is installed next to the original one. Without it, you have to uninstall the original app first. Either way, you need to log in again. If you have the Morphe version of these patches, uninstall it first.
 
 ### Patches
 
 <details>
-<summary>Show all 22 patches</summary>
+<summary>Show all 24 patches</summary>
 
 #### Ads and popups
 
@@ -55,6 +55,12 @@ Removes ads, popups and the TOBi assistant, and adds a dark mode, your remaining
 | Hide tariff page banners | Hides the promotions on "Tarifem ve Paketlerim" and "Taahhüt Detaylarım". |
 | Hide remaining usage banner | Hides the tariff promotion on the remaining usage page. |
 | Only tariff notifications | Only keeps notifications in the "Tarife ve paketler" category. **Other notifications, including reminders, are hidden too.** |
+
+#### Privacy
+
+| Patch | What it does |
+| --- | --- |
+| Block trackers | Blocks Tealium, Adobe, Smartlook, Adjust, Firebase Analytics, Crashlytics and Firebase Performance, in the app and on the Vodafone Happy pages. Netmera and Firebase Messaging are kept, as notifications need them. |
 
 #### Menus and TOBi
 
@@ -75,8 +81,9 @@ Removes ads, popups and the TOBi assistant, and adds a dark mode, your remaining
 | Remaining usage on home screen | Shows the tariff card and add-on packages on the home screen. Postpaid lines only. |
 | Hediye Çarkı on home screen | Adds a card for the gift wheel next to the bill. Postpaid lines only. |
 | Show used amounts | Shows how much data, minutes and SMS you have used, not just what is left. |
+| Usage colors | Colors the usage bars of the app, the home screen and the widget from green to red as they are used up. |
+| Usage widget | Adds home screen widgets in four sizes (1×1, 2×2, 4×2 and 4×4) with what is left of your tariff and add-on packages, as the app last loaded them. The settings choose what they show. |
 | Skip Vodafone Happy animation | Skips the animation and sound when opening Vodafone Happy or Hediye Çarkı. |
-| Settings menu | Adds a "Tekel Silen" page to the account menu. |
 
 #### Fixes and updates
 
@@ -90,13 +97,13 @@ Removes ads, popups and the TOBi assistant, and adds a dark mode, your remaining
 
 ### Settings
 
-Open **Hesabım → Yamalar → Tekel Silen** in the app to choose the theme and switch patches on or off. Switches apply after restarting the app.
+The patches add a "Tekel Silen" page to the account menu by themselves. Open **Hesabım → Yamalar → Tekel Silen** in the app to choose the theme and what the widgets show, and to switch patches on or off. Switches apply after restarting the app.
 
 "Change package name", "Disable update prompts" and "Fix account menu" have no switch. To undo them, patch the app again without them.
 
 ## Building
 
-You need JDK 17 or 21, the Android SDK with `ANDROID_HOME` set, and the [Reseam CLI](https://reseam.app/docs/cli/install/) 1.6.0 on `PATH` or in `RESEAM_BIN`. The bundle is signed with your own key, which you only create once:
+You need JDK 17 or 21, the Android SDK with `ANDROID_HOME` set, and the [Reseam CLI](https://reseam.app/docs/cli/install/) 1.6.1 on `PATH` or in `RESEAM_BIN`. The bundle is signed with your own key, which you only create once:
 
 ```bash
 reseam bundle keygen --out ~/.reseam/bundle-signing.key

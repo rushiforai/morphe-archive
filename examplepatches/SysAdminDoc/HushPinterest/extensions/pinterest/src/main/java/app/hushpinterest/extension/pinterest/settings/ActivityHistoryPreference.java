@@ -42,13 +42,17 @@ import app.hushpinterest.extension.shared.diagnostics.HookStatus;
  * Clear empties the list at once with a toast to say so.
  */
 @SuppressWarnings("deprecation")
-public final class ActivityHistoryPreference extends DialogPreference {
+public final class ActivityHistoryPreference extends DialogPreference implements HistoryReturn.Listed {
     /** The most of a comment a row shows. The pin itself has all of it. */
     private static final int SHOWN_TEXT = 160;
     /** Marks a comment the row cut short. */
     private static final String CUT = "...";
+    /** Which filter was on, for Back from a pin. */
+    private static final String FILTER = "filter";
 
     private Session session;
+    /** Where the next list to open was when one of its pins opened, or null for the top. */
+    private Bundle landing;
 
     public ActivityHistoryPreference(Context context) {
         super(HushPinterestPreferenceFragment.themed(context));
@@ -63,9 +67,9 @@ public final class ActivityHistoryPreference extends DialogPreference {
 
     @Override protected void onBindView(View view) {
         super.onBindView(view);
-        HushPinterestPreferenceFragment.showAllText(view);
+        SettingsRows.showAllText(view);
         ScreenColors.row(view, this);
-        view.setAccessibilityDelegate(new HushPinterestPreferenceFragment.RowSemantics(this, Button.class));
+        view.setAccessibilityDelegate(new SettingsRows.RowSemantics(this, Button.class));
     }
 
     @Override protected View onCreateDialogView() {
@@ -80,7 +84,15 @@ public final class ActivityHistoryPreference extends DialogPreference {
         if (session != null) session.message.setVisibility(View.VISIBLE);
     }
 
+    @Override public void reopenAt(Bundle at) {
+        if (getDialog() != null && getDialog().isShowing()) return;
+        landing = at;
+        showDialog(null);
+    }
+
     @Override protected void showDialog(Bundle state) {
+        Bundle at = landing;
+        landing = null;
         try {
             super.showDialog(state);
             Session opened = session;
@@ -90,6 +102,7 @@ public final class ActivityHistoryPreference extends DialogPreference {
             // Set after show so a tap clears the list and the screen stays open to show it empty.
             opened.dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> opened.clear());
             opened.show();
+            if (at != null) opened.land(at);
         } catch (RuntimeException failure) {
             HookStatus.threw(FamilyNames.LIKE_COMMENT_HISTORY, "open like and comment history", failure);
             if (getDialog() != null) getDialog().dismiss();
@@ -113,6 +126,8 @@ public final class ActivityHistoryPreference extends DialogPreference {
     }
 
     private String detail(ActivityHistory.Entry entry) {
+        // A like found on an opened pin, from before the switch went on: nothing says when it was.
+        if (entry.time <= 0) return L10n.t(getContext(), "Liked earlier");
         String what = L10n.t(getContext(), entry.kind == ActivityHistory.Kind.LIKE ? "Liked"
                 : entry.kind == ActivityHistory.Kind.REPLY ? "Replied" : "Commented");
         Date when = new Date(entry.time);
@@ -235,6 +250,14 @@ public final class ActivityHistoryPreference extends DialogPreference {
             if (clear != null) clear.setEnabled(!all.isEmpty());
         }
 
+        /** Goes back to the filter and the row the list was on when one of its pins opened. */
+        void land(Bundle at) {
+            View option = filters.findViewWithTag(at.getInt(FILTER));
+            // Checking it shows the list again through the filter.
+            if (option != null) filters.check(option.getId());
+            HistoryReturn.scrollTo(list, at);
+        }
+
         String emptyText() {
             if (filter == LIKES) return L10n.t(getContext(), "No likes in the list.");
             if (filter == COMMENTS) return L10n.t(getContext(), "No comments in the list.");
@@ -246,7 +269,7 @@ public final class ActivityHistoryPreference extends DialogPreference {
         /**
          * Opens the pin, with its comments for a comment or reply, then closes this list and the
          * settings screen: Pinterest shows the pin in the activity they sit over, so left open they
-         * hid it and the tap looked like it did nothing.
+         * hid it and the tap looked like it did nothing. Back on the pin opens them again here.
          */
         void open(ActivityHistory.Entry entry) {
             Context context = getContext();
@@ -259,6 +282,9 @@ public final class ActivityHistoryPreference extends DialogPreference {
                 Utils.showToastLong(L10n.t(context, "Couldn't open this pin."));
                 return;
             }
+            Bundle at = HistoryReturn.scrollOf(list);
+            at.putInt(FILTER, filter);
+            HistoryReturn.arm(context, PatchFamily.Capability.HISTORY_RETURN, entry.pinId, getKey(), at);
             dialog.dismiss();
             SettingsDialog.closeOver(context);
         }

@@ -43,6 +43,7 @@ import android.widget.TextView;
 import java.lang.ref.WeakReference;
 import me.toidicakhia.extension.locket.LocketFonts;
 import me.toidicakhia.extension.locket.LocketSettings;
+import me.toidicakhia.extension.locket.LocketStrings;
 import me.toidicakhia.extension.locket.debug.LocketLogger;
 import me.toidicakhia.extension.locket.history.LocketHistoryBridge;
 import me.toidicakhia.extension.locket.ui.LocketUiKit;
@@ -278,8 +279,8 @@ public final class LocketDraftOverlay {
             if (hasComposerDraft) {
                 if (!samePill || lastRenderedMode != RENDERED_MODE_SAVE_DRAFT) {
                     applySaveDraftStyle(pill, density);
-                    pill.setText("DRAFT");
-                    pill.setContentDescription("Save current moment to drafts");
+                    pill.setText(LocketStrings.t("locket.draft_pill"));
+                    pill.setContentDescription(LocketStrings.t("locket.save_current_moment_to_drafts"));
                     pill.setOnClickListener(v -> handleSaveDraftTap());
                 }
             } else {
@@ -287,8 +288,8 @@ public final class LocketDraftOverlay {
                     applySavedCountStyle(pill, density);
                     pill.setOnClickListener(v -> handleOpenDraftsTap());
                 }
-                pill.setText("Drafts (" + draftCount + ")");
-                pill.setContentDescription("Open saved drafts (" + draftCount + ")");
+                pill.setText(LocketStrings.t("locket.drafts_d", draftCount));
+                pill.setContentDescription(LocketStrings.t("locket.open_saved_drafts_d", draftCount));
             }
             if (pill.getVisibility() != View.VISIBLE) {
                 pill.setVisibility(View.VISIBLE);

@@ -258,7 +258,7 @@ public final class MoreComments {
                         if (wanted.contains(id) && !found.containsKey(id)) found.put(id, reply);
                     }
                 }
-            } catch (InterruptedException error) {
+            } catch (InterruptedException | CancellationException error) {
                 throw error;
             } catch (Exception error) {
                 // The replies are loaded one by one instead.
@@ -314,12 +314,18 @@ public final class MoreComments {
         return things;
     }
 
-    /** One page, waited for no later than the deadline; a page still loading then is canceled. */
+    /**
+     * One page, waited for no later than the deadline; a page still loading then is canceled. Throws
+     * {@link CancellationException} without a request if the app gives up before a pool thread is free.
+     */
     private static JSONObject fetch(final Source source, final String id, final boolean parent, ExecutorService pool,
             long deadline) throws Exception {
         long timeLeft = deadline - System.currentTimeMillis();
         if (timeLeft <= 0) throw new TimeoutException("No time left for comment " + id);
-        Future<JSONObject> page = pool.submit(() -> source.comment(id, parent));
+        Future<JSONObject> page = pool.submit(() -> {
+            checkCanceled(source);
+            return source.comment(id, parent);
+        });
         try {
             return page.get(timeLeft, TimeUnit.MILLISECONDS);
         } catch (TimeoutException | InterruptedException error) {

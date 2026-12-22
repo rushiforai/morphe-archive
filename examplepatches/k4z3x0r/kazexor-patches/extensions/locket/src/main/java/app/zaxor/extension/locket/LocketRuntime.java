@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketRuntime.java
-// Java / Android API 26+ / Independent Native 2.6.0 lifecycle runtime, Exclusive Settings Entry & opt-in Floating Pill
+// Java / Android API 26+ / Native 2.6.0 lifecycle runtime, Exclusive Settings Entry & opt-in Floating Pill
 
 package app.zaxor.extension.locket;
 
@@ -11,6 +11,7 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -39,7 +40,10 @@ public final class LocketRuntime {
     private static final int LOCKET_GOLD = 0xFFFFB800;
     private static final int LOCKET_AMBER = 0xFFFF7A00;
 
+    private static java.lang.ref.WeakReference<Activity> foreground = new java.lang.ref.WeakReference<>(null);
     private static volatile boolean installed;
+
+    static Activity foregroundActivity() { return foreground.get(); }
     private static volatile int resumedActivities = 0;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final WeakHashMap<Activity, ViewTreeObserver.OnGlobalLayoutListener> SETTINGS_WATCHERS = new WeakHashMap<>();
@@ -65,10 +69,10 @@ public final class LocketRuntime {
             public void onActivityResumed(Activity activity) {
                 if (activity == null) return;
                 resumedActivities++;
+                foreground = new java.lang.ref.WeakReference<>(activity);
                 if (!(activity instanceof LocketSettingsActivity)) {
                     LocketAppLock.onActivityResumed(activity);
                     applyWindowPreferences(activity);
-                    applyFontScaleIfEnabled(activity);
                     LocketViewfinderOverlay.syncForActivity(activity);
                     syncFloatingPill(activity);
                     syncExclusiveSettingsEntry(activity);
@@ -84,6 +88,7 @@ public final class LocketRuntime {
 
             @Override
             public void onActivityPaused(Activity activity) {
+                if (foreground.get() == activity) foreground.clear();
                 resumedActivities = Math.max(0, resumedActivities - 1);
                 if (resumedActivities == 0) {
                     LocketAppLock.onBackground();
@@ -105,72 +110,116 @@ public final class LocketRuntime {
         });
     }
 
+    // Lifecycle and settings callbacks run on the main thread. Never retain a Window in its value.
+    private static final WeakHashMap<Window, WindowOverrides> WINDOWS = new WeakHashMap<>();
+    private static final WeakHashMap<Resources, OverrideValue<Float>> FONTS = new WeakHashMap<>();
+
+    private static final class OverrideValue<T> {
+        private T original;
+        private T applied;
+
+        T update(T current, T requested) {
+            // A change by the host supersedes our previous baseline.
+            if (applied != null && !applied.equals(current)) {
+                applied = null;
+                original = null;
+            }
+            if (requested == null) {
+                T restored = applied == null ? current : original;
+                applied = null;
+                original = null;
+                return restored;
+            }
+            if (applied == null) original = current;
+            applied = requested;
+            return requested;
+        }
+    }
+
+    private static final class WindowOverrides {
+        int addedFlags;
+        final OverrideValue<Integer> mode = new OverrideValue<>();
+        final OverrideValue<Integer> navigation = new OverrideValue<>();
+        final OverrideValue<Integer> status = new OverrideValue<>();
+    }
+
     public static void applyWindowPreferences(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        Window window = activity.getWindow();
-        if (window == null) return;
-
-        if (LocketSettings.isActive(LocketPatchFeature.RECENTS_PUSH)
-                && !LocketSettings.isActive(LocketPatchFeature.SCREENSHOT_PII)) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        } else if (LocketSettings.isActive(LocketPatchFeature.SCREENSHOT_PII)) {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        }
-
-        if (LocketSettings.isActive(LocketPatchFeature.REFRESH_AWAKE)) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-            applyPreferredRefreshRate(activity, window, LocketSettings.getPreferredRefreshHz());
-        } else {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        }
-
-        if (LocketSettings.isActive(LocketPatchFeature.AMOLED_THEME)) {
-            try {
-                window.setNavigationBarColor(Color.BLACK);
-                window.setStatusBarColor(Color.BLACK);
-            } catch (Throwable ignored) {
-            }
-        }
+        applyWindowPreferences(activity, activity.getWindow());
     }
 
-    private static void applyPreferredRefreshRate(Activity activity, Window window, int targetHz) {
-        try {
-            Display display = activity.getWindowManager() != null
-                    ? activity.getWindowManager().getDefaultDisplay()
-                    : null;
-            if (display == null) return;
-            Display.Mode[] modes = display.getSupportedModes();
-            if (modes == null || modes.length == 0) return;
-            Display.Mode best = null;
-            float bestDiff = Float.MAX_VALUE;
-            for (Display.Mode m : modes) {
-                float diff = Math.abs(m.getRefreshRate() - targetHz);
-                if (diff < bestDiff) {
-                    bestDiff = diff;
-                    best = m;
-                }
-            }
-            if (best != null) {
-                WindowManager.LayoutParams lp = window.getAttributes();
-                if (lp.preferredDisplayModeId != best.getModeId()) {
-                    lp.preferredDisplayModeId = best.getModeId();
-                    window.setAttributes(lp);
-                }
-            }
-        } catch (Throwable ignored) {
+    static void applyWindowPreferences(Activity activity, Window window) {
+        if (window == null || activity.isFinishing() || activity.isDestroyed()) return;
+        WindowOverrides state = WINDOWS.computeIfAbsent(window, ignored -> new WindowOverrides());
+        boolean awake = LocketSettings.isActive(LocketPatchFeature.REFRESH_AWAKE);
+        int requested = awake ? WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON : 0;
+        if (LocketSettings.isActive(LocketPatchFeature.RECENTS_PUSH)) {
+            requested |= WindowManager.LayoutParams.FLAG_SECURE;
         }
+        int added = requested & ~window.getAttributes().flags;
+        int removed = state.addedFlags & ~requested;
+        if (added != 0) window.addFlags(added);
+        if (removed != 0) window.clearFlags(removed);
+        state.addedFlags = (state.addedFlags & requested) | added;
+
+        try {
+            Integer target = awake ? preferredMode(activity, LocketSettings.getPreferredRefreshHz()) : null;
+            WindowManager.LayoutParams lp = window.getAttributes();
+            int mode = state.mode.update(lp.preferredDisplayModeId, target);
+            if (mode != lp.preferredDisplayModeId) {
+                lp.preferredDisplayModeId = mode;
+                window.setAttributes(lp);
+            }
+        } catch (RuntimeException ignored) {
+            // Some displays do not expose a selectable mode.
+        }
+
+        try {
+            Integer color = LocketSettings.isActive(LocketPatchFeature.AMOLED_THEME) ? Color.BLACK : null;
+            int navigation = window.getNavigationBarColor();
+            int status = window.getStatusBarColor();
+            int newNavigation = state.navigation.update(navigation, color);
+            int newStatus = state.status.update(status, color);
+            if (navigation != newNavigation) window.setNavigationBarColor(newNavigation);
+            if (status != newStatus) window.setStatusBarColor(newStatus);
+        } catch (RuntimeException ignored) {
+            // System bar appearance can be controlled by the platform.
+        }
+        applyFontScale(activity.getResources());
     }
 
-    private static void applyFontScaleIfEnabled(Activity activity) {
-        if (!LocketSettings.isActive(LocketPatchFeature.CUSTOM_FONT)) return;
-        try {
-            float scale = LocketSettings.getFontScalePct() / 100f;
-            Configuration cfg = activity.getResources().getConfiguration();
-            if (Math.abs(cfg.fontScale - scale) > 0.01f) {
-                cfg.fontScale = scale;
-                activity.getResources().updateConfiguration(cfg, activity.getResources().getDisplayMetrics());
+    private static Integer preferredMode(Activity activity, int targetHz) {
+        Display display = activity.getWindowManager() == null
+                ? null : activity.getWindowManager().getDefaultDisplay();
+        if (display == null) return null;
+        Display.Mode current = display.getMode();
+        Display.Mode best = null;
+        float bestDiff = Float.MAX_VALUE;
+        for (Display.Mode mode : display.getSupportedModes()) {
+            if (mode.getPhysicalWidth() != current.getPhysicalWidth()
+                    || mode.getPhysicalHeight() != current.getPhysicalHeight()) continue;
+            float diff = Math.abs(mode.getRefreshRate() - targetHz);
+            if (diff < bestDiff) {
+                bestDiff = diff;
+                best = mode;
             }
-        } catch (Throwable ignored) {
+        }
+        return best == null ? null : best.getModeId();
+    }
+
+    private static void applyFontScale(Resources resources) {
+        try {
+            Float scale = LocketSettings.isActive(LocketPatchFeature.CUSTOM_FONT)
+                    ? LocketSettings.getFontScalePct() / 100f : null;
+            OverrideValue<Float> state = FONTS.computeIfAbsent(resources, ignored -> new OverrideValue<>());
+            Configuration cfg = new Configuration(resources.getConfiguration());
+            float requested = state.update(cfg.fontScale, scale);
+            if (Float.compare(cfg.fontScale, requested) != 0) {
+                cfg.fontScale = requested;
+                resources.updateConfiguration(cfg, resources.getDisplayMetrics());
+            }
+        } catch (RuntimeException ignored) {
+            // Keep the host configuration if resources cannot be updated.
         }
     }
 
@@ -260,7 +309,7 @@ public final class LocketRuntime {
         }
         boolean vi = LocketSettings.isVietnamese();
         int active = LocketSettings.activeCount();
-        int applied = LocketSettings.appliedCount();
+        int applied = LocketSettings.liveControlCount();
         String sub = vi
                 ? (active + "/" + applied + " tính năng đang bật • Aurora v6.0")
                 : (active + "/" + applied + " features active • Aurora v6.0");

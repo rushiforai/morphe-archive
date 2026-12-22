@@ -724,8 +724,8 @@ async function holdFirstPlayable(
       let metadata = candidate.metadata;
       let cached = false;
       try {
-        if (!metadata) metadata = await tracks.resolveVideoId(id);
-        else await tracks.checkPlayable(metadata);
+        if (!metadata) metadata = await tracks.resolveVideoId(id, signal);
+        else await tracks.checkPlayable(metadata, signal);
         if (excluded.has(metadata.sourceId) || !options.allowed(metadata))
           continue;
         cached = await tracks.warm(metadata, signal, options.priority);
@@ -877,6 +877,26 @@ export function pickOpening(
   };
 }
 
+/** A failed join can lose its runtime while Slack is still posting the player
+ * or deleting it. Keep those removals reachable until shutdown has waited. */
+export class PendingPlayerRemovals {
+  private readonly pending = new Set<Promise<void>>();
+
+  async discard(player: Coordinator, notifyInviter?: string) {
+    const removal = player.discardInitialPlayer(notifyInviter);
+    this.pending.add(removal);
+    try {
+      await removal;
+    } finally {
+      this.pending.delete(removal);
+    }
+  }
+
+  async drain() {
+    while (this.pending.size) await Promise.allSettled(this.pending);
+  }
+}
+
 export class Coordinator {
   readonly id: string;
   readonly participants = new Set<string>();
@@ -998,6 +1018,7 @@ export class Coordinator {
   private channelDefaultsApplied = false;
   private revision = 0;
   private uiTs = "";
+  private initialPlayer?: Promise<string>;
   private hostId: string | undefined;
   private allowed = new Set<string>(permissionPresets.default);
   // Who has voted to skip the playing track, by its entry id: a new track
@@ -1263,6 +1284,36 @@ export class Coordinator {
     );
   }
 
+  /** Slack can post the controls while the media transport connects. The
+   * session is only persisted and made interactive when start succeeds. */
+  postInitialPlayer() {
+    if (this.initialPlayer) return this.initialPlayer;
+    this.initialPlayer = this.post(
+      this.room.uiChannelId,
+      this.room.uiThreadTs,
+      "HuddleFM player",
+      this.blocks(),
+    );
+    // A rejection can precede the join. start() still observes it.
+    void this.initialPlayer.catch(() => {});
+    return this.initialPlayer;
+  }
+
+  async discardInitialPlayer(notifyInviter?: string) {
+    const pending = this.initialPlayer;
+    this.initialPlayer = undefined;
+    const ts = await pending?.catch(() => undefined);
+    if (!ts) return;
+    await Promise.all([
+      this.slack.delete(this.room.uiChannelId, ts),
+      notifyInviter &&
+        this.notice(
+          notifyInviter,
+          "I couldn't finish joining the huddle. If it's still active, invite me again.",
+        ),
+    ]);
+  }
+
   async start() {
     const startedAt = Date.now();
     this.log.info({ event: "start_started" }, "Starting session");
@@ -1296,17 +1347,12 @@ export class Coordinator {
       // display and transition modes, before the defaults were known.
       this.sendMediaSettings();
     }
-    this.uiTs = await this.post(
-      this.room.uiChannelId,
-      this.room.uiThreadTs,
-      "HuddleFM player",
-      this.blocks(),
-    );
+    this.uiTs = await this.postInitialPlayer();
     this.store.setUi(this.id, this.uiTs, this.revision);
     if (this.config.aprilFools) void this.queueOpener();
-    await Promise.all(
-      [...this.participants].map((userId) => this.promptScrobbling(userId)),
-    );
+    // As for someone joining later, sending a listener's optional prompt
+    // must not hold up everyone else's controls.
+    for (const userId of this.participants) void this.promptScrobbling(userId);
     this.prefetchRecommendations();
     void this.announceOpenControls();
     this.audit.record("session.started", this.hostId, {
@@ -1316,6 +1362,7 @@ export class Coordinator {
     });
     this.refreshIdle();
     this.sessionChanged();
+    this.initialPlayer = undefined;
     this.log.info(
       { event: "started", durationMs: Date.now() - startedAt },
       "Session started",
@@ -5707,6 +5754,10 @@ export class Coordinator {
     const jellyfinLink = link ? parseJellyfinLink(link) : undefined;
     if (jellyfinLink && this.jellyfinUi)
       return this.jellyfinUi.openLink(interaction, jellyfinLink);
+    // playMessage needs the requester label even on a cache hit. Share
+    // the profile lookup with staging while resolving the selection.
+    if (interaction.userId !== this.botUserId)
+      void this.slack.displayName(interaction.userId);
     let selection: TrackMetadata | TrackMetadata[];
     try {
       selection = recommendId
@@ -11145,13 +11196,13 @@ export class Coordinator {
   }
 
   private async promptScrobbling(userId: string) {
-    if (
-      userId === this.botUserId ||
-      !this.scrobbling?.shouldPrompt(this.id, userId)
-    )
-      return;
-    await this.slack
-      .ephemeral(
+    try {
+      if (
+        userId === this.botUserId ||
+        !this.scrobbling?.shouldPrompt(this.id, userId)
+      )
+        return;
+      await this.slack.ephemeral(
         this.room.uiChannelId,
         userId,
         "Do you want to scrobble your listening in this huddle?",
@@ -11166,13 +11217,13 @@ export class Coordinator {
             ),
           ]),
         ],
-      )
-      .catch((error) =>
-        this.log.warn(
-          { event: "scrobbling_prompt_failed", userId, err: error },
-          "Could not send scrobbling prompt",
-        ),
       );
+    } catch (error) {
+      this.log.warn(
+        { event: "scrobbling_prompt_failed", userId, err: error },
+        "Could not send scrobbling prompt",
+      );
+    }
   }
 
   // The track a "Scrobble this track" button from this session names.

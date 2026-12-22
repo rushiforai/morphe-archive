@@ -395,7 +395,7 @@ final class ThreadRecovery {
         String original = archive == null ? content.optString("richtext", "") : "";
         String document = richtext(marker, body, media, original);
         content.put("richtext", document);
-        if (archive != null) content.put("richtextMedia", ArchiveMedia.richtextMedia(media, ArchiveMedia.usedIds(document)));
+        if (archive != null) content.put("richtextMedia", ArchiveGallery.richtextMedia(media, ArchiveGallery.usedIds(document)));
         if (content.has("preview")) content.put("preview", labelled);
         if (content.has("html") && !content.isNull("html")) content.put("html", JSONObject.NULL);
     }

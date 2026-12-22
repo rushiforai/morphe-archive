@@ -42,19 +42,20 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
-import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.Deque;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.Locale;
 import java.util.Set;
-import java.util.TimeZone;
-import java.util.concurrent.ConcurrentLinkedDeque;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.concurrent.RejectedExecutionException;
 
 import app.hushtumblr.extension.shared.L10n;
@@ -71,23 +72,23 @@ public final class LogBufferManager {
      * What clearing says, so a bundle can set its own. Null means the text below, read from
      * {@link L10n} in the phone's language.
      */
-    public static CharSequence clearedMessage;
-    public static CharSequence nothingToClearMessage;
-    public static CharSequence restoredMessage;
-    public static CharSequence nothingToRestoreMessage;
-    public static CharSequence restoreFailedMessage;
+    public static volatile CharSequence clearedMessage;
+    public static volatile CharSequence nothingToClearMessage;
+    public static volatile CharSequence restoredMessage;
+    public static volatile CharSequence nothingToRestoreMessage;
+    public static volatile CharSequence restoreFailedMessage;
 
     /**
      * The other sentences the export path says. Each is null until a bundle sets it, and until
      * then the text below is read from {@link L10n}. The saved-file sentence carries the path as
      * %1$s.
      */
-    public static CharSequence copiedMessage;
-    public static CharSequence exportFailedMessage;
-    public static CharSequence noContextMessage;
-    public static CharSequence alreadySavingMessage;
-    public static CharSequence savedToMessage;
-    public static CharSequence couldNotStartMessage;
+    public static volatile CharSequence copiedMessage;
+    public static volatile CharSequence exportFailedMessage;
+    public static volatile CharSequence noContextMessage;
+    public static volatile CharSequence alreadySavingMessage;
+    public static volatile CharSequence savedToMessage;
+    public static volatile CharSequence couldNotStartMessage;
 
     private static String say(CharSequence set, String fallback) {
         return set == null ? fallback : set.toString();
@@ -127,37 +128,42 @@ public final class LogBufferManager {
     private static final int CLIPBOARD_MAX_CHARS = 60_000;
     private static final int CRASH_MAX_BYTES = 64_000;
     private static final String CRASH_FILE = "morphe_java_crash_report_v1.txt";
-    private static final String NPTH_CRASH_FILE = "morphe_npth_crash_report_v1.txt";
 
-    private static final Deque<DiagnosticEvent> logBuffer = new ConcurrentLinkedDeque<>();
-    private static final AtomicInteger logBufferCharSize = new AtomicInteger();
+    /**
+     * The events, oldest first, and their formatted length. Both are guarded by
+     * {@link #CLEAR_UNDO_LOCK}, so the size check every logged line makes is a field read; the
+     * concurrent deque this was counted its nodes on each one, all inside the same lock.
+     */
+    private static final Deque<DiagnosticEvent> logBuffer = new ArrayDeque<>();
+    private static int logBufferChars;
     private static final Object CRASH_FILE_LOCK = new Object();
+    /**
+     * Held only for memory: every logged line waits on it. Clear and Undo do their file work
+     * under {@link #CRASH_FILE_LOCK} alone, and {@link #CLEAR_OPERATION} keeps the two apart.
+     */
     private static final Object CLEAR_UNDO_LOCK = new Object();
+    private static final ReentrantLock CLEAR_OPERATION = new ReentrantLock();
     private static final AtomicBoolean FILE_EXPORT_RUNNING = new AtomicBoolean();
     private static volatile ClearSnapshot lastClear;
 
-    /** Everything the clear row removes, kept in memory until its next tap. */
+    /** Everything the clear row removes, kept in memory until its next tap or settings close. */
     private static final class ClearSnapshot {
         final List<DiagnosticEvent> events;
         final app.hushtumblr.extension.shared.diagnostics.HookStatus.Snapshot hooks;
         final String javaCrash;
-        final String nativeCrash;
 
         ClearSnapshot(
                 List<DiagnosticEvent> events,
                 app.hushtumblr.extension.shared.diagnostics.HookStatus.Snapshot hooks,
-                String javaCrash,
-                String nativeCrash
+                String javaCrash
         ) {
             this.events = events;
             this.hooks = hooks;
             this.javaCrash = javaCrash;
-            this.nativeCrash = nativeCrash;
         }
 
         boolean isEmpty() {
-            return events.isEmpty() && hooks.isEmpty()
-                    && javaCrash.isEmpty() && nativeCrash.isEmpty();
+            return events.isEmpty() && hooks.isEmpty() && javaCrash.isEmpty();
         }
     }
 
@@ -192,13 +198,24 @@ public final class LogBufferManager {
         int eventSize = event.format().length();
         synchronized (CLEAR_UNDO_LOCK) {
             logBuffer.addLast(event);
-            int newSize = logBufferCharSize.addAndGet(eventSize);
+            logBufferChars += eventSize;
+            trimLogBufferLocked();
+        }
+    }
 
-            while (newSize > BUFFER_MAX_CHARS || logBuffer.size() > BUFFER_MAX_SIZE) {
-                DiagnosticEvent removed = logBuffer.pollFirst();
-                if (removed == null) return;
-                newSize = logBufferCharSize.addAndGet(-removed.format().length());
-            }
+    /** Drops the oldest events until the buffer is within both bounds again. */
+    private static void trimLogBufferLocked() {
+        while (logBufferChars > BUFFER_MAX_CHARS || logBuffer.size() > BUFFER_MAX_SIZE) {
+            DiagnosticEvent removed = logBuffer.pollFirst();
+            if (removed == null) return;
+            logBufferChars -= removed.format().length();
+        }
+    }
+
+    /** The events as they stand, oldest first, copied in one step. */
+    private static List<DiagnosticEvent> bufferSnapshot() {
+        synchronized (CLEAR_UNDO_LOCK) {
+            return new ArrayList<>(logBuffer);
         }
     }
 
@@ -481,13 +498,26 @@ public final class LogBufferManager {
      * logged and no hook missing anything: those facts are what a bug report needs first (#16,
      * #18), and a report used to be withheld until Debug logging had caught something.
      */
-    private static Export buildExport() {
-        Set<String> selected = LogExportFilterPreference.parse(BaseSettings.DEBUG_LOG_FILTERS.get());
-        boolean includeAll = selected.isEmpty() || selected.contains("all");
-        String crash = DiagnosticRedactor.redact(readCrashReport(Utils.getContext()));
-        String npthCrash = DiagnosticRedactor.redact(readNpthCrashReport(Utils.getContext()));
+    /** Parses the comma-separated diagnostic filter setting into trimmed non-empty category tokens. */
+    static Set<String> parseFilterCategories(String value) {
+        Set<String> selected = new LinkedHashSet<>();
+        if (value == null || value.trim().isEmpty()) return selected;
 
-        List<DiagnosticEvent> snapshot = new ArrayList<>(logBuffer);
+        for (String token : value.split(",")) {
+            String trimmed = token.trim();
+            if (!trimmed.isEmpty()) selected.add(trimmed);
+        }
+
+        return selected;
+    }
+
+    private static Export buildExport() {
+        Set<String> selected = parseFilterCategories(BaseSettings.DEBUG_LOG_FILTERS.get());
+        boolean includeAll = selected.isEmpty() || selected.contains("all");
+        Context context = Utils.getContext();
+        String crash = DiagnosticRedactor.redact(readCrashReport(context));
+
+        List<DiagnosticEvent> snapshot = bufferSnapshot();
         List<String> events = new ArrayList<>();
         for (DiagnosticEvent event : snapshot) {
             if (!includeAll && !selected.contains(event.category.value)) continue;
@@ -516,7 +546,7 @@ public final class LogBufferManager {
         report.append("MORPHE DIAGNOSTIC REPORT\n")
                 .append("schema: 1\n")
                 .append("generated_utc: ").append(utcNow()).append('\n')
-                .append("app: ").append(Utils.getContext().getPackageName())
+                .append("app: ").append(context == null ? "unknown" : context.getPackageName())
                 .append(' ').append(Utils.getAppVersionName())
                 .append(" (").append(Utils.getAppVersionCode()).append(")\n")
                 .append("android: ").append(androidLine()).append('\n')
@@ -535,9 +565,6 @@ public final class LogBufferManager {
 
         if (!crash.isEmpty()) {
             report.append("\n[LATEST JAVA CRASH]\n").append(crash);
-        }
-        if (!npthCrash.isEmpty()) {
-            report.append("\n[LATEST NATIVE CRASH SIGNAL]\n").append(npthCrash);
         }
         if (hooks.length() > 0) {
             report.append("\n[HOOK STATUS]\n").append(hooks).append('\n');
@@ -686,43 +713,40 @@ public final class LogBufferManager {
 
     /** The same stamp the report header carries, so one report does not hold two formats. */
     private static String utcOf(long epochMillis) {
-        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
-        format.setTimeZone(TimeZone.getTimeZone("UTC"));
-        return format.format(new Date(epochMillis));
+        return DiagnosticEvent.utc(epochMillis);
     }
 
+    /**
+     * The newest events that fit in [maxChars], oldest first. They're counted from the newest
+     * back and then written forward once: building the text by inserting each line at its front
+     * moved everything already in it, once per event.
+     */
     public static String snapshotForCrash(int maxChars) {
-        List<DiagnosticEvent> snapshot = new ArrayList<>(logBuffer);
-        StringBuilder result = new StringBuilder();
-        for (int index = snapshot.size() - 1; index >= 0; index--) {
-            String line = snapshot.get(index).format();
-            if (result.length() + line.length() + 1 > maxChars) break;
-            if (result.length() > 0) result.insert(0, '\n');
-            result.insert(0, line);
+        List<DiagnosticEvent> snapshot = bufferSnapshot();
+        int from = snapshot.size();
+        int length = 0;
+        while (from > 0) {
+            int size = snapshot.get(from - 1).format().length();
+            if (length + size + 1 > maxChars) break;
+            length += size + (length > 0 ? 1 : 0);
+            from--;
+        }
+        StringBuilder result = new StringBuilder(length);
+        for (int index = from; index < snapshot.size(); index++) {
+            if (result.length() > 0) result.append('\n');
+            result.append(snapshot.get(index).format());
         }
         return result.toString();
-    }
-
-    public static void persistCrashReport(Context context, String report) throws Exception {
-        persistCrashReport(context, CRASH_FILE, report);
-    }
-
-    public static void persistNpthCrashReport(Context context, String report) throws Exception {
-        persistCrashReport(context, NPTH_CRASH_FILE, report);
     }
 
     /** What a report that had to be cut ends with, so a reader knows the end is missing. */
     static final String CRASH_TRUNCATED_MARKER = "\n[report truncated]\n";
 
-    private static void persistCrashReport(Context context, String fileName, String report) throws Exception {
-        synchronized (CLEAR_UNDO_LOCK) {
-            persistCrashReportLocked(context, fileName, report);
-        }
-    }
-
-    /** Writes while the diagnostic generation lock is already held. */
-    private static void persistCrashReportLocked(Context context, String fileName, String report)
-            throws Exception {
+    /**
+     * Saves [report] as the latest crash. Only the crash file's own lock is taken: the fsync
+     * below used to run under the lock every logged line waits on, too.
+     */
+    public static void persistCrashReport(Context context, String report) throws Exception {
         byte[] bytes = safe(report).getBytes(StandardCharsets.UTF_8);
         if (bytes.length > CRASH_MAX_BYTES) {
             // The header's own claim goes with the cut. The marker at the end said the report
@@ -746,9 +770,10 @@ public final class LogBufferManager {
             bytes = cut;
             length = cut.length;
         }
-        AtomicFile atomicFile = new AtomicFile(new File(context.getFilesDir(), fileName));
 
         synchronized (CRASH_FILE_LOCK) {
+            // Found under the lock, so a writer that has to wait for Undo touches no file first.
+            AtomicFile atomicFile = crashFile(context);
             FileOutputStream output = null;
             boolean finished = false;
             try {
@@ -779,19 +804,15 @@ public final class LogBufferManager {
         }
     }
 
+    private static AtomicFile crashFile(Context context) {
+        return new AtomicFile(new File(context.getFilesDir(), CRASH_FILE));
+    }
+
     public static String readCrashReport(Context context) {
-        return readCrashReport(context, CRASH_FILE);
-    }
-
-    public static String readNpthCrashReport(Context context) {
-        return readCrashReport(context, NPTH_CRASH_FILE);
-    }
-
-    private static String readCrashReport(Context context, String fileName) {
         if (context == null) return "";
-        AtomicFile atomicFile = new AtomicFile(new File(context.getFilesDir(), fileName));
 
         synchronized (CRASH_FILE_LOCK) {
+            AtomicFile atomicFile = crashFile(context);
             // Read through the AtomicFile the report was written with. A process that died in
             // the middle of a write left the last whole report in the .bak file, which openRead()
             // puts back before it opens anything; reading the base file directly read the half
@@ -816,23 +837,37 @@ public final class LogBufferManager {
     public static void clearLogBuffer() {
         boolean restorable;
         long held;
-        synchronized (CLEAR_UNDO_LOCK) {
+        CLEAR_OPERATION.lock();
+        try {
+            // Memory goes in one step, so whatever is logged from here on is the new generation.
+            // The crash file is read and deleted after that, with the lock every logged line
+            // waits on already free again.
+            List<DiagnosticEvent> events;
+            app.hushtumblr.extension.shared.diagnostics.HookStatus.Snapshot hooks;
             long began = SystemClock.elapsedRealtime();
-            Context context = Utils.getContext();
-            ClearSnapshot removed = new ClearSnapshot(
-                    new ArrayList<>(logBuffer),
-                    app.hushtumblr.extension.shared.diagnostics.HookStatus.snapshotAndClear(),
-                    readCrashReport(context),
-                    readNpthCrashReport(context)
-            );
-            clearLogBufferData();
-            clearCrashReports(context);
+            synchronized (CLEAR_UNDO_LOCK) {
+                events = new ArrayList<>(logBuffer);
+                logBuffer.clear();
+                logBufferChars = 0;
+                hooks = app.hushtumblr.extension.shared.diagnostics.HookStatus.snapshotAndClear();
+            }
+            held = SystemClock.elapsedRealtime() - began;
+            String javaCrash;
+            try {
+                javaCrash = takeCrashReport(Utils.getContext());
+            } catch (RuntimeException failure) {
+                // Storage refused: nothing is cleared, so what memory gave up goes back.
+                putBack(events, hooks);
+                throw failure;
+            }
+            ClearSnapshot removed = new ClearSnapshot(events, hooks, javaCrash);
             lastClear = removed.isEmpty() ? null : removed;
             restorable = lastClear != null;
-            held = SystemClock.elapsedRealtime() - began;
+        } finally {
+            CLEAR_OPERATION.unlock();
         }
-        // Every line logged meanwhile waits on this lock, and the crash files are read and deleted
-        // under it. Said once the lock is free, so the line isn't part of what it measures.
+        // Every line logged meanwhile waits on this lock. Said once the lock is free, so the line
+        // isn't part of what it measures.
         Logger.printDebug(() -> "Diagnostic data clear held its lock for " + held + " ms");
         // The row's summary says the cleared line itself until the next tap, so only a toast does.
         if (restorable) Utils.showToastShort(say(clearedMessage, L10n.t("Diagnostic data cleared. Tap again to put it back.")));
@@ -847,22 +882,37 @@ public final class LogBufferManager {
         return lastClear != null;
     }
 
+    /**
+     * Lets go of what the last clear removed, for when settings close: the offer to put it back
+     * lives on the clear row, and the copy kept for it is up to 250,000 characters of events.
+     * Called on the main thread, so a clear or undo still running is left to finish.
+     */
+    public static void forgetClear() {
+        if (!CLEAR_OPERATION.tryLock()) return;
+        try {
+            lastClear = null;
+        } finally {
+            CLEAR_OPERATION.unlock();
+        }
+    }
+
     /** Restores the most recent clear while retaining events and hook findings recorded since. */
     public static UndoResult undoClear() {
         UndoResult result;
-        long held;
-        synchronized (CLEAR_UNDO_LOCK) {
-            long began = SystemClock.elapsedRealtime();
+        long held = 0;
+        CLEAR_OPERATION.lock();
+        try {
             ClearSnapshot saved = lastClear;
             if (saved == null) {
                 result = UndoResult.NOTHING_TO_RESTORE;
             } else {
                 try {
-                    Context context = Utils.getContext();
-                    restoreCrashReportIfMissing(context, CRASH_FILE, saved.javaCrash);
-                    restoreCrashReportIfMissing(context, NPTH_CRASH_FILE, saved.nativeCrash);
-                    restoreLogBufferData(saved.events);
-                    app.hushtumblr.extension.shared.diagnostics.HookStatus.restore(saved.hooks);
+                    // The file first, outside the lock every logged line waits on. The offer
+                    // stays up until all of it is back, so a failed write leaves it for a retry.
+                    restoreCrashReportIfMissing(Utils.getContext(), saved.javaCrash);
+                    long began = SystemClock.elapsedRealtime();
+                    putBack(saved.events, saved.hooks);
+                    held = SystemClock.elapsedRealtime() - began;
                     lastClear = null;
                     result = UndoResult.RESTORED;
                 } catch (Exception error) {
@@ -870,10 +920,12 @@ public final class LogBufferManager {
                     result = UndoResult.FAILED;
                 }
             }
-            held = SystemClock.elapsedRealtime() - began;
+        } finally {
+            CLEAR_OPERATION.unlock();
         }
         UndoResult ended = result;
-        Logger.printDebug(() -> "Diagnostic data undo (" + ended + ") held its lock for " + held + " ms");
+        long lockHeld = held;
+        Logger.printDebug(() -> "Diagnostic data undo (" + ended + ") held its lock for " + lockHeld + " ms");
 
         if (result == UndoResult.RESTORED) {
             tell(CLEAR_ROW_KEY, say(restoredMessage, L10n.t("Diagnostic data put back.")), false, Toast.LENGTH_SHORT);
@@ -887,48 +939,41 @@ public final class LogBufferManager {
         return result;
     }
 
-    private static void clearLogBufferData() {
-        while (!logBuffer.isEmpty()) {
-            DiagnosticEvent removed = logBuffer.pollFirst();
-            if (removed != null) logBufferCharSize.addAndGet(-removed.format().length());
+    /** Puts cleared events and hook findings back in front of anything recorded since. */
+    private static void putBack(
+            List<DiagnosticEvent> events,
+            app.hushtumblr.extension.shared.diagnostics.HookStatus.Snapshot hooks
+    ) {
+        synchronized (CLEAR_UNDO_LOCK) {
+            // If the combined buffer is too large, the usual oldest-first bound applies.
+            for (int index = events.size() - 1; index >= 0; index--) {
+                DiagnosticEvent event = events.get(index);
+                logBuffer.addFirst(event);
+                logBufferChars += event.format().length();
+            }
+            trimLogBufferLocked();
+            app.hushtumblr.extension.shared.diagnostics.HookStatus.restore(hooks);
         }
     }
 
-    private static void restoreLogBufferData(List<DiagnosticEvent> saved) {
-        // Older saved events go in front of anything recorded after the clear. If the combined
-        // buffer is too large, the usual oldest-first bound applies.
-        for (int index = saved.size() - 1; index >= 0; index--) {
-            DiagnosticEvent event = saved.get(index);
-            logBuffer.addFirst(event);
-            logBufferCharSize.addAndGet(event.format().length());
-        }
-        while (logBufferCharSize.get() > BUFFER_MAX_CHARS || logBuffer.size() > BUFFER_MAX_SIZE) {
-            DiagnosticEvent removed = logBuffer.pollFirst();
-            if (removed == null) break;
-            logBufferCharSize.addAndGet(-removed.format().length());
-        }
-    }
-
-    private static void restoreCrashReportIfMissing(
-            Context context,
-            String fileName,
-            String report
-    ) throws Exception {
+    private static void restoreCrashReportIfMissing(Context context, String report) throws Exception {
         if (report.isEmpty()) return;
         if (context == null) throw new IOException("Application context unavailable");
         // A newer crash is better evidence than the one that was cleared. Undo fills only the
         // empty slot so it cannot erase a crash recorded after the first tap.
         synchronized (CRASH_FILE_LOCK) {
-            if (!readCrashReport(context, fileName).isEmpty()) return;
-            persistCrashReportLocked(context, fileName, report);
+            if (!readCrashReport(context).isEmpty()) return;
+            persistCrashReport(context, report);
         }
     }
 
-    private static void clearCrashReports(Context context) {
-        if (context == null) return;
+    /** Reads the saved crash and deletes it in one step, so a crash saved between the two stays. */
+    private static String takeCrashReport(Context context) {
+        if (context == null) return "";
         synchronized (CRASH_FILE_LOCK) {
-            new AtomicFile(new File(context.getFilesDir(), CRASH_FILE)).delete();
-            new AtomicFile(new File(context.getFilesDir(), NPTH_CRASH_FILE)).delete();
+            String report = readCrashReport(context);
+            crashFile(context).delete();
+            return report;
         }
     }
 
@@ -937,15 +982,14 @@ public final class LogBufferManager {
     }
 
     private static String utcNow() {
-        SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
-        format.setTimeZone(TimeZone.getTimeZone("UTC"));
-        return format.format(new Date());
+        return DiagnosticEvent.utc(System.currentTimeMillis());
     }
 
     /** The stamp every HushTumblr export is named with. UTC, so two exports sort together. */
     public static String fileTimestamp() {
-        SimpleDateFormat format = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US);
-        format.setTimeZone(TimeZone.getTimeZone("UTC"));
-        return format.format(new Date());
+        return FILE_TIMESTAMP.format(Instant.now());
     }
+
+    private static final DateTimeFormatter FILE_TIMESTAMP =
+            DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.US).withZone(ZoneOffset.UTC);
 }

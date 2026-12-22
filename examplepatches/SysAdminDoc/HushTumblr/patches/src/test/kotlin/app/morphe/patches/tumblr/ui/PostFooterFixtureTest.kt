@@ -12,6 +12,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatch
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.tumblr.lookup.fieldRef
 import app.morphe.patches.tumblr.lookup.instructionList
 import app.morphe.patches.tumblr.lookup.isStatic
@@ -23,12 +24,16 @@ import app.morphe.patches.tumblr.misc.extension.localRegisterCount
 import app.morphe.patches.tumblr.misc.extension.parameterRegisterNumber
 import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.experimental.categories.Category
 import java.io.File
@@ -109,6 +114,79 @@ class PostFooterFixtureTest {
             assertEquals("$where: Tumblr's own code around it", reactionsBefore,
                 reaction.filterIndexed { at, _ -> at !in reactions.at until reactions.at + 2 }.map { it.opcode })
             assertSwitchedOn(context, build.name, "hideNoteCounts", "noteCounts")
+        }
+    }
+
+    @Test
+    fun `each declared build hands each button state's post and its count's text to the extension`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val context = footerContext(build)
+            val formatter = context.resolveCountFormatter()
+            val sites = context.resolveNotesTotal(formatter)
+            assertEquals("${build.name}: the comment, reblog and like states",
+                listOf(COMMENT_COUNT_TEXT_HOOK, REBLOG_COUNT_TEXT_HOOK, LIKE_COUNT_TEXT_HOOK), sites.builders.map { it.hook })
+            assertEquals("${build.name}: three different methods", 3, sites.builders.map { it.method.name }.toSet().size)
+            val before = sites.builders.map { builder -> builder.method.instructionList().map { it.opcode } }
+            val drawn = sites.drawn
+            val drawnBefore = drawn.method.instructionList().map { it.opcode }
+
+            hideNoteCountsPatch.execute(context)
+
+            val counted = context.bodyOf(drawn.method)
+            val where = "${drawn.method.definingClass}->${drawn.method.name}"
+            assertEquals("$where: two instructions added", drawnBefore.size + 2, counted.size)
+            assertEquals("$where: the text was read as a number", true, counted.take(drawn.at).any {
+                it.call() == "Ljava/lang/Integer;->parseInt(Ljava/lang/String;)I" && it.namedRegisters() == listOf(drawn.count)
+            })
+            assertEquals("$where: right after the short number", Opcode.MOVE_RESULT_OBJECT, counted[drawn.at - 1].opcode)
+            assertEquals(where, drawn.shown, (counted[drawn.at - 1] as OneRegisterInstruction).registerA)
+            assertEquals(where, "Ljava/lang/String;", counted[drawn.at - 2].methodRef()?.returnType)
+            assertEquals("$where: the extension is handed the short number and the text",
+                FOOTER_COUNT_NOTES_HOOK, counted[drawn.at].call())
+            assertEquals(where, listOf(drawn.shown, drawn.count), counted[drawn.at].namedRegisters())
+            assertEquals("$where: its answer is the short number", Opcode.MOVE_RESULT_OBJECT, counted[drawn.at + 1].opcode)
+            assertEquals(where, drawn.shown, (counted[drawn.at + 1] as OneRegisterInstruction).registerA)
+            assertEquals("$where: Tumblr's own code around it", drawnBefore,
+                counted.filterIndexed { k, _ -> k !in drawn.at until drawn.at + 2 }.map { it.opcode })
+
+            for ((index, builder) in sites.builders.withIndex()) {
+                val identity = "${builder.method.definingClass}->${builder.method.name}"
+                val body = context.bodyOf(builder.method)
+                assertEquals("$identity: three instructions added", before[index].size + 3, body.size)
+                assertEquals("$identity: the extension is handed the post and its trail entry first",
+                    FOOTER_NOTES_HOOK, body[0].call())
+                assertEquals(identity, listOf(builder.post, builder.trail), body[0].namedRegisters())
+                assertEquals("$identity: the post is the first parameter", builder.method.parameterRegisterNumber(0), builder.post)
+                val at = builder.at + 1
+                assertEquals("$identity: right after the formatter's text", formatter.name, body[at - 2].methodRef()?.name)
+                assertEquals(identity, Opcode.MOVE_RESULT_OBJECT, body[at - 1].opcode)
+                assertEquals(identity, builder.text, (body[at - 1] as OneRegisterInstruction).registerA)
+                assertEquals("$identity: the extension is handed the text", builder.hook, body[at].call())
+                assertEquals(identity, listOf(builder.text), body[at].namedRegisters())
+                assertEquals("$identity: its answer is the text", Opcode.MOVE_RESULT_OBJECT, body[at + 1].opcode)
+                assertEquals(identity, builder.text, (body[at + 1] as OneRegisterInstruction).registerA)
+                assertEquals("$identity: Tumblr's own code around them", before[index],
+                    body.filterIndexed { k, _ -> k != 0 && k !in at until at + 2 }.map { it.opcode })
+            }
+
+            val stub = context.mutableClassDefBy(POST_FOOTER).methods.single { it.name == NOTE_TOTAL_STUB }
+            val code = stub.instructionList()
+            assertEquals("${build.name}: the note count stub's body", listOf(
+                Opcode.IF_EQZ, Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.RETURN,
+                Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST,
+                Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.RETURN,
+            ), code.map { it.opcode })
+            assertEquals("${build.name}: three registers", 3, stub.implementation!!.registerCount)
+            assertEquals("${build.name}: no trail entry goes to the post",
+                code.take(5).sumOf { it.codeUnits }, (code[0] as OffsetInstruction).codeOffset)
+            assertEquals("${build.name}: a trail entry's note count", sites.trailGetter, code[2].call())
+            assertEquals(sites.trail, (code[1] as ReferenceInstruction).reference.toString())
+            assertEquals("${build.name}: else the post's", sites.accessor, code[6].call())
+            assertEquals(sites.model, (code[8] as ReferenceInstruction).reference.toString())
+            assertEquals(sites.modelGetter, code[9].call())
+            assertEquals("${build.name}: neither is one of the footer's three counts", false,
+                sites.builders.any { builder -> context.bodyOf(builder.method).any { it.call() in setOf<String?>(sites.trailGetter, sites.modelGetter) } })
+            assertSwitchedOn(context, build.name, "hideNoteCounts", "noteCounts", "notesTotal")
         }
     }
 
@@ -234,6 +312,26 @@ class PostFooterFixtureTest {
         }
     }
 
+    @Test
+    fun `a count formatter or community footer bind past v15 refuses`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = footerClasses(build)
+            val formatter = PatchContexts.of(classes).resolveCountFormatter()
+            val formatterRefused = assertThrows(PatchException::class.java) {
+                PatchContexts.of(PatchContexts.withMoreLocals(classes, formatter)).resolveCountFormatter()
+            }
+            assertTrue("${build.name}: ${formatterRefused.message}",
+                formatterRefused.message!!.contains("past what the added call can name"))
+            fun bindOf(context: BytecodePatchContext) =
+                context.resolveCommunityFooterBind("test", HIDE_COMMUNITY_SHARE_HOOK, COMMUNITY_SHARE_CONTROLS)
+            val bind = bindOf(PatchContexts.of(classes)).method
+            val bindRefused = assertThrows(PatchException::class.java) {
+                bindOf(PatchContexts.of(PatchContexts.withMoreLocals(classes, bind)))
+            }
+            assertTrue("${build.name}: ${bindRefused.message}", bindRefused.message!!.contains("past what the added call can name"))
+        }
+    }
+
     /**
      * Applies [patch] to each declared build and checks the button Compose calls [control] asks
      * [hook] first and returns at once on true, that [community]'s hook, when the patch has one, goes
@@ -291,16 +389,18 @@ class PostFooterFixtureTest {
      * count plural, the notes title among them, the adapter that makes the notes tabs, and the two
      * Views a comment on the notes writes its own counts with.
      */
-    private fun footerContext(build: File): BytecodePatchContext {
+    private fun footerContext(build: File): BytecodePatchContext = PatchContexts.of(footerClasses(build))
+
+    private fun footerClasses(build: File): List<ClassDef> {
         val classes = FixtureDex.classesWhere(build, { true }) { method ->
             method.strings().any { it.startsWith(FOOTER_CONTROLS) || it.startsWith(COMMUNITY_COMMENTS_TEXT) } ||
                 (method.isStatic() && method.returnType == "Ljava/lang/String;" &&
                     method.parameterTypes.map { it.toString() } == listOf("I")) ||
                 method.definingClass == COMMUNITY_FOOTER || method.definingClass.startsWith(COMMUNITY_CONTROLS) ||
                 method.instructionList().any { it.fieldRef()?.name == "note_count_show" } || method.makesNotesTabs() ||
-                COMMENT_COUNT_VIEWS.any { it.first == method.definingClass }
+                COMMENT_COUNT_VIEWS.any { it.first == method.definingClass } || method.definingClass == POST_ACTION_DATA
         }
-        return PatchContexts.of(ExtensionDex.classes() + classes)
+        return ExtensionDex.classes() + classes
     }
 
     private fun BytecodePatchContext.bodyOf(method: Method): List<Instruction> =

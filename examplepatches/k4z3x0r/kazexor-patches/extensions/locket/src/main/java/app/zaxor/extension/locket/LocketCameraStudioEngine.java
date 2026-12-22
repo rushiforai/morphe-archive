@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 // extensions/locket/src/main/java/app/zaxor/extension/locket/LocketCameraStudioEngine.java
-// Java / Android API 26+ / Independent JPEG EXIF scrubber, zoom-stop normalizer, reaction parser & accent validator
+// Java / Android API 26+ / JPEG EXIF scrubber, zoom-stop normalizer, reaction parser & accent validator
 
 package app.zaxor.extension.locket;
 

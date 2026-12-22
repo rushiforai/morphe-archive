@@ -13,7 +13,7 @@ object Constants {
      * descriptions, so Manager's version cards stay readable.
      */
 
-    /** SHA-256 of the official Vicky Bonick signing certificate used by 1DM 20.0 (30257). */
+    /** SHA-256 of the official Vicky Bonick signing certificate used by 1DM 21.0 (30271). */
     private const val ONEDM_SIGNER_SHA256 = "9f48b6b2741fe7e4f78ea7375f469e99086c07f45a6c7f38407f0483d2451ce7"
 
     /** SHA-256 of the official signing certificate used by CRICFy TV 7.5 (55). */
@@ -64,10 +64,10 @@ object Constants {
         signatures = setOf(ONEDM_SIGNER_SHA256),
         targets = listOf(
             AppTarget(
-                version = "20.0",
-                versionCode = 30257,
+                version = "21.0",
+                versionCode = 30271,
                 minSdk = 24,
-                description = "Universal APKM (160-640 dpi, Android 7.0+), build 30257"
+                description = "Universal APKM (160-640 dpi, Android 7.0+), build 30271"
             )
         )
     )

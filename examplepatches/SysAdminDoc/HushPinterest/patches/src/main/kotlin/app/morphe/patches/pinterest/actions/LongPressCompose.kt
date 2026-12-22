@@ -7,9 +7,9 @@
 package app.morphe.patches.pinterest.actions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.parameterRegisterNumber
 import app.morphe.patches.pinterest.misc.extension.requireFreeAt
@@ -74,7 +74,7 @@ private fun Method.requireHeld(write: Int, at: Int) {
     if (write !in seen) throw PatchException("Long-press download: the identified value never reaches $at")
 }
 
-internal fun BytecodePatchContext.longPressCompose(menu: LongPressMenu): LongPressCompose {
+internal fun longPressCompose(menu: LongPressMenu): LongPressCompose {
     val faces = mutableListOf<ClassDef>()
     classDefForEach { owner ->
         if (AccessFlags.PUBLIC.isSet(owner.accessFlags) && AccessFlags.INTERFACE.isSet(owner.accessFlags) &&
@@ -182,11 +182,11 @@ internal fun BytecodePatchContext.longPressCompose(menu: LongPressMenu): LongPre
     return LongPressCompose(face, kinds, dispatcher, listAt, items, alias.registerA, pair, effect, clickAt, option, holder, pinRead, scratch, done)
 }
 
-/** View's icon and label for the newer list (#37): the full-screen icon and the string the extension passes. */
-internal fun BytecodePatchContext.applyLongPressComposeView(menu: LongPressMenu) {
-    writeStub(LONG_PRESS, "composeViewIconAndLabel", 4, """
+/** The icon and label of View (#37) or Copy (#72) for the newer list: [icon] and the string the extension passes. */
+internal fun writeComposeIconAndLabel(menu: LongPressMenu, stub: String, icon: String) {
+    writeStub(LONG_PRESS, stub, 4, """
         new-instance v0, $PAIR
-        sget-object v1, ${menu.icon}->$VIEW_ICON:${menu.icon}
+        sget-object v1, ${menu.icon}->$icon:${menu.icon}
         invoke-static { p0 }, Ljava/lang/Integer;->valueOf(I)Ljava/lang/Integer;
         move-result-object v2
         invoke-direct { v0, v1, v2 }, $PAIR-><init>(Ljava/lang/Object;Ljava/lang/Object;)V
@@ -194,7 +194,7 @@ internal fun BytecodePatchContext.applyLongPressComposeView(menu: LongPressMenu)
     """)
 }
 
-internal fun BytecodePatchContext.applyLongPressCompose(menu: LongPressMenu, found: LongPressCompose) {
+internal fun applyLongPressCompose(menu: LongPressMenu, found: LongPressCompose) {
     writeStub(LONG_PRESS, "composeOptionType", 1, """
         const-class v0, ${found.face.type}
         return-object v0
@@ -240,7 +240,7 @@ internal fun BytecodePatchContext.applyLongPressCompose(menu: LongPressMenu, fou
     """)
     val effect = mutable(found.effect)
     val done = effect.implementation!!.instructions[found.done] as BuilderInstruction
-    effect.addInstructionsWithLabels(found.clickAt, """
+    effect.addInstructions(found.clickAt, """
         iget-object v${found.scratch}, v${found.holder}, ${found.pinRead}
         invoke-static { v${found.option}, v${found.scratch} }, $COMPOSE_CLICK_HOOK
         move-result v${found.scratch}

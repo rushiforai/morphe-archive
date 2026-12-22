@@ -19,7 +19,10 @@ class AiCastEntranceAnchorsTest {
     fun `Feed filter answers the gate through the AI Cast filter`() {
         val root = File("src/main/kotlin").takeIf { it.isDirectory } ?: File("patches/src/main/kotlin")
         val source = File(root, "app/morphe/patches/pinedrama/feedfilter/FeedFilterPatch.kt").readText()
-        assertTrue("the gate is not guarded", source.contains("AiTheaterRecordEntranceFingerprint.method"))
+        assertTrue(
+            "the gate is not wired through optionalOnPineDrama",
+            source.contains("optionalOnPineDrama(AiTheaterRecordEntranceFingerprint)"),
+        )
         assertTrue("the answer is not the AI Cast filter's", source.contains("shouldHideRecordEntrance()Z"))
         assertTrue("the row's flag is not set", source.contains("SettingsStatus;->enableAiCastEntrance()V"))
     }

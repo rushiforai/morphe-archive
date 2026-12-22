@@ -11,6 +11,7 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
@@ -52,7 +53,7 @@ class ExperimentsFixtureTest {
             val classes = read(build)
             val clean = lookupOf(classes)
             val context = PatchContexts.of(ExtensionDex.classes() + classes)
-            assertEquals("${build.name}: the lookup", clean.toString(), context.experimentGroupLookup().toString())
+            assertEquals("${build.name}: the lookup", clean.toString(), context.asCurrent { experimentGroupLookup() }.toString())
 
             // The patcher runs the shared hook once, ahead of both patches that depend on it.
             experimentHookPatch.execute(context)

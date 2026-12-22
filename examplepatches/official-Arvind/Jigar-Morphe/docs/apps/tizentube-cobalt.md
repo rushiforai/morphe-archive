@@ -3,7 +3,7 @@
 
 ![version](https://img.shields.io/badge/version-2.0.3-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-1-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APK-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-Always%20on-6e7681?style=for-the-badge&labelColor=0d1117)
 
-[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`io.gh.reisxd.tizentube.cobalt`&nbsp;&nbsp;•&nbsp;&nbsp;[v1.11.0](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.11.0)
+[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`io.gh.reisxd.tizentube.cobalt`&nbsp;&nbsp;•&nbsp;&nbsp;[v1.14.0](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.14.0)
 
 **🎯 Supported versions:** `2.0.3`
 <!-- HEADER_END -->

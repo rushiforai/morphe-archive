@@ -612,4 +612,33 @@ public class InChatMenuTest {
         assertTrue(effects.isEmpty());
         assertTrue(Settings.hookErrors.isEmpty());
     }
+
+    /** #403, #407: non-clickable text bubble stays sharp over blur instead of lifting only the clickable sender avatar. */
+    @Test public void nonClickableTextBubbleStaysSharpAboveBlurInsteadOfClickableAvatar() {
+        assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S);
+        on(MenuBlur.KEY, FloatingMenu.KEY);
+        column.removeView(message);
+        TextView textBubble = new TextView(activity);
+        textBubble.setText("Long-pressed text on 590");
+        textBubble.setClickable(false);
+        textBubble.setLongClickable(false);
+        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(200, 70);
+        textParams.leftMargin = 48;
+        column.addView(textBubble, 1, textParams);
+        View avatar = new View(activity);
+        avatar.setClickable(true);
+        FrameLayout.LayoutParams avatarParams = new FrameLayout.LayoutParams(36, 36);
+        avatarParams.topMargin = 225;
+        chat.addView(avatar, avatarParams);
+        idle();
+
+        open(170);
+        idle();
+        fillIn();
+        idle();
+
+        assertSame("Text bubble must be lifted sharply, not the tiny avatar", textBubble, lift().message);
+        assertNotNull(card());
+        assertTrue(Settings.hookErrors.isEmpty());
+    }
 }

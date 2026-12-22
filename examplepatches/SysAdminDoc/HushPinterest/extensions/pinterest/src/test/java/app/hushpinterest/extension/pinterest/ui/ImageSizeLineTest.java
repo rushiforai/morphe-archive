@@ -56,7 +56,7 @@ public class ImageSizeLineTest {
 
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.FIELD)
-    public @interface Json { String value(); }
+    public @interface Json { String value(); String[] alternate() default {}; }
 
     /** Stands in for Pinterest's pin model, with the fields the media lookup reads. */
     static final class Pin {
@@ -368,5 +368,104 @@ public class ImageSizeLineTest {
         assertNull(line(module));
         String report = String.join("\n", HookStatus.report());
         assertTrue(report, report.contains("image size skipped: module holds no title row"));
+    }
+
+    /** A picture pin that came with its original upload as images.orig, as Original-quality images asks for. */
+    private static Pin withOriginal() {
+        Pin pin = picture();
+        @SuppressWarnings("unchecked")
+        Map<String, Object> images = (Map<String, Object>) pin.images;
+        images.put("orig", image("originals", 3000, 4000));
+        return pin;
+    }
+
+    private static final String ORIGINAL_URL = "https://i.pinimg.com/originals/aa/bb/cc/aabbcc.jpg";
+
+    /** #67: the size of a supplied original says it's the original, with any of the first three choices. */
+    @Test public void aSuppliedOriginalIsMarkedAsTheOriginal() {
+        sizes.put(ORIGINAL_URL, 8_123_456L);
+        FileSizesForTests.answer(sizes, asks);
+        Settings.SHOW_IMAGE_SIZE.save(true);
+        LinearLayout module = module();
+        PostedDate.showSize(module, withOriginal());
+        assertEquals("Original " + size("3000 x 4000", "12.0"), shown(module));
+
+        PostedDate.SIZE_SHOWS.save(PostedDate.BOTH);
+        LinearLayout both = module();
+        PostedDate.showSize(both, withOriginal());
+        FileSizesForTests.runAsks(asks);
+        assertEquals("Original " + size("3000 x 4000", "12.0") + " " + DOT + " 8.1 MB", shown(both));
+        assertEquals(Collections.singletonList(ORIGINAL_URL), FileSizesForTests.ASKED);
+
+        PostedDate.SIZE_SHOWS.save("");
+        LinearLayout served = module();
+        PostedDate.showSize(served, picture());
+        assertEquals("a display size isn't marked", size("736 x 1104", "0.8"), shown(served));
+    }
+
+    /**
+     * #67: the original choice shows the file a download saves, checked from its start: the served
+     * copy until the check answers, then the original's width, height, megapixels and file size.
+     */
+    @Test public void theOriginalChoiceShowsTheFileADownloadSaves() {
+        Map<String, app.hushpinterest.extension.pinterest.actions.FileSizes.Checked> files = new HashMap<>();
+        files.put(LARGEST, FileSizesForTests.checked(4000, 6000, 8_100_000L, true));
+        FileSizesForTests.answerFiles(files, asks);
+        Settings.SHOW_IMAGE_SIZE.save(true);
+        PostedDate.SIZE_SHOWS.save(PostedDate.ORIGINAL);
+        LinearLayout module = module();
+        PostedDate.showSize(module, picture());
+        assertEquals("the served copy until the check answers", size("736 x 1104", "0.8"), shown(module));
+        FileSizesForTests.runAsks(asks);
+        assertEquals("Original " + size("4000 x 6000", "24.0") + " " + DOT + " 8.1 MB", shown(module));
+        assertEquals(1, FileSizesForTests.CHECKED.size());
+        assertTrue("no plain file size lookup", FileSizesForTests.ASKED.isEmpty());
+        String report = String.join(" ", HookStatus.report());
+        assertTrue(report, report.contains("original size shown"));
+
+        LinearLayout again = module();
+        PostedDate.showSize(again, picture());
+        assertEquals("a checked file shows right away", "Original " + size("4000 x 6000", "24.0") + " " + DOT + " 8.1 MB",
+                shown(again));
+        assertTrue("and isn't checked again", asks.isEmpty());
+    }
+
+    /** #67: with no original on the media host, a download saves the supplied size, so the line isn't marked. */
+    @Test public void theOriginalChoiceWithoutAnOriginalShowsTheSavedCopyUnmarked() {
+        Map<String, app.hushpinterest.extension.pinterest.actions.FileSizes.Checked> files = new HashMap<>();
+        files.put(LARGEST, FileSizesForTests.checked(736, 1104, 98_765L, false));
+        FileSizesForTests.answerFiles(files, asks);
+        Settings.SHOW_IMAGE_SIZE.save(true);
+        PostedDate.SIZE_SHOWS.save(PostedDate.ORIGINAL);
+        LinearLayout module = module();
+        PostedDate.showSize(module, picture());
+        FileSizesForTests.runAsks(asks);
+        assertEquals(size("736 x 1104", "0.8") + " " + DOT + " 99 kB", shown(module));
+    }
+
+    /** #67: a check that fails, or that answers after the switch went off or the module took another pin, changes nothing. */
+    @Test public void theOriginalChoiceKeepsTheServedCopyWhenTheCheckFailsOrComesLate() {
+        Map<String, app.hushpinterest.extension.pinterest.actions.FileSizes.Checked> files = new HashMap<>();
+        files.put(OTHER, FileSizesForTests.checked(2000, 3000, 1_000_000L, true));
+        FileSizesForTests.answerFiles(files, asks);
+        Settings.SHOW_IMAGE_SIZE.save(true);
+        PostedDate.SIZE_SHOWS.save(PostedDate.ORIGINAL);
+        LinearLayout failed = module();
+        PostedDate.showSize(failed, picture());
+        FileSizesForTests.runAsks(asks);
+        assertEquals("no answer for this pin", size("736 x 1104", "0.8"), shown(failed));
+
+        LinearLayout moved = module();
+        PostedDate.showSize(moved, otherPicture());
+        PostedDate.showSize(moved, video());
+        FileSizesForTests.runAsks(asks);
+        assertEquals("the module holds a video now", View.GONE, line(moved).getVisibility());
+
+        FileSizesForTests.answerFiles(files, asks);
+        LinearLayout off = module();
+        PostedDate.showSize(off, otherPicture());
+        Settings.SHOW_IMAGE_SIZE.save(false);
+        FileSizesForTests.runAsks(asks);
+        assertEquals(size("736 x 1104", "0.8"), shown(off));
     }
 }

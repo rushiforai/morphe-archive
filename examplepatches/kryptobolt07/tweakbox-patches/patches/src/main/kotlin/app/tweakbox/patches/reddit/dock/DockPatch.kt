@@ -9,6 +9,8 @@ import app.morphe.patcher.patch.readXml
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.util.findFreeRegister
 import app.tweakbox.patches.reddit.chat.replaceBridge
+import app.tweakbox.patches.reddit.network.redditSessionPatch
+import app.tweakbox.patches.reddit.recovery.historyScreenPatch
 import app.tweakbox.patches.reddit.settings.COMPOSE
 import app.tweakbox.patches.reddit.settings.kotlinUnitField
 import app.tweakbox.patches.reddit.settings.tweakboxSettingsPatch
@@ -32,12 +34,12 @@ private object DockResources
 @Suppress("unused")
 val dockPatch = patch(
     name = "Customize navigation bar",
-    description = "Adds options to reorder, hide and add tabs in the bottom navigation bar, including Chat.",
-    default = false,
+    description = "Lets you reorder, hide and add tabs in the bottom navigation bar, including Chat.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_REDDIT)
     extendWith("extensions/reddit.mpe")
-    dependsOn(tweakboxSettingsPatch)
+    dependsOn(tweakboxSettingsPatch, historyScreenPatch, redditSessionPatch)
 
     execute {
         checkNotNull(DockResources::class.java.getResourceAsStream("/reddit/dock/values/strings.xml")).use { source ->
@@ -46,6 +48,18 @@ val dockPatch = patch(
                     strings.elements("string").forEach { destination.root.appendCopy(it) }
                 }
             }
+        }
+        val profile = Fingerprint(
+            definingClass = "Lcom/reddit/profile/ui/screens/detail/ProfileDetailsScreen;",
+            name = "<init>",
+            parameters = listOf("Landroid/os/Bundle;"),
+        ).match().method
+        replaceBridge(SHORTCUTS, "newSavedProfile", 1) {
+            """
+                new-instance v0, ${profile.definingClass}
+                invoke-direct {v0, p0}, $profile
+                return-object v0
+            """
         }
         hookTabList()
         hookTabClick()

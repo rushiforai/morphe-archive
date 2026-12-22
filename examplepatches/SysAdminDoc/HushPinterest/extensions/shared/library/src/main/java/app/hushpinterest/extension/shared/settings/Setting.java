@@ -134,13 +134,22 @@ public abstract class Setting<T> {
     /**
      * All settings that were instantiated.
      * When a new setting is created, it is automatically added to this list.
+     * Guarded by {@link #REGISTRY}.
      */
     private static final List<Setting<?>> SETTINGS = new ArrayList<>();
 
     /**
      * Map of setting path to setting object.
+     * Guarded by {@link #REGISTRY}.
      */
     private static final Map<String, Setting<?>> PATH_TO_SETTINGS = new HashMap<>();
+
+    /**
+     * Guards the two registries. A setting is made on whichever thread first loads its class, a hook's
+     * worker thread as readily as the main one, while the settings screen and a backup read the lists.
+     * Never held while logging, which can load a settings class on this thread.
+     */
+    private static final Object REGISTRY = new Object();
 
     /**
      * The preferences file every setting is saved to. A constant, so code that runs before
@@ -155,23 +164,30 @@ public abstract class Setting<T> {
 
     @Nullable
     public static Setting<?> getSettingFromPath(String str) {
-        return PATH_TO_SETTINGS.get(str);
+        synchronized (REGISTRY) {
+            return PATH_TO_SETTINGS.get(str);
+        }
     }
 
     /**
-     * @return All settings that have been created.
+     * @return All settings that have been created, in the order they were made: a copy, so a
+     *         setting made on another thread meanwhile never breaks the caller's loop.
      */
     public static List<Setting<?>> allLoadedSettings() {
-        return Collections.unmodifiableList(SETTINGS);
+        synchronized (REGISTRY) {
+            return Collections.unmodifiableList(new ArrayList<>(SETTINGS));
+        }
     }
 
     /**
-     * @return All settings that have been created, sorted by keys.
+     * @return All settings that have been created, sorted by keys. Sorts a copy, so the order
+     *         {@link #allLoadedSettings()} answers stays the order they were made.
      */
     private static List<Setting<?>> allLoadedSettingsSorted() {
+        List<Setting<?>> sorted = new ArrayList<>(allLoadedSettings());
         //noinspection ComparatorCombinators
-        Collections.sort(SETTINGS, (Setting<?> o1, Setting<?> o2) -> o1.key.compareTo(o2.key));
-        return allLoadedSettings();
+        Collections.sort(sorted, (Setting<?> o1, Setting<?> o2) -> o1.key.compareTo(o2.key));
+        return Collections.unmodifiableList(sorted);
     }
 
     /**
@@ -301,15 +317,82 @@ public abstract class Setting<T> {
         this.userDialogMessage = (userDialogMessage == null) ? null : new StringRef(userDialogMessage);
         this.availability = availability;
 
-        SETTINGS.add(this);
-        if (PATH_TO_SETTINGS.put(key, this) != null) {
+        load();
+        lastSavedValue = value;
+        // After load(), which clears a value of a type it can't read: whatever is left is kept as is.
+        lastSavedStoredValue = storedRepresentation();
+
+        boolean duplicate;
+        synchronized (REGISTRY) {
+            SETTINGS.add(this);
+            duplicate = PATH_TO_SETTINGS.put(key, this) != null;
+        }
+        if (duplicate) {
             Logger.printException(() -> this.getClass().getSimpleName()
                     + " error: Duplicate Setting key found: " + key);
         }
+    }
 
-        load();
-        lastSavedValue = value;
-        lastSavedStoredValue = preferences.preferences.getAll().get(key);
+    /** What the store holds under this key, in whatever type it was stored, or null when nothing is. */
+    @Nullable
+    private Object storedRepresentation() {
+        return storedObject(preferences.preferences, key, defaultValue instanceof Boolean);
+    }
+
+    /**
+     * What [store] holds under [key], exactly as {@code getAll().get(key)} answers it, of any type,
+     * or null when the key is absent, without copying the whole file the way getAll() does. Each
+     * typed getter throws ClassCastException on a value of another type, so they're tried in turn,
+     * the one this setting stores with ([storedAsBoolean], otherwise a string) first, which leaves
+     * no exception for a value of the usual type.
+     */
+    @Nullable
+    static Object storedObject(android.content.SharedPreferences store, String key, boolean storedAsBoolean) {
+        if (!store.contains(key)) return null;
+        if (storedAsBoolean) {
+            try {
+                return present(store, key, store.getBoolean(key, false));
+            } catch (ClassCastException notABoolean) {
+                // Tried again in the general order below.
+            }
+        }
+        try {
+            return store.getString(key, null);
+        } catch (ClassCastException notAString) {
+            // Not a string.
+        }
+        try {
+            return present(store, key, store.getBoolean(key, false));
+        } catch (ClassCastException notABoolean) {
+            // Not a boolean.
+        }
+        try {
+            return present(store, key, store.getInt(key, 0));
+        } catch (ClassCastException notAnInt) {
+            // Not an int.
+        }
+        try {
+            return present(store, key, store.getLong(key, 0L));
+        } catch (ClassCastException notALong) {
+            // Not a long.
+        }
+        try {
+            return present(store, key, store.getFloat(key, 0f));
+        } catch (ClassCastException notAFloat) {
+            // Not a float.
+        }
+        try {
+            return store.getStringSet(key, null);
+        } catch (ClassCastException notASet) {
+            // A type SharedPreferences doesn't have: the whole file answers it.
+        }
+        return store.getAll().get(key);
+    }
+
+    /** [value], unless the key went between contains() and the getter, which then answered its default. */
+    @Nullable
+    private static Object present(android.content.SharedPreferences store, String key, Object value) {
+        return store.contains(key) ? value : null;
     }
 
     /**
@@ -424,7 +507,7 @@ public abstract class Setting<T> {
             final T previousSaved;
             final Object previousStored;
             try {
-                previousStored = preferences.preferences.getAll().get(key);
+                previousStored = storedRepresentation();
                 previousSaved = storedValue();
             } catch (RuntimeException unreadable) {
                 Logger.printException(() -> "Could not read setting before save: " + key, unreadable);
@@ -441,7 +524,7 @@ public abstract class Setting<T> {
             value = newValue;
             try {
                 persistCurrentValue();
-                Object savedStored = preferences.preferences.getAll().get(key);
+                Object savedStored = storedRepresentation();
                 if (!previousSaved.equals(newValue)) savedWriteRevision++;
                 lastSavedValue = newValue;
                 lastSavedStoredValue = savedStored;
@@ -456,14 +539,14 @@ public abstract class Setting<T> {
                     failure.addSuppressed(rollbackFailure);
                 }
                 try {
-                    if (Objects.equals(previousStored, preferences.preferences.getAll().get(key))) {
+                    if (Objects.equals(previousStored, storedRepresentation())) {
                         value = previousValue;
                     } else {
                         load();
                         value = coerce(value);
                     }
                     lastSavedValue = storedValue();
-                    lastSavedStoredValue = preferences.preferences.getAll().get(key);
+                    lastSavedStoredValue = storedRepresentation();
                 } catch (RuntimeException unreadable) {
                     failure.addSuppressed(unreadable);
                 }
@@ -544,7 +627,7 @@ public abstract class Setting<T> {
         synchronized (Setting.class) {
             if (savedWritesInProgress != 0) return;
             T stored = storedValue();
-            Object raw = preferences.preferences.getAll().get(key);
+            Object raw = storedRepresentation();
             if (!stored.equals(coerce(lastSavedValue))) savedWriteRevision++;
             lastSavedValue = stored;
             lastSavedStoredValue = raw;
@@ -560,7 +643,7 @@ public abstract class Setting<T> {
     public final boolean isSavedPreferenceUnchanged() {
         synchronized (Setting.class) {
             return storedValue().equals(coerce(lastSavedValue))
-                    && Objects.equals(lastSavedStoredValue, preferences.preferences.getAll().get(key));
+                    && Objects.equals(lastSavedStoredValue, storedRepresentation());
         }
     }
 
@@ -683,7 +766,7 @@ public abstract class Setting<T> {
                         setting.value = setting.coerce(setting.value);
                     }
                     setting.lastSavedValue = setting.storedValue();
-                    setting.lastSavedStoredValue = preferences.preferences.getAll().get(setting.key);
+                    setting.lastSavedStoredValue = setting.storedRepresentation();
                 } catch (RuntimeException unreadable) {
                     setting.value = entry.getValue();
                     restored = false;

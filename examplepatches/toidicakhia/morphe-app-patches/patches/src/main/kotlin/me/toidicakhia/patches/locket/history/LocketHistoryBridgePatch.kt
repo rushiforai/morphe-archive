@@ -18,13 +18,13 @@
  */
 package me.toidicakhia.patches.locket.history
 
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -58,7 +58,7 @@ private const val STOCK_EMPTY_STATE_GROUP_KEY = 0x37aa1aa7
  * (`Lno7.a` reading `B0:Lhm7;`), and native Jetpack Compose Quick-Action Pills inside
  * `Lxk2.a` (Camera Viewfinder) and `Lno7.a` (History Viewer).
  */
-internal val locketHistoryBridgePatch = bytecodePatch(
+internal val locketHistoryBridgePatch = patch(
     description = "Hooks Locket's History feed, grid, and active moment for Search, Bookmarks, VIP Auto-Save, and native Compose Quick-Action Pills.",
 ) {
     compatibleWith(LOCKET_COMPATIBILITY)
@@ -577,7 +577,7 @@ internal val locketHistoryBridgePatch = bytecodePatch(
 
         val postEmptyMergeTarget = viewerMethod.getInstruction(postEmptyMergeIdx)
         val stockEmptyTarget = viewerMethod.getInstruction(notLoadingGroupConstIdx)
-        viewerMethod.addInstructionsWithLabels(
+        viewerMethod.addInstructions(
             notLoadingGroupConstIdx,
             """
                 invoke-static {}, $HISTORY_BRIDGE->isHistoryFilterActive()Z
@@ -697,7 +697,7 @@ internal val locketHistoryBridgePatch = bytecodePatch(
         }
 
         val cameraFocusLocalTarget = homePageMethod.getInstruction(cameraFocusLocalIdx)
-        homePageMethod.addInstructionsWithLabels(
+        homePageMethod.addInstructions(
             cameraFocusLocalIdx,
             """
                 if-eqz v$cameraFocusedReg, :skip_camera_visible

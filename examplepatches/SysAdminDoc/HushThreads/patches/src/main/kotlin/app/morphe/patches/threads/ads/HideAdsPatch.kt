@@ -89,6 +89,7 @@ val hideAdsPatch = bytecodePatch(
     category("Ads")
     dependsOn(settingsPatch)
     dependsOn(feedPageFilterPatch)
+    dependsOn(feedUnitTypePatch)
     dependsOn(permalinkAdsPatch)
     compatibleWith(*AppCompatibilities.threads())
     dependsOn(threadsExtensionPatch)
@@ -130,20 +131,6 @@ val hideAdsPatch = bytecodePatch(
 
         val item = FeedPageMergeFingerprint.method.itemMediaGetter(post).definingClass
         hookAdInserts(item)
-        val unitType = feedUnitTypeField(item)
-        writeStub(
-            FEED_ADS, "itemUnitType", 2,
-            """
-                instance-of v0, p0, $item
-                if-eqz v0, :none
-                check-cast p0, $item
-                iget-object v0, p0, $unitType
-                return-object v0
-                :none
-                const/4 v0, 0x0
-                return-object v0
-            """,
-        )
 
         enableStatus("hideAds")
     }

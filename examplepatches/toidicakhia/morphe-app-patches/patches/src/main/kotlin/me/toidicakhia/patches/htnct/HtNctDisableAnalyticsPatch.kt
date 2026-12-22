@@ -1,7 +1,7 @@
 package me.toidicakhia.patches.htnct
 
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.*
+
 import app.morphe.patcher.util.matchSingle
 import app.morphe.patcher.util.returnEarly
 import me.toidicakhia.patches.shared.Constants.HTNCT_COMPATIBILITY
@@ -14,7 +14,7 @@ private const val ANDROID_MANIFEST = "AndroidManifest.xml"
  * flags during SDK initialization, before the app's own code can turn them
  * off. Leave Firebase Messaging auto-init enabled so notifications still work.
  */
-private val analyticsManifestPatch = resourcePatch {
+private val analyticsManifestPatch = patch {
     execute {
         document(ANDROID_MANIFEST).use { document ->
             document.addMetaData("firebase_data_collection_default_enabled", "false")
@@ -32,7 +32,7 @@ private val analyticsManifestPatch = resourcePatch {
 }
 
 @Suppress("unused")
-val htNctDisableAnalyticsPatch = bytecodePatch(
+val htNctDisableAnalyticsPatch = patch(
     name = "Disable analytics / telemetry",
     description = "Disables the app's log uploader plus Firebase Analytics, Crashlytics, Sessions and Facebook event collection.",
     default = true,

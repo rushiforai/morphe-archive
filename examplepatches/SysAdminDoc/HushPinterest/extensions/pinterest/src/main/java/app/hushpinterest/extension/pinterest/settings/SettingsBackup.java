@@ -38,13 +38,26 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import app.hushpinterest.extension.pinterest.ads.AiPins;
+import app.hushpinterest.extension.pinterest.ads.SeenPins;
+import app.hushpinterest.extension.pinterest.ui.BoardSheet;
+import app.hushpinterest.extension.pinterest.ui.BoardTabCovers;
+import app.hushpinterest.extension.pinterest.ui.BoardTabs;
+import app.hushpinterest.extension.pinterest.ui.LandingTab;
+import app.hushpinterest.extension.pinterest.ui.LoadAhead;
+import app.hushpinterest.extension.pinterest.ui.PinMenuRows;
+import app.hushpinterest.extension.pinterest.ui.PinPageArrows;
+import app.hushpinterest.extension.pinterest.ui.PostedDate;
+import app.hushpinterest.extension.pinterest.ui.SaveSound;
 import app.hushpinterest.extension.shared.settings.BooleanSetting;
 import app.hushpinterest.extension.shared.settings.Setting;
 import app.hushpinterest.extension.shared.settings.SettingsJson;
@@ -61,8 +74,8 @@ import app.hushpinterest.extension.shared.settings.StringSetting;
  * settings, the app language and the counters HushPinterest keeps for itself stay out, and so do
  * the log, the diagnostic data and anything about the person or the phone: a file is a format
  * name, a version number, one true or false per switch and the settings in {@link #TEXTS}, the
- * muted words as an array of strings and the Save button color as one string. An import applies
- * what it read in one preference commit. A file that is too
+ * muted words as an array of strings, and the colors and the list choices as one string each. An
+ * import applies what it read in one preference commit. A file that is too
  * large, isn't JSON, names something twice, holds a value of the wrong type or comes from a newer
  * version changes nothing.
  * <p>The release check stays out of the file: it puts the phone online, so it's switched on
@@ -98,9 +111,10 @@ public final class SettingsBackup {
             Settings.KEEP_HOME_FEED, Settings.BACK_LEAVES_HOME, Settings.HIDE_REFRESH_PILL,
             Settings.DISABLE_ANALYTICS, Settings.STRIP_LINK_TRACKING, Settings.PLAIN_PIN_LINKS,
             Settings.HIDE_ADVERTISING_ID, Settings.LIKE_COMMENT_HISTORY, Settings.DOWNLOAD_PINS, Settings.SAVE_IN_PINTEREST_FOLDER,
-            Settings.DOWNLOAD_UNMETERED_ONLY, Settings.DOWNLOAD_NO_ROAMING, Settings.COPY_IMAGE, Settings.SHARE_IMAGE, Settings.SAVE_DOWNLOADED_PINS, Settings.DOWNLOAD_SAVED_PINS, Settings.DOWNLOAD_BOARD, Settings.LONG_PRESS_DOWNLOAD, Settings.LONG_PRESS_VIEW, Settings.VIEWER_ARROWS, Settings.LONG_PRESS_STAYS,
+            Settings.DOWNLOAD_UNMETERED_ONLY, Settings.DOWNLOAD_NO_ROAMING, Settings.COPY_IMAGE, Settings.SHARE_IMAGE, Settings.SAVE_DOWNLOADED_PINS, Settings.DOWNLOAD_SAVED_PINS, Settings.DOWNLOAD_BOARD, Settings.LONG_PRESS_DOWNLOAD, Settings.LONG_PRESS_VIEW, Settings.VIEWER_ARROWS, Settings.LONG_PRESS_COPY, Settings.LONG_PRESS_STAYS,
             Settings.LONG_PRESS_HIDE_SAVE, Settings.LONG_PRESS_HIDE_SEND, Settings.LONG_PRESS_HIDE_SEARCH,
-            Settings.LONG_PRESS_HIDE_SEND_APP, Settings.EXTERNAL_BROWSER, Settings.SYSTEM_SHARE,
+            Settings.LONG_PRESS_HIDE_SEND_APP, Settings.LONG_PRESS_HIDE_SEE_MORE, Settings.LONG_PRESS_LIST,
+            Settings.EXTERNAL_BROWSER, Settings.SYSTEM_SHARE,
             Settings.HIDE_SCREENSHOT_SHARE, Settings.HIDE_ASSISTANT, Settings.HIDE_SEARCH_HISTORY,
             Settings.BLANK_SEARCH_PAGE,
             Settings.HIDE_SEARCH_SUGGESTIONS,
@@ -118,7 +132,7 @@ public final class SettingsBackup {
             Settings.HIDE_COMMENTS, Settings.HIDE_SUGGESTED_REPLIES, Settings.HIDE_COMMENT_PREVIEWS,
             Settings.HIDE_TOPIC_SUGGESTIONS, Settings.HIDE_INBOX_UPDATES,
             Settings.QUIET_EMAIL_REMINDER, Settings.HIDE_SURVEY_PROMPTS, Settings.HIDE_POPUP_BANNERS, Settings.HIDE_OFFLINE_BANNER, Settings.HIDE_TIPS, Settings.HIDE_SAVE_BUTTON_HINT,
-            Settings.HIDE_RELATED_PINS, Settings.HIDE_CREATOR_NAME, Settings.HIDE_PIN_AUTHOR, Settings.HIDE_PIN_DESCRIPTION, Settings.HIDE_GRID_TITLES, Settings.HIDE_GRID_MENU_BUTTON, Settings.SHOW_IMAGE_SIZE, Settings.SWIPE_TO_CLOSE_PINS, Settings.PIN_PAGE_ARROWS, Settings.PLAIN_ARROWS, Settings.VOLUME_KEYS_CHANGE_PINS, Settings.FULL_SIZE_PROFILE_PHOTOS, Settings.BEST_VIDEO_QUALITY, Settings.HIDE_HIGHLIGHT_RING, Settings.HIDE_VISUAL_SEARCH_THUMBNAILS, Settings.FOLD_RELATED_PINS, Settings.LET_SCREEN_SLEEP, Settings.CUSTOM_SAVE_SOUND, Settings.CUSTOM_SPLASH_LOGO, Settings.CUSTOM_FONT,
+            Settings.HIDE_RELATED_PINS, Settings.HIDE_CREATOR_NAME, Settings.HIDE_PIN_AUTHOR, Settings.HIDE_PIN_DESCRIPTION, Settings.HIDE_GRID_TITLES, Settings.HIDE_GRID_MENU_BUTTON, Settings.SHOW_IMAGE_SIZE, Settings.SWIPE_TO_CLOSE_PINS, Settings.PIN_PAGE_ARROWS, Settings.PLAIN_ARROWS, Settings.VOLUME_KEYS_CHANGE_PINS, Settings.LOAD_PINS_AHEAD, Settings.SWIPE_BETWEEN_PINS, Settings.PIN_PAGE_FULL_SCREEN, Settings.FULL_SIZE_PROFILE_PHOTOS, Settings.BEST_VIDEO_QUALITY, Settings.HIDE_HIGHLIGHT_RING, Settings.HIDE_VISUAL_SEARCH_THUMBNAILS, Settings.FOLD_RELATED_PINS, Settings.LET_SCREEN_SLEEP, Settings.CUSTOM_SAVE_SOUND, Settings.SILENT_SAVE_TAPS, Settings.CUSTOM_SPLASH_LOGO, Settings.CUSTOM_FONT,
             Settings.HIDE_BOARD_TAB_BUTTON, Settings.HIDE_BOARD_TAB_SUBTITLE, Settings.BOARD_TAB_COVERS,
             Settings.HIDE_SAVE_TOASTS, Settings.HIDE_DOWNLOAD_TOASTS, Settings.ORIGINAL_IMAGES, Settings.SHOW_POSTED_DATE,
             Settings.HIDE_SUGGESTED_BOARDS, Settings.EXPAND_BOARD_LIST, Settings.SAVE_RIGHT_AWAY, Settings.BOARD_ORDER_WHEN_SAVING, Settings.ALWAYS_ASK_FOR_BOARD,
@@ -126,15 +140,43 @@ public final class SettingsBackup {
             Settings.FIX_PUSH_NOTIFICATIONS));
 
     /**
-     * The text settings a file carries beside the switches, in the same settings object: the muted
-     * words as an array of strings, and the Save button and Notifications dot colors as "#RRGGBB",
-     * or empty for Pinterest's red. What a file holds is cleaned the way the setting's own dialog cleans what's
-     * typed, so a file can't save anything the dialog couldn't, and a color the dialog would turn
-     * down makes the whole file refused. A file from before a setting was carried doesn't name it,
-     * and an import leaves that setting as it is.
+     * The list choices a file carries, each as the string its row saves, in the order the settings
+     * pages show them. Still schema 1: a build from before choices were carried counts each one as
+     * a name it doesn't know and leaves it out, and a file from that build names none of them, so
+     * an import leaves them as they are. A value its row couldn't save refuses the whole file.
+     *
+     * <p>The two arrow spots are carried: each is a share of the pin page's width and height, not
+     * a pixel position, so a spot dragged on one phone lands in the same place on another.
+     *
+     * <p>Every other StringSetting stays out, and SettingsBackupTest fails on a new one until
+     * someone decides: the download folder, both save sounds with their names and the board tab
+     * covers name things picked on one phone (a folder grant, sound files and pictures) that
+     * another phone can't open, as does the custom font, a copied file rather than a setting; the
+     * release check's results come from the network on each phone, like the check itself; and the
+     * debug log filters and the experimental target confirmation are HushPinterest's own state.
      */
-    static final List<StringSetting> TEXTS = Collections.unmodifiableList(Arrays.asList(
-            Settings.MUTED_WORDS, SaveButtonColorSetting.SAVE_BUTTON_COLOR, SaveButtonColorSetting.NAV_BADGE_COLOR));
+    static final List<StringSetting> CHOICES = Collections.unmodifiableList(Arrays.asList(
+            AiPins.LABEL, SeenPins.FOR, SeenPins.KEEP, LandingTab.TAB, PostedDate.SIZE_SHOWS,
+            PinPageArrows.PREVIOUS_SPOT, PinPageArrows.NEXT_SPOT, LoadAhead.PINS_AHEAD, SaveSound.VOLUME, SaveSound.STREAM,
+            BoardTabs.POSITION, BoardTabCovers.DIMMING, PinMenuRows.PICKED, BoardSheet.SIZE));
+
+    /**
+     * The text settings a file carries beside the switches, in the same settings object: the muted
+     * words as an array of strings, the Save button and Notifications dot colors as "#RRGGBB", or
+     * empty for Pinterest's red, and then the {@link #CHOICES}. What a file holds is cleaned the way
+     * the setting's own dialog cleans what's typed, so a file can't save anything the dialog
+     * couldn't, and a color or a choice the dialog would turn down makes the whole file refused. A
+     * file from before a setting was carried doesn't name it, and an import leaves that setting as
+     * it is.
+     */
+    static final List<StringSetting> TEXTS;
+
+    static {
+        List<StringSetting> texts = new ArrayList<>(Arrays.asList(Settings.MUTED_WORDS,
+                SaveButtonColorSetting.SAVE_BUTTON_COLOR, SaveButtonColorSetting.NAV_BADGE_COLOR));
+        texts.addAll(CHOICES);
+        TEXTS = Collections.unmodifiableList(texts);
+    }
 
     /**
      * Bounds for the parser, well past anything this class writes, so a file built to be
@@ -166,7 +208,10 @@ public final class SettingsBackup {
         FORMAT,
         /** A settings file from a newer HushPinterest, in a shape this build doesn't know. */
         SCHEMA,
-        /** A switch that isn't true or false, a list that isn't strings or a color that isn't one. */
+        /**
+         * A switch that isn't true or false, a list that isn't strings, a color that isn't one or a
+         * choice its row doesn't offer.
+         */
         VALUE,
         /** The file couldn't be opened or read to the end. */
         UNREADABLE
@@ -206,6 +251,15 @@ public final class SettingsBackup {
         final int unknown;
 
         Snapshot(Map<BooleanSetting, Boolean> values, Map<StringSetting, String> texts, int unknown) {
+            this(values, texts, unknown, true);
+        }
+
+        /**
+         * [clean] false keeps each text as the phone stores it: what an import replaces, put back
+         * exactly by Undo, even a value an older build saved that its row no longer offers.
+         */
+        private Snapshot(Map<BooleanSetting, Boolean> values, Map<StringSetting, String> texts, int unknown,
+                         boolean clean) {
             if (unknown < 0 || !ALLOWLIST.containsAll(values.keySet()) || values.containsValue(null)
                     || !TEXTS.containsAll(texts.keySet()) || texts.containsValue(null)) {
                 throw new IllegalArgumentException("Invalid settings snapshot");
@@ -217,7 +271,7 @@ public final class SettingsBackup {
             Map<StringSetting, String> strings = new LinkedHashMap<>();
             for (StringSetting setting : TEXTS) {
                 if (!texts.containsKey(setting)) continue;
-                String saved = cleaned(setting, texts.get(setting));
+                String saved = clean ? cleaned(setting, texts.get(setting)) : texts.get(setting);
                 if (saved == null) throw new IllegalArgumentException("Invalid settings snapshot");
                 strings.put(setting, saved);
             }
@@ -247,7 +301,7 @@ public final class SettingsBackup {
 
         /**
          * How many switches this file changes, the number the preview and the toast give. The
-         * muted words and the color aren't counted.
+         * muted words, the colors and the choices aren't counted.
          */
         int switchChanges() {
             return switchesIn(changes());
@@ -338,14 +392,96 @@ public final class SettingsBackup {
         for (BooleanSetting setting : ALLOWLIST) values.put(setting, setting.persistedValue());
         Map<StringSetting, String> texts = new LinkedHashMap<>();
         for (StringSetting setting : TEXTS) texts.put(setting, setting.persistedValue());
-        return new Snapshot(values, texts, 0);
+        return new Snapshot(values, texts, 0, false);
     }
 
-    /** [value] the way [setting]'s own dialog saves it, or null for a color that dialog turns down. */
+    /**
+     * [value] the way [setting]'s own dialog or list saves it, or null for a color that dialog
+     * turns down or a choice its list doesn't offer.
+     */
     @Nullable
     static String cleaned(StringSetting setting, String value) {
-        return setting instanceof MutedWordsSetting ? MutedWordsSetting.clean(value).saved
-                : SaveButtonColorSetting.clean(value);
+        if (setting instanceof MutedWordsSetting) return MutedWordsSetting.clean(value).saved;
+        if (setting instanceof SaveButtonColorSetting) return SaveButtonColorSetting.clean(value);
+        if (setting == SeenPins.KEEP) return limit(value);
+        if (setting == PinMenuRows.PICKED) return rows(value, true);
+        if (setting == PinPageArrows.PREVIOUS_SPOT || setting == PinPageArrows.NEXT_SPOT) return spot(value);
+        String[] offered = offered(setting);
+        return offered != null && Arrays.asList(offered).contains(value) ? value : null;
+    }
+
+    /** The values a choice's list offers, for the choices that are one of a list, else null. */
+    @Nullable
+    private static String[] offered(StringSetting setting) {
+        if (setting == AiPins.LABEL) return AiPins.LABELS;
+        if (setting == SeenPins.FOR) return SeenPins.DURATIONS;
+        if (setting == LandingTab.TAB) return LandingTab.TABS;
+        if (setting == PostedDate.SIZE_SHOWS) return PostedDate.SHOWS;
+        if (setting == LoadAhead.PINS_AHEAD) return LoadAhead.CHOICES;
+        if (setting == SaveSound.VOLUME) return SaveSound.VOLUMES;
+        if (setting == SaveSound.STREAM) return SaveSound.STREAMS;
+        if (setting == BoardTabs.POSITION) return BoardTabs.POSITIONS;
+        if (setting == BoardTabCovers.DIMMING) return BoardTabCovers.DIMMINGS;
+        if (setting == BoardSheet.SIZE) return BoardSheet.SIZES;
+        return null;
+    }
+
+    /**
+     * Seen pins to remember as its row saves it: unlimited, or a whole number in the range the
+     * number box takes, written without separators or leading zeros.
+     */
+    @Nullable
+    private static String limit(String value) {
+        if (SeenPins.UNLIMITED.equals(value)) return value;
+        if (value.isEmpty() || value.length() > 10) return null;
+        long count = 0;
+        for (int at = 0; at < value.length(); at++) {
+            char digit = value.charAt(at);
+            if (digit < '0' || digit > '9') return null;
+            count = count * 10 + (digit - '0');
+        }
+        return count >= SeenPins.MIN_LIMIT && count <= SeenPins.MAX_LIMIT ? String.valueOf(count) : null;
+    }
+
+    /**
+     * The hidden pin menu rows as the list saves them: row keys, each once, comma separated.
+     * [strict] refuses a key no row has, the way an import does; otherwise it's dropped, the way the
+     * menu passes over it.
+     */
+    @Nullable
+    private static String rows(String value, boolean strict) {
+        Set<String> keys = new LinkedHashSet<>();
+        for (String key : value.split(",")) {
+            String trimmed = key.trim();
+            if (trimmed.isEmpty()) continue;
+            if (PinMenuRows.isRow(trimmed)) keys.add(trimmed);
+            else if (strict) return null;
+        }
+        return String.join(",", keys);
+    }
+
+    /** An arrow's spot as a drag saves it, or empty for the side of the pin. */
+    @Nullable
+    private static String spot(String value) {
+        if (value.isEmpty()) return value;
+        float[] spot = PinPageArrows.spot(value);
+        return spot == null ? null : PinPageArrows.spot(spot[0], spot[1]);
+    }
+
+    /**
+     * [saved] the way a file carries it. A value its row couldn't have saved, left by an older
+     * build, goes out as what the feature makes of it, so the file still imports: the pin menu rows
+     * it knows, the limit Seen pins to remember reads, or the default.
+     */
+    private static String exported(StringSetting setting, String saved) {
+        String clean = cleaned(setting, saved);
+        if (clean != null) return clean;
+        if (setting == PinMenuRows.PICKED) return rows(saved, false);
+        if (setting == SeenPins.KEEP) {
+            int limit = SeenPins.limitOf(saved);
+            return limit == Integer.MAX_VALUE ? SeenPins.UNLIMITED : String.valueOf(limit);
+        }
+        return setting.defaultValue;
     }
 
     /** How many of [changes] are switches: the number the preview and the toast give. */
@@ -432,7 +568,7 @@ public final class SettingsBackup {
         for (StringSetting setting : TEXTS) {
             String saved = setting.persistedValue();
             switches.put(setting.key, setting instanceof MutedWordsSetting
-                    ? new JSONArray(MutedWordsSetting.entries(saved)) : saved);
+                    ? new JSONArray(MutedWordsSetting.entries(saved)) : exported(setting, saved));
         }
         return new JSONObject()
                 .put(FORMAT_NAME, FORMAT)
@@ -526,8 +662,9 @@ public final class SettingsBackup {
             String name = names.next();
             StringSetting string = strings.get(name);
             if (string != null) {
-                texts.put(string, string instanceof MutedWordsSetting
-                        ? listFrom(values.opt(name), name) : colorFrom(values.opt(name), name));
+                texts.put(string, string instanceof MutedWordsSetting ? listFrom(values.opt(name), name)
+                        : string instanceof SaveButtonColorSetting ? colorFrom(values.opt(name), name)
+                        : choiceFrom(string, values.opt(name), name));
                 continue;
             }
             BooleanSetting setting = known.get(name);
@@ -575,10 +712,20 @@ public final class SettingsBackup {
     }
 
     /**
+     * A choice as a file holds it, the string its row saves. A value the row doesn't offer, or one
+     * that isn't a string, refuses the file.
+     */
+    private static String choiceFrom(StringSetting setting, @Nullable Object value, String name) throws Rejected {
+        String choice = value instanceof String ? cleaned(setting, (String) value) : null;
+        if (choice == null) throw new Rejected(Reason.VALUE, "Not a choice its row offers: " + name);
+        return choice;
+    }
+
+    /**
      * Writes the switches and text settings a file changes, all of them in one preference commit.
      * A setting the file doesn't name is left as it is.
      *
-     * @return how many switches changed. A changed list or color isn't counted.
+     * @return how many switches changed. A changed list, color or choice isn't counted.
      * @throws ApplyFailed when the commit failed. {@link Setting#saveAll} puts the switches
      *                     back, live and stored; {@link ApplyFailed#rolledBack} says whether that
      *                     worked for every one of them.

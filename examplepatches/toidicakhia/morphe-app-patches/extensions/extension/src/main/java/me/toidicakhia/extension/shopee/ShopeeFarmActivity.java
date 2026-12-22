@@ -77,6 +77,19 @@ public class ShopeeFarmActivity extends Activity {
     private static final int TEXT = 0xff183224;
     private static final int MUTED = 0xff5d7163;
     private static final int ACCENT = 0xff244a32;
+    private static final int WARN_BG = 0xfffff4f2;
+    private static final int WARN_BORDER = 0xfff0c2bc;
+    private static final int WARN_TEXT = 0xff8a1c13;
+    private static final int WARN_MUTED = 0xff6b2a24;
+
+    private static final String RISK_WARNING_KEY = "riskWarningAccepted";
+    private static final String RISK_WARNING_TITLE = "Unofficial Shopee patches";
+    private static final String RISK_WARNING_TEXT =
+            "These patches are unofficial and not affiliated with Shopee. Automated Farm/check-in "
+                    + "actions, certificate-pinning/root/update bypasses, and telemetry changes may "
+                    + "violate Shopee's terms of service and can lead to account restrictions or "
+                    + "permanent suspension. Use them at your own risk, preferably on an account "
+                    + "you can afford to lose.";
 
     private ScrollView scrollView;
     private int savedScrollY;
@@ -236,6 +249,20 @@ public class ShopeeFarmActivity extends Activity {
             flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         }
         getWindow().getDecorView().setSystemUiVisibility(flags);
+        if (!prefs(this).getBoolean(RISK_WARNING_KEY, false)) {
+            showRiskWarningDialog();
+        }
+    }
+
+    private void showRiskWarningDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle(RISK_WARNING_TITLE)
+                .setMessage(RISK_WARNING_TEXT)
+                .setCancelable(false)
+                .setNegativeButton("Cancel", (dialog, which) -> finish())
+                .setPositiveButton("I understand", (dialog, which) ->
+                        prefs(this).edit().putBoolean(RISK_WARNING_KEY, true).apply())
+                .show();
     }
 
     @Override
@@ -340,6 +367,23 @@ public class ShopeeFarmActivity extends Activity {
         space(content, 6);
         content.addView(text("In-app Farm runner, Vietnam-time schedule, and local Xu journal.", 14, MUTED, false));
         space(content, 24);
+
+        // Warning card: visible on every dashboard visit, after one-time acknowledgement.
+        LinearLayout warning = new LinearLayout(this);
+        warning.setOrientation(LinearLayout.VERTICAL);
+        warning.setPadding(dp(18), dp(16), dp(18), dp(16));
+        GradientDrawable warningBg = background(WARN_BG, 16);
+        warningBg.setStroke(dp(1), WARN_BORDER);
+        warning.setBackground(warningBg);
+        LinearLayout.LayoutParams warningParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        warningParams.bottomMargin = dp(16);
+        content.addView(warning, warningParams);
+        warning.addView(text(RISK_WARNING_TITLE, 15, WARN_TEXT, true));
+        space(warning, 6);
+        warning.addView(text(RISK_WARNING_TEXT, 12, WARN_MUTED, false));
 
         // Card 1: Shopee Farm runner
         int maxActions = ShopeeFarmFeatures.isFriendsEnabled(this) ? 16 : 8;

@@ -66,12 +66,15 @@ internal object BattleScoreTextFingerprint : Fingerprint(
 
 /**
  * A co-host window's score writer (X.1869.z0 on 48.0.2): the same "1M+" from a million on,
- * unless the window's own flag, read first thing, says to show it whole.
+ * unless the window's own flag, read first thing, says to show it whole. 48.3.2's takes the view
+ * first (`LX/0o0k;->g0(TuxTextView, J)V`).
  */
 internal object CoHostScoreTextFingerprint : Fingerprint(
     returnType = "V",
-    parameters = listOf("J", BATTLE_SCORE_VIEW),
     strings = listOf("1M+"),
+    custom = { method, _ ->
+        method.parameterTypes.map(CharSequence::toString) in listOf(listOf("J", BATTLE_SCORE_VIEW), listOf(BATTLE_SCORE_VIEW, "J"))
+    },
 )
 
 /** A boolean a hook rewrites: the register holding it at [index], where the hook goes in. */
@@ -81,7 +84,13 @@ private fun Method.code() = implementation?.instructions?.toList() ?: emptyList(
 
 /** The type of the (capped, threshold) class the rule method builds with a (ZJ)V constructor. */
 internal fun battleScoreCapType(rule: Method): String {
-    val types = rule.code().mapNotNull { instruction ->
+    val types = battleScoreCapTypes(rule)
+    return types.singleOrNull()
+        ?: throw PatchException("LIVE controls: expected one battle score cap in the high score rule, found ${types.size}")
+}
+
+private fun battleScoreCapTypes(rule: Method): List<String> =
+    rule.code().mapNotNull { instruction ->
         if (instruction.opcode != Opcode.INVOKE_DIRECT) return@mapNotNull null
         val call = (instruction as ReferenceInstruction).reference as MethodReference
         call.definingClass.takeIf {
@@ -89,8 +98,22 @@ internal fun battleScoreCapType(rule: Method): String {
                 call.parameterTypes.map(CharSequence::toString) == listOf("Z", "J")
         }
     }.distinct()
-    return types.singleOrNull()
-        ?: throw PatchException("LIVE controls: expected one battle score cap in the high score rule, found ${types.size}")
+
+/**
+ * Where the rule's cap is built: the rule itself, or on 48.3.2 the one static helper it hands the
+ * rule config to (`LX/0o0f;->LJIIJ(HighScoreControlCfg, List, Z)LX/0o0j;`).
+ */
+internal fun BytecodePatchContext.battleScoreCapBuilder(rule: Method): Method {
+    if (battleScoreCapTypes(rule).isNotEmpty()) return rule
+    val helpers = rule.code().mapNotNull { instruction ->
+        if (instruction.opcode != Opcode.INVOKE_STATIC) return@mapNotNull null
+        ((instruction as ReferenceInstruction).reference as MethodReference)
+            .takeIf { it.parameterTypes.firstOrNull()?.toString() == HIGH_SCORE_CONTROL_CFG }
+    }.distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes}" }
+    val helper = helpers.singleOrNull() ?: return rule
+    return classDefBy(helper.definingClass).methods.singleOrNull {
+        it.name == helper.name && it.parameterTypes.map(CharSequence::toString) == helper.parameterTypes.map(CharSequence::toString)
+    } ?: rule
 }
 
 /** The cap's (ZJ)V constructor in [cap]. */
@@ -177,7 +200,7 @@ internal fun MutableMethod.hookBattleFlag(flag: BattleFlag, call: String) {
  */
 internal fun BytecodePatchContext.installBattleScoreHooks() {
     val rule = BattleHighScoreRuleFingerprint.originalMethod
-    val capType = battleScoreCapType(rule)
+    val capType = battleScoreCapType(battleScoreCapBuilder(rule))
     val cap = mutableClassDefBy(capType)
     val capInit = battleScoreCapInit(cap)
     val capStore = battleScoreCapStore(capInit)

@@ -1,6 +1,6 @@
 package app.morphe.util
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -121,7 +121,7 @@ class ControlFlowLabelInjectionTest {
             ImmutableMethodImplementation(2, emptyList(), null, null),
         ),
     ).apply {
-        addInstructionsWithLabels(0, "new-array v0, p0, [I\n$user\n:first\nreturn-void\n$payload")
+        addInstructions(0, "new-array v0, p0, [I\n$user\n:first\nreturn-void\n$payload")
     }
 
     private fun branchTargetReturn() = MutableMethod(
@@ -136,7 +136,7 @@ class ControlFlowLabelInjectionTest {
             ImmutableMethodImplementation(1, emptyList(), null, null),
         ),
     ).apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 if-eqz p0, :fall_through

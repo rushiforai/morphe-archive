@@ -7,12 +7,14 @@
 package app.morphe.patches.pinterest.actions
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
@@ -25,9 +27,11 @@ import app.morphe.patches.pinterest.misc.extension.requireThisIntact
 import app.morphe.patches.pinterest.misc.extension.writeStub
 import app.morphe.patches.pinterest.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.pinterest.misc.settings.settingsPatch
+import app.morphe.patches.pinterest.privacy.installHistoryReturn
 import app.morphe.patches.pinterest.ui.PIN_CLOSEUP_BASE_MODULE
 import app.morphe.patches.pinterest.ui.instructions
 import app.morphe.patches.pinterest.ui.mutable
+import app.morphe.patches.pinterest.ui.optionalTarget
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -67,7 +71,7 @@ internal const val SHARE_PREVIEW_AUTHORITY = ".hushpinterest.share"
  * Checks the extension has [SHARE_PREVIEW_PROVIDER] before the manifest names it. Android creates
  * a declared provider before the app starts, so a missing class would crash every launch.
  */
-internal val sharePreviewPreflightPatch = bytecodePatch {
+internal val sharePreviewPreflightPatch = patch {
     dependsOn(pinterestExtensionPatch)
     execute {
         val previewType = "L" + SHARE_PREVIEW_PROVIDER.replace('.', '/') + ";"
@@ -81,7 +85,7 @@ internal val sharePreviewPreflightPatch = bytecodePatch {
  * Declares [SHARE_PREVIEW_PROVIDER]. It isn't exported, so another app reads an address there only
  * through the read grant a share hands it.
  */
-internal val sharePreviewProviderPatch = resourcePatch {
+internal val sharePreviewProviderPatch = patch {
     dependsOn(sharePreviewPreflightPatch)
     execute {
         document("AndroidManifest.xml").use { document ->
@@ -107,7 +111,7 @@ internal val sharePreviewProviderPatch = resourcePatch {
 }
 
 @Suppress("unused")
-val downloadPinsPatch = bytecodePatch(
+val downloadPinsPatch = patch(
     name = PATCH,
     description = "Adds downloads for a pin, or for several pins you select in a grid. Saves the original image or " +
         "the highest-quality video Pinterest supplies to your phone. When it saves an image, Pinterest's own " +
@@ -129,6 +133,7 @@ val downloadPinsPatch = bytecodePatch(
         requireStatusMethod("copyImage")
         requireStatusMethod("shareImage")
         requireStatusMethod("saveAndDownload")
+        requireStatusMethod("downloadReturn")
         val menu = pinMenu()
         val pin = pinType()
         val viewField = menu.fields.singleOrNull { it.name == "modalView" }
@@ -226,7 +231,7 @@ val downloadPinsPatch = bytecodePatch(
             menu.methods.add(ImmutableMethod(
                 PIN_MENU, name, emptyList(), result, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
                 null, null, MutableMethodImplementation(registers),
-            ).toMutable().apply { addInstructionsWithLabels(0, instructions) })
+            ).toMutable().apply { addInstructions(0, instructions) })
         }
         bridge("hushDownloadPin", "Ljava/lang/Object;", 2, """
             iget-object v0, p0, $PIN_MENU->pin:$pin
@@ -324,6 +329,7 @@ val downloadPinsPatch = bytecodePatch(
         // come in with that hook.
         enableCapability("copyImage")
         enableCapability("shareImage")
+        optionalTarget(PATCH, "Back from a pin to the download list") { installHistoryReturn(PATCH, "downloadReturn") }
         enableStatus("downloadPins")
     }
 }
@@ -335,7 +341,7 @@ val downloadPinsPatch = bytecodePatch(
  * method sits in a module that comes from [PIN_CLOSEUP_BASE_MODULE] with its public getPin() of [pin],
  * and it has a spare register for the pin within a call's reach.
  */
-private fun BytecodePatchContext.carouselSlideChange(pin: String): Method? {
+private fun carouselSlideChange(pin: String): Method? {
     val changes = mutableListOf<Method>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_ROOT)) return@classDefForEach
@@ -389,7 +395,7 @@ private class SheetHooks(
  * Finds what the sheet's hooks need, without changing anything. [icon] is the menu's own icon type,
  * which the sheet's rows share.
  */
-private fun BytecodePatchContext.sheetHooks(sheet: PinSheet, icon: String): SheetHooks {
+private fun sheetHooks(sheet: PinSheet, icon: String): SheetHooks {
     fun fail(why: String): Nothing = throw PatchException("$PATCH: the pin overflow sheet $why")
     val fragment = sheet.fragment
     val download = classDefBy(icon).fields.single { it.name == "DOWNLOAD" && it.type == icon }.name
@@ -469,7 +475,7 @@ private fun BytecodePatchContext.sheetHooks(sheet: PinSheet, icon: String): Shee
 }
 
 /** Writes the sheet's stubs, marks its native Download image row and hands the built sheet to the extension. */
-private fun BytecodePatchContext.installSheet(hooks: SheetHooks) = with(hooks) {
+private fun installSheet(hooks: SheetHooks) = with(hooks) {
     val fragment = sheet.fragment.type
     fun read(name: String, field: FieldReference, load: String, give: String) = writeStub(DOWNLOADS, name, 2, """
         check-cast p0, $fragment

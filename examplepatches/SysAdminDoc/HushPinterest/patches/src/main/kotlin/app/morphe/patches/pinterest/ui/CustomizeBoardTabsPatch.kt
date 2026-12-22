@@ -7,11 +7,11 @@
 package app.morphe.patches.pinterest.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.pinterest.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.pinterest.misc.extension.enableCapability
@@ -52,7 +52,7 @@ private class BoardTabTarget(val style: Method, val bind: Method, val call: Int,
  * single argument straight to that header. Other screens read the same style string, but none of
  * them has such a header.
  */
-private fun BytecodePatchContext.boardTabTarget(): BoardTabTarget =
+private fun boardTabTarget(): BoardTabTarget =
     methodsWithString(BOARD_TAB_STYLE).filter { it.parameterTypes.isEmpty() && it.returnType == "Z" }.flatMap { style ->
         val owner = classDefBy(style.definingClass)
         val headers = owner.fields.filterNot { AccessFlags.STATIC.isSet(it.accessFlags) }.map { it.type }
@@ -71,7 +71,7 @@ private fun BytecodePatchContext.boardTabTarget(): BoardTabTarget =
     }.one("$PATCH: the board tab screen")
 
 /** The read of the screen's arguments that the style check starts with. */
-private fun BytecodePatchContext.writeScreenArguments(style: Method) {
+private fun writeScreenArguments(style: Method) {
     val description = style.instructions().firstOrNull { it.opcode == Opcode.IGET_OBJECT }
         ?.let { (it as ReferenceInstruction).reference as FieldReference }
         ?: throw PatchException("$PATCH: the style check reads no screen description")
@@ -108,7 +108,7 @@ private fun Method.loadsCoverAt(index: Int): Boolean {
  * The header's inner layout loads its picture in the method taking the same data as the header. A
  * picture Pinterest leaves out still reaches its loader as before, and the hook can skip a real one.
  */
-private fun BytecodePatchContext.installBoardTabCovers(target: BoardTabTarget) {
+private fun installBoardTabCovers(target: BoardTabTarget) {
     val inner = classDefBy(target.header).fields.map { it.type }
         .filter { classDefByOrNull(it)?.superclass == BOARD_TAB_COVER_BASE }.distinct()
         .one("$PATCH: the header's picture layout")
@@ -127,7 +127,7 @@ private fun BytecodePatchContext.installBoardTabCovers(target: BoardTabTarget) {
         return-void
     """)
     val patched = mutable(method)
-    patched.addInstructionsWithLabels(
+    patched.addInstructions(
         index,
         """
             if-eqz v$url, :hush_cover_load
@@ -142,11 +142,12 @@ private fun BytecodePatchContext.installBoardTabCovers(target: BoardTabTarget) {
 }
 
 @Suppress("unused")
-val customizeBoardTabsPatch = bytecodePatch(
+val customizeBoardTabsPatch = patch(
     name = PATCH,
     description = "Tidies the top of board tabs on Home. You can hide the See board button and the More ideas for " +
         "line and move the board name. You can also stop the picture changing by keeping it or by choosing a pin, " +
-        "a photo from your phone or plain black. Starts off. Turn them on in HushPinterest settings > Interface.",
+        "a photo from your phone or plain black, and lighten the shade Pinterest puts over it. Starts off. Turn " +
+        "them on in HushPinterest settings > Interface.",
 ) {
     category("Navigation")
     dependsOn(settingsPatch, pinterestExtensionPatch)

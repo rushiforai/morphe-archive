@@ -59,7 +59,7 @@ public final class StickerSaver {
     private StickerSaver() { }
 
     public static boolean isEnabled(Context context) {
-        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.SAVE_STICKER_GIF, true);
+        return context != null && ZaxorPrefs.bool(context, ZaxorPrefs.SAVE_STICKER_GIF, false);
     }
 
     /** Allowed HTTPS host suffixes for remote sticker/GIF asset download (SSRF defense). */

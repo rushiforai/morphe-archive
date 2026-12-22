@@ -209,6 +209,7 @@ final class Controls {
         found.get("gallery_temp_file").addAll(galleryTempFileHooks(classes));
         found.get("gallery_to_chat").addAll(galleryToChatHooks(classes));
         found.get("paste_photo").addAll(pastePhotoHooks(classes));
+        found.get("paste_photo_keyboard").addAll(pastePhotoKeyboardHooks(classes));
         found.get("instant_gallery").addAll(instantGallery(classes));
         found.get("view_once_anywhere").addAll(viewOnceAnywhere(classes));
         found.get("special_contacts").addAll(specialContacts(classes));
@@ -397,6 +398,18 @@ final class Controls {
                         if (i.getOpcode() == Opcode.RETURN_OBJECT) { hasReturnObject = true; break; }
                     }
                     if (hasReturnObject) found.get("ai_fab").add(method);
+                }
+
+                // muse_fab: 590's Muse inbox FAB component, identified by its kept MuseInboxFabPreload field (#371,
+                // found by csagataj2 in PR #402). The obfuscated component and context types are left free to move.
+                if ("render".equals(method.getName()) && paramTypes.size() == 1 && method.getReturnType().startsWith("L") &&
+                    instructions.stream().anyMatch(i -> i.getOpcode() == Opcode.RETURN_OBJECT)) {
+                    for (var f : cls.getFields()) {
+                        if ("Lcom/facebook/messaging/hatchkit/MuseInboxFabPreload;".equals(f.getType())) {
+                            found.get("muse_fab").add(method);
+                            break;
+                        }
+                    }
                 }
 
                 // redex-named run()V methods
@@ -806,13 +819,6 @@ final class Controls {
         for (var candidate : jewelCandidates) {
             if (read != null && candidate.getValue().contains(read.getter())) found.get("people_jewel").add(candidate.getKey());
         }
-        // The patches refuse these hooks without a free local register, mostly for the scratch v0 their edits write.
-        for (var key : NEEDS_A_LOCAL) {
-            var methods = found.get(key);
-            // ad_events' visibility callback reuses its event register, so only the static entry event needs a local.
-            if (methods != null && methods.stream().anyMatch(m -> !hasLocal(m) &&
-                (!"ad_events".equals(key) || AccessFlags.STATIC.isSet(m.getAccessFlags())))) methods.clear();
-        }
         var profileMenus = profileMenuItems(classes);
         found.get("profile_menu_items").addAll(profileMenus);
         found.get("remove_contact").addAll(removeContact(classes));
@@ -826,6 +832,14 @@ final class Controls {
         found.get("hide_call_games").addAll(callGames(classes));
         found.get("bubble_keyboard").addAll(bubbleKeyboard(classes));
         for (var selectAll : selectAllChats(classes).entrySet()) found.get(selectAll.getKey()).addAll(selectAll.getValue());
+        // The patches refuse these hooks without a free local register, mostly for the scratch v0 their edits write. Last,
+        // so every finder above is filtered: remove_contact's used to be added after this ran and was never checked.
+        for (var key : NEEDS_A_LOCAL) {
+            var methods = found.get(key);
+            // ad_events' visibility callback reuses its event register, so only the static entry event needs a local.
+            if (methods != null && methods.stream().anyMatch(m -> !hasLocal(m) &&
+                (!"ad_events".equals(key) || AccessFlags.STATIC.isSet(m.getAccessFlags())))) methods.clear();
+        }
         return found;
     }
 

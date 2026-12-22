@@ -1,3 +1,27 @@
+## [1.26.0](https://github.com/mben25/morphe-patches/compare/v1.25.0...v1.26.0) (2026-12-21)
+
+### ✨ New Features
+
+* add `Custom icon` patch to use a folder of mipmap icons as the launcher icon ([ea4fbaa](https://github.com/mben25/morphe-patches/commit/ea4fbaa74e13e1a19b8bbded2472b903af549035))
+
+## [1.25.0](https://github.com/mben25/morphe-patches/compare/v1.24.0...v1.25.0) (2026-12-21)
+
+### ✨ New Features
+
+* **StayFree:** add `Remove rating and survey popups` to hide the rate-us dialog, Play review sheet and survey popup ([cc74ded](https://github.com/mben25/morphe-patches/commit/cc74ded935c9bd1afb773798a2c43b0ef0c2631b))
+
+## [1.24.0](https://github.com/mben25/morphe-patches/compare/v1.23.1...v1.24.0) (2026-12-21)
+
+### ✨ New Features
+
+* **StayFree:** add `Remove Tell us about yourself` to skip the demographic survey screen ([06310a6](https://github.com/mben25/morphe-patches/commit/06310a60258ba60a3ea8ed823a73f56c90560e96))
+
+## [1.23.1](https://github.com/mben25/morphe-patches/compare/v1.23.0...v1.23.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* **Masareef:** keep dragging a category past one row in the reorder list ([31980c6](https://github.com/mben25/morphe-patches/commit/31980c654f8138e21c07e12728431e7f4e7ce1d5))
+
 ## [1.23.0](https://github.com/mben25/morphe-patches/compare/v1.22.0...v1.23.0) (2026-12-08)
 
 ### ✨ New Features

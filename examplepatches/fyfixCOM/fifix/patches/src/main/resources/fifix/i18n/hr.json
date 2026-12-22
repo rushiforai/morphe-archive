@@ -4119,6 +4119,17 @@
     "Reset dashboard background": "Reset dashboard background",
     "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.": "Only the Fifix dashboard changes. Cards stay opaque for readability; other Discord screens are unchanged.",
     "Fifix storage is unavailable; background changes may not persist.": "Fifix storage is unavailable; background changes may not persist.",
-    "Selected": "Selected"
+    "Selected": "Selected",
+    "Sharp emoji corners": "Oštri kutovi emojija",
+    "Draws custom and animated (Nitro) emojis in chat with sharp corners instead of rounded ones. Thanks to @itserenx for the report (#23).": "Crta prilagođene i animirane (Nitro) emojije u chatu s oštrim kutovima umjesto zaobljenih. Hvala @itserenx na prijavi (#23).",
+    "Animated emojis only": "Samo animirani emojiji",
+    "Leaves non-animated custom emojis rounded, the way Discord draws them.": "Neanimirane prilagođene emojije ostavlja zaobljenima, kako ih Discord crta.",
+    "Applies to": "Primjenjuje se na",
+    "Changes only how this phone draws emojis in chat. Server emoji images are never modified.": "Mijenja samo kako ovaj telefon crta emojije u chatu. Slike emojija se nikada ne mijenjaju.",
+    "Tools": "Alati",
+    "Copy settings snapshot (JSON)": "Kopiraj snimku postavki (JSON)",
+    "Copies exactly what this viewer shows: roles, permissions, cached members and the overview. No tokens, no account data.": "Kopira točno ono što ovaj preglednik pokazuje: uloge, dozvole, članove iz predmemorije i pregled. Bez tokena, bez podataka računa.",
+    "Copying is unavailable here": "Kopiranje ovdje nije dostupno",
+    "Snapshot copied: {n} roles": "Snimka kopirana: {n} uloga"
   }
 }

@@ -2804,6 +2804,8 @@ Ask for VP9 instead of AV1	改为请求 VP9 而非 AV1
 Tells Instagram your phone has no AV1 decoder, which takes a restart. A public post or reel is saved from Instagram's website when that copy is VP9 where the app has AV1, or sharper or smoother, up to 1440p at 60 fps. Stories can still be AV1, and Convert to keep the full size turns those into H.264.	告诉 Instagram 你的手机没有 AV1 解码器，需要重新启动。公开帖子或 Reels 若网站上的版本是 VP9 而 App 只有 AV1，或画面更清晰、更流畅，会改从 Instagram 网站保存，最高 1440p 60 fps。快拍仍可能是 AV1，转换格式以保留完整尺寸会把它们转成 H.264。
 # context: Summary of Show the skip arrows under Double tap to skip on feed videos in Feed settings (#562)
 Two arrows flash on the side you double tapped, with the seconds skipped under them.	在你点两下的那一侧闪现两个箭头，下方显示跳过的秒数.
+Hold and slide to seek	按住并滑动以快进快退
+Hold the video playing in a feed, then slide left to go back or right to go ahead, and let go to play from there. Hold for 2x doesn't speed up feed videos while it's on.	按住动态中正在播放的视频，向左滑动后退，向右滑动前进，松开后从该处继续播放。开启后，按住 2 倍速不会加快动态中的视频。
 # context: Feed settings: choice under Seek bar shape that gives the seek bar on feed videos a shape of its own (#567)
 Feed seek bar shape	动态拖动条形状
 # context: Choice in Feed seek bar shape: feed videos follow the shape picked in Seek bar shape (#567)

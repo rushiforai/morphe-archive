@@ -57,4 +57,31 @@ public class ProfileRouteTest {
         route.publicId = null;
         assertNull(route.reuse(new byte[]{1}, "t2_abc", 100));
     }
+
+    @Test public void targetNameExtractsSingleProfileUsernameOnly() {
+        assertEquals("kryptobolt200528", ProfileRoute.targetName("UserProfileDetailsQuery(username=kryptobolt200528, include=true)"));
+        assertEquals("sample", ProfileRoute.targetName("SubmittedCommentsQuery(name=sample, sort=NEW)"));
+        assertNull(ProfileRoute.targetName("UserProfileDetailsQuery(username=one, username=two)"));
+        assertNull(ProfileRoute.targetName("HomeFeedQuery(limit=25)"));
+        assertNull(ProfileRoute.targetName(null));
+    }
+
+    @Test public void liveProfileHeaderHandledInlineWhileMissingAccountDefersToRecovery() throws Exception {
+        ActivityRecovery recovery = new ActivityRecovery();
+        JSONObject vars = new JSONObject().put("username", "kryptobolt200528");
+        JSONObject liveData = new JSONObject().put("redditorInfoByName", new JSONObject()
+                .put("__typename", "Redditor")
+                .put("id", "t2_abc123")
+                .put("name", "kryptobolt200528")
+                .put("isProfileContentFiltered", false)
+                .put("isBlocked", false));
+        assertTrue(recovery.handleLiveHeaderInline(ActivityRecovery.USER, vars, liveData));
+        assertEquals("t2_abc123", recovery.index("kryptobolt200528").accountId);
+        assertFalse(recovery.index("kryptobolt200528").unavailable);
+
+        JSONObject deletedData = new JSONObject().put("redditorInfoByName", new JSONObject()
+                .put("__typename", "DeletedRedditor")
+                .put("id", "t2_gone1"));
+        assertFalse(recovery.handleLiveHeaderInline(ActivityRecovery.USER, vars, deletedData));
+    }
 }

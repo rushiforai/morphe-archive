@@ -78,7 +78,7 @@ family|hideHashtags|Hide hashtags|postTags
 family|hideFollowButton|Hide the Follow button|followButton
 family|tagBlogSearch|Tags open the blog's tag search|tagBlogLinks
 family|hideTumblrMart|Hide the diamond and TumblrMart|premiumDiamond,tumblrMartButtons
-family|hideNoteCounts|Hide note counts|noteCounts
+family|hideNoteCounts|Hide note counts|noteCounts,notesTotal
 family|hideLikeButton|Hide the like button|likeButton
 family|hideReblogButton|Hide the reblog button|reblogButton
 family|hideCommentButton|Hide the comment button|commentButton
@@ -137,6 +137,8 @@ mutation|suggestedBlogCards,suggestedCommunityCards,suggestedTagCards,followedTa
 # model>interface>method:key, one per bridge: each interface method calls the getter the model's
 # Moshi adapter writes under that key.
 mutation|reblogPosts,ownReblogPosts,videoPosts,photoPosts,textPosts,postWords|postBridge|Lcom/tumblr/rumblr/model/post/Post;>Lapp/hushtumblr/extension/tumblr/timeline/HushPost;>hushContent:content,hushTrail:trail,hushTags:tags,hushSummary:summary,hushRebloggedFrom:reblogged_from_id|Lcom/tumblr/rumblr/model/post/ReblogTrail;>Lapp/hushtumblr/extension/tumblr/timeline/HushTrail;>hushContent:content|Lcom/tumblr/rumblr/model/post/blocks/TextBlock;>Lapp/hushtumblr/extension/tumblr/timeline/HushText;>hushText:text
+# The post's state enum and blog-Comments-tab reply preview, so feed post filters leave drafts, queued posts, submissions and blog Comments tab items alone.
+mutation|reblogPosts,videoPosts,photoPosts,textPosts,postWords,filteredPosts,featuredPosts,rootPostMutes|postBridge|Lcom/tumblr/rumblr/model/post/Post;>Lapp/hushtumblr/extension/tumblr/timeline/HushPostState;>hushState:state,hushReplyPreview:reply_preview
 # The post's filtered note, which it hands back as an object, and the note's two lists.
 mutation|filteredPosts|postBridge|Lcom/tumblr/rumblr/model/post/Post;>Lapp/hushtumblr/extension/tumblr/timeline/HushFilteredPost;>hushFiltered:filtered|Lcom/tumblr/rumblr/model/post/asset/Filtered;>Lapp/hushtumblr/extension/tumblr/timeline/HushFiltered;>hushFilteredTags:tags,hushFilteredContent:content
 # The post's liked state as Tumblr sent it.
@@ -245,6 +247,8 @@ mutation|saveButton|footerButton|Lapp/hushtumblr/extension/tumblr/ui/PostFooter;
 mutation|postTags|postTags|Lapp/hushtumblr/extension/tumblr/ui/PostParts;->hideTags()Z|Lapp/hushtumblr/extension/tumblr/ui/PostParts;->tvTags(Ljava/lang/String;)Ljava/lang/String;|Lcom/tumblr/ui/widget/PostCardWrappedTags;|Lcom/tumblr/videohub/view/VideoHubPostCardText;|Lcom/tumblr/rumblr/model/blog/TagV2;|Lapp/hushtumblr/extension/tumblr/ui/PostParts;->tvMore(Landroid/view/View;Ljava/lang/CharSequence;)V
 # The count formatter's, community comment text's, bolded count's, notes title's, reaction text's, notes tabs' and each comment's count hooks, then each comment's reply and like description hooks.
 mutation|noteCounts|noteCounts|Lapp/hushtumblr/extension/tumblr/ui/PostFooter;->noteCount(I)I|Lapp/hushtumblr/extension/tumblr/ui/PostFooter;->communityCommentsText(Ljava/lang/String;)Ljava/lang/String;|Lapp/hushtumblr/extension/tumblr/ui/PostFooter;->textCount(Ljava/lang/String;)Ljava/lang/String;|Lapp/hushtumblr/extension/tumblr/ui/PostFooter;->notesTitle(Ljava/lang/String;)Ljava/lang/String;|Lapp/hushtumblr/extension/tumblr/ui/PostFooter;->communityReactionsText(Ljava/lang/String;I)Ljava/lang/String;|Lapp/hushtumblr/extension/tumblr/ui/PostFooter;->hideNotesTabCounts()Z|Lapp/hushtumblr/extension/tumblr/ui/PostFooter;->commentCount(I)I|Lapp/hushtumblr/extension/tumblr/ui/PostFooter;->commentRepliesDescription(Landroid/view/View;)V|Lapp/hushtumblr/extension/tumblr/ui/PostFooter;->commentLikesDescription(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
+# One notes count: the post and trail entry hook, the comment, reblog and like count text hooks, the note count stub, the class its getters are told apart by, and the drawn count's hook.
+mutation|notesTotal|notesTotal|Lapp/hushtumblr/extension/tumblr/ui/PostFooter;->footerNotes(Ljava/lang/Object;Ljava/lang/Object;)V|Lapp/hushtumblr/extension/tumblr/ui/PostFooter;->commentCountText(Ljava/lang/String;)Ljava/lang/String;|Lapp/hushtumblr/extension/tumblr/ui/PostFooter;->reblogCountText(Ljava/lang/String;)Ljava/lang/String;|Lapp/hushtumblr/extension/tumblr/ui/PostFooter;->likeCountText(Ljava/lang/String;)Ljava/lang/String;|Lapp/hushtumblr/extension/tumblr/ui/PostFooter;->noteTotal(Ljava/lang/Object;Ljava/lang/Object;)I|Lcom/tumblr/components/audioplayer/DefaultPostActionData;|Lapp/hushtumblr/extension/tumblr/ui/PostFooter;->engagementCount(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 # The badge hook and the view id only the bottom bar looks up.
 mutation|unreadDots|unreadDots|Lapp/hushtumblr/extension/tumblr/ui/BottomBar;->unreadBadge(Landroid/widget/TextView;)Landroid/widget/TextView;|Lcom/tumblr/R$id;->dashboard_badge
 # The tab list and bar hooks. Hide the Communities tab hides its button through the bar hook too,

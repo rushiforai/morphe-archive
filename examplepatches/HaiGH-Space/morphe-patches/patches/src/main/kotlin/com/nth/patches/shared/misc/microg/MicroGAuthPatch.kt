@@ -2,6 +2,8 @@ package com.nth.patches.shared.misc.microg
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.document
@@ -10,13 +12,6 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
-import com.nth.patches.chineseskill.shared.ChineseSkillConstants.COMPATIBILITY_CHINESE_SKILL
-import com.nth.patches.mapswithme.shared.MapsWithMeConstants.COMPATIBILITY_MAPS_WITH_ME
-import com.nth.patches.pitchtrainer.shared.PitchTrainerConstants.COMPATIBILITY_PITCH_TRAINER
-import com.nth.patches.simplypiano.shared.SimplyPianoConstants.COMPATIBILITY_SIMPLY_PIANO
-import com.nth.patches.videoconverter.shared.VideoConverterConstants.COMPATIBILITY_VIDEO_CONVERTER
-import com.nth.patches.chesspatterns.shared.ChessPatternsConstants.COMPATIBILITY_CHESS_PATTERNS
-import com.nth.patches.wps.shared.WpsConstants.COMPATIBILITY_WPS
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -94,18 +89,8 @@ private fun MutableClass.forceBody(method: MutableMethod, body: String, label: S
 val microGAuthPatch = patch(
     name = "MicroG Auth & Play Services Bypass",
     description = "Bypasses Google Play Services availability checks and routes GMS calls to MicroG RE for Google Sign-In.",
-    default = true
+    default = false
 ) {
-    compatibleWith(
-        COMPATIBILITY_CHINESE_SKILL,
-        COMPATIBILITY_MAPS_WITH_ME,
-        COMPATIBILITY_PITCH_TRAINER,
-        COMPATIBILITY_SIMPLY_PIANO,
-        COMPATIBILITY_VIDEO_CONVERTER,
-        COMPATIBILITY_CHESS_PATTERNS,
-        COMPATIBILITY_WPS
-    )
-
     execute {
         lateinit var appConfig: MicroGAppConfig
 
@@ -270,3 +255,20 @@ val microGAuthPatch = patch(
         }
     }
 }
+
+/**
+ * Helper factory function to create an app-specific MicroG Support patch.
+ */
+fun microGSupportPatch(
+    compatibility: Compatibility,
+    name: String = "MicroG Support",
+    description: String = "Support login via MicroG RE"
+): Patch = patch(
+    name = name,
+    description = description,
+    default = false
+) {
+    compatibleWith(compatibility)
+    dependsOn(microGAuthPatch)
+}
+

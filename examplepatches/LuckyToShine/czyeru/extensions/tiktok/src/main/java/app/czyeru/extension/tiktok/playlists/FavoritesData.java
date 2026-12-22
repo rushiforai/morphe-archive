@@ -34,7 +34,7 @@ final class FavoritesData {
 
     /** Starts with a byte order mark so a spreadsheet reads emoji right. */
     static String toCsv(FavoritesLibrary.Index index) {
-        StringBuilder out = new StringBuilder("﻿link,creator,description,collections\r\n");
+        StringBuilder out = new StringBuilder("\uFEFFlink,creator,description,collections\r\n");
         for (FavoritesLibrary.Video video : index.videos.values()) {
             CommentExport.appendField(out, video.link()).append(',');
             CommentExport.appendField(out, video.creator).append(',');

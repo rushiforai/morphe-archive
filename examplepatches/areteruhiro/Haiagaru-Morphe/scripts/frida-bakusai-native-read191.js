@@ -15,7 +15,7 @@ rpc.exports.test = function (mode) {
         const nativeChain = Java.use('o.putShortArray');
         const ctor = nativeChain.$init.overload('o.putFloat', 'java.util.List', 'int', 'o.putCharArray',
             'o.r8lambda17vlhACr7B0IDgCdn1Q67LKhir8', 'int', 'int', 'int');
-        const request = http.get.overload('java.lang.String');
+        const request = http.get.overload('java.lang.String', root + 'BakusaiReadProgress');
         const clock = Java.use('android.os.SystemClock');
         const toast = Java.use('android.widget.Toast').makeText.overload('android.content.Context', 'java.lang.CharSequence', 'int');
         const popup = Java.use('android.widget.PopupWindow').showAtLocation.overload('android.view.View', 'int', 'int', 'int');
@@ -42,7 +42,7 @@ rpc.exports.test = function (mode) {
         function isBanner(window) {
             const content = window.getContentView();
             return content && textView.class.isInstance(content) &&
-                String(Java.cast(content, textView).getText()).includes('ゆっくり読み込みしています');
+                String(Java.cast(content, textView).getText()).includes('爆サイのスレ本文');
         }
         function fixture(older) {
             const title = '<title>試験｜4レス｜爆サイ.com</title><h1 id=title_thr>試験</h1>';
@@ -75,11 +75,11 @@ rpc.exports.test = function (mode) {
             if (isBanner(this)) observations.dismissed = true;
             return dismiss.call(this);
         };
-        request.implementation = function (url) {
+        request.implementation = function (url, progress) {
             const value = String(url);
-            if (!value.startsWith(address)) return request.call(this, url);
+            if (!value.startsWith(address)) return request.call(this, url, progress);
             observations.fetches.push(Number(clock.elapsedRealtime()) - starting);
-            if (mode === 'live') return request.call(this, url);
+            if (mode === 'live') return request.call(this, url, progress);
             const older = value.includes('/p=2/');
             if (older) Java.use('java.lang.Thread').sleep(33000);
             const bytes = javaString.$new(fixture(older)).getBytes('UTF-8');

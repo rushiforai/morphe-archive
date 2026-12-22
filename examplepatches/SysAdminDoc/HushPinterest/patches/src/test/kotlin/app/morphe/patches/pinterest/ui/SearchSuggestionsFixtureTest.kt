@@ -11,6 +11,7 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
+import app.morphe.TestPatchContext
 import app.morphe.patches.pinterest.misc.extension.SETTINGS_STATUS
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -41,7 +42,7 @@ class SearchSuggestionsFixtureTest {
                 .filter { it.returnType == "Ljava/util/ArrayList;" && it.parameterTypes.size == 1 }.map { it.definingClass }.toSet()
             val context = PatchContexts.of(ExtensionDex.classes() + (readers + FixtureDex.classes(build, parsers).values).distinctBy { it.type })
 
-            val site = context.searchSuggestionSite()
+            val site = context.asCurrent { searchSuggestionSite() }
             assertEquals("${build.name}: the parser hands back a list", "Ljava/util/ArrayList;", site.method.returnType)
             val clean = site.method.implementation!!.instructions.toList()
             assertEquals("${build.name}: the hook follows the cast", Opcode.CHECK_CAST, clean[site.index - 1].opcode)
@@ -49,7 +50,7 @@ class SearchSuggestionsFixtureTest {
             assertEquals("${build.name}: a yes goes back to hasNext", "Ljava/util/Iterator;->hasNext()Z",
                 (clean[site.next] as ReferenceInstruction).reference.toString())
 
-            context.hideSearchSuggestions()
+            context.asCurrent { hideSearchSuggestions() }
             assertEquals("${build.name}: searchSuggestions", 1, flag(context, "searchSuggestions"))
             val body = context.mutableClassDefBy(site.method.definingClass).methods.single {
                 it.name == site.method.name && it.parameterTypes == site.method.parameterTypes
@@ -73,7 +74,7 @@ class SearchSuggestionsFixtureTest {
 
     private fun address(instructions: List<Instruction>, at: Int) = instructions.take(at).sumOf { it.codeUnits }
 
-    private fun flag(context: app.morphe.patcher.patch.BytecodePatchContext, name: String) =
+    private fun flag(context: TestPatchContext, name: String) =
         (context.mutableClassDefBy(SETTINGS_STATUS).methods.single { it.name == name }.implementation!!.instructions.first()
             as NarrowLiteralInstruction).narrowLiteral
 }

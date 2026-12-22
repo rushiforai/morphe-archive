@@ -12,7 +12,7 @@ import static org.junit.Assert.*;
 public class ChatSearchRegressionTest {
     @Test public void mediaMetadataMatchesInBothSearchPaths() throws Exception {
         String json = "{'body':'trip','filename':'Beach.jpg','msgtype':'m.image','info':{'w':640,'h':320}}";
-        ChatSearchIndex.Message photo = ChatCache.parseEvent("a","Room","b",1,"c","Sam",null,"m.room.message",json,false);
+        ChatSearchIndex.Message photo = ChatEventParser.parseEvent("a","Room","b",1,"c","Sam",null,"m.room.message",json,false);
         ChatSearchIndex index = new ChatSearchIndex(Collections.singletonList(photo), "me");
         for (String term : new String[]{"trip","beach","image","640x320"}) {
             assertEquals(1, index.search(new ChatQuery(term)).size());

@@ -6,8 +6,9 @@
  */
 package app.morphe.patches.pinterest.ui
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patches.pinterest.misc.settings.EXTENSION_ROOT
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -41,12 +42,12 @@ private val MOVE_RESULTS = setOf(Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_OBJECT, 
 internal data class SuggestedBoardAdd(val method: Method, val index: Int, val list: Int, val board: Int)
 
 /** The suggested board cell's model: the one class whose toString starts with [SUGGESTED_BOARD_STATE]. */
-internal fun BytecodePatchContext.suggestedBoardModel(what: String): String =
+internal fun suggestedBoardModel(what: String): String =
     methodsWithString(SUGGESTED_BOARD_STATE).filter { it.name == "toString" }.map { it.definingClass }.distinct()
         .one("$what: suggested board model")
 
 /** Each of Pinterest's methods that builds a [type], with the index of each new-instance. The class itself is left out. */
-internal fun BytecodePatchContext.builders(type: String): List<Pair<Method, Int>> {
+internal fun builders(type: String): List<Pair<Method, Int>> {
     val sites = mutableListOf<Pair<Method, Int>>()
     classDefForEach { owner ->
         if (owner.type.startsWith(EXTENSION_ROOT) || owner.type == type) return@classDefForEach
@@ -63,16 +64,16 @@ internal fun BytecodePatchContext.builders(type: String): List<Pair<Method, Int>
  * The Save to sheet: the one fragment that builds a suggested board's cell and lays out its own
  * view in onViewCreated(View, Bundle). The cell's loader builds one too, but it's no fragment.
  */
-internal fun BytecodePatchContext.boardPicker(what: String): ClassDef =
+internal fun boardPicker(what: String): ClassDef =
     builders(suggestedBoardModel(what)).map { it.first.definingClass }.distinct()
         .mapNotNull { classDefByOrNull(it) }.filter { owner -> owner.viewCreated() != null }
         .one("$what: Save to sheet")
 
 /** The Save to sheet's onViewCreated(View, Bundle), which gets the whole sheet once it's built. */
-internal fun BytecodePatchContext.boardPickerViewCreated(what: String): Method =
+internal fun boardPickerViewCreated(what: String): Method =
     boardPicker(what).viewCreated() ?: throw PatchException("$what: the Save to sheet has no onViewCreated")
 
-private fun ClassDef.viewCreated(): Method? = methods.singleOrNull {
+internal fun ClassDef.viewCreated(): Method? = methods.singleOrNull {
     it.name == "onViewCreated" && it.returnType == "V" && it.implementation != null &&
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameters().joinToString(",") == VIEW_CREATED_PARAMETERS
 }
@@ -82,7 +83,7 @@ private fun ClassDef.viewCreated(): Method? = methods.singleOrNull {
  * one int getter of the height the sheet's fragment builds, whose toString starts with
  * [SHEET_HEIGHT_STATE]. Pinterest opens the sheet part way up for 1 to 99 and all the way for 100.
  */
-internal fun BytecodePatchContext.boardPickerHeight(what: String): Method {
+internal fun boardPickerHeight(what: String): Method {
     val picker = boardPicker(what)
     val heights = picker.methods.flatMap { it.instructions() }.filter { it.opcode == Opcode.NEW_INSTANCE }
         .mapNotNull { builtType(it) }.distinct().mapNotNull { classDefByOrNull(it) }
@@ -99,7 +100,7 @@ internal fun BytecodePatchContext.boardPickerHeight(what: String): Method {
  * built, a plain add(Object) whose answer nothing reads, on a list and that cell. The fragment
  * builds a cell too, but only to register its view type, and adds it nowhere.
  */
-internal fun BytecodePatchContext.suggestedBoardAdd(what: String): SuggestedBoardAdd {
+internal fun suggestedBoardAdd(what: String): SuggestedBoardAdd {
     val model = suggestedBoardModel(what)
     val adds = builders(model).mapNotNull { (method, at) -> addAfter(method, at, model) }
     val add = adds.one("$what: suggested board add")
@@ -133,7 +134,7 @@ private val COLLECTIONS = setOf(
 )
 
 /** Whether [type] is one of Java's lists, or a class of the app's built on one. */
-private fun BytecodePatchContext.isCollection(type: String): Boolean {
+private fun isCollection(type: String): Boolean {
     val seen = mutableSetOf<String>()
     val queue = ArrayDeque(listOf(type))
     while (queue.isNotEmpty()) {

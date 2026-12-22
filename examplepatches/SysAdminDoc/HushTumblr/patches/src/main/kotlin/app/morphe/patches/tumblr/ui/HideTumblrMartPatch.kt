@@ -6,7 +6,6 @@
 package app.morphe.patches.tumblr.ui
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -34,7 +33,9 @@ import app.morphe.patches.tumblr.misc.extension.tumblrExtensionPatch
 import app.morphe.patches.tumblr.misc.settings.EXTENSION_ROOT
 import app.morphe.patches.tumblr.misc.settings.settingsPatch
 import app.morphe.util.ControlFlow
+import app.morphe.util.isJumpTarget
 import app.morphe.util.namedRegisters
+import app.morphe.util.straight
 import app.morphe.util.writesRegister
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -183,9 +184,7 @@ private fun Method.tumblrMartPlaces(): List<Pair<Int, Int>> {
         requireShape(PATCH, (id + 3 until shown!!).none { writesRegister(body[it], button) },
             "$where reuses the TumblrMart button's register before setting its visibility")
         val at = shown + 1
-        requireShape(PATCH, at < body.size && at in flow.normal[shown] &&
-            flow.normal.indices.none { from -> from != shown && at in flow.normal[from] } &&
-            flow.exceptional.none { at in it },
+        requireShape(PATCH, flow.straight(at),
             "$where reaches the instruction after the TumblrMart button's visibility another way")
         at to button
     }
@@ -268,7 +267,7 @@ private fun MutableMethod.hideDiamondWhenAsked() {
     val diamond = parameterRegister(0)
     val dot = parameterRegister(1)
     val first = getInstruction(0)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range {$diamond .. $dot}, $HIDE_DIAMOND_HOOK

@@ -1,3 +1,9 @@
+import org.gradle.api.artifacts.ModuleVersionIdentifier
+import org.gradle.api.artifacts.component.ComponentIdentifier
+import org.gradle.api.artifacts.component.ModuleComponentSelector
+import org.gradle.api.artifacts.result.ResolvedComponentResult
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+
 /**
  * Writes NOTICE into a Java constant, so the Licenses row shows exactly the file the repository
  * ships. Morphe's section 7b notice has to reach the person using the app, and a hand-kept copy
@@ -74,87 +80,83 @@ val reviewedBouncyCastleRequests = setOf("1.86.2", safeBouncyCastleVersion)
 // contributes names that release and the check can never fail. Same trap as the resolved-version
 // check described above.
 val reviewedVersionlessBouncyCastleModules = setOf("bcprov-jdk18on")
-// Guarded by hand rather than by a synchronized wrapper: in a Kotlin build script `java` is the
-// Java extension, so the java.util package cannot be named here.
-val requestedBouncyCastleVersions = sortedSetOf<String>()
-// Module names, kept apart from the versions above so a name can never end up in the reviewed
-// version set by someone pasting it in.
-val unversionedBouncyCastleRequests = sortedSetOf<String>()
 
 configurations.configureEach {
-    // A full build report also resolves AGP's host-tool graphs. Their requests must not enter
-    // Robolectric's unit-test review; the security pin below still covers every configuration.
-    val reviewsUnitTestRequests = name.endsWith("UnitTestRuntimeClasspath")
     resolutionStrategy.eachDependency {
         if (requested.group == "org.bouncycastle") {
-            // Recorded whatever it is, including a request that carries no version of its own.
-            // A ?.let dropped those: one arriving through a platform or a BOM was rewritten to
-            // the reviewed release like any other and then counted nowhere, so the unreviewed
-            // set stayed empty for it and the gate below had nothing to fail on. A request with
-            // no version is the one most worth reading, because nothing in this file chose
-            // what it would otherwise have resolved to.
-            // Blank as well as null. A declaration with no version at all reports "" rather
-            // than null, so a plain null check counted it as a version and the failure read
-            // "asks for Bouncy Castle , which nobody has reviewed": it stopped the build, which
-            // is the point, but said nothing a reader could act on.
-            if (reviewsUnitTestRequests) {
-                val asked = requested.version?.takeIf { it.isNotBlank() }
-                if (asked != null) {
-                    synchronized(requestedBouncyCastleVersions) { requestedBouncyCastleVersions.add(asked) }
-                } else {
-                    synchronized(unversionedBouncyCastleRequests) { unversionedBouncyCastleRequests.add(requested.name) }
-                }
-            }
             useVersion(safeBouncyCastleVersion)
             because("The Robolectric test graph must use the reviewed security release.")
         }
     }
 }
 
-val verifyBouncyCastleTestGraph = tasks.register("verifyBouncyCastleTestGraph") {
-    group = "verification"
-    description = "Checks the unit-test graphs for unreviewed Bouncy Castle requests."
+/**
+ * Reads every Bouncy Castle request off the unit-test graphs, where each edge keeps the version
+ * its declaration asked for under the rewrite above. A set the rewrite filled while it ran was a
+ * second copy once the configuration cache was on, and stayed empty in a build that reused a
+ * stored graph.
+ */
+abstract class VerifyBouncyCastleTestGraph : DefaultTask() {
+    @get:Input
+    abstract val graphs: MapProperty<String, ResolvedComponentResult>
 
-    doLast {
-        // Resolving is what runs the rewrite above, so the requests are collected here rather
-        // than being read from a set that nothing has filled yet.
-        val classpaths = configurations
-            .filter { it.name.endsWith("UnitTestRuntimeClasspath") && it.isCanBeResolved }
-            .sortedBy { it.name }
+    @get:Input
+    abstract val reviewedVersion: Property<String>
+
+    @get:Input
+    abstract val reviewedRequests: SetProperty<String>
+
+    @get:Input
+    abstract val reviewedVersionlessModules: SetProperty<String>
+
+    @TaskAction
+    fun verify() {
+        val classpaths = graphs.get().toSortedMap()
         if (classpaths.isEmpty()) {
             throw GradleException("This module has no unit-test runtime classpath to inspect.")
         }
-
-        for (classpath in classpaths) {
-            val modules = classpath.incoming.resolutionResult.allComponents
-                .mapNotNull { component ->
-                    component.moduleVersion?.takeIf { it.group == "org.bouncycastle" }
+        val requested = sortedSetOf<String>()
+        // Module names, kept apart from the versions so a name can never end up in the reviewed
+        // version set by someone pasting it in.
+        val unversioned = sortedSetOf<String>()
+        for ((name, root) in classpaths) {
+            val modules = mutableListOf<ModuleVersionIdentifier>()
+            val visited = mutableSetOf<ComponentIdentifier>()
+            val queue = ArrayDeque(listOf(root))
+            while (queue.isNotEmpty()) {
+                val component = queue.removeFirst()
+                if (!visited.add(component.id)) continue
+                component.moduleVersion?.takeIf { it.group == "org.bouncycastle" }?.let { modules += it }
+                for (dependency in component.dependencies) {
+                    // Counted whatever it is, including a request that carries no version of its
+                    // own. One arriving through a platform or a BOM is the one most worth
+                    // reading, because nothing in this file chose what it would otherwise have
+                    // resolved to. Blank as well as null: a declaration with no version at all
+                    // reports "", and a failure reading "asks for Bouncy Castle , which nobody has
+                    // reviewed" says nothing a reader could act on.
+                    (dependency.requested as? ModuleComponentSelector)?.takeIf { it.group == "org.bouncycastle" }?.let {
+                        if (it.version.isNotBlank()) requested += it.version else unversioned += it.module
+                    }
+                    if (dependency is ResolvedDependencyResult) queue.addLast(dependency.selected)
                 }
-                .distinctBy { "${it.group}:${it.name}:${it.version}" }
-                .sortedBy { it.name }
-
+            }
             if (modules.isEmpty()) {
-                throw GradleException("${classpath.name} contains no Bouncy Castle module.")
+                throw GradleException("$name contains no Bouncy Castle module.")
             }
             logger.lifecycle(
-                "Bouncy Castle in ${classpath.name}: " +
-                    modules.joinToString(", ") { "${it.name}:${it.version}" }
+                "Bouncy Castle in $name: " +
+                    modules.distinctBy { "${it.group}:${it.name}:${it.version}" }.sortedBy { it.name }
+                        .joinToString(", ") { "${it.name}:${it.version}" }
             )
         }
 
-        val requested = synchronized(requestedBouncyCastleVersions) {
-            requestedBouncyCastleVersions.toSet()
-        }
-        val unversioned = synchronized(unversionedBouncyCastleRequests) {
-            unversionedBouncyCastleRequests.toSet()
-        }
-        val unreviewed = (requested - reviewedBouncyCastleRequests).sorted() +
-            (unversioned - reviewedVersionlessBouncyCastleModules).sorted()
+        val unreviewed = (requested - reviewedRequests.get()).sorted() +
+            (unversioned - reviewedVersionlessModules.get()).sorted()
                 .map { "$it with no version of its own" }
         if (unreviewed.isNotEmpty()) {
             throw GradleException(
                 "The test graph now asks for Bouncy Castle " + unreviewed.joinToString(", ") +
-                    ", which nobody has reviewed. It is being rewritten to $safeBouncyCastleVersion. " +
+                    ", which nobody has reviewed. It is being rewritten to ${reviewedVersion.get()}. " +
                     "Check the advisory for the requested release, then add a version to " +
                     "reviewedBouncyCastleRequests, or a module asking for no version of its own " +
                     "to reviewedVersionlessBouncyCastleModules once you have read what carries " +
@@ -162,6 +164,22 @@ val verifyBouncyCastleTestGraph = tasks.register("verifyBouncyCastleTestGraph") 
             )
         }
     }
+}
+
+val verifyBouncyCastleTestGraph = tasks.register<VerifyBouncyCastleTestGraph>("verifyBouncyCastleTestGraph") {
+    group = "verification"
+    description = "Checks the unit-test graphs for unreviewed Bouncy Castle requests."
+    // Only the unit-test graphs: a full build report also resolves AGP's host-tool graphs, whose
+    // requests must not enter Robolectric's review. The rewrite above still covers every
+    // configuration. Looked up while configuring, since a task action that reaches the project
+    // breaks the configuration cache.
+    graphs.convention(emptyMap())
+    configurations.filter { it.name.endsWith("UnitTestRuntimeClasspath") && it.isCanBeResolved }.forEach {
+        graphs.put(it.name, it.incoming.resolutionResult.rootComponent)
+    }
+    reviewedVersion.set(safeBouncyCastleVersion)
+    reviewedRequests.set(reviewedBouncyCastleRequests)
+    reviewedVersionlessModules.set(reviewedVersionlessBouncyCastleModules)
 }
 
 // By type rather than by the one name. This module builds unit tests for debug only today, so
@@ -184,7 +202,7 @@ dependencies {
     compileOnly(project(":okhttp-stub"))
     testImplementation(project(":extensions:shared:library"))
     testImplementation(project(":okhttp-stub"))
-    testImplementation("junit:junit:4.13.2")
+    testImplementation(libs.junit)
     testImplementation("org.robolectric:robolectric:4.18.1")
 }
 
@@ -210,10 +228,10 @@ android {
     // Tumblr's floor is green all the way to a phone, where it throws. NewApi reads the SDK_INT
     // guards; ObsoleteSdkInt catches a guard at or below the floor.
     lint {
-        checkOnly += "NewApi"
-        error += "NewApi"
-        checkOnly += "ObsoleteSdkInt"
-        error += "ObsoleteSdkInt"
+        for (id in listOf("NewApi", "ObsoleteSdkInt", "Recycle", "HandlerLeak", "StaticFieldLeak", "WrongThread", "DefaultLocale")) {
+            checkOnly += id
+            error += id
+        }
         abortOnError = true
     }
     testOptions {

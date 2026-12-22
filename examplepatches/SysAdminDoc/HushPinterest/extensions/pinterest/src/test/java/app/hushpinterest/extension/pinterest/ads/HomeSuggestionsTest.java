@@ -55,6 +55,8 @@ public class HomeSuggestionsTest {
     @Target(ElementType.FIELD)
     @interface Json {
         String value();
+
+        String[] alternate() default {};
     }
 
     /** 14.44.0's a2: the "More ideas for your board" card, a board's name and header over a strip of images. */

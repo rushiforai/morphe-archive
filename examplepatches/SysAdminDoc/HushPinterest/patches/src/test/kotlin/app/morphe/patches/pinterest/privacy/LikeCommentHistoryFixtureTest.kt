@@ -11,10 +11,12 @@ import app.morphe.FixtureDex
 import app.morphe.FixtureTests
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.TestPatchContext
+import app.morphe.execute
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.pinterest.misc.extension.localRegisterCount
 import app.morphe.patches.pinterest.misc.extension.parameterRegisterNumber
+import app.morphe.patches.pinterest.ui.PIN_CLOSEUP_BASE_MODULE
 import app.morphe.patches.pinterest.ui.PinPageKit
 import app.morphe.patches.pinterest.ui.instructions
 import app.morphe.patches.pinterest.ui.passed
@@ -54,7 +56,7 @@ class LikeCommentHistoryFixtureTest {
                 annotation.elements.any { element -> (element.value as? StringEncodedValue)?.value?.let { it in paths } == true }
             }
         }
-        val keys = PatchContexts.of(services).historyEndpoints().all().map { it.method.identity() }.toSet()
+        val keys = PatchContexts.of(services).asCurrent { historyEndpoints() }.all().map { it.method.identity() }.toSet()
         val callers = FixtureDex.classesWhere(build, { true }) { method ->
             method.implementation?.instructions?.any { instruction ->
                 (instruction.opcode == Opcode.INVOKE_INTERFACE || instruction.opcode == Opcode.INVOKE_INTERFACE_RANGE) &&
@@ -64,7 +66,7 @@ class LikeCommentHistoryFixtureTest {
         return (services + callers).distinctBy { it.type }
     }
 
-    private fun mutableOf(context: BytecodePatchContext, method: Method) =
+    private fun mutableOf(context: TestPatchContext, method: Method) =
         context.mutableClassDefBy(method.definingClass).methods.single {
             it.name == method.name && it.returnType == method.returnType &&
                 it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
@@ -96,8 +98,8 @@ class LikeCommentHistoryFixtureTest {
         for (build in Fixtures.declaredBuilds()) {
             val classes = read(build)
             val clean = PatchContexts.of(classes)
-            val endpoints = clean.historyEndpoints()
-            val sites = clean.historySites(endpoints.all())
+            val endpoints = clean.asCurrent { historyEndpoints() }
+            val sites = clean.asCurrent { historySites(endpoints.all()) }
             val likes = likeSites(endpoints, sites)
             val comments = sites.filter { site -> endpoints.comments.any { it === site.endpoint } }
             assertTrue("${build.name}: a comment on a pin", comments.any { it.endpoint.path == PIN_COMMENT_PATH })
@@ -168,9 +170,31 @@ class LikeCommentHistoryFixtureTest {
     }
 
     @Test
+    fun `each declared APK shows the extension the pin every part of its pin page takes`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val classes = read(build)
+            val page = FixtureDex.classes(build, setOf(PIN_CLOSEUP_BASE_MODULE)).values
+            val stock = PatchContexts.of(page.toList()).asCurrent { pinPageTaker() }
+            val context = PatchContexts.of(ExtensionDex.classes() + classes + page)
+            likeCommentHistoryPatch.execute(context)
+            assertEquals("${build.name}: earlierLikes", 1, PinPageKit.flag(context, "earlierLikes"))
+            val after = PinPageKit.patched(context, stock)
+            assertEquals("${build.name}: the hook comes first", PIN_OPENED_HOOK, PinPageKit.target(after[0]))
+            assertEquals("${build.name}: with the pin", listOf(stock.parameterRegisterNumber(0)), after[0].passed())
+            assertEquals("${build.name}: the rest is Pinterest's", PinPageKit.kinds(stock.instructions()), PinPageKit.kinds(after.drop(1)))
+
+            // Without the pin page the rest still goes in, and the report says the part is missing.
+            val without = PatchContexts.of(ExtensionDex.classes() + classes)
+            likeCommentHistoryPatch.execute(without)
+            assertEquals("${build.name}: earlierLikes without the page", 0, PinPageKit.flagOrZero(without, "earlierLikes"))
+            assertEquals("${build.name}: likeHistory without the page", 1, PinPageKit.flag(without, "likeHistory"))
+        }
+    }
+
+    @Test
     fun `a missing stub or no reaction or comment calls refuse with Pinterest's code untouched`() {
         val classes = read(Fixtures.declaredBuilds().last())
-        val endpoints = PatchContexts.of(classes).historyEndpoints()
+        val endpoints = PatchContexts.of(classes).asCurrent { historyEndpoints() }
         val services = endpoints.all().map { it.method.definingClass }.toSet()
         val cases = linkedMapOf(
             "no likeCommentHistory stub" to (PinPageKit.extensionWithout("likeCommentHistory") + classes to "likeCommentHistory"),
@@ -192,7 +216,7 @@ class LikeCommentHistoryFixtureTest {
     @Test
     fun `without the reaction calls the comments still go in, and without the comment calls the likes do`() {
         val classes = read(Fixtures.declaredBuilds().last())
-        val endpoints = PatchContexts.of(classes).historyEndpoints()
+        val endpoints = PatchContexts.of(classes).asCurrent { historyEndpoints() }
         val likeServices = (endpoints.react + endpoints.unreact).map { it.method.definingClass }.toSet()
         val commentServices = endpoints.comments.map { it.method.definingClass }.toSet()
         assertTrue("the reaction and comment calls share an interface, so neither can go alone", likeServices.intersect(commentServices).isEmpty())
@@ -205,7 +229,7 @@ class LikeCommentHistoryFixtureTest {
             val missing = if (left == "likeHistory") "commentHistory" else "likeHistory"
             assertEquals("$missing without $gone", 0, PinPageKit.flag(context, missing))
             // The part left out leaves its call sites as Pinterest wrote them.
-            val sites = PatchContexts.of(classes).historySites(endpoints.all()).filter { site ->
+            val sites = PatchContexts.of(classes).asCurrent { historySites(endpoints.all()) }.filter { site ->
                 site.endpoint.method.definingClass in gone
             }
             assertTrue(sites.isNotEmpty())
@@ -218,7 +242,20 @@ class LikeCommentHistoryFixtureTest {
         }
     }
 
-    private fun assertUntouched(reason: String, context: BytecodePatchContext, classes: List<ClassDef>, input: List<ClassDef>) {
+    @Test
+    fun `Back to the list comes with the patch where Pinterest's open screens read the same way`() {
+        val build = Fixtures.declaredBuilds().last()
+        val classes = read(build)
+        for ((app, there) in listOf((classes + openScreens(build)).distinctBy { it.type } to 1, classes to 0)) {
+            val context = PatchContexts.of(ExtensionDex.classes() + app)
+            likeCommentHistoryPatch.execute(context)
+            for (flag in HISTORY_FLAGS) assertEquals(flag, 1, PinPageKit.flag(context, flag))
+            assertEquals("historyReturn", there, PinPageKit.flag(context, "historyReturn"))
+            assertEquals("downloadReturn is another patch's", 0, PinPageKit.flag(context, "downloadReturn"))
+        }
+    }
+
+    private fun assertUntouched(reason: String, context: TestPatchContext, classes: List<ClassDef>, input: List<ClassDef>) {
         val present = input.map { it.type }.toSet()
         for (method in classes.filter { it.type in present }.flatMap { it.methods }.filter { it.implementation != null }) {
             assertEquals("$reason changed ${method.definingClass}->${method.name}",
