@@ -1843,14 +1843,6 @@
                 "updatedAt": 1790220041835
             },
             {
-                "name": "morphe-patches-anilili",
-                "source": "https://raw.githubusercontent.com/thegibbonn/morphe-patches-anilili/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 273,
-                "createdAt": 1790220041917,
-                "updatedAt": 1790220041917
-            },
-            {
                 "name": "bestapp",
                 "source": "https://raw.githubusercontent.com/Thewanwan/bestapp/main/patches-bundle.json",
                 "autoUpdate": true,
@@ -2241,14 +2233,6 @@
                 "sortOrder": 332,
                 "createdAt": 1791173860408,
                 "updatedAt": 1791173860408
-            },
-            {
-                "name": "railone-patches",
-                "source": "https://raw.githubusercontent.com/VipinVIP/railone-patches/main/patches-bundle.json",
-                "autoUpdate": true,
-                "sortOrder": 334,
-                "createdAt": 1791264057218,
-                "updatedAt": 1791264057218
             },
             {
                 "name": "morphe-patches",
@@ -8385,6 +8369,46 @@
                 "sortOrder": 1202,
                 "createdAt": 1797827727657,
                 "updatedAt": 1797827727657
+            },
+            {
+                "name": "crispytoken-morphe-patches",
+                "source": "https://raw.githubusercontent.com/CrispyToken/crispytoken-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1203,
+                "createdAt": 1797918856454,
+                "updatedAt": 1797918856454
+            },
+            {
+                "name": "morphe-patches-RuStore",
+                "source": "https://raw.githubusercontent.com/PerfLite/morphe-patches-RuStore/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1204,
+                "createdAt": 1797918860003,
+                "updatedAt": 1797918860003
+            },
+            {
+                "name": "Crunchyroll-Evolved",
+                "source": "https://raw.githubusercontent.com/awesome-vaibhav-07/Crunchyroll-Evolved/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1205,
+                "createdAt": 1797918862219,
+                "updatedAt": 1797918862219
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/hexain99/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1206,
+                "createdAt": 1797918866063,
+                "updatedAt": 1797918866063
+            },
+            {
+                "name": "GboardSamsung",
+                "source": "https://raw.githubusercontent.com/vortexnode/GboardSamsung/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1207,
+                "createdAt": 1797918871928,
+                "updatedAt": 1797918871928
             }
         ]
     }

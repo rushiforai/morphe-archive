@@ -104,6 +104,7 @@ ComoEstaisAmigos/ck-zombies-morphe-patches
 ComoEstaisAmigos/morphe-patches
 CozyCode890/HoiTruyenChu-patches
 Crispin-Oh/tablet-spoof-patches
+CrispyToken/crispytoken-morphe-patches
 Critok/qq-lite-patches
 CursedXenxz/cricfy-patches
 Dabrogost/InfinityPlus-Patches
@@ -320,6 +321,7 @@ PawiX25/pepper-morphe-patches
 PerfLite/VK-Zen
 PerfLite/morphe-patches-MailRu
 PerfLite/morphe-patches-MovieLab
+PerfLite/morphe-patches-RuStore
 PerfLite/morphe-patches-RuStoreTV
 PerfLite/morphe-patches-YandexMail
 PerfLite/morphe-patches-vk-messenger
@@ -548,6 +550,7 @@ athretv/revanced-patches
 ausamnco/gboard-enc-patches
 avano/morphe-patches
 awang-karisma/my-patches
+awesome-vaibhav-07/Crunchyroll-Evolved
 axelbarks/tiktok-patches-for-morphe
 ayanrajpoot10/morphe-patches
 ayhamo/ytmusic-patches
@@ -754,6 +757,7 @@ henr1klmb/henr1k-patches
 henry10100/Fujifilm-app
 heval99/Heval-Morphe-Patches
 heval99/morphe-patches
+hexain99/morphe-patches
 hexberk/VK-IM
 heyymichii/michii-patches
 hfbauman/morphe-patches
@@ -783,6 +787,7 @@ ihatenodejs/aidans-patches
 ilikeadofai/vocacolle-morphe-patches
 ilko-nikolov/morphe-reddit-phonelink-patches
 iloxmn/MorphePatches
+imursatyam/firetv-youtube-patches
 ineednotitle/Proteus-Patches
 ingoau/huddlefm
 inxomnyaa/tiktok-tweaks
