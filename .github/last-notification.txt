@@ -1,6 +1,10 @@
-# Repos reported by the last notification (5)
-CrispyToken/crispytoken-morphe-patches
-PerfLite/morphe-patches-RuStore
-awesome-vaibhav-07/Crunchyroll-Evolved
-hexain99/morphe-patches
-vortexnode/GboardSamsung
+# Repos reported by the last notification (9)
+0xc1c4da/private-sofabaton-app
+70ny0/morphe-patches
+Blabbleu/blockout-morphe-patches
+Muthu1203-abi/Hushgram
+OneMoreKyra/Morphe_Shein
+imursatyam/firetv-youtube-patches
+smacur/Barepatch
+spartan-lab/morphe/waze-custom-patches
+tdortman/morphe-patches
